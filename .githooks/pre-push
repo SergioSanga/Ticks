@@ -1,0 +1,42 @@
+#!/bin/sh
+#
+# Validates branch naming convention before push
+# Format: type/description or main branches (master, main, develop, QA)
+#
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+
+# Allow main branches
+if echo "$branch" | grep -qE "^(master|main|develop|QA|qa|staging|production)$"; then
+    exit 0
+fi
+
+# Pattern for feature branches
+pattern="^(feature|bugfix|hotfix|release|refactor|test|chore)/[a-zA-Z0-9._-]+$"
+
+if ! echo "$branch" | grep -qE "$pattern"; then
+    echo ""
+    echo "ERROR: Invalid branch name!"
+    echo ""
+    echo "Expected format: type/description"
+    echo ""
+    echo "Types allowed:"
+    echo "  feature/  - New features"
+    echo "  bugfix/   - Bug fixes"
+    echo "  hotfix/   - Urgent fixes for production"
+    echo "  release/  - Release branches"
+    echo "  refactor/ - Code refactoring"
+    echo "  test/     - Test branches"
+    echo "  chore/    - Maintenance"
+    echo ""
+    echo "Examples:"
+    echo "  feature/user-authentication"
+    echo "  bugfix/login-error"
+    echo "  hotfix/critical-security-fix"
+    echo ""
+    echo "Your branch: $branch"
+    echo ""
+    exit 1
+fi
+
+exit 0

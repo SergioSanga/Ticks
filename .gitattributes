@@ -1,0 +1,2 @@
+# Git hooks must use LF line endings
+.githooks/* text eol=lf
