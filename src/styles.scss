@@ -1,0 +1,24 @@
+@use './styles/themes/material-theme';
+@use './styles/themes/variables' as vars;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Roboto', sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: vars.$light-bg;
+  color: vars.$light-text-primary;
+}
+
+.dark-theme body {
+  background-color: vars.$dark-bg;
+  color: vars.$dark-text-primary;
+}

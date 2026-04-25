@@ -1,0 +1,30 @@
+@use '@angular/material' as mat;
+@use './variables' as vars;
+
+@include mat.core();
+
+$ticks-primary: mat.m2-define-palette(mat.$m2-indigo-palette);
+$ticks-accent: mat.m2-define-palette(mat.$m2-amber-palette);
+$ticks-warn: mat.m2-define-palette(mat.$m2-red-palette);
+
+$ticks-light-theme: mat.m2-define-light-theme((
+  color: (
+    primary: $ticks-primary,
+    accent: $ticks-accent,
+    warn: $ticks-warn,
+  )
+));
+
+$ticks-dark-theme: mat.m2-define-dark-theme((
+  color: (
+    primary: $ticks-primary,
+    accent: $ticks-accent,
+    warn: $ticks-warn,
+  )
+));
+
+@include mat.all-component-themes($ticks-light-theme);
+
+.dark-theme {
+  @include mat.all-component-colors($ticks-dark-theme);
+}
