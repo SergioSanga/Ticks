@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   auth-db:
     image: postgres:16-alpine
@@ -141,6 +139,8 @@ services:
     container_name: eureka-service
     ports:
       - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
     networks:
       - ticks-network
     healthcheck:
@@ -158,6 +158,7 @@ services:
     ports:
       - "8080:8080"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       REDIS_HOST: redis
       REDIS_PORT: 6379
@@ -184,6 +185,7 @@ services:
     ports:
       - "8081:8081"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: auth-db
       DB_PORT: 5432
       DB_NAME: ticks_auth
@@ -219,6 +221,7 @@ services:
     ports:
       - "8082:8082"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: message-db
       DB_PORT: 5432
       DB_NAME: ticks_messages
@@ -250,6 +253,7 @@ services:
     ports:
       - "8083:8083"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: workspace-db
       DB_PORT: 5432
       DB_NAME: ticks_workspaces
@@ -281,6 +285,7 @@ services:
     ports:
       - "8084:8084"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: notification-db
       DB_PORT: 5432
       DB_NAME: ticks_notifications
