@@ -94,7 +94,7 @@ eureka:
 application:
   security:
     jwt:
-      secret-key: ${JWT_SECRET_KEY:your-256-bit-secret-key-here-minimum-32-characters-change-in-production}
+      secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
 
 resilience4j:
   circuitbreaker:

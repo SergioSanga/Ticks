@@ -11,7 +11,7 @@ spring:
 application:
   security:
     jwt:
-      secret-key: dev-secret-key-minimum-32-characters-for-testing-only
+      secret-key: AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=
 
 logging:
   level:
