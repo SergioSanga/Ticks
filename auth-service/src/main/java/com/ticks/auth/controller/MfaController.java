@@ -1,11 +1,11 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.dto.MfaEnableRequest;
-import com.ticks.auth.dto.MfaSendCodeRequest;
-import com.ticks.auth.dto.MfaSendCodeResponse;
-import com.ticks.auth.dto.MfaStatusResponse;
-import com.ticks.auth.dto.MfaVerifyRequest;
-import com.ticks.auth.dto.MfaVerifyResponse;
+import com.ticks.auth.dto.request.MfaEnableRequest;
+import com.ticks.auth.dto.request.MfaSendCodeRequest;
+import com.ticks.auth.dto.request.MfaVerifyRequest;
+import com.ticks.auth.dto.response.MfaSendCodeResponse;
+import com.ticks.auth.dto.response.MfaStatusResponse;
+import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.service.MfaService;
 

@@ -1,9 +1,7 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.dto.MfaSendCodeRequest;
-import com.ticks.auth.dto.MfaSendCodeResponse;
-import com.ticks.auth.dto.MfaVerifyRequest;
-import com.ticks.auth.dto.MfaVerifyResponse;
+import com.ticks.auth.dto.response.MfaSendCodeResponse;
+import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.service.MfaService;
 

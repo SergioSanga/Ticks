@@ -1,8 +1,8 @@
 package com.ticks.auth.service;
 
-import com.ticks.auth.dto.MfaSendCodeResponse;
-import com.ticks.auth.dto.MfaStatusResponse;
-import com.ticks.auth.dto.MfaVerifyResponse;
+import com.ticks.auth.dto.response.MfaSendCodeResponse;
+import com.ticks.auth.dto.response.MfaStatusResponse;
+import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.entity.MfaSetting;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.MfaException;

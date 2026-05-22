@@ -1,4 +1,4 @@
-package com.ticks.auth.dto;
+package com.ticks.auth.dto.response;
 
 import java.time.LocalDateTime;
 

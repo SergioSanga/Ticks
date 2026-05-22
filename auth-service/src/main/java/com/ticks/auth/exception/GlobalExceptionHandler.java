@@ -1,6 +1,6 @@
 package com.ticks.auth.exception;
 
-import com.ticks.auth.dto.ApiError;
+import com.ticks.auth.dto.response.ApiError;
 
 import jakarta.servlet.http.HttpServletRequest;
 

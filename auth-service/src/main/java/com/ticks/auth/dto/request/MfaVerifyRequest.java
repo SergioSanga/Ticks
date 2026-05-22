@@ -1,4 +1,4 @@
-package com.ticks.auth.dto;
+package com.ticks.auth.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 

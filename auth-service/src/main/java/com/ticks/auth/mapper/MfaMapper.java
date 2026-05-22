@@ -1,6 +1,6 @@
 package com.ticks.auth.mapper;
 
-import com.ticks.auth.dto.MfaStatusResponse;
+import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.entity.MfaSetting;
 
 import org.mapstruct.Mapper;
