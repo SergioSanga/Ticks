@@ -1,0 +1,11 @@
+# Perfil de PRODUCCION
+eureka:
+  instance:
+    hostname: ${EUREKA_HOSTNAME:localhost}
+  server:
+    enable-self-preservation: true
+
+logging:
+  level:
+    com.netflix.eureka: WARN
+    com.netflix.discovery: WARN
