@@ -1,10 +1,13 @@
 package com.ticks.gateway.filter;
 
+import com.ticks.gateway.config.SecurityRoutes;
 import com.ticks.gateway.config.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -12,7 +15,7 @@ import reactor.core.publisher.Mono;
 
 @Component
 @RequiredArgsConstructor
-public class JwtAuthenticationFilter implements GatewayFilter {
+public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
@@ -23,6 +26,10 @@ public class JwtAuthenticationFilter implements GatewayFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         ServerHttpRequest request = exchange.getRequest();
+
+        if (SecurityRoutes.isPublic(request)) {
+            return chain.filter(exchange);
+        }
 
         if (!hasAuthorizationHeader(request)) {
             return unauthorizedResponse(exchange);
@@ -55,7 +62,12 @@ public class JwtAuthenticationFilter implements GatewayFilter {
     }
 
     private Mono<Void> unauthorizedResponse(ServerWebExchange exchange) {
-        exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+        exchange.getResponse().setStatusCode(HttpStatusCode.valueOf(HttpStatus.UNAUTHORIZED.value()));
         return exchange.getResponse().setComplete();
+    }
+
+    @Override
+    public int getOrder() {
+        return -100;
     }
 }
