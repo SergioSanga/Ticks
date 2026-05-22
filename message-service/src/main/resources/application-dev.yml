@@ -1,0 +1,14 @@
+# Development configuration
+# Run with: mvn spring-boot:run -Dspring.profiles.active=dev
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/ticks_messages
+
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    com.ticks.message: DEBUG
+    org.hibernate.SQL: DEBUG
