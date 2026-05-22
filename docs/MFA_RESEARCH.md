@@ -2,27 +2,59 @@
 
 ## Recommendation
 
-Use TOTP as the first MFA method for the auth service, require recovery codes during enrollment, and keep the design open for WebAuthn/passkeys.
+Use SMTP-based email codes as the primary MFA method for the auth service. Email-based MFA provides a familiar and accessible second factor without requiring users to install a separate authenticator app. The implementation uses a 6-digit time-limited code sent to the user's verified email address.
 
-TOTP is a practical first step because it works with common authenticator apps and is straightforward to support in a backend service. WebAuthn/passkeys should be considered for stronger account protection because phishing-resistant authenticators bind the credential to the legitimate origin.
+## Implementation Overview
 
-## Backend Preparation
+### Flow
 
-- Store MFA settings in `auth-service`, owned by the user identity domain.
-- Store TOTP secrets encrypted at rest because verification requires the original secret.
-- Store recovery codes hashed with the same password hashing strategy used for user passwords.
-- Rate-limit MFA verification attempts at the gateway and auth-service boundaries.
-- Require recent authentication before enabling, disabling, or rotating MFA.
-- Emit audit events for MFA enrollment, disablement, failed verification bursts, and recovery code usage.
-- Issue normal access and refresh tokens only after MFA is complete.
+1. User submits password via `/auth/login`
+2. If MFA is enabled for the account, return `MFA_REQUIRED` status with a short-lived challenge token
+3. System generates a 6-digit numeric code and sends it via SMTP to the user's email
+4. User submits the code via `/auth/mfa/verify` along with the challenge token
+5. Auth service validates the code, issues access/refresh tokens with `mfa_verified` claim
+6. API gateway validates the token and forwards trusted user context headers
 
-## Suggested Login Flow
+### Code Design
 
-1. User verifies password.
-2. Auth service creates a short-lived pending authentication challenge.
-3. User verifies TOTP or a future passkey challenge.
-4. Auth service issues access and refresh tokens with an `mfa_verified` claim.
-5. API gateway validates the token and forwards trusted user context headers.
+- Codes are 6 digits, valid for 5 minutes, single-use
+- Stored in memory with `ConcurrentHashMap` keyed by challenge token (acceptable for single-instance; Redis recommended for multi-instance deployments)
+- Rate-limited to 3 attempts per challenge before invalidation
+- Maximum 1 code sent per 60 seconds per user
+
+### MFA Settings
+
+Stored in database via `mfa_settings` table:
+- `user_id` (FK to users)
+- `enabled` (boolean)
+- `method` (EMAIL)
+- `email` (optional override; defaults to user's email)
+
+### API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/auth/mfa/send-code` | Send MFA code to email (requires pre-auth token) |
+| POST | `/auth/mfa/verify` | Verify MFA code and complete authentication |
+| GET | `/auth/mfa/status` | Get MFA enabled status for current user |
+| POST | `/auth/mfa/enable` | Enable MFA for current user |
+| POST | `/auth/mfa/disable` | Disable MFA for current user |
+
+### Security Considerations
+
+- MFA codes are single-use and expire after 5 minutes
+- Rate-limit MFA verification attempts at gateway and auth-service boundaries
+- Require recent password verification before enabling/disabling MFA
+- Store email override in plaintext (email is not secret); the MFA code itself is the security
+- Emit audit events for MFA enrollment, disablement, failed verification bursts, and code usage
+- JWT tokens include `mfa_verified` claim for downstream validation
+
+## Future Enhancements
+
+- Support TOTP as alternative MFA method
+- Support WebAuthn/passkeys for phishing-resistant authentication
+- Recovery codes printed during enrollment for account recovery
+- SMS fallback for users without email access
 
 ## Sources
 

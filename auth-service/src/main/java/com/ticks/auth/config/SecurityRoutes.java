@@ -3,7 +3,11 @@ package com.ticks.auth.config;
 public final class SecurityRoutes {
 
     public static final String[] PUBLIC_ENDPOINTS = {
-            "/auth/**",
+            "/auth/login",
+            "/auth/register",
+            "/auth/refresh",
+            "/auth/mfa/send-code",
+            "/auth/mfa/verify",
             "/actuator/health",
             "/actuator/info"
     };

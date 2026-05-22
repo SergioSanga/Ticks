@@ -8,6 +8,10 @@ spring:
   jpa:
     show-sql: true
 
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+
 application:
   security:
     jwt:

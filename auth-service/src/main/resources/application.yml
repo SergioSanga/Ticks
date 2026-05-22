@@ -49,6 +49,21 @@ spring:
     time-zone: UTC
     default-property-inclusion: non_null
 
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
 eureka:
   client:
     service-url:
@@ -68,6 +83,12 @@ application:
       secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
       access-token-expiration: 900000
       refresh-token-expiration: 604800000
+
+  mfa:
+    code-length: 6
+    code-expiration-minutes: 5
+    max-attempts-per-challenge: 3
+    resend-cooldown-seconds: 60
 
 management:
   endpoints:
