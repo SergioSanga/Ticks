@@ -1,0 +1,121 @@
+package com.ticks.auth.service;
+
+import com.ticks.auth.dto.request.RegisterRequest;
+import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.entity.User;
+import com.ticks.auth.exception.DuplicateResourceException;
+import com.ticks.auth.mapper.UserMapper;
+import com.ticks.auth.repository.UserRepository;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private UserMapper userMapper;
+
+    private PasswordEncoder passwordEncoder;
+    private UserService userService;
+
+    @BeforeEach
+    void setUp() {
+        passwordEncoder = new BCryptPasswordEncoder();
+        userService = new UserService(userRepository, passwordEncoder, userMapper);
+    }
+
+    @Test
+    void createUserSucceeds() {
+        RegisterRequest request = new RegisterRequest("john_doe", "john@test.com", "password123", "John Doe");
+        UUID userId = UUID.randomUUID();
+
+        when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
+        when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
+
+        User savedUser = new User();
+        savedUser.setId(userId);
+        savedUser.setUsername("john_doe");
+        savedUser.setEmail("john@test.com");
+        savedUser.setName("John Doe");
+
+        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+
+        UserResponse expectedResponse = new UserResponse(
+                userId, "john_doe", "john@test.com", "John Doe",
+                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
+        );
+        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+
+        UserResponse response = userService.createUser(request);
+
+        assertNotNull(response);
+        assertEquals("john_doe", response.username());
+        assertEquals("john@test.com", response.email());
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void createUserThrowsWhenUsernameExists() {
+        RegisterRequest request = new RegisterRequest("john_doe", "john@test.com", "password123", "John Doe");
+
+        when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(true);
+
+        DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
+                () -> userService.createUser(request));
+        assertTrue(ex.getMessage().contains("john_doe"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void createUserThrowsWhenEmailExists() {
+        RegisterRequest request = new RegisterRequest("jane_doe", "john@test.com", "password123", "Jane Doe");
+
+        when(userRepository.existsByUsernameIgnoreCase("jane_doe")).thenReturn(false);
+        when(userRepository.existsByEmail("john@test.com")).thenReturn(true);
+
+        DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
+                () -> userService.createUser(request));
+        assertTrue(ex.getMessage().contains("john@test.com"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void createUserEncodesPassword() {
+        RegisterRequest request = new RegisterRequest("john_doe", "john@test.com", "password123", "John Doe");
+
+        when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
+        when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
+
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UserResponse expectedResponse = new UserResponse(
+                UUID.randomUUID(), "john_doe", "john@test.com", "John Doe",
+                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
+        );
+        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+
+        userService.createUser(request);
+
+        verify(userRepository).save(argThat(user ->
+                user.getPasswordHash() != null &&
+                !user.getPasswordHash().equals("password123") &&
+                passwordEncoder.matches("password123", user.getPasswordHash())
+        ));
+    }
+}
