@@ -1,7 +1,13 @@
 package com.ticks.auth.service;
 
+import com.ticks.auth.dto.MfaSendCodeResponse;
+import com.ticks.auth.dto.MfaStatusResponse;
+import com.ticks.auth.dto.MfaVerifyResponse;
 import com.ticks.auth.entity.MfaSetting;
 import com.ticks.auth.entity.User;
+import com.ticks.auth.exception.EmailException;
+import com.ticks.auth.exception.MfaException;
+import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
 
@@ -26,6 +32,7 @@ public class MfaService {
     private final MfaSettingRepository mfaSettingRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final MfaMapper mapper;
 
     private final Map<String, PendingChallenge> challenges = new ConcurrentHashMap<>();
 
@@ -37,14 +44,15 @@ public class MfaService {
             MfaSettingRepository mfaSettingRepository,
             UserRepository userRepository,
             EmailService emailService,
+            MfaMapper mapper,
             @Value("${application.mfa.code-length}") int codeLength,
             @Value("${application.mfa.code-expiration-minutes}") int codeExpirationMinutes,
-            @Value("${application.mfa.max-attempts-per-challenge}") int maxAttempts,
-            @Value("${application.mfa.resend-cooldown-seconds}") int resendCooldownSeconds
+            @Value("${application.mfa.max-attempts-per-challenge}") int maxAttempts
     ) {
         this.mfaSettingRepository = mfaSettingRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.mapper = mapper;
         this.codeLength = codeLength;
         this.codeExpirationMinutes = codeExpirationMinutes;
         this.maxAttempts = maxAttempts;
@@ -56,21 +64,18 @@ public class MfaService {
     }
 
     @Transactional
-    public MfaSetting enableMfa(User user, String emailOverride) {
+    public MfaStatusResponse enableMfa(User user, String emailOverride) {
         MfaSetting setting = mfaSettingRepository.findByUserId(user.getId())
                 .orElseGet(() -> new MfaSetting(user));
 
         setting.setEnabled(true);
         setting.setMethod(MfaSetting.MfaMethod.EMAIL);
-        if (emailOverride != null && !emailOverride.isBlank()) {
-            setting.setEmail(emailOverride);
-        } else {
-            setting.setEmail(user.getEmail());
-        }
+        setting.setEmail(resolveEmail(user, emailOverride));
 
-        MfaSetting saved = mfaSettingRepository.save(setting);
+        mfaSettingRepository.save(setting);
         log.info("MFA enabled for user {}", user.getId());
-        return saved;
+
+        return mapper.toStatusResponse(setting);
     }
 
     @Transactional
@@ -83,21 +88,20 @@ public class MfaService {
     }
 
     @Transactional(readOnly = true)
-    public MfaStatus getStatus(UUID userId) {
+    public MfaStatusResponse getStatus(UUID userId) {
         return mfaSettingRepository.findByUserId(userId)
                 .filter(MfaSetting::isEnabled)
-                .map(setting -> new MfaStatus(true, setting.getMethod().name(), setting.getEmail()))
-                .orElse(new MfaStatus(false, null, null));
+                .map(mapper::toStatusResponse)
+                .orElseGet(mapper::disabledResponse);
     }
 
-    @Transactional(readOnly = true)
-    public String sendCode(UUID userId) {
+    public MfaSendCodeResponse sendCode(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
 
         MfaSetting setting = mfaSettingRepository.findByUserId(userId)
                 .filter(MfaSetting::isEnabled)
-                .orElseThrow(() -> new IllegalStateException("MFA is not enabled for this user"));
+                .orElseThrow(() -> new MfaException("MFA is not enabled for this user"));
 
         String challengeToken = UUID.randomUUID().toString();
         String code = generateCode();
@@ -108,35 +112,36 @@ public class MfaService {
         challenges.put(challengeToken, new PendingChallenge(userId, code, Instant.now()));
         log.info("MFA code sent for user {}", userId);
 
-        return challengeToken;
+        return new MfaSendCodeResponse(challengeToken);
     }
 
-    public VerificationResult verifyCode(String challengeToken, String code) {
+    public MfaVerifyResponse verifyCode(String challengeToken, String code) {
         PendingChallenge challenge = challenges.get(challengeToken);
 
         if (challenge == null) {
-            return VerificationResult.invalid("No challenge found or already used");
+            return new MfaVerifyResponse(false, null, "No challenge found or already used");
         }
 
         if (challenge.attempts >= maxAttempts) {
             challenges.remove(challengeToken);
-            return VerificationResult.invalid("Maximum attempts exceeded");
+            return new MfaVerifyResponse(false, null, "Maximum attempts exceeded");
         }
 
         if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
             challenges.remove(challengeToken);
-            return VerificationResult.invalid("Code has expired");
+            return new MfaVerifyResponse(false, null, "Code has expired");
         }
 
         challenge.attempts++;
 
         if (!challenge.code.equals(code)) {
-            return VerificationResult.invalid("Invalid code");
+            return new MfaVerifyResponse(false, null, "Invalid verification code");
         }
 
         challenges.remove(challengeToken);
         log.info("MFA verified for user {}", challenge.userId);
-        return VerificationResult.valid(challenge.userId);
+
+        return new MfaVerifyResponse(true, challenge.userId.toString(), null);
     }
 
     private String generateCode() {
@@ -145,6 +150,10 @@ public class MfaService {
             code.append(RANDOM.nextInt(10));
         }
         return code.toString();
+    }
+
+    private String resolveEmail(User user, String emailOverride) {
+        return (emailOverride != null && !emailOverride.isBlank()) ? emailOverride : user.getEmail();
     }
 
     private static class PendingChallenge {
@@ -158,45 +167,5 @@ public class MfaService {
             this.code = code;
             this.createdAt = createdAt;
         }
-    }
-
-    public static class MfaStatus {
-        private final boolean enabled;
-        private final String method;
-        private final String email;
-
-        public MfaStatus(boolean enabled, String method, String email) {
-            this.enabled = enabled;
-            this.method = method;
-            this.email = email;
-        }
-
-        public boolean isEnabled() { return enabled; }
-        public String getMethod() { return method; }
-        public String getEmail() { return email; }
-    }
-
-    public static class VerificationResult {
-        private final boolean valid;
-        private final UUID userId;
-        private final String error;
-
-        private VerificationResult(boolean valid, UUID userId, String error) {
-            this.valid = valid;
-            this.userId = userId;
-            this.error = error;
-        }
-
-        static VerificationResult valid(UUID userId) {
-            return new VerificationResult(true, userId, null);
-        }
-
-        static VerificationResult invalid(String error) {
-            return new VerificationResult(false, null, error);
-        }
-
-        public boolean isValid() { return valid; }
-        public UUID getUserId() { return userId; }
-        public String getError() { return error; }
     }
 }

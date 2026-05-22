@@ -2,6 +2,7 @@ package com.ticks.auth.security;
 
 import com.ticks.auth.config.JwtProperties;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -42,7 +43,11 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token) {
-        return !extractExpiration(token).before(new Date());
+        try {
+            return !extractExpiration(token).before(new Date());
+        } catch (ExpiredJwtException e) {
+            return false;
+        }
     }
 
     private String buildToken(UUID userId, Map<String, Object> claims, long expirationMillis) {

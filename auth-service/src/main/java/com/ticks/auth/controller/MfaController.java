@@ -1,13 +1,17 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.dto.MfaEnableRequest;
+import com.ticks.auth.dto.MfaSendCodeRequest;
+import com.ticks.auth.dto.MfaSendCodeResponse;
+import com.ticks.auth.dto.MfaStatusResponse;
+import com.ticks.auth.dto.MfaVerifyRequest;
+import com.ticks.auth.dto.MfaVerifyResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.service.MfaService;
-import com.ticks.auth.service.MfaService.MfaStatus;
-import com.ticks.auth.service.MfaService.VerificationResult;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -30,39 +33,34 @@ public class MfaController {
     }
 
     @PostMapping("/send-code")
-    public ResponseEntity<Map<String, String>> sendCode(@Valid @RequestBody SendCodeRequest request) {
-        try {
-            String challengeToken = mfaService.sendCode(UUID.fromString(request.userId()));
-            return ResponseEntity.ok(Map.of("challengeToken", challengeToken));
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        }
+    public ResponseEntity<MfaSendCodeResponse> sendCode(@Valid @RequestBody MfaSendCodeRequest request) {
+        MfaSendCodeResponse response = mfaService.sendCode(UUID.fromString(request.userId()));
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/verify")
-    public ResponseEntity<VerifyResponse> verify(@Valid @RequestBody VerifyRequest request) {
-        VerificationResult result = mfaService.verifyCode(request.challengeToken(), request.code());
+    public ResponseEntity<MfaVerifyResponse> verify(@Valid @RequestBody MfaVerifyRequest request) {
+        MfaVerifyResponse response = mfaService.verifyCode(request.challengeToken(), request.code());
 
-        if (result.isValid()) {
-            return ResponseEntity.ok(new VerifyResponse(true, result.getUserId().toString(), null));
+        if (response.valid()) {
+            return ResponseEntity.ok(response);
         }
 
-        return ResponseEntity.badRequest().body(new VerifyResponse(false, null, result.getError()));
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
     @GetMapping("/status")
-    public ResponseEntity<MfaStatus> status(@AuthenticationPrincipal User user) {
-        MfaStatus status = mfaService.getStatus(user.getId());
+    public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal User user) {
+        MfaStatusResponse status = mfaService.getStatus(user.getId());
         return ResponseEntity.ok(status);
     }
 
     @PostMapping("/enable")
-    public ResponseEntity<MfaStatus> enable(
+    public ResponseEntity<MfaStatusResponse> enable(
             @AuthenticationPrincipal User user,
-            @Valid @RequestBody EnableMfaRequest request
+            @Valid @RequestBody MfaEnableRequest request
     ) {
-        mfaService.enableMfa(user, request.email());
-        MfaStatus status = mfaService.getStatus(user.getId());
+        MfaStatusResponse status = mfaService.enableMfa(user, request.email());
         return ResponseEntity.ok(status);
     }
 
@@ -71,9 +69,4 @@ public class MfaController {
         mfaService.disableMfa(user.getId());
         return ResponseEntity.noContent().build();
     }
-
-    public record SendCodeRequest(@NotBlank String userId) {}
-    public record VerifyRequest(@NotBlank String challengeToken, @NotBlank String code) {}
-    public record VerifyResponse(boolean valid, String userId, String error) {}
-    public record EnableMfaRequest(String email) {}
 }
