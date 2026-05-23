@@ -42,6 +42,11 @@ spring:
                 name: messageCircuitBreaker
                 fallbackUri: forward:/fallback/message
 
+        - id: message-websocket
+          uri: lb:ws://message-service
+          predicates:
+            - Path=/ws/messages/**
+
         - id: workspace-service
           uri: lb://workspace-service
           predicates:
