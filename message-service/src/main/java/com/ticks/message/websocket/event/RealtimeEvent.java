@@ -1,4 +1,4 @@
-package com.ticks.message.websocket;
+package com.ticks.message.websocket.event;
 
 import java.time.Instant;
 
@@ -14,4 +14,3 @@ public record RealtimeEvent<T>(
         return new RealtimeEvent<>(type, workspaceId, channelId, payload, Instant.now());
     }
 }
-

@@ -1,6 +1,6 @@
 package com.ticks.message.config;
 
-import com.ticks.message.websocket.WebSocketAuthenticationInterceptor;
+import com.ticks.message.websocket.auth.WebSocketAuthenticationInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
@@ -34,4 +34,3 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         registration.interceptors(authenticationInterceptor);
     }
 }
-

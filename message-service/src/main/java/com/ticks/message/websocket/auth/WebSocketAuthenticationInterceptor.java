@@ -1,4 +1,4 @@
-package com.ticks.message.websocket;
+package com.ticks.message.websocket.auth;
 
 import com.ticks.message.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;

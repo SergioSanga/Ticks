@@ -1,6 +1,10 @@
-package com.ticks.message.websocket;
+package com.ticks.message.websocket.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ticks.message.websocket.auth.WebSocketAuthenticationInterceptor;
+import com.ticks.message.websocket.dto.TestConnectionResponse;
+import com.ticks.message.websocket.event.RealtimeEvent;
+import com.ticks.message.websocket.event.RealtimeEventType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

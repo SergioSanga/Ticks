@@ -1,4 +1,4 @@
-package com.ticks.message.websocket;
+package com.ticks.message.websocket.event;
 
 public enum RealtimeEventType {
     CONNECTION_TESTED,
@@ -10,4 +10,3 @@ public enum RealtimeEventType {
     USER_TYPING,
     USER_STOPPED_TYPING
 }
-

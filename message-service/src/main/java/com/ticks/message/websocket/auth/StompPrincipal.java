@@ -1,4 +1,4 @@
-package com.ticks.message.websocket;
+package com.ticks.message.websocket.auth;
 
 import java.security.Principal;
 
