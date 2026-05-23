@@ -46,6 +46,11 @@ spring:
     time-zone: UTC
     default-property-inclusion: non_null
 
+application:
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET_KEY:your-256-bit-secret-key-here-minimum-32-characters-change-in-production}
+
 eureka:
   client:
     service-url:
@@ -76,6 +81,8 @@ logging:
   level:
     com.ticks.message: DEBUG
     org.springframework.kafka: INFO
+    org.springframework.messaging: DEBUG
+    org.springframework.web.socket: DEBUG
     org.hibernate.SQL: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
