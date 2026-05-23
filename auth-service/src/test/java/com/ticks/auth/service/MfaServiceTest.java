@@ -1,0 +1,168 @@
+package com.ticks.auth.service;
+
+import com.ticks.auth.dto.response.MfaSendCodeResponse;
+import com.ticks.auth.dto.response.MfaStatusResponse;
+import com.ticks.auth.dto.response.MfaVerifyResponse;
+import com.ticks.auth.entity.MfaSetting;
+import com.ticks.auth.entity.User;
+import com.ticks.auth.exception.MfaException;
+import com.ticks.auth.mapper.MfaMapper;
+import com.ticks.auth.repository.MfaSettingRepository;
+import com.ticks.auth.repository.UserRepository;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class MfaServiceTest {
+
+    @Mock
+    private MfaSettingRepository mfaSettingRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private EmailService emailService;
+
+    @Mock
+    private MfaMapper mapper;
+
+    private MfaService mfaService;
+
+    private UUID userId;
+    private User user;
+
+    @BeforeEach
+    void setUp() {
+        mfaService = new MfaService(
+                mfaSettingRepository, userRepository, emailService, mapper,
+                6, 5, 3
+        );
+        userId = UUID.randomUUID();
+        user = new User(userId, "test@example.com", "testuser", "hash",
+                "Test", null, User.UserStatus.ONLINE, null, null);
+    }
+
+    @Test
+    void sendCodeSucceeds() {
+        MfaSetting setting = new MfaSetting(user);
+        setting.setEnabled(true);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+
+        MfaSendCodeResponse response = mfaService.sendCode(userId);
+
+        assertNotNull(response);
+        assertNotNull(response.challengeToken());
+        verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
+    }
+
+    @Test
+    void sendCodeThrowsWhenMfaDisabled() {
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
+
+        assertThrows(MfaException.class, () -> mfaService.sendCode(userId));
+        verify(emailService, never()).sendMfaCode(anyString(), anyString());
+    }
+
+    @Test
+    void verifyCodeFailsWithInvalidToken() {
+        MfaVerifyResponse response = mfaService.verifyCode("nonexistent", "123456");
+        assertFalse(response.valid());
+        assertNotNull(response.error());
+    }
+
+    @Test
+    void verifyCodeFailsWithWrongCode() {
+        MfaSetting setting = new MfaSetting(user);
+        setting.setEnabled(true);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+
+        MfaSendCodeResponse sendResponse = mfaService.sendCode(userId);
+        MfaVerifyResponse response = mfaService.verifyCode(sendResponse.challengeToken(), "000000");
+
+        assertFalse(response.valid());
+        assertEquals("Invalid verification code", response.error());
+    }
+
+    @Test
+    void verifyCodeExceedsMaxAttempts() {
+        MfaSetting setting = new MfaSetting(user);
+        setting.setEnabled(true);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+
+        MfaSendCodeResponse sendResponse = mfaService.sendCode(userId);
+        String token = sendResponse.challengeToken();
+
+        mfaService.verifyCode(token, "000000");
+        mfaService.verifyCode(token, "000000");
+        mfaService.verifyCode(token, "000000");
+
+        MfaVerifyResponse exceeded = mfaService.verifyCode(token, "000000");
+        assertFalse(exceeded.valid());
+        assertEquals("Maximum attempts exceeded", exceeded.error());
+
+        MfaVerifyResponse gone = mfaService.verifyCode(token, "000000");
+        assertFalse(gone.valid());
+        assertEquals("No challenge found or already used", gone.error());
+    }
+
+    @Test
+    void enableMfaSucceeds() {
+        MfaSetting setting = new MfaSetting(user);
+        MfaStatusResponse expectedResponse = new MfaStatusResponse(true, "EMAIL", "test@test.com");
+
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(mfaSettingRepository.save(any(MfaSetting.class))).thenReturn(setting);
+        when(mapper.toStatusResponse(any(MfaSetting.class))).thenReturn(expectedResponse);
+
+        MfaStatusResponse response = mfaService.enableMfa(user, "test@test.com");
+
+        assertNotNull(response);
+        assertTrue(response.enabled());
+        assertEquals("EMAIL", response.method());
+    }
+
+    @Test
+    void disableMfaSucceeds() {
+        MfaSetting setting = new MfaSetting(user);
+        setting.setEnabled(true);
+
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+
+        mfaService.disableMfa(userId);
+
+        assertFalse(setting.isEnabled());
+        verify(mfaSettingRepository).save(setting);
+    }
+
+    @Test
+    void getStatusReturnsDisabledWhenNoSetting() {
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
+
+        MfaStatusResponse expected = new MfaStatusResponse(false, null, null);
+        when(mapper.disabledResponse()).thenReturn(expected);
+
+        MfaStatusResponse response = mfaService.getStatus(userId);
+
+        assertNotNull(response);
+        assertFalse(response.enabled());
+    }
+}
