@@ -8,6 +8,8 @@ public final class SecurityRoutes {
             "/auth/refresh",
             "/auth/mfa/send-code",
             "/auth/mfa/verify",
+            "/users",
+            "/users/**",
             "/actuator/health",
             "/actuator/info"
     };
