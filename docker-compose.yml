@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   auth-db:
     image: postgres:16-alpine
@@ -141,6 +139,8 @@ services:
     container_name: eureka-service
     ports:
       - "8761:8761"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
     networks:
       - ticks-network
     healthcheck:
@@ -158,10 +158,11 @@ services:
     ports:
       - "8080:8080"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      JWT_SECRET_KEY: ticks-super-secret-jwt-key-for-production-change-this-to-something-secure
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -184,6 +185,7 @@ services:
     ports:
       - "8081:8081"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: auth-db
       DB_PORT: 5432
       DB_NAME: ticks_auth
@@ -191,7 +193,10 @@ services:
       DB_PASSWORD: postgres
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      JWT_SECRET_KEY: ticks-super-secret-jwt-key-for-production-change-this-to-something-secure
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
+      SMTP_HOST: ${SMTP_HOST:-mailhog}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_AUTH: ${SMTP_AUTH:-false}
     depends_on:
       auth-db:
         condition: service_healthy
@@ -216,6 +221,7 @@ services:
     ports:
       - "8082:8082"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: message-db
       DB_PORT: 5432
       DB_NAME: ticks_messages
@@ -247,6 +253,7 @@ services:
     ports:
       - "8083:8083"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: workspace-db
       DB_PORT: 5432
       DB_NAME: ticks_workspaces
@@ -278,6 +285,7 @@ services:
     ports:
       - "8084:8084"
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_HOST: notification-db
       DB_PORT: 5432
       DB_NAME: ticks_notifications

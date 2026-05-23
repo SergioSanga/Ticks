@@ -1,0 +1,7 @@
+# Development configuration
+# Run with: mvn spring-boot:run -Dspring.profiles.active=dev
+
+logging:
+  level:
+    com.netflix.eureka: DEBUG
+    com.netflix.discovery: DEBUG

@@ -1,0 +1,17 @@
+# Development configuration
+# Run with: mvn spring-boot:run -Dspring.profiles.active=dev
+
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+application:
+  security:
+    jwt:
+      secret-key: AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
