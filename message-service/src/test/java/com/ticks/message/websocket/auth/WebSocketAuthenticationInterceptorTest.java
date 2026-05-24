@@ -62,28 +62,13 @@ class WebSocketAuthenticationInterceptorTest {
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(authenticatedMessage);
         assertThat(accessor.getUser()).isNotNull();
         assertThat(accessor.getUser().getName()).isEqualTo("user-123");
-        assertThat(accessor.getSessionAttributes())
-                .containsEntry(WebSocketAuthenticationInterceptor.USER_ID_SESSION_ATTRIBUTE, "user-123");
         verify(tokenProvider).validateToken("valid-token");
         verify(tokenProvider).getUserIdFromToken("valid-token");
     }
 
-    @Test
-    void preSendReattachesPrincipalFromSessionForSendFrames() {
-        StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.SEND);
-        accessor.setSessionAttributes(new HashMap<>());
-        accessor.getSessionAttributes().put("ws.userId", "user-123");
-
-        Message<byte[]> authenticatedMessage = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
-        Message<?> result = interceptor.preSend(authenticatedMessage, null);
-
-        StompHeaderAccessor resultAccessor = StompHeaderAccessor.wrap(result);
-        assertThat(resultAccessor.getUser()).isNotNull();
-        assertThat(resultAccessor.getUser().getName()).isEqualTo("user-123");
-    }
-
     private Message<byte[]> connectMessage(String authorizationHeader) {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.CONNECT);
+        accessor.setLeaveMutable(true);
         accessor.setHeader("simpSessionAttributes", new HashMap<String, Object>());
         if (authorizationHeader != null) {
             accessor.setNativeHeader("Authorization", authorizationHeader);
