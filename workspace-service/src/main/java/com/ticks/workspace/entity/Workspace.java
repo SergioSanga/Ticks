@@ -38,14 +38,14 @@ public class Workspace {
     @Column(length = 500)
     private String icon;
 
-    @Column(length = 20)
-    private String size;
-
     @Column(name = "invite_code", unique = true, length = 20)
     private String inviteCode;
 
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @OneToMany(mappedBy = "workspace", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<WorkspaceMember> members = new HashSet<>();
@@ -81,14 +81,14 @@ public class Workspace {
     public String getIcon() { return icon; }
     public void setIcon(String icon) { this.icon = icon; }
 
-    public String getSize() { return size; }
-    public void setSize(String size) { this.size = size; }
-
     public String getInviteCode() { return inviteCode; }
     public void setInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
 
     public UUID getCreatedBy() { return createdBy; }
     public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) {this.deletedAt = deletedAt; }
 
     public Set<WorkspaceMember> getMembers() { return members; }
     public void setMembers(Set<WorkspaceMember> members) { this.members = members; }
