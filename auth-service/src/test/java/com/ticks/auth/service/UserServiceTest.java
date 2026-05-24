@@ -5,7 +5,9 @@ import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
+import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
+import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -33,13 +35,16 @@ class UserServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private RefreshTokenRepository refreshTokenRepository;
+
     private PasswordEncoder passwordEncoder;
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        userService = new UserService(userRepository, passwordEncoder, userMapper);
+        userService = new UserService(userRepository, passwordEncoder, userMapper, refreshTokenRepository);
     }
 
     @Test
@@ -195,6 +200,55 @@ class UserServiceTest {
         assertNotNull(response);
         assertEquals(username, response.username());
         verify(userRepository, never()).existsByUsernameIgnoreCase(anyString());
+    }
+
+    @Test
+    void softDeleteUser_success() {
+        UUID userId = UUID.randomUUID();
+
+        User user = new User();
+        user.setId(userId);
+        user.setUsername("testuser");
+        user.setDeleted(false);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        userService.softDeleteUser(userId);
+
+        assertTrue(user.isDeleted());
+        assertNotNull(user.getDeletedAt());
+        verify(userRepository).save(user);
+        verify(refreshTokenRepository).revokeAllByUserId(userId);
+    }
+
+    @Test
+    void softDeleteUser_throws404_whenNotFound() {
+        UUID userId = UUID.randomUUID();
+
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.softDeleteUser(userId));
+        assertTrue(ex.getMessage().contains("User not found"));
+        verify(userRepository, never()).save(any());
+        verify(refreshTokenRepository, never()).revokeAllByUserId(any());
+    }
+
+    @Test
+    void softDeleteUser_throws409_whenAlreadyDeleted() {
+        UUID userId = UUID.randomUUID();
+
+        User user = new User();
+        user.setId(userId);
+        user.setDeleted(true);
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        UserAlreadyDeletedException ex = assertThrows(UserAlreadyDeletedException.class,
+                () -> userService.softDeleteUser(userId));
+        assertTrue(ex.getMessage().contains("already deleted"));
+        verify(userRepository, never()).save(any());
+        verify(refreshTokenRepository, never()).revokeAllByUserId(any());
     }
 
     @Test

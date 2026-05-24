@@ -5,6 +5,7 @@ import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
+import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.service.UserService;
 
 import org.junit.jupiter.api.AfterEach;
@@ -24,7 +25,8 @@ import java.util.Collections;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -170,6 +172,46 @@ class UserControllerTest {
         mockMvc.perform(patch("/users/me/username")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deleteUser_returns204() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doNothing().when(userService).softDeleteUser(userId);
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isNoContent());
+
+        verify(userService).softDeleteUser(userId);
+    }
+
+    @Test
+    void deleteUser_returns404_whenNotFound() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doThrow(new IllegalArgumentException("User not found: " + userId))
+                .when(userService).softDeleteUser(userId);
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deleteUser_returns409_whenAlreadyDeleted() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doThrow(new UserAlreadyDeletedException(userId))
+                .when(userService).softDeleteUser(userId);
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void deleteUser_invalidUUID_returns400() throws Exception {
+        mockMvc.perform(delete("/users/invalid-uuid"))
                 .andExpect(status().isBadRequest());
     }
 }

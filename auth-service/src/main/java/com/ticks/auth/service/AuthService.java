@@ -59,6 +59,10 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
+        if (user.isDeleted()) {
+            throw new BadCredentialsException("User is deleted");
+        }
+
         String accessToken = jwtService.generateAccessToken(userId, Map.of());
         String refreshToken = jwtService.generateRefreshToken(userId);
 
@@ -107,6 +111,10 @@ public class AuthService {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("User not found"));
+
+        if (user.isDeleted()) {
+            throw new InvalidTokenException("User is deleted");
+        }
 
         String newAccessToken = jwtService.generateAccessToken(userId, Map.of());
         String newRefreshToken = jwtService.generateRefreshToken(userId);
