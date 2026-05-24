@@ -1,5 +1,7 @@
 package com.ticks.message.websocket.event;
 
+import com.ticks.message.websocket.enums.RealtimeEventType;
+
 import java.time.Instant;
 
 public record RealtimeEvent<T>(

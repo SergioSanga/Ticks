@@ -1,4 +1,4 @@
-package com.ticks.message.websocket.dto;
+package com.ticks.message.websocket.dto.response;
 
 public record TestConnectionResponse(
         String status,

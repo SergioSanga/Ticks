@@ -1,4 +1,4 @@
-package com.ticks.message.websocket.event;
+package com.ticks.message.websocket.enums;
 
 public enum RealtimeEventType {
     CONNECTION_TESTED,
