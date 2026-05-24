@@ -1,6 +1,7 @@
 package com.ticks.auth.service;
 
 import com.ticks.auth.dto.request.RegisterRequest;
+import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
@@ -16,6 +17,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -93,6 +95,106 @@ class UserServiceTest {
                 () -> userService.createUser(request));
         assertTrue(ex.getMessage().contains("john@test.com"));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void updateUsernameSucceeds() {
+        UUID userId = UUID.randomUUID();
+        String oldUsername = "old_user";
+        String newUsername = "new_user";
+        UpdateUsernameRequest request = new UpdateUsernameRequest(newUsername);
+
+        User existingUser = new User();
+        existingUser.setId(userId);
+        existingUser.setUsername(oldUsername);
+        existingUser.setEmail("user@test.com");
+        existingUser.setName("Test User");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+        when(userRepository.existsByUsernameIgnoreCase(newUsername)).thenReturn(false);
+
+        User savedUser = new User();
+        savedUser.setId(userId);
+        savedUser.setUsername(newUsername);
+        savedUser.setEmail("user@test.com");
+        savedUser.setName("Test User");
+
+        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+
+        UserResponse expectedResponse = new UserResponse(
+                userId, newUsername, "user@test.com", "Test User",
+                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
+        );
+        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+
+        UserResponse response = userService.updateUsername(userId, request);
+
+        assertNotNull(response);
+        assertEquals(newUsername, response.username());
+        verify(userRepository).save(argThat(user ->
+                user.getUsername().equals(newUsername)
+        ));
+    }
+
+    @Test
+    void updateUsernameThrowsWhenUserNotFound() {
+        UUID userId = UUID.randomUUID();
+        UpdateUsernameRequest request = new UpdateUsernameRequest("new_user");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.updateUsername(userId, request));
+        assertTrue(ex.getMessage().contains("User not found"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void updateUsernameThrowsWhenUsernameTaken() {
+        UUID userId = UUID.randomUUID();
+        UpdateUsernameRequest request = new UpdateUsernameRequest("taken_user");
+
+        User existingUser = new User();
+        existingUser.setId(userId);
+        existingUser.setUsername("current_user");
+        existingUser.setEmail("user@test.com");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+        when(userRepository.existsByUsernameIgnoreCase("taken_user")).thenReturn(true);
+
+        DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
+                () -> userService.updateUsername(userId, request));
+        assertTrue(ex.getMessage().contains("taken_user"));
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void updateUsernameSucceedsWhenSameUsername() {
+        UUID userId = UUID.randomUUID();
+        String username = "same_user";
+        UpdateUsernameRequest request = new UpdateUsernameRequest(username);
+
+        User existingUser = new User();
+        existingUser.setId(userId);
+        existingUser.setUsername(username);
+        existingUser.setEmail("user@test.com");
+        existingUser.setName("Test User");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+
+        when(userRepository.save(any(User.class))).thenReturn(existingUser);
+
+        UserResponse expectedResponse = new UserResponse(
+                userId, username, "user@test.com", "Test User",
+                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
+        );
+        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+
+        UserResponse response = userService.updateUsername(userId, request);
+
+        assertNotNull(response);
+        assertEquals(username, response.username());
+        verify(userRepository, never()).existsByUsernameIgnoreCase(anyString());
     }
 
     @Test
