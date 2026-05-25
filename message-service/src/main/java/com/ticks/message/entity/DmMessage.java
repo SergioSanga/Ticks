@@ -11,11 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -25,7 +22,7 @@ import java.util.UUID;
     @Index(name = "idx_dm_messages_sender", columnList = "sender_id"),
     @Index(name = "idx_dm_messages_created_at", columnList = "created_at")
 })
-public class DmMessage {
+public class DmMessage extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -48,24 +45,7 @@ public class DmMessage {
     @Column(name = "is_edited", nullable = false)
     private Boolean isEdited = false;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
     public DmMessage() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -84,9 +64,6 @@ public class DmMessage {
 
     public Boolean getIsEdited() { return isEdited; }
     public void setIsEdited(Boolean isEdited) { this.isEdited = isEdited; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     @Override
     public boolean equals(Object o) {
