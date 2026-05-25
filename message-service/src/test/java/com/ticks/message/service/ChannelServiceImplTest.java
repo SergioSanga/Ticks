@@ -1,10 +1,13 @@
 package com.ticks.message.service;
 
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
+import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
+import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
@@ -16,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -120,5 +124,167 @@ class ChannelServiceImplTest {
         verify(channelRepository, never()).save(any(Channel.class));
         verify(auditManager, never()).audit(any(Channel.class));
         verify(channelMapper, never()).toResponse(any(Channel.class));
+    }
+
+    @Test
+    void updateChangesChannelWhenUserIsWorkspaceAdmin() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        LocalDateTime updatedAt = LocalDateTime.now();
+        Channel channel = channelWithMember(workspaceId, channelId, adminId);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
+                "  Product  ",
+                "Product planning",
+                Channel.ChannelType.PRIVATE
+        );
+        ChannelResponseDto expectedResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PRIVATE,
+                adminId,
+                updatedAt,
+                updatedAt
+        );
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.of(channel));
+        when(channelRepository.existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(workspaceId, "Product", channelId))
+                .thenReturn(false);
+        when(auditManager.audit(channel)).thenReturn(channel);
+        when(channelRepository.save(channel)).thenReturn(channel);
+        when(channelMapper.toResponse(channel)).thenReturn(expectedResponse);
+
+        ChannelResponseDto response = service.update(workspaceId, channelId, adminId, "ADMIN", request);
+
+        assertThat(response).isSameAs(expectedResponse);
+        assertThat(channel.getName()).isEqualTo("Product");
+        assertThat(channel.getDescription()).isEqualTo("Product planning");
+        assertThat(channel.getType()).isEqualTo(Channel.ChannelType.PRIVATE);
+        verify(auditManager).audit(channel);
+        verify(channelRepository).save(channel);
+        verify(channelMapper).toResponse(channel);
+    }
+
+    @Test
+    void updateAllowsWorkspaceAdminRoleHeader() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PUBLIC
+        );
+        ChannelResponseDto expectedResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PUBLIC,
+                channel.getCreatedBy(),
+                null,
+                null
+        );
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.of(channel));
+        when(channelRepository.existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(workspaceId, "Product", channelId))
+                .thenReturn(false);
+        when(auditManager.audit(channel)).thenReturn(channel);
+        when(channelRepository.save(channel)).thenReturn(channel);
+        when(channelMapper.toResponse(channel)).thenReturn(expectedResponse);
+
+        ChannelResponseDto response = service.update(workspaceId, channelId, userId, "WORKSPACE_ADMIN", request);
+
+        assertThat(response).isSameAs(expectedResponse);
+        verify(channelRepository).save(channel);
+    }
+
+    @Test
+    void updateThrowsWhenWorkspaceRoleIsNotAdmin() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, memberId);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PUBLIC
+        );
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.of(channel));
+
+        assertThatThrownBy(() -> service.update(workspaceId, channelId, memberId, "MEMBER", request))
+                .isInstanceOf(ForbiddenChannelOperationException.class)
+                .hasMessageContaining("permission");
+
+        verify(channelRepository, never()).existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(any(), any(), any());
+        verify(channelRepository, never()).save(any(Channel.class));
+        verify(auditManager, never()).audit(any(Channel.class));
+        verify(channelMapper, never()).toResponse(any(Channel.class));
+    }
+
+    @Test
+    void updateThrowsWhenNewChannelNameAlreadyExistsInWorkspace() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, adminId);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PUBLIC
+        );
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.of(channel));
+        when(channelRepository.existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(workspaceId, "Product", channelId))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.update(workspaceId, channelId, adminId, "ADMIN", request))
+                .isInstanceOf(DuplicateChannelNameException.class)
+                .hasMessageContaining("Channel name already exists");
+
+        verify(channelRepository, never()).save(any(Channel.class));
+        verify(auditManager, never()).audit(any(Channel.class));
+        verify(channelMapper, never()).toResponse(any(Channel.class));
+    }
+
+    @Test
+    void updateThrowsWhenChannelDoesNotExistInWorkspace() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PUBLIC
+        );
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.update(workspaceId, channelId, userId, "ADMIN", request))
+                .isInstanceOf(ChannelNotFoundException.class)
+                .hasMessageContaining("Channel not found");
+
+        verify(channelRepository, never()).save(any(Channel.class));
+    }
+
+    private Channel channelWithMember(UUID workspaceId, UUID channelId, UUID userId) {
+        Channel channel = new Channel();
+        channel.setId(channelId);
+        channel.setWorkspaceId(workspaceId);
+        channel.setName("Engineering");
+        channel.setDescription("Team coordination");
+        channel.setType(Channel.ChannelType.PUBLIC);
+        channel.setCreatedBy(userId);
+
+        ChannelMember member = new ChannelMember();
+        member.setChannel(channel);
+        member.setUserId(userId);
+        channel.getMembers().add(member);
+
+        return channel;
     }
 }

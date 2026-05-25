@@ -1,7 +1,9 @@
 package com.ticks.message.controller;
 
 import com.ticks.message.command.channel.CreateChannelCommand;
+import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,11 +27,14 @@ class ChannelControllerTest {
     @Mock
     private CreateChannelCommand createChannelCommand;
 
+    @Mock
+    private UpdateChannelCommand updateChannelCommand;
+
     private ChannelController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new ChannelController(createChannelCommand);
+        controller = new ChannelController(createChannelCommand, updateChannelCommand);
     }
 
     @Test
@@ -68,5 +73,44 @@ class ChannelControllerTest {
         verify(createChannelCommand).setInput(workspaceId, creatorId, request);
         verify(createChannelCommand).execute();
         verify(createChannelCommand).getResponse();
+    }
+
+    @Test
+    void updateExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        LocalDateTime updatedAt = LocalDateTime.now();
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PRIVATE
+        );
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Product",
+                "Product planning",
+                Channel.ChannelType.PRIVATE,
+                userId,
+                updatedAt,
+                updatedAt
+        );
+
+        when(updateChannelCommand.getResponse()).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.update(
+                workspaceId,
+                userId,
+                "ADMIN",
+                channelId,
+                request
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(updateChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
+        verify(updateChannelCommand).execute();
+        verify(updateChannelCommand).getResponse();
     }
 }
