@@ -1,0 +1,17 @@
+package com.ticks.workspace.service;
+
+import com.ticks.workspace.dto.request.WorkspaceRequestDto;
+import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
+import com.ticks.workspace.dto.response.WorkspaceResponseDto;
+
+import java.util.List;
+import java.util.UUID;
+
+public interface WorkspaceService {
+
+    WorkspaceResponseDto create(WorkspaceRequestDto dto, UUID userId);
+    List<WorkspaceResponseDto> findAllByUser(UUID userId);
+    WorkspaceResponseDto findById(UUID id, UUID userId);
+    WorkspaceResponseDto update(UUID id, WorkspaceUpdateRequestDto dto, UUID userId);
+    void delete(UUID id, UUID userId);
+}
