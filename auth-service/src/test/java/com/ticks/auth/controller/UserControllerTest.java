@@ -175,43 +175,49 @@ class UserControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    private void authenticateAs(UUID userId) {
+        User user = new User();
+        user.setId(userId);
+        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
     @Test
     void deleteUser_returns204() throws Exception {
         UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
         doNothing().when(userService).softDeleteUser(userId);
 
-        mockMvc.perform(delete("/users/{id}", userId))
+        mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isNoContent());
 
         verify(userService).softDeleteUser(userId);
     }
 
     @Test
-    void deleteUser_returns404_whenNotFound() throws Exception {
+    void deleteUser_returns400_whenNotFound() throws Exception {
         UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
         doThrow(new IllegalArgumentException("User not found: " + userId))
                 .when(userService).softDeleteUser(userId);
 
-        mockMvc.perform(delete("/users/{id}", userId))
+        mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void deleteUser_returns409_whenAlreadyDeleted() throws Exception {
         UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
         doThrow(new UserAlreadyDeletedException(userId))
                 .when(userService).softDeleteUser(userId);
 
-        mockMvc.perform(delete("/users/{id}", userId))
+        mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isConflict());
     }
 
-    @Test
-    void deleteUser_invalidUUID_returns400() throws Exception {
-        mockMvc.perform(delete("/users/invalid-uuid"))
-                .andExpect(status().isBadRequest());
-    }
+
 }

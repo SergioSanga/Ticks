@@ -45,9 +45,9 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id) {
-        userService.softDeleteUser(id);
+    @DeleteMapping("/me")
+    public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal User user) {
+        userService.softDeleteUser(user.getId());
         return ResponseEntity.noContent().build();
     }
 }
