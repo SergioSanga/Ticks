@@ -6,6 +6,7 @@ import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshToken;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
+import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.security.JwtService;
@@ -34,19 +35,22 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
     private final JwtProperties jwtProperties;
+    private final UserMapper userMapper;
 
     public AuthService(
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             RefreshTokenRepository refreshTokenRepository,
             UserRepository userRepository,
-            JwtProperties jwtProperties
+            JwtProperties jwtProperties,
+            UserMapper userMapper
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenRepository = refreshTokenRepository;
         this.userRepository = userRepository;
         this.jwtProperties = jwtProperties;
+        this.userMapper = userMapper;
     }
 
     @Transactional
@@ -59,6 +63,10 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
+        if (user.isDeleted()) {
+            throw new BadCredentialsException("User is deleted");
+        }
+
         String accessToken = jwtService.generateAccessToken(userId, Map.of());
         String refreshToken = jwtService.generateRefreshToken(userId);
 
@@ -66,15 +74,7 @@ public class AuthService {
 
         log.info("User {} logged in successfully", userId);
 
-        return new AuthResponse(
-                accessToken,
-                refreshToken,
-                jwtProperties.accessTokenExpiration(),
-                userId,
-                user.getEmail(),
-                user.getUsername(),
-                user.getName()
-        );
+        return userMapper.toAuthResponse(user, accessToken, refreshToken, jwtProperties.accessTokenExpiration());
     }
 
     @Transactional
@@ -108,6 +108,10 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("User not found"));
 
+        if (user.isDeleted()) {
+            throw new InvalidTokenException("User is deleted");
+        }
+
         String newAccessToken = jwtService.generateAccessToken(userId, Map.of());
         String newRefreshToken = jwtService.generateRefreshToken(userId);
 
@@ -115,15 +119,7 @@ public class AuthService {
 
         log.info("Tokens refreshed for user {}", userId);
 
-        return new AuthResponse(
-                newAccessToken,
-                newRefreshToken,
-                jwtProperties.accessTokenExpiration(),
-                userId,
-                user.getEmail(),
-                user.getUsername(),
-                user.getName()
-        );
+        return userMapper.toAuthResponse(user, newAccessToken, newRefreshToken, jwtProperties.accessTokenExpiration());
     }
 
     @Transactional

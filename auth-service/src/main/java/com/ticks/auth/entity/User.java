@@ -53,6 +53,12 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(nullable = false)
+    private boolean deleted = false;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     public User() {}
 
     public User(UUID id, String email, String username, String passwordHash, String name,
@@ -66,6 +72,22 @@ public class User {
         this.status = status;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
+    }
+
+    public User(UUID id, String email, String username, String passwordHash, String name,
+                String avatarUrl, UserStatus status, LocalDateTime createdAt, LocalDateTime updatedAt,
+                boolean deleted, LocalDateTime deletedAt) {
+        this.id = id;
+        this.email = email;
+        this.username = username;
+        this.passwordHash = passwordHash;
+        this.name = name;
+        this.avatarUrl = avatarUrl;
+        this.status = status;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.deleted = deleted;
+        this.deletedAt = deletedAt;
     }
 
     @PrePersist
@@ -102,6 +124,12 @@ public class User {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean deleted) { this.deleted = deleted; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 
     @Override
     public boolean equals(Object o) {

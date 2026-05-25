@@ -17,6 +17,10 @@ application:
     jwt:
       secret-key: AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=
 
+eureka:
+  client:
+    enabled: false
+
 logging:
   level:
     com.ticks.auth: DEBUG

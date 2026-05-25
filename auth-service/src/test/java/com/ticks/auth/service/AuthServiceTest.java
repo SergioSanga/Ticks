@@ -6,6 +6,7 @@ import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshToken;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
+import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.security.JwtService;
@@ -46,6 +47,9 @@ class AuthServiceTest {
     @Mock
     private JwtProperties jwtProperties;
 
+    @Mock
+    private UserMapper userMapper;
+
     private AuthService authService;
 
     private static final UUID USER_ID = UUID.randomUUID();
@@ -62,7 +66,8 @@ class AuthServiceTest {
                 jwtService,
                 refreshTokenRepository,
                 userRepository,
-                jwtProperties
+                jwtProperties,
+                userMapper
         );
     }
 
@@ -87,6 +92,9 @@ class AuthServiceTest {
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 
+        when(userMapper.toAuthResponse(user, ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION))
+                .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
+
         AuthResponse response = authService.login(request);
 
         assertNotNull(response);
@@ -99,6 +107,28 @@ class AuthServiceTest {
         assertEquals("Test User", response.name());
 
         verify(refreshTokenRepository).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void login_deletedUser_throwsBadCredentials() {
+        LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
+
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn(USER_ID.toString());
+
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(authentication);
+
+        User user = new User();
+        user.setId(USER_ID);
+        user.setDeleted(true);
+
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+        BadCredentialsException ex = assertThrows(BadCredentialsException.class,
+                () -> authService.login(request));
+        assertTrue(ex.getMessage().contains("deleted"));
+        verify(refreshTokenRepository, never()).save(any());
     }
 
     @Test
@@ -134,6 +164,9 @@ class AuthServiceTest {
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 
+        when(userMapper.toAuthResponse(user, "new-access", "new-refresh", ACCESS_EXPIRATION))
+                .thenReturn(new AuthResponse("new-access", "new-refresh", ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
+
         AuthResponse response = authService.refresh(REFRESH_TOKEN);
 
         assertNotNull(response);
@@ -142,6 +175,28 @@ class AuthServiceTest {
 
         assertTrue(storedToken.isRevoked());
         verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void refresh_deletedUser_throwsInvalidToken() {
+        User user = new User();
+        user.setId(USER_ID);
+        user.setDeleted(true);
+
+        RefreshToken storedToken = new RefreshToken();
+        storedToken.setUserId(USER_ID);
+        storedToken.setToken(REFRESH_TOKEN);
+        storedToken.setExpiresAt(LocalDateTime.now().plusDays(7));
+        storedToken.setRevoked(false);
+
+        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
+        when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+
+        InvalidTokenException ex = assertThrows(InvalidTokenException.class,
+                () -> authService.refresh(REFRESH_TOKEN));
+        assertTrue(ex.getMessage().contains("deleted"));
     }
 
     @Test

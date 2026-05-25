@@ -62,6 +62,9 @@ Thumbs.db
 application-local.yml
 application-local.properties
 
+### Postman collections (local only) ###
+scripts/*.json
+
 ### Secrets ###
 **/secrets/
 *.pem

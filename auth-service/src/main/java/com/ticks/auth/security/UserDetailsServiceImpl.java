@@ -26,6 +26,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
 
+        if (user.isDeleted()) {
+            throw new UsernameNotFoundException("User is deleted: " + email);
+        }
+
         return new org.springframework.security.core.userdetails.User(
                 user.getId().toString(),
                 user.getPasswordHash(),
