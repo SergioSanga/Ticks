@@ -1,8 +1,7 @@
 package com.ticks.gateway.filter;
 
-import com.ticks.gateway.config.SecurityRoutes;
 import com.ticks.gateway.config.JwtTokenProvider;
-import lombok.RequiredArgsConstructor;
+import com.ticks.gateway.config.SecurityRoutes;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
@@ -14,7 +13,6 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 @Component
-@RequiredArgsConstructor
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
@@ -22,6 +20,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     private static final String USER_ID_HEADER = "X-User-Id";
 
     private final JwtTokenProvider tokenProvider;
+
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider) {
+        this.tokenProvider = tokenProvider;
+    }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {

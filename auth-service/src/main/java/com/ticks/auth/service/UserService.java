@@ -33,6 +33,13 @@ public class UserService {
         this.refreshTokenRepository = refreshTokenRepository;
     }
 
+    @Transactional(readOnly = true)
+    public UserResponse getUserById(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+        return userMapper.toResponse(user);
+    }
+
     @Transactional
     public UserResponse createUser(RegisterRequest request) {
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
