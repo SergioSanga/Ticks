@@ -10,9 +10,13 @@ import java.util.UUID;
 @Repository
 public interface ChannelRepository extends JpaRepository<Channel, UUID> {
 
+    boolean existsByWorkspaceIdAndName(UUID workspaceId, String name);
+
     boolean existsByWorkspaceIdAndNameIgnoreCase(UUID workspaceId, String name);
 
     boolean existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(UUID workspaceId, String name, UUID id);
 
     Optional<Channel> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
+
+    Optional<Channel> findByIdAndWorkspaceIdAndIsRemovedFalse(UUID id, UUID workspaceId);
 }

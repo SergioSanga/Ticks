@@ -5,6 +5,7 @@ import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
+import com.ticks.message.entity.Message;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
@@ -35,10 +36,19 @@ public class ChannelServiceImpl implements ChannelService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ChannelResponseDto get(UUID workspaceId, UUID channelId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        return channelMapper.toResponse(channel);
+    }
+
+    @Override
     @Transactional
     public ChannelResponseDto create(UUID workspaceId, UUID creatorId, ChannelCreateRequestDto request) {
         String channelName = request.name().trim();
-        if (channelRepository.existsByWorkspaceIdAndNameIgnoreCase(workspaceId, channelName)) {
+        if (channelRepository.existsByWorkspaceIdAndName(workspaceId, channelName)) {
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
@@ -84,6 +94,28 @@ public class ChannelServiceImpl implements ChannelService {
         auditManager.audit(channel);
 
         return channelMapper.toResponse(channelRepository.save(channel));
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID workspaceId, UUID channelId, UUID userId, String workspaceRole) {
+        Channel channel = channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        if (!canEdit(workspaceRole)) {
+            throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
+        }
+
+        channel.setIsRemoved(true);
+        auditManager.audit(channel);
+
+        for (Message message : channel.getMessages()) {
+            message.setIsDeleted(true);
+            message.setIsRemoved(true);
+            auditManager.audit(message);
+        }
+
+        channelRepository.save(channel);
     }
 
     private boolean canEdit(String workspaceRole) {

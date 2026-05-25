@@ -8,6 +8,8 @@ import java.util.UUID;
 
 public interface ChannelService {
 
+    ChannelResponseDto get(UUID workspaceId, UUID channelId);
+
     ChannelResponseDto create(UUID workspaceId, UUID creatorId, ChannelCreateRequestDto request);
 
     ChannelResponseDto update(UUID workspaceId,
@@ -15,4 +17,6 @@ public interface ChannelService {
                               UUID userId,
                               String workspaceRole,
                               ChannelUpdateRequestDto request);
+
+    void delete(UUID workspaceId, UUID channelId, UUID userId, String workspaceRole);
 }

@@ -1,6 +1,8 @@
 package com.ticks.message.controller;
 
 import com.ticks.message.command.channel.CreateChannelCommand;
+import com.ticks.message.command.channel.DeleteChannelCommand;
+import com.ticks.message.command.channel.GetChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
@@ -30,11 +32,51 @@ class ChannelControllerTest {
     @Mock
     private UpdateChannelCommand updateChannelCommand;
 
+    @Mock
+    private DeleteChannelCommand deleteChannelCommand;
+
+    @Mock
+    private GetChannelCommand getChannelCommand;
+
     private ChannelController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new ChannelController(createChannelCommand, updateChannelCommand);
+        controller = new ChannelController(
+                createChannelCommand,
+                updateChannelCommand,
+                deleteChannelCommand,
+                getChannelCommand
+        );
+    }
+
+    @Test
+    void getExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime createdAt = LocalDateTime.now();
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Engineering",
+                "Team coordination",
+                Channel.ChannelType.PUBLIC,
+                creatorId,
+                createdAt,
+                createdAt
+        );
+
+        when(getChannelCommand.getResponse()).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.get(workspaceId, userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(getChannelCommand).setInput(workspaceId, channelId);
+        verify(getChannelCommand).execute();
+        verify(getChannelCommand).getResponse();
     }
 
     @Test
@@ -112,5 +154,24 @@ class ChannelControllerTest {
         verify(updateChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
         verify(updateChannelCommand).execute();
         verify(updateChannelCommand).getResponse();
+    }
+
+    @Test
+    void deleteExecutesCommandAndReturnsNoContentResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+
+        ResponseEntity<Void> response = controller.delete(
+                workspaceId,
+                userId,
+                "ADMIN",
+                channelId
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getBody()).isNull();
+        verify(deleteChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN");
+        verify(deleteChannelCommand).execute();
     }
 }

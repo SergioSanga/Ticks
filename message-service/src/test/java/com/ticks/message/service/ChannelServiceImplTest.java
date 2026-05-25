@@ -5,6 +5,7 @@ import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
+import com.ticks.message.entity.Message;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
@@ -70,7 +71,7 @@ class ChannelServiceImplTest {
                 createdAt
         );
 
-        when(channelRepository.existsByWorkspaceIdAndNameIgnoreCase(workspaceId, "Engineering"))
+        when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering"))
                 .thenReturn(false);
         when(auditManager.audit(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
@@ -114,7 +115,7 @@ class ChannelServiceImplTest {
                 Channel.ChannelType.PUBLIC
         );
 
-        when(channelRepository.existsByWorkspaceIdAndNameIgnoreCase(workspaceId, "Engineering"))
+        when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering"))
                 .thenReturn(true);
 
         assertThatThrownBy(() -> service.create(workspaceId, creatorId, request))
@@ -123,6 +124,49 @@ class ChannelServiceImplTest {
 
         verify(channelRepository, never()).save(any(Channel.class));
         verify(auditManager, never()).audit(any(Channel.class));
+        verify(channelMapper, never()).toResponse(any(Channel.class));
+    }
+
+    @Test
+    void getReturnsMappedChannelWhenChannelExistsInWorkspace() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime createdAt = LocalDateTime.now();
+        Channel channel = channelWithMember(workspaceId, channelId, creatorId);
+        ChannelResponseDto expectedResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Engineering",
+                "Team coordination",
+                Channel.ChannelType.PUBLIC,
+                creatorId,
+                createdAt,
+                createdAt
+        );
+
+        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+        when(channelMapper.toResponse(channel)).thenReturn(expectedResponse);
+
+        ChannelResponseDto response = service.get(workspaceId, channelId);
+
+        assertThat(response).isSameAs(expectedResponse);
+        verify(channelMapper).toResponse(channel);
+    }
+
+    @Test
+    void getThrowsWhenChannelDoesNotExistOrIsRemoved() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+
+        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.get(workspaceId, channelId))
+                .isInstanceOf(ChannelNotFoundException.class)
+                .hasMessageContaining("Channel not found");
+
         verify(channelMapper, never()).toResponse(any(Channel.class));
     }
 
@@ -271,6 +315,71 @@ class ChannelServiceImplTest {
         verify(channelRepository, never()).save(any(Channel.class));
     }
 
+    @Test
+    void deleteSoftDeletesChannelAndMessagesWhenUserIsWorkspaceAdmin() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID adminId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, adminId);
+        Message firstMessage = messageInChannel(channel, UUID.randomUUID());
+        Message secondMessage = messageInChannel(channel, UUID.randomUUID());
+        channel.getMessages().add(firstMessage);
+        channel.getMessages().add(secondMessage);
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.of(channel));
+        when(auditManager.audit(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(auditManager.audit(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(channelRepository.save(channel)).thenReturn(channel);
+
+        service.delete(workspaceId, channelId, adminId, "ADMIN");
+
+        assertThat(channel.getIsRemoved()).isTrue();
+        assertThat(firstMessage.getIsDeleted()).isTrue();
+        assertThat(firstMessage.getIsRemoved()).isTrue();
+        assertThat(secondMessage.getIsDeleted()).isTrue();
+        assertThat(secondMessage.getIsRemoved()).isTrue();
+        verify(auditManager).audit(channel);
+        verify(auditManager).audit(firstMessage);
+        verify(auditManager).audit(secondMessage);
+        verify(channelRepository).save(channel);
+    }
+
+    @Test
+    void deleteThrowsWhenWorkspaceRoleIsNotAdmin() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, memberId);
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.of(channel));
+
+        assertThatThrownBy(() -> service.delete(workspaceId, channelId, memberId, "MEMBER"))
+                .isInstanceOf(ForbiddenChannelOperationException.class)
+                .hasMessageContaining("permission");
+
+        assertThat(channel.getIsRemoved()).isFalse();
+        verify(channelRepository, never()).save(any(Channel.class));
+        verify(auditManager, never()).audit(any(Channel.class));
+        verify(auditManager, never()).audit(any(Message.class));
+    }
+
+    @Test
+    void deleteThrowsWhenChannelDoesNotExistInWorkspace() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+
+        when(channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.delete(workspaceId, channelId, userId, "ADMIN"))
+                .isInstanceOf(ChannelNotFoundException.class)
+                .hasMessageContaining("Channel not found");
+
+        verify(channelRepository, never()).save(any(Channel.class));
+        verify(auditManager, never()).audit(any(Channel.class));
+        verify(auditManager, never()).audit(any(Message.class));
+    }
+
     private Channel channelWithMember(UUID workspaceId, UUID channelId, UUID userId) {
         Channel channel = new Channel();
         channel.setId(channelId);
@@ -286,5 +395,13 @@ class ChannelServiceImplTest {
         channel.getMembers().add(member);
 
         return channel;
+    }
+
+    private Message messageInChannel(Channel channel, UUID userId) {
+        Message message = new Message();
+        message.setChannel(channel);
+        message.setUserId(userId);
+        message.setContent("Hello");
+        return message;
     }
 }
