@@ -1,10 +1,13 @@
 package com.ticks.message.service;
 
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
+import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
+import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
@@ -54,5 +57,43 @@ public class ChannelServiceImpl implements ChannelService {
         auditManager.audit(channel);
 
         return channelMapper.toResponse(channelRepository.save(channel));
+    }
+
+    @Override
+    @Transactional
+    public ChannelResponseDto update(UUID workspaceId,
+                                     UUID channelId,
+                                     UUID userId,
+                                     String workspaceRole,
+                                     ChannelUpdateRequestDto request) {
+        Channel channel = channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        if (!canEdit(workspaceRole)) {
+            throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
+        }
+
+        String channelName = request.name().trim();
+        if (channelRepository.existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(workspaceId, channelName, channelId)) {
+            throw new DuplicateChannelNameException("Channel name already exists in this workspace");
+        }
+
+        channel.setName(channelName);
+        channel.setDescription(request.description());
+        channel.setType(request.visibility());
+        auditManager.audit(channel);
+
+        return channelMapper.toResponse(channelRepository.save(channel));
+    }
+
+    private boolean canEdit(String workspaceRole) {
+        if (workspaceRole == null || workspaceRole.isBlank()) {
+            return false;
+        }
+
+        String normalizedRole = workspaceRole.trim().toUpperCase();
+        return "ADMIN".equals(normalizedRole)
+                || "WORKSPACE_ADMIN".equals(normalizedRole)
+                || "OWNER".equals(normalizedRole);
     }
 }
