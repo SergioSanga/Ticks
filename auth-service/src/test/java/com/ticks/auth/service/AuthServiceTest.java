@@ -6,6 +6,7 @@ import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshToken;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
+import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.security.JwtService;
@@ -46,6 +47,9 @@ class AuthServiceTest {
     @Mock
     private JwtProperties jwtProperties;
 
+    @Mock
+    private UserMapper userMapper;
+
     private AuthService authService;
 
     private static final UUID USER_ID = UUID.randomUUID();
@@ -62,7 +66,8 @@ class AuthServiceTest {
                 jwtService,
                 refreshTokenRepository,
                 userRepository,
-                jwtProperties
+                jwtProperties,
+                userMapper
         );
     }
 
@@ -86,6 +91,9 @@ class AuthServiceTest {
         when(jwtService.generateAccessToken(eq(USER_ID), anyMap())).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
+
+        when(userMapper.toAuthResponse(user, ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION))
+                .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
 
         AuthResponse response = authService.login(request);
 
@@ -155,6 +163,9 @@ class AuthServiceTest {
         when(jwtService.generateAccessToken(eq(USER_ID), anyMap())).thenReturn("new-access");
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
+
+        when(userMapper.toAuthResponse(user, "new-access", "new-refresh", ACCESS_EXPIRATION))
+                .thenReturn(new AuthResponse("new-access", "new-refresh", ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
 
         AuthResponse response = authService.refresh(REFRESH_TOKEN);
 

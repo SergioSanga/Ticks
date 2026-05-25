@@ -43,11 +43,8 @@ public class UserService {
             throw new DuplicateResourceException("Email", request.email());
         }
 
-        User user = new User();
-        user.setUsername(request.username());
-        user.setEmail(request.email());
-        user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setName(request.name());
+        User user = userMapper.toEntity(request);
+        user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);
@@ -58,14 +55,12 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
 
-        String newUsername = request.username();
-
-        if (!user.getUsername().equalsIgnoreCase(newUsername)
-                && userRepository.existsByUsernameIgnoreCase(newUsername)) {
-            throw new DuplicateResourceException("Username", newUsername);
+        if (!user.getUsername().equalsIgnoreCase(request.username())
+                && userRepository.existsByUsernameIgnoreCase(request.username())) {
+            throw new DuplicateResourceException("Username", request.username());
         }
 
-        user.setUsername(newUsername);
+        userMapper.updateUsername(user, request);
         user = userRepository.save(user);
         return userMapper.toResponse(user);
     }

@@ -55,6 +55,13 @@ class UserServiceTest {
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
 
+        User mappedUser = new User();
+        mappedUser.setUsername("john_doe");
+        mappedUser.setEmail("john@test.com");
+        mappedUser.setPasswordHash("password123");
+        mappedUser.setName("John Doe");
+        when(userMapper.toEntity(request)).thenReturn(mappedUser);
+
         User savedUser = new User();
         savedUser.setId(userId);
         savedUser.setUsername("john_doe");
@@ -117,6 +124,11 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.existsByUsernameIgnoreCase(newUsername)).thenReturn(false);
+
+        doAnswer(invocation -> {
+            ((User) invocation.getArgument(0)).setUsername(newUsername);
+            return null;
+        }).when(userMapper).updateUsername(any(User.class), any(UpdateUsernameRequest.class));
 
         User savedUser = new User();
         savedUser.setId(userId);
@@ -186,6 +198,11 @@ class UserServiceTest {
         existingUser.setName("Test User");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+
+        doAnswer(invocation -> {
+            ((User) invocation.getArgument(0)).setUsername(request.username());
+            return null;
+        }).when(userMapper).updateUsername(any(User.class), any(UpdateUsernameRequest.class));
 
         when(userRepository.save(any(User.class))).thenReturn(existingUser);
 
@@ -257,6 +274,13 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
+
+        User mappedUser = new User();
+        mappedUser.setUsername("john_doe");
+        mappedUser.setEmail("john@test.com");
+        mappedUser.setPasswordHash("password123");
+        mappedUser.setName("John Doe");
+        when(userMapper.toEntity(request)).thenReturn(mappedUser);
 
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
