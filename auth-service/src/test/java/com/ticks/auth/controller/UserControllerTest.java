@@ -1,24 +1,33 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
+import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.service.UserService;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -33,6 +42,11 @@ class UserControllerTest {
 
     @MockBean
     private UserService userService;
+
+    @AfterEach
+    void tearDown() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void createUser_returns201() throws Exception {
@@ -100,6 +114,104 @@ class UserControllerTest {
         mockMvc.perform(post("/users")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"john_doe\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateUsername_returns200() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UserResponse response = new UserResponse(
+                userId, "new_username", "user@test.com", "Test User",
+                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
+        );
+
+        when(userService.updateUsername(eq(userId), any(UpdateUsernameRequest.class))).thenReturn(response);
+
+        User user = new User();
+        user.setId(userId);
+        user.setUsername("old_username");
+        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        mockMvc.perform(patch("/users/me/username")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new_username\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("new_username"))
+                .andExpect(jsonPath("$.id").value(userId.toString()));
+    }
+
+    @Test
+    void updateUsername_duplicate_returns409() throws Exception {
+        UUID userId = UUID.randomUUID();
+        when(userService.updateUsername(eq(userId), any(UpdateUsernameRequest.class)))
+                .thenThrow(new DuplicateResourceException("Username", "taken"));
+
+        User user = new User();
+        user.setId(userId);
+        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+
+        mockMvc.perform(patch("/users/me/username")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"taken\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Conflict"));
+    }
+
+    @Test
+    void updateUsername_invalidUsername_returns400() throws Exception {
+        mockMvc.perform(patch("/users/me/username")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"bad user!\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void updateUsername_blankUsername_returns400() throws Exception {
+        mockMvc.perform(patch("/users/me/username")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deleteUser_returns204() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doNothing().when(userService).softDeleteUser(userId);
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isNoContent());
+
+        verify(userService).softDeleteUser(userId);
+    }
+
+    @Test
+    void deleteUser_returns404_whenNotFound() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doThrow(new IllegalArgumentException("User not found: " + userId))
+                .when(userService).softDeleteUser(userId);
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void deleteUser_returns409_whenAlreadyDeleted() throws Exception {
+        UUID userId = UUID.randomUUID();
+
+        doThrow(new UserAlreadyDeletedException(userId))
+                .when(userService).softDeleteUser(userId);
+
+        mockMvc.perform(delete("/users/{id}", userId))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void deleteUser_invalidUUID_returns400() throws Exception {
+        mockMvc.perform(delete("/users/invalid-uuid"))
                 .andExpect(status().isBadRequest());
     }
 }

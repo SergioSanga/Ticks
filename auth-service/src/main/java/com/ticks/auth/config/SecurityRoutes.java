@@ -6,10 +6,10 @@ public final class SecurityRoutes {
             "/auth/login",
             "/auth/register",
             "/auth/refresh",
+            "/auth/logout",
             "/auth/mfa/send-code",
             "/auth/mfa/verify",
             "/users",
-            "/users/**",
             "/actuator/health",
             "/actuator/info"
     };
