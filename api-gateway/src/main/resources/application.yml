@@ -75,6 +75,7 @@ spring:
       default-filters:
         - name: RequestRateLimiter
           args:
+            key-resolver: "#{@ipKeyResolver}"
             redis-rate-limiter:
               replenishRate: 100
               burstCapacity: 200

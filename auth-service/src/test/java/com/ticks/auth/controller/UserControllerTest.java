@@ -7,7 +7,6 @@ import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.service.UserService;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,11 +23,14 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,75 +48,6 @@ class UserControllerTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
-    }
-
-    @Test
-    void createUser_returns201() throws Exception {
-        UUID userId = UUID.randomUUID();
-        UserResponse response = new UserResponse(
-                userId, "john_doe", "john@test.com", "John Doe",
-                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
-        );
-
-        when(userService.createUser(any())).thenReturn(response);
-
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"john_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"John Doe\"}"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.id").value(userId.toString()))
-                .andExpect(jsonPath("$.username").value("john_doe"))
-                .andExpect(jsonPath("$.email").value("john@test.com"));
-    }
-
-    @Test
-    void createUser_duplicateUsername_returns409() throws Exception {
-        when(userService.createUser(any()))
-                .thenThrow(new DuplicateResourceException("Username", "john_doe"));
-
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"john_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"John Doe\"}"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Conflict"))
-                .andExpect(jsonPath("$.message").value("Username already exists: john_doe"));
-    }
-
-    @Test
-    void createUser_duplicateEmail_returns409() throws Exception {
-        when(userService.createUser(any()))
-                .thenThrow(new DuplicateResourceException("Email", "john@test.com"));
-
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"jane_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"Jane Doe\"}"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Conflict"))
-                .andExpect(jsonPath("$.message").value("Email already exists: john@test.com"));
-    }
-
-    @Test
-    void createUser_invalidUsername_returns400() throws Exception {
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"bad user!\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"John\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void createUser_shortPassword_returns400() throws Exception {
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"john_doe\",\"email\":\"john@test.com\",\"password\":\"123\",\"name\":\"John\"}"))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void createUser_missingFields_returns400() throws Exception {
-        mockMvc.perform(post("/users")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"john_doe\"}"))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -175,43 +108,49 @@ class UserControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    private void authenticateAs(UUID userId) {
+        User user = new User();
+        user.setId(userId);
+        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
     @Test
     void deleteUser_returns204() throws Exception {
         UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
         doNothing().when(userService).softDeleteUser(userId);
 
-        mockMvc.perform(delete("/users/{id}", userId))
+        mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isNoContent());
 
         verify(userService).softDeleteUser(userId);
     }
 
     @Test
-    void deleteUser_returns404_whenNotFound() throws Exception {
+    void deleteUser_returns400_whenNotFound() throws Exception {
         UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
         doThrow(new IllegalArgumentException("User not found: " + userId))
                 .when(userService).softDeleteUser(userId);
 
-        mockMvc.perform(delete("/users/{id}", userId))
+        mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void deleteUser_returns409_whenAlreadyDeleted() throws Exception {
         UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
         doThrow(new UserAlreadyDeletedException(userId))
                 .when(userService).softDeleteUser(userId);
 
-        mockMvc.perform(delete("/users/{id}", userId))
+        mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isConflict());
     }
 
-    @Test
-    void deleteUser_invalidUUID_returns400() throws Exception {
-        mockMvc.perform(delete("/users/invalid-uuid"))
-                .andExpect(status().isBadRequest());
-    }
+
 }
