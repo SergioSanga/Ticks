@@ -1,0 +1,13 @@
+package com.ticks.message.repository;
+
+import com.ticks.message.entity.Channel;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.UUID;
+
+@Repository
+public interface ChannelRepository extends JpaRepository<Channel, UUID> {
+
+    boolean existsByWorkspaceIdAndNameIgnoreCase(UUID workspaceId, String name);
+}
