@@ -9,10 +9,10 @@ import lombok.Setter;
 @Setter
 public class WorkspaceRequestDto {
 
-    @NotBlank(message = "El nombre del workspace es obligatorio")
-    @Size(min = 2, max = 100, message = "El nombre debe tener entre 2 y 100 caracteres")
+    @NotBlank(message = "The workspace name is required")
+    @Size(min = 2, max = 100, message = "The name must be between 2 and 100 characters long")
     private String name;
 
-    @Size(max = 500, message = "La URL del icono no puede superar 500 caracteres")
+    @Size(max = 500, message = "The icon URL cannot exceed 500 characters")
     private String icon;
 }

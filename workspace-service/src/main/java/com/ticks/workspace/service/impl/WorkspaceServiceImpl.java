@@ -1,4 +1,4 @@
-package com.ticks.workspace.service;
+package com.ticks.workspace.service.impl;
 
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
@@ -9,6 +9,7 @@ import com.ticks.workspace.exception.WorkspaceAlreadyExistsException;
 import com.ticks.workspace.exception.WorkspaceNotFoundException;
 import com.ticks.workspace.mapper.WorkspaceMapper;
 import com.ticks.workspace.repository.WorkspaceRepository;
+import com.ticks.workspace.service.WorkspaceService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +37,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         if (workspaceRepository.existsBySlugAndCreatedBy(slug, userId)) {
             throw new WorkspaceAlreadyExistsException(
-                    "Ya tienes un workspace con el nombre: " + dto.getName()
+                    "You already have a workspace with the name: " + dto.getName()
             );
         }
 
@@ -64,15 +65,15 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceResponseDto findById(UUID id, UUID userId) {
         Workspace workspace = workspaceRepository.findActiveById(id)
                 .orElseThrow(() -> new WorkspaceNotFoundException(
-                        "Workspace no encontrado"
+                        "Workspace not found"
                 ));
 
-        boolean esMiembro = workspace.getMembers().stream()
+        boolean isMember = workspace.getMembers().stream()
                 .anyMatch(m -> m.getUserId().equals(userId) && m.getIsActive());
 
-        if (!workspace.getCreatedBy().equals(userId) && !esMiembro) {
+        if (!workspace.getCreatedBy().equals(userId) && !isMember) {
             throw new UnauthorizedWorkspaceException(
-                    "No tienes acceso a este workspace"
+                    "You do not have access to this workspace"
             );
         }
 
@@ -84,12 +85,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceResponseDto update(UUID id, WorkspaceUpdateRequestDto dto, UUID userId) {
         Workspace workspace = workspaceRepository.findActiveById(id)
                 .orElseThrow(() -> new WorkspaceNotFoundException(
-                        "Workspace no encontrado"
+                        "Workspace not found"
                 ));
 
         if (!workspace.getCreatedBy().equals(userId)) {
             throw new UnauthorizedWorkspaceException(
-                    "Solo el creador puede editar este workspace"
+                    "Only the creator can edit this workspace"
             );
         }
 
@@ -98,7 +99,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             if (!nuevoSlug.equals(workspace.getSlug()) &&
                     workspaceRepository.existsBySlugAndCreatedBy(nuevoSlug, userId)) {
                 throw new WorkspaceAlreadyExistsException(
-                        "Ya tienes un workspace con el nombre: " + dto.getName()
+                        "You already have a workspace with the name: " + dto.getName()
                 );
             }
             workspace.setName(dto.getName());
@@ -117,12 +118,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public void delete(UUID id, UUID userId) {
         Workspace workspace = workspaceRepository.findActiveById(id)
                 .orElseThrow(() -> new WorkspaceNotFoundException(
-                        "Workspace no encontrado"
+                        "Workspace not found"
                 ));
 
         if (!workspace.getCreatedBy().equals(userId)) {
             throw new UnauthorizedWorkspaceException(
-                    "Solo el creador puede eliminar este workspace"
+                    "Only the creator can edit this workspace"
             );
         }
 
