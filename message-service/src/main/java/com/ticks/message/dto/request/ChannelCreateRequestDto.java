@@ -7,13 +7,13 @@ import jakarta.validation.constraints.Size;
 
 public record ChannelCreateRequestDto(
 
-        @NotBlank
-        @Size(max = 100)
+        @NotBlank(message = "Channel name is required")
+        @Size(max = 100, message = "Channel name must be 100 characters or fewer")
         String name,
 
         String description,
 
-        @NotNull
+        @NotNull(message = "Channel visibility is required and must be PUBLIC or PRIVATE")
         Channel.ChannelType visibility
 
 ) {

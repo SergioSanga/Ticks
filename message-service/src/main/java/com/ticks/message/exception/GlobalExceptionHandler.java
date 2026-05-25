@@ -1,6 +1,8 @@
 package com.ticks.message.exception;
 
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.ticks.message.dto.response.ErrorResponseDto;
+import com.ticks.message.entity.Channel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -29,6 +31,28 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
+    @ExceptionHandler(ForbiddenChannelOperationException.class)
+    public ResponseEntity<ErrorResponseDto> handleForbiddenChannelOperation(ForbiddenChannelOperationException ex) {
+        ErrorResponseDto error = new ErrorResponseDto(
+                HttpStatus.FORBIDDEN.value(),
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(ChannelNotFoundException.class)
+    public ResponseEntity<ErrorResponseDto> handleChannelNotFound(ChannelNotFoundException ex) {
+        ErrorResponseDto error = new ErrorResponseDto(
+                HttpStatus.NOT_FOUND.value(),
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponseDto> handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
@@ -48,14 +72,37 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             MissingRequestHeaderException.class,
-            MethodArgumentTypeMismatchException.class,
-            HttpMessageNotReadableException.class
+            MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity<ErrorResponseDto> handleBadRequest(Exception ex) {
         ErrorResponseDto error = new ErrorResponseDto(
                 HttpStatus.BAD_REQUEST.value(),
                 ex.getMessage(),
                 LocalDateTime.now()
+        );
+
+        return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponseDto> handleUnreadableMessage(HttpMessageNotReadableException ex) {
+        Map<String, String> errors = new HashMap<>();
+        String message = "Invalid request body";
+
+        if (ex.getCause() instanceof InvalidFormatException invalidFormatException
+                && Channel.ChannelType.class.equals(invalidFormatException.getTargetType())) {
+            String fieldName = invalidFormatException.getPath().isEmpty()
+                    ? "visibility"
+                    : invalidFormatException.getPath().getLast().getFieldName();
+            errors.put(fieldName, "Channel visibility must be PUBLIC or PRIVATE");
+            message = "Validation error";
+        }
+
+        ErrorResponseDto error = new ErrorResponseDto(
+                HttpStatus.BAD_REQUEST.value(),
+                message,
+                LocalDateTime.now(),
+                errors.isEmpty() ? null : errors
         );
 
         return ResponseEntity.badRequest().body(error);
