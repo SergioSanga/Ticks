@@ -1,5 +1,6 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.command.CommandInvoker;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class})
+@ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class, CommandInvoker.class})
 class UserControllerTest {
 
     @Autowired

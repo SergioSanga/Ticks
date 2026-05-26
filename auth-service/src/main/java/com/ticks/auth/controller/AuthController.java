@@ -1,5 +1,10 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.LoginCommand;
+import com.ticks.auth.command.LogoutCommand;
+import com.ticks.auth.command.RefreshCommand;
+import com.ticks.auth.command.RegisterCommand;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.request.LogoutRequest;
 import com.ticks.auth.dto.request.RefreshTokenRequest;
@@ -20,35 +25,45 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/auth")
 public class AuthController {
 
+    private final CommandInvoker commandInvoker;
     private final AuthService authService;
     private final UserService userService;
 
-    public AuthController(AuthService authService, UserService userService) {
+    public AuthController(CommandInvoker commandInvoker, AuthService authService, UserService userService) {
+        this.commandInvoker = commandInvoker;
         this.authService = authService;
         this.userService = userService;
     }
 
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-        UserResponse response = userService.createUser(request);
+        UserResponse response = commandInvoker.execute(
+                new RegisterCommand(userService, request),
+                "Register new user");
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.login(request);
+        AuthResponse response = commandInvoker.execute(
+                new LoginCommand(authService, request),
+                "User login");
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/refresh")
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        AuthResponse response = authService.refresh(request.refreshToken());
+        AuthResponse response = commandInvoker.execute(
+                new RefreshCommand(authService, request.refreshToken()),
+                "Token refresh");
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
-        authService.logout(request.refreshToken());
+        commandInvoker.execute(
+                new LogoutCommand(authService, request.refreshToken()),
+                "User logout");
         return ResponseEntity.noContent().build();
     }
 }
