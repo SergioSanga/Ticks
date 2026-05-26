@@ -1,5 +1,11 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.DisableMfaCommand;
+import com.ticks.auth.command.EnableMfaCommand;
+import com.ticks.auth.command.GetMfaStatusCommand;
+import com.ticks.auth.command.SendMfaCodeCommand;
+import com.ticks.auth.command.VerifyMfaCommand;
 import com.ticks.auth.dto.request.MfaEnableRequest;
 import com.ticks.auth.dto.request.MfaSendCodeRequest;
 import com.ticks.auth.dto.request.MfaVerifyRequest;
@@ -26,21 +32,27 @@ import java.util.UUID;
 @RequestMapping("/auth/mfa")
 public class MfaController {
 
+    private final CommandInvoker commandInvoker;
     private final MfaService mfaService;
 
-    public MfaController(MfaService mfaService) {
+    public MfaController(CommandInvoker commandInvoker, MfaService mfaService) {
+        this.commandInvoker = commandInvoker;
         this.mfaService = mfaService;
     }
 
     @PostMapping("/send-code")
     public ResponseEntity<MfaSendCodeResponse> sendCode(@Valid @RequestBody MfaSendCodeRequest request) {
-        MfaSendCodeResponse response = mfaService.sendCode(UUID.fromString(request.userId()));
+        MfaSendCodeResponse response = commandInvoker.execute(
+                new SendMfaCodeCommand(mfaService, UUID.fromString(request.userId())),
+                "Send MFA code");
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/verify")
     public ResponseEntity<MfaVerifyResponse> verify(@Valid @RequestBody MfaVerifyRequest request) {
-        MfaVerifyResponse response = mfaService.verifyCode(request.challengeToken(), request.code());
+        MfaVerifyResponse response = commandInvoker.execute(
+                new VerifyMfaCommand(mfaService, request.challengeToken(), request.code()),
+                "Verify MFA code");
 
         if (response.valid()) {
             return ResponseEntity.ok(response);
@@ -51,7 +63,9 @@ public class MfaController {
 
     @GetMapping("/status")
     public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal User user) {
-        MfaStatusResponse status = mfaService.getStatus(user.getId());
+        MfaStatusResponse status = commandInvoker.execute(
+                new GetMfaStatusCommand(mfaService, user.getId()),
+                "Get MFA status");
         return ResponseEntity.ok(status);
     }
 
@@ -60,13 +74,17 @@ public class MfaController {
             @AuthenticationPrincipal User user,
             @Valid @RequestBody MfaEnableRequest request
     ) {
-        MfaStatusResponse status = mfaService.enableMfa(user, request.email());
+        MfaStatusResponse status = commandInvoker.execute(
+                new EnableMfaCommand(mfaService, user, request.email()),
+                "Enable MFA");
         return ResponseEntity.ok(status);
     }
 
     @PostMapping("/disable")
     public ResponseEntity<Void> disable(@AuthenticationPrincipal User user) {
-        mfaService.disableMfa(user.getId());
+        commandInvoker.execute(
+                new DisableMfaCommand(mfaService, user.getId()),
+                "Disable MFA");
         return ResponseEntity.noContent().build();
     }
 }

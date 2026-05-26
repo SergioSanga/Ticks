@@ -1,5 +1,9 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.DeleteUserCommand;
+import com.ticks.auth.command.GetCurrentUserCommand;
+import com.ticks.auth.command.UpdateUsernameCommand;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
@@ -18,15 +22,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/users")
 public class UserController {
 
+    private final CommandInvoker commandInvoker;
     private final UserService userService;
 
-    public UserController(UserService userService) {
+    public UserController(CommandInvoker commandInvoker, UserService userService) {
+        this.commandInvoker = commandInvoker;
         this.userService = userService;
     }
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
-        UserResponse response = userService.getUserById(user.getId());
+        UserResponse response = commandInvoker.execute(
+                new GetCurrentUserCommand(userService, user.getId()),
+                "Get current user profile");
         return ResponseEntity.ok(response);
     }
 
@@ -34,13 +42,17 @@ public class UserController {
     public ResponseEntity<UserResponse> updateUsername(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody UpdateUsernameRequest request) {
-        UserResponse response = userService.updateUsername(user.getId(), request);
+        UserResponse response = commandInvoker.execute(
+                new UpdateUsernameCommand(userService, user.getId(), request),
+                "Update username");
         return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/me")
     public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal User user) {
-        userService.softDeleteUser(user.getId());
+        commandInvoker.execute(
+                new DeleteUserCommand(userService, user.getId()),
+                "Soft delete user");
         return ResponseEntity.noContent().build();
     }
 }

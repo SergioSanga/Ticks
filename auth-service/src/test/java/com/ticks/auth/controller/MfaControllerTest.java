@@ -1,5 +1,6 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.command.CommandInvoker;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.exception.GlobalExceptionHandler;
@@ -25,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(MfaController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {MfaController.class, GlobalExceptionHandler.class})
+@ContextConfiguration(classes = {MfaController.class, GlobalExceptionHandler.class, CommandInvoker.class})
 class MfaControllerTest {
 
     @Autowired
