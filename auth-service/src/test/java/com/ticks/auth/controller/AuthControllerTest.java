@@ -1,5 +1,6 @@
 package com.ticks.auth.controller;
 
+import com.ticks.auth.command.CommandInvoker;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.exception.DuplicateResourceException;
@@ -30,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {AuthController.class, GlobalExceptionHandler.class})
+@ContextConfiguration(classes = {AuthController.class, GlobalExceptionHandler.class, CommandInvoker.class})
 class AuthControllerTest {
 
     @Autowired

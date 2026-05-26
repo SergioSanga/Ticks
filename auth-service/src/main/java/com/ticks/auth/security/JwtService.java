@@ -35,7 +35,7 @@ public class JwtService {
     }
 
     public String generateRefreshToken(UUID userId) {
-        return buildToken(userId, Map.of(), jwtProperties.refreshTokenExpiration());
+        return buildToken(userId, Map.of("jti", UUID.randomUUID().toString()), jwtProperties.refreshTokenExpiration());
     }
 
     public UUID extractUserId(String token) {
