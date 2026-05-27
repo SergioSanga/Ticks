@@ -29,3 +29,7 @@ export interface LogoutRequest {
 }
 
 export type AuthProvider = 'google' | 'github' | 'microsoft';
+
+export interface UsernameAvailabilityResponse {
+  available: boolean;
+}

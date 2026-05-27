@@ -122,11 +122,21 @@
             formControlName="username"
             autocomplete="username"
           />
+          @if (checkingUsername()) {
+            <mat-spinner matSuffix diameter="16"></mat-spinner>
+          } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
+            <mat-icon matSuffix color="warn">close</mat-icon>
+          } @else if (registerForm.get('username')?.valid && registerForm.get('username')?.touched) {
+            <mat-icon matSuffix color="primary">check_circle</mat-icon>
+          }
           @if (hasError(registerForm, 'username', 'required')) {
             <mat-error>El usuario es requerido</mat-error>
           }
           @if (hasError(registerForm, 'username', 'pattern')) {
             <mat-error>Solo letras, numeros, _ y -</mat-error>
+          }
+          @if (hasError(registerForm, 'username', 'usernameTaken')) {
+            <mat-error>El usuario ya esta en uso</mat-error>
           }
         </mat-form-field>
 
