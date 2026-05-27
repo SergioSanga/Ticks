@@ -111,6 +111,9 @@
           @if (hasError(registerForm, 'name', 'minlength')) {
             <mat-error>Minimo 2 caracteres</mat-error>
           }
+          @if (hasError(registerForm, 'name', 'maxlength')) {
+            <mat-error>Maximo 100 caracteres</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="login__field">
@@ -131,6 +134,12 @@
           }
           @if (hasError(registerForm, 'username', 'required')) {
             <mat-error>El usuario es requerido</mat-error>
+          }
+          @if (hasError(registerForm, 'username', 'minlength')) {
+            <mat-error>Minimo 3 caracteres</mat-error>
+          }
+          @if (hasError(registerForm, 'username', 'maxlength')) {
+            <mat-error>Maximo 50 caracteres</mat-error>
           }
           @if (hasError(registerForm, 'username', 'pattern')) {
             <mat-error>Solo letras, numeros, _ y -</mat-error>
@@ -154,6 +163,9 @@
           }
           @if (hasError(registerForm, 'email', 'email')) {
             <mat-error>Ingresa un correo valido</mat-error>
+          }
+          @if (hasError(registerForm, 'email', 'maxlength')) {
+            <mat-error>Maximo 255 caracteres</mat-error>
           }
         </mat-form-field>
 
@@ -179,6 +191,9 @@
           }
           @if (hasError(registerForm, 'password', 'minlength')) {
             <mat-error>Minimo 8 caracteres</mat-error>
+          }
+          @if (hasError(registerForm, 'password', 'maxlength')) {
+            <mat-error>Maximo 128 caracteres</mat-error>
           }
         </mat-form-field>
 

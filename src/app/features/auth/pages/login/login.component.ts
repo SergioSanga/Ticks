@@ -58,14 +58,14 @@ export class LoginComponent {
   });
 
   readonly registerForm: FormGroup = this.fb.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
     username: [
       '',
-      [Validators.required, Validators.pattern(/^[a-zA-Z0-9_-]+$/)],
+      [Validators.required, Validators.minLength(3), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z0-9_-]+$/)],
       [usernameAvailableValidator(this.authService)],
     ],
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    email: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
+    password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
     confirmPassword: ['', [Validators.required]],
   });
 
