@@ -1,0 +1,70 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, tap } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { API_ENDPOINTS, STORAGE_KEYS } from '../../../core/constants';
+import {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  LogoutRequest,
+  RefreshTokenRequest,
+} from '../../../models';
+import { User } from '../../../models';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class AuthService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = environment.apiUrl;
+
+  login(request: LoginRequest): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGIN}`, request)
+      .pipe(tap((response) => this.storeTokens(response)));
+  }
+
+  register(request: RegisterRequest): Observable<User> {
+    return this.http.post<User>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REGISTER}`, request);
+  }
+
+  logout(): Observable<void> {
+    const refreshToken = this.getRefreshToken();
+    const request: LogoutRequest = { refreshToken: refreshToken ?? '' };
+    return this.http
+      .post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGOUT}`, request)
+      .pipe(tap(() => this.clearTokens()));
+  }
+
+  refreshToken(): Observable<AuthResponse> {
+    const refreshToken = this.getRefreshToken();
+    const request: RefreshTokenRequest = { refreshToken: refreshToken ?? '' };
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REFRESH}`, request)
+      .pipe(tap((response) => this.storeTokens(response)));
+  }
+
+  getAccessToken(): string | null {
+    return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+  }
+
+  getRefreshToken(): string | null {
+    return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+  }
+
+  isAuthenticated(): boolean {
+    return !!this.getAccessToken();
+  }
+
+  private storeTokens(response: AuthResponse): void {
+    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, response.accessToken);
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
+  }
+
+  private clearTokens(): void {
+    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    localStorage.removeItem(STORAGE_KEYS.USER);
+  }
+}

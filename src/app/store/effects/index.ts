@@ -1,1 +1,3 @@
-export const effects: any[] = [];
+import { AuthEffects } from './auth.effects';
+
+export const effects = [AuthEffects];

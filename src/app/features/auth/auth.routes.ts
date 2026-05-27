@@ -1,0 +1,15 @@
+import { Routes } from '@angular/router';
+import { ROUTES } from '../../core/constants';
+
+export const AUTH_ROUTES: Routes = [
+  {
+    path: '',
+    redirectTo: ROUTES.AUTH.LOGIN,
+    pathMatch: 'full',
+  },
+  {
+    path: ROUTES.AUTH.LOGIN,
+    loadComponent: () =>
+      import('./pages/login/login.component').then((m) => m.LoginComponent),
+  },
+];

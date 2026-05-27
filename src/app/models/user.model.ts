@@ -1,19 +1,19 @@
 export interface User {
   id: string;
-  email: string;
   username: string;
-  displayName: string;
-  avatar?: string;
+  email: string;
+  name: string;
+  avatarUrl?: string;
   status: UserStatus;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export enum UserStatus {
   ONLINE = 'online',
   OFFLINE = 'offline',
   AWAY = 'away',
-  DND = 'dnd'
+  DND = 'dnd',
 }
 
 export interface UserProfile extends User {
