@@ -19,7 +19,7 @@ application:
 
 eureka:
   client:
-    enabled: true
+    enabled: false
 
 logging:
   level:
