@@ -1,0 +1,47 @@
+@use '../../../styles/themes/variables' as vars;
+
+.auth-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: vars.$spacing-lg;
+  background: vars.$dark-bg;
+  position: relative;
+  overflow: hidden;
+
+  &__background {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  &__gradient {
+    position: absolute;
+    filter: blur(80px);
+
+    &--primary {
+      top: -20%;
+      left: -10%;
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(circle, rgba(vars.$primary-color, 0.15) 0%, transparent 70%);
+    }
+
+    &--secondary {
+      bottom: -20%;
+      right: -10%;
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(circle, rgba(vars.$secondary-color, 0.12) 0%, transparent 70%);
+    }
+  }
+
+  &__content {
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+    z-index: 1;
+  }
+}

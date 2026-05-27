@@ -1,0 +1,280 @@
+<div class="login">
+  <div class="login__card">
+    <div class="login__tabs">
+      <button
+        type="button"
+        class="login__tab"
+        [class.login__tab--active]="isLoginMode()"
+        (click)="setMode('login')"
+      >
+        Iniciar sesion
+      </button>
+      <button
+        type="button"
+        class="login__tab"
+        [class.login__tab--active]="isRegisterMode()"
+        (click)="setMode('register')"
+      >
+        Registrarse
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="login__error">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ error() }}</span>
+      </div>
+    }
+
+    @if (isLoginMode()) {
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Correo electronico</mat-label>
+          <mat-icon matPrefix>email</mat-icon>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+          />
+          @if (hasError(loginForm, 'email', 'required')) {
+            <mat-error>El correo es requerido</mat-error>
+          }
+          @if (hasError(loginForm, 'email', 'email')) {
+            <mat-error>Ingresa un correo valido</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Contrasena</mat-label>
+          <mat-icon matPrefix>lock</mat-icon>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePasswordVisibility()"
+          >
+            <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (hasError(loginForm, 'password', 'required')) {
+            <mat-error>La contrasena es requerida</mat-error>
+          }
+          @if (hasError(loginForm, 'password', 'minlength')) {
+            <mat-error>Minimo 8 caracteres</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="login__options">
+          <mat-checkbox formControlName="rememberMe" color="primary">
+            Recordarme
+          </mat-checkbox>
+          <button type="button" class="login__forgot-link">
+            Olvide mi contrasena
+          </button>
+        </div>
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          class="login__submit"
+          [disabled]="isLoading()"
+        >
+          @if (isLoading()) {
+            <mat-spinner diameter="20"></mat-spinner>
+            <span>Iniciando sesion...</span>
+          } @else {
+            <span>Iniciar sesion</span>
+          }
+        </button>
+      </form>
+    } @else {
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login__form">
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Nombre completo</mat-label>
+          <mat-icon matPrefix>person</mat-icon>
+          <input
+            matInput
+            type="text"
+            formControlName="name"
+            autocomplete="name"
+          />
+          @if (hasError(registerForm, 'name', 'required')) {
+            <mat-error>El nombre es requerido</mat-error>
+          }
+          @if (hasError(registerForm, 'name', 'minlength')) {
+            <mat-error>Minimo 2 caracteres</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Usuario</mat-label>
+          <mat-icon matPrefix>alternate_email</mat-icon>
+          <input
+            matInput
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+          />
+          @if (hasError(registerForm, 'username', 'required')) {
+            <mat-error>El usuario es requerido</mat-error>
+          }
+          @if (hasError(registerForm, 'username', 'pattern')) {
+            <mat-error>Solo letras, numeros, _ y -</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Correo electronico</mat-label>
+          <mat-icon matPrefix>email</mat-icon>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+          />
+          @if (hasError(registerForm, 'email', 'required')) {
+            <mat-error>El correo es requerido</mat-error>
+          }
+          @if (hasError(registerForm, 'email', 'email')) {
+            <mat-error>Ingresa un correo valido</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Contrasena</mat-label>
+          <mat-icon matPrefix>lock</mat-icon>
+          <input
+            matInput
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="togglePasswordVisibility()"
+          >
+            <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (hasError(registerForm, 'password', 'required')) {
+            <mat-error>La contrasena es requerida</mat-error>
+          }
+          @if (hasError(registerForm, 'password', 'minlength')) {
+            <mat-error>Minimo 8 caracteres</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="login__field">
+          <mat-label>Confirmar contrasena</mat-label>
+          <mat-icon matPrefix>lock</mat-icon>
+          <input
+            matInput
+            [type]="showConfirmPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+          />
+          <button
+            mat-icon-button
+            matSuffix
+            type="button"
+            (click)="toggleConfirmPasswordVisibility()"
+          >
+            <mat-icon>{{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          @if (hasError(registerForm, 'confirmPassword', 'required')) {
+            <mat-error>Confirma tu contrasena</mat-error>
+          }
+          @if (!passwordsMatch() && registerForm.get('confirmPassword')?.touched) {
+            <mat-error>Las contrasenas no coinciden</mat-error>
+          }
+        </mat-form-field>
+
+        <p class="login__terms">
+          Al registrarte, aceptas nuestros
+          <a href="#" class="login__link">Terminos de servicio</a>
+          y
+          <a href="#" class="login__link">Politica de privacidad</a>
+        </p>
+
+        <button
+          mat-flat-button
+          color="primary"
+          type="submit"
+          class="login__submit"
+          [disabled]="isLoading() || !passwordsMatch()"
+        >
+          @if (isLoading()) {
+            <mat-spinner diameter="20"></mat-spinner>
+            <span>Creando cuenta...</span>
+          } @else {
+            <span>Crear cuenta</span>
+          }
+        </button>
+      </form>
+    }
+
+    <div class="login__divider">
+      <mat-divider></mat-divider>
+      <span class="login__divider-text">o continua con</span>
+      <mat-divider></mat-divider>
+    </div>
+
+    <div class="login__social">
+      <button
+        type="button"
+        class="login__social-btn"
+        (click)="onSocialLogin('google')"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="login__social-btn"
+        (click)="onSocialLogin('github')"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="login__social-btn"
+        (click)="onSocialLogin('microsoft')"
+      >
+        <svg width="20" height="20" viewBox="0 0 23 23">
+          <rect x="1" y="1" width="10" height="10" fill="#f25022"/>
+          <rect x="12" y="1" width="10" height="10" fill="#7fba00"/>
+          <rect x="1" y="12" width="10" height="10" fill="#00a4ef"/>
+          <rect x="12" y="12" width="10" height="10" fill="#ffb900"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <p class="login__footer">
+    @if (isLoginMode()) {
+      No tienes cuenta?
+      <button type="button" class="login__switch" (click)="setMode('register')">
+        Registrate gratis
+      </button>
+    } @else {
+      Ya tienes cuenta?
+      <button type="button" class="login__switch" (click)="setMode('login')">
+        Inicia sesion
+      </button>
+    }
+  </p>
+</div>
