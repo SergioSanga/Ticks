@@ -2,6 +2,7 @@ package com.ticks.auth.service;
 
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
+import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
@@ -38,6 +39,12 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
         return userMapper.toResponse(user);
+    }
+
+    @Transactional(readOnly = true)
+    public UsernameAvailabilityResponse isUsernameAvailable(String username) {
+        boolean exists = userRepository.existsByUsernameIgnoreCase(username);
+        return new UsernameAvailabilityResponse(!exists);
     }
 
     @Transactional
