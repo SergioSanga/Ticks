@@ -2,6 +2,7 @@ package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
+import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
@@ -31,6 +32,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -49,6 +51,33 @@ class UserControllerTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void checkUsername_returns200_whenAvailable() throws Exception {
+        when(userService.isUsernameAvailable("new_user")).thenReturn(new UsernameAvailabilityResponse(true));
+
+        mockMvc.perform(get("/users/check-username")
+                        .param("username", "new_user"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+    }
+
+    @Test
+    void checkUsername_returns200_whenTaken() throws Exception {
+        when(userService.isUsernameAvailable("taken_user")).thenReturn(new UsernameAvailabilityResponse(false));
+
+        mockMvc.perform(get("/users/check-username")
+                        .param("username", "taken_user"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(false));
+    }
+
+    @Test
+    void checkUsername_invalidUsername_returns400() throws Exception {
+        mockMvc.perform(get("/users/check-username")
+                        .param("username", "bad user!"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

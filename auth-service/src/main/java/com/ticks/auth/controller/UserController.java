@@ -1,14 +1,18 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.CheckUsernameCommand;
 import com.ticks.auth.command.DeleteUserCommand;
 import com.ticks.auth.command.GetCurrentUserCommand;
 import com.ticks.auth.command.UpdateUsernameCommand;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
+import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.service.UserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -28,6 +33,15 @@ public class UserController {
     public UserController(CommandInvoker commandInvoker, UserService userService) {
         this.commandInvoker = commandInvoker;
         this.userService = userService;
+    }
+
+    @GetMapping("/check-username")
+    public ResponseEntity<UsernameAvailabilityResponse> checkUsername(
+            @RequestParam @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_-]+$") String username) {
+        UsernameAvailabilityResponse response = commandInvoker.execute(
+                new CheckUsernameCommand(userService, username),
+                "Check username availability");
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/me")
