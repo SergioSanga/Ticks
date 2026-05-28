@@ -7,6 +7,7 @@ import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.service.AuthService;
+import com.ticks.auth.service.PasswordResetService;
 import com.ticks.auth.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +43,9 @@ class AuthControllerTest {
 
     @MockBean
     private UserService userService;
+
+    @MockBean
+    private PasswordResetService passwordResetService;
 
     @Test
     void login_returns200() throws Exception {
@@ -220,6 +224,42 @@ class AuthControllerTest {
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"john_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"J\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void forgotPassword_returns200() throws Exception {
+        doNothing().when(passwordResetService).requestReset(anyString());
+
+        mockMvc.perform(post("/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"user@test.com\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void forgotPassword_invalidEmail_returns400() throws Exception {
+        mockMvc.perform(post("/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPassword_returns200() throws Exception {
+        doNothing().when(passwordResetService).resetPassword(anyString(), anyString());
+
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"valid-token\",\"newPassword\":\"newPassword123\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void resetPassword_shortPassword_returns400() throws Exception {
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"some-token\",\"newPassword\":\"short\"}"))
                 .andExpect(status().isBadRequest());
     }
 }
