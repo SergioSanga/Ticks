@@ -8,11 +8,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -29,7 +27,7 @@ import java.util.UUID;
         @Index(name = "idx_dm_user2", columnList = "user2_id")
     }
 )
-public class DirectMessage {
+public class DirectMessage extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -47,15 +45,7 @@ public class DirectMessage {
     @OneToMany(mappedBy = "directMessage", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<DmMessage> messages = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public DirectMessage() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -71,8 +61,6 @@ public class DirectMessage {
 
     public Set<DmMessage> getMessages() { return messages; }
     public void setMessages(Set<DmMessage> messages) { this.messages = messages; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {

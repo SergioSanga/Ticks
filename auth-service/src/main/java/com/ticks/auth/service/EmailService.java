@@ -25,6 +25,25 @@ public class EmailService {
         this.codeExpirationMinutes = codeExpirationMinutes;
     }
 
+    public void sendPasswordResetEmail(String to, String token) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setTo(to);
+        message.setSubject("Reset your Ticks password");
+        message.setText("You have requested to reset your password.\n\n"
+                + "Use the following token to reset your password:\n"
+                + token + "\n\n"
+                + "This token will expire in 1 hour."
+                + "\nIf you did not request this, please ignore this email.");
+
+        try {
+            mailSender.send(message);
+            log.info("Password reset email sent to {}", to);
+        } catch (Exception e) {
+            log.error("Failed to send password reset email to {}: {}", to, e.getMessage());
+            throw new EmailException("Failed to send password reset email to " + to, e);
+        }
+    }
+
     public void sendMfaCode(String to, String code) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
