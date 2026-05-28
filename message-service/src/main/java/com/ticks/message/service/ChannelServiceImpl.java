@@ -6,6 +6,7 @@ import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
+import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
@@ -136,9 +137,12 @@ public class ChannelServiceImpl implements ChannelService {
             return false;
         }
 
-        String normalizedRole = workspaceRole.trim().toUpperCase();
-        return "ADMIN".equals(normalizedRole)
-                || "WORKSPACE_ADMIN".equals(normalizedRole)
-                || "OWNER".equals(normalizedRole);
+        WorkspaceRole role = WorkspaceRole.valueOf(
+                workspaceRole.trim().toUpperCase()
+        );
+
+        return role == WorkspaceRole.ADMIN
+                || role == WorkspaceRole.WORKSPACE_ADMIN
+                || role == WorkspaceRole.OWNER;
     }
 }
