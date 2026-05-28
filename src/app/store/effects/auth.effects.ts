@@ -17,8 +17,8 @@ export class AuthEffects {
       ofType(AuthActions.login),
       exhaustMap(({ request }) =>
         this.authService.login(request).pipe(
-          map((response) => AuthActions.loginSuccess({ response })),
-          catchError((error) =>
+          map(response => AuthActions.loginSuccess({ response })),
+          catchError(error =>
             of(AuthActions.loginFailure({ error: error.error?.message ?? error.message }))
           )
         )
@@ -31,8 +31,8 @@ export class AuthEffects {
       ofType(AuthActions.register),
       exhaustMap(({ request }) =>
         this.authService.register(request).pipe(
-          map((user) => AuthActions.registerSuccess({ user })),
-          catchError((error) =>
+          map(user => AuthActions.registerSuccess({ user })),
+          catchError(error =>
             of(AuthActions.registerFailure({ error: error.error?.message ?? error.message }))
           )
         )
@@ -57,8 +57,8 @@ export class AuthEffects {
       ofType(AuthActions.refreshToken),
       exhaustMap(() =>
         this.authService.refreshToken().pipe(
-          map((response) => AuthActions.refreshTokenSuccess({ response })),
-          catchError((error) =>
+          map(response => AuthActions.refreshTokenSuccess({ response })),
+          catchError(error =>
             of(AuthActions.refreshTokenFailure({ error: error.error?.message ?? error.message }))
           )
         )
@@ -88,6 +88,52 @@ export class AuthEffects {
     () =>
       this.actions$.pipe(
         ofType(AuthActions.logoutSuccess),
+        tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
+      ),
+    { dispatch: false }
+  );
+
+  forgotPassword$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AuthActions.forgotPassword),
+      exhaustMap(({ request }) =>
+        this.authService.forgotPassword(request).pipe(
+          map(() => AuthActions.forgotPasswordSuccess()),
+          catchError(error =>
+            of(AuthActions.forgotPasswordFailure({ error: error.error?.message ?? error.message }))
+          )
+        )
+      )
+    )
+  );
+
+  resetPassword$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AuthActions.resetPassword),
+      exhaustMap(({ request }) =>
+        this.authService.resetPassword(request).pipe(
+          map(() => AuthActions.resetPasswordSuccess()),
+          catchError(error =>
+            of(AuthActions.resetPasswordFailure({ error: error.error?.message ?? error.message }))
+          )
+        )
+      )
+    )
+  );
+
+  forgotPasswordSuccess$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(AuthActions.forgotPasswordSuccess),
+        tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
+      ),
+    { dispatch: false }
+  );
+
+  resetPasswordSuccess$ = createEffect(
+    () =>
+      this.actions$.pipe(
+        ofType(AuthActions.resetPasswordSuccess),
         tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
       ),
     { dispatch: false }

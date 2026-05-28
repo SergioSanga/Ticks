@@ -5,10 +5,12 @@ import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS, STORAGE_KEYS } from '../../../core/constants';
 import {
   AuthResponse,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
   LogoutRequest,
   RefreshTokenRequest,
+  ResetPasswordRequest,
   UsernameAvailabilityResponse,
 } from '../../../models';
 import { User } from '../../../models';
@@ -23,7 +25,7 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGIN}`, request)
-      .pipe(tap((response) => this.storeTokens(response)));
+      .pipe(tap(response => this.storeTokens(response)));
   }
 
   register(request: RegisterRequest): Observable<User> {
@@ -31,9 +33,12 @@ export class AuthService {
   }
 
   checkUsername(username: string): Observable<UsernameAvailabilityResponse> {
-    return this.http.get<UsernameAvailabilityResponse>(`${this.apiUrl}${API_ENDPOINTS.USERS.CHECK_USERNAME}`, {
-      params: { username },
-    });
+    return this.http.get<UsernameAvailabilityResponse>(
+      `${this.apiUrl}${API_ENDPOINTS.USERS.CHECK_USERNAME}`,
+      {
+        params: { username },
+      }
+    );
   }
 
   logout(): Observable<void> {
@@ -49,7 +54,21 @@ export class AuthService {
     const request: RefreshTokenRequest = { refreshToken: refreshToken ?? '' };
     return this.http
       .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REFRESH}`, request)
-      .pipe(tap((response) => this.storeTokens(response)));
+      .pipe(tap(response => this.storeTokens(response)));
+  }
+
+  forgotPassword(request: ForgotPasswordRequest): Observable<void> {
+    return this.http.post<void>(
+      `${this.apiUrl}${API_ENDPOINTS.AUTH.FORGOT_PASSWORD}`,
+      request
+    );
+  }
+
+  resetPassword(request: ResetPasswordRequest): Observable<void> {
+    return this.http.post<void>(
+      `${this.apiUrl}${API_ENDPOINTS.AUTH.RESET_PASSWORD}`,
+      request
+    );
   }
 
   getAccessToken(): string | null {

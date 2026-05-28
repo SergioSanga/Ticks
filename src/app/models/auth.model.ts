@@ -28,6 +28,15 @@ export interface LogoutRequest {
   refreshToken: string;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  newPassword: string;
+}
+
 export type AuthProvider = 'google' | 'github' | 'microsoft';
 
 export interface UsernameAvailabilityResponse {
