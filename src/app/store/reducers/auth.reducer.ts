@@ -21,31 +21,49 @@ const mapAuthResponseToUser = (response: {
 export const authReducer = createReducer(
   initialAuthState,
 
-  on(AuthActions.login, AuthActions.register, AuthActions.socialLogin, (state): AuthState => ({
-    ...state,
-    isLoading: true,
-    error: null,
-  })),
+  on(
+    AuthActions.login,
+    AuthActions.register,
+    AuthActions.socialLogin,
+    AuthActions.forgotPassword,
+    AuthActions.resetPassword,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+      error: null,
+    })
+  ),
 
-  on(AuthActions.loginSuccess, AuthActions.socialLoginSuccess, (state, { response }): AuthState => ({
-    ...state,
-    user: mapAuthResponseToUser(response),
-    isAuthenticated: true,
-    isLoading: false,
-    error: null,
-  })),
+  on(
+    AuthActions.loginSuccess,
+    AuthActions.socialLoginSuccess,
+    (state, { response }): AuthState => ({
+      ...state,
+      user: mapAuthResponseToUser(response),
+      isAuthenticated: true,
+      isLoading: false,
+      error: null,
+    })
+  ),
 
-  on(AuthActions.registerSuccess, (state): AuthState => ({
-    ...state,
-    isLoading: false,
-    error: null,
-  })),
+  on(
+    AuthActions.registerSuccess,
+    AuthActions.forgotPasswordSuccess,
+    AuthActions.resetPasswordSuccess,
+    (state): AuthState => ({
+      ...state,
+      isLoading: false,
+      error: null,
+    })
+  ),
 
   on(
     AuthActions.loginFailure,
     AuthActions.registerFailure,
     AuthActions.socialLoginFailure,
     AuthActions.refreshTokenFailure,
+    AuthActions.forgotPasswordFailure,
+    AuthActions.resetPasswordFailure,
     (state, { error }): AuthState => ({
       ...state,
       isLoading: false,
@@ -53,29 +71,44 @@ export const authReducer = createReducer(
     })
   ),
 
-  on(AuthActions.logout, (state): AuthState => ({
-    ...state,
-    isLoading: true,
-  })),
+  on(
+    AuthActions.logout,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+    })
+  ),
 
-  on(AuthActions.logoutSuccess, (): AuthState => ({
-    ...initialAuthState,
-  })),
+  on(
+    AuthActions.logoutSuccess,
+    (): AuthState => ({
+      ...initialAuthState,
+    })
+  ),
 
-  on(AuthActions.refreshToken, (state): AuthState => ({
-    ...state,
-    isLoading: true,
-  })),
+  on(
+    AuthActions.refreshToken,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+    })
+  ),
 
-  on(AuthActions.refreshTokenSuccess, (state, { response }): AuthState => ({
-    ...state,
-    user: mapAuthResponseToUser(response),
-    isAuthenticated: true,
-    isLoading: false,
-  })),
+  on(
+    AuthActions.refreshTokenSuccess,
+    (state, { response }): AuthState => ({
+      ...state,
+      user: mapAuthResponseToUser(response),
+      isAuthenticated: true,
+      isLoading: false,
+    })
+  ),
 
-  on(AuthActions.clearError, (state): AuthState => ({
-    ...state,
-    error: null,
-  }))
+  on(
+    AuthActions.clearError,
+    (state): AuthState => ({
+      ...state,
+      error: null,
+    })
+  )
 );
