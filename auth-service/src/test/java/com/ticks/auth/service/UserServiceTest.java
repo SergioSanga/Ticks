@@ -2,6 +2,7 @@ package com.ticks.auth.service;
 
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
+import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
@@ -45,6 +46,26 @@ class UserServiceTest {
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
         userService = new UserService(userRepository, passwordEncoder, userMapper, refreshTokenRepository);
+    }
+
+    @Test
+    void isUsernameAvailable_returnsTrue_whenNotTaken() {
+        when(userRepository.existsByUsernameIgnoreCase("new_user")).thenReturn(false);
+
+        UsernameAvailabilityResponse response = userService.isUsernameAvailable("new_user");
+
+        assertTrue(response.available());
+        verify(userRepository).existsByUsernameIgnoreCase("new_user");
+    }
+
+    @Test
+    void isUsernameAvailable_returnsFalse_whenTaken() {
+        when(userRepository.existsByUsernameIgnoreCase("taken_user")).thenReturn(true);
+
+        UsernameAvailabilityResponse response = userService.isUsernameAvailable("taken_user");
+
+        assertFalse(response.available());
+        verify(userRepository).existsByUsernameIgnoreCase("taken_user");
     }
 
     @Test

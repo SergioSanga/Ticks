@@ -1,6 +1,7 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.command.DisableMfaCommand;
 import com.ticks.auth.command.EnableMfaCommand;
 import com.ticks.auth.command.GetMfaStatusCommand;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/auth/mfa")
+@RequestMapping(ApiRoutes.MFA)
 public class MfaController {
 
     private final CommandInvoker commandInvoker;
@@ -40,7 +41,7 @@ public class MfaController {
         this.mfaService = mfaService;
     }
 
-    @PostMapping("/send-code")
+    @PostMapping(ApiRoutes.SEND_CODE)
     public ResponseEntity<MfaSendCodeResponse> sendCode(@Valid @RequestBody MfaSendCodeRequest request) {
         MfaSendCodeResponse response = commandInvoker.execute(
                 new SendMfaCodeCommand(mfaService, UUID.fromString(request.userId())),
@@ -48,7 +49,7 @@ public class MfaController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/verify")
+    @PostMapping(ApiRoutes.VERIFY)
     public ResponseEntity<MfaVerifyResponse> verify(@Valid @RequestBody MfaVerifyRequest request) {
         MfaVerifyResponse response = commandInvoker.execute(
                 new VerifyMfaCommand(mfaService, request.challengeToken(), request.code()),
@@ -61,7 +62,7 @@ public class MfaController {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
     }
 
-    @GetMapping("/status")
+    @GetMapping(ApiRoutes.STATUS)
     public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal User user) {
         MfaStatusResponse status = commandInvoker.execute(
                 new GetMfaStatusCommand(mfaService, user.getId()),
@@ -69,7 +70,7 @@ public class MfaController {
         return ResponseEntity.ok(status);
     }
 
-    @PostMapping("/enable")
+    @PostMapping(ApiRoutes.ENABLE)
     public ResponseEntity<MfaStatusResponse> enable(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody MfaEnableRequest request
@@ -80,7 +81,7 @@ public class MfaController {
         return ResponseEntity.ok(status);
     }
 
-    @PostMapping("/disable")
+    @PostMapping(ApiRoutes.DISABLE)
     public ResponseEntity<Void> disable(@AuthenticationPrincipal User user) {
         commandInvoker.execute(
                 new DisableMfaCommand(mfaService, user.getId()),

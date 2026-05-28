@@ -206,4 +206,20 @@ class AuthControllerTest {
                         .content("{\"username\":\"john_doe\"}"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void register_usernameTooShort_returns400() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"ab\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"John\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void register_nameTooShort_returns400() throws Exception {
+        mockMvc.perform(post("/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"john_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"J\"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

@@ -11,6 +11,7 @@ public final class SecurityRoutes {
 
     private static final List<String> PUBLIC_ENDPOINTS = List.of(
             "/api/auth/**",
+            "/api/users/check-username",
             "/actuator/health",
             "/actuator/info"
     );
