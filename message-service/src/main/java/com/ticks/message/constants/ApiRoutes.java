@@ -1,0 +1,11 @@
+package com.ticks.message.constants;
+
+public final class ApiRoutes {
+
+    private ApiRoutes() {}
+
+    public static final String API_V1 = "/api/v1";
+
+    public static final String CHANNELS = API_V1 + "/channels";
+    public static final String CHANNEL_BY_ID = "/{channelId}";
+}
