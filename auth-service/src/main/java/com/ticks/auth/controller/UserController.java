@@ -1,6 +1,7 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.command.CheckUsernameCommand;
 import com.ticks.auth.command.DeleteUserCommand;
 import com.ticks.auth.command.GetCurrentUserCommand;
@@ -24,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping(ApiRoutes.USERS)
 public class UserController {
 
     private final CommandInvoker commandInvoker;
@@ -35,7 +36,7 @@ public class UserController {
         this.userService = userService;
     }
 
-    @GetMapping("/check-username")
+    @GetMapping(ApiRoutes.CHECK_USERNAME)
     public ResponseEntity<UsernameAvailabilityResponse> checkUsername(
             @RequestParam @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_-]+$") String username) {
         UsernameAvailabilityResponse response = commandInvoker.execute(
@@ -44,7 +45,7 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/me")
+    @GetMapping(ApiRoutes.ME)
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
         UserResponse response = commandInvoker.execute(
                 new GetCurrentUserCommand(userService, user.getId()),
@@ -52,7 +53,7 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @PatchMapping("/me/username")
+    @PatchMapping(ApiRoutes.ME_USERNAME)
     public ResponseEntity<UserResponse> updateUsername(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody UpdateUsernameRequest request) {
@@ -62,7 +63,7 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    @DeleteMapping("/me")
+    @DeleteMapping(ApiRoutes.ME)
     public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal User user) {
         commandInvoker.execute(
                 new DeleteUserCommand(userService, user.getId()),
