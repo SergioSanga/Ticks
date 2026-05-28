@@ -9,7 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -27,7 +26,7 @@ import java.util.UUID;
         @Index(name = "idx_channel_members_user", columnList = "user_id")
     }
 )
-public class ChannelMember {
+public class ChannelMember extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -51,8 +50,9 @@ public class ChannelMember {
 
     public ChannelMember() {}
 
-    @PrePersist
+    @Override
     protected void onCreate() {
+        super.onCreate();
         joinedAt = LocalDateTime.now();
     }
 

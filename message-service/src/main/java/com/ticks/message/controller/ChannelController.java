@@ -1,0 +1,146 @@
+package com.ticks.message.controller;
+
+import com.ticks.message.command.channel.CreateChannelCommand;
+import com.ticks.message.command.channel.DeleteChannelCommand;
+import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.UpdateChannelCommand;
+import com.ticks.message.constants.ApiRoutes;
+import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.request.ChannelUpdateRequestDto;
+import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.config.OpenApiConfig;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.util.UUID;
+
+@RestController
+@RequestMapping(ApiRoutes.CHANNELS)
+@Tag(name = "Channels", description = "Channel management endpoints")
+@SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
+public class ChannelController {
+
+    private final CreateChannelCommand createChannelCommand;
+
+    private final UpdateChannelCommand updateChannelCommand;
+
+    private final DeleteChannelCommand deleteChannelCommand;
+
+    private final GetChannelCommand getChannelCommand;
+
+    public ChannelController(CreateChannelCommand createChannelCommand,
+                             UpdateChannelCommand updateChannelCommand,
+                             DeleteChannelCommand deleteChannelCommand,
+                             GetChannelCommand getChannelCommand) {
+        this.createChannelCommand = createChannelCommand;
+        this.updateChannelCommand = updateChannelCommand;
+        this.deleteChannelCommand = deleteChannelCommand;
+        this.getChannelCommand = getChannelCommand;
+    }
+
+    @GetMapping(ApiRoutes.CHANNEL_BY_ID)
+    @Operation(summary = "Get a channel", description = "Fetches a channel by workspace and channel identifier.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channel found"),
+            @ApiResponse(responseCode = "400", description = "Invalid request header"),
+            @ApiResponse(responseCode = "404", description = "Channel not found")
+    })
+    public ResponseEntity<ChannelResponseDto> get(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId) {
+        getChannelCommand.setInput(workspaceId, channelId);
+        getChannelCommand.execute();
+
+        return ResponseEntity.ok(getChannelCommand.getResponse());
+    }
+
+    @PostMapping
+    @Operation(summary = "Create a channel", description = "Creates a new channel in the current workspace.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Channel created"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "409", description = "Channel name already exists")
+    })
+    public ResponseEntity<ChannelResponseDto> create(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID creatorId,
+            @Valid @RequestBody ChannelCreateRequestDto request) {
+        createChannelCommand.setInput(workspaceId, creatorId, request);
+        createChannelCommand.execute();
+
+        ChannelResponseDto response = createChannelCommand.getResponse();
+        return ResponseEntity
+                .created(URI.create("/channels/" + response.id()))
+                .body(response);
+    }
+
+    @PutMapping(ApiRoutes.CHANNEL_BY_ID)
+    @Operation(summary = "Update a channel", description = "Updates a channel when the user has an allowed workspace role.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channel updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "User is not allowed to edit the channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found"),
+            @ApiResponse(responseCode = "409", description = "Channel name already exists")
+    })
+    public ResponseEntity<ChannelResponseDto> update(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
+            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId,
+            @Valid @RequestBody ChannelUpdateRequestDto request) {
+        updateChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
+        updateChannelCommand.execute();
+
+        return ResponseEntity.ok(updateChannelCommand.getResponse());
+    }
+
+    @DeleteMapping(ApiRoutes.CHANNEL_BY_ID)
+    @Operation(summary = "Delete a channel", description = "Soft-deletes a channel and its messages when the user has an allowed workspace role.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Channel deleted"),
+            @ApiResponse(responseCode = "403", description = "User is not allowed to delete the channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found")
+    })
+    public ResponseEntity<Void> delete(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = false)
+            @RequestHeader(value = "X-Workspace-Role", required = false) String workspaceRole,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId) {
+        deleteChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole);
+        deleteChannelCommand.execute();
+
+        return ResponseEntity.noContent().build();
+    }
+}
