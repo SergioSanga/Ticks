@@ -12,12 +12,15 @@ import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+
 @Service
+@Slf4j
 public class ChannelServiceImpl implements ChannelService {
 
     private final ChannelRepository channelRepository;
@@ -48,7 +51,9 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional
     public ChannelResponseDto create(UUID workspaceId, UUID creatorId, ChannelCreateRequestDto request) {
         String channelName = request.name().trim();
+        log.info("Creating channel '{}' for workspace {}", channelName, workspaceId);
         if (channelRepository.existsByWorkspaceIdAndName(workspaceId, channelName)) {
+            log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
@@ -66,7 +71,9 @@ public class ChannelServiceImpl implements ChannelService {
 
         auditManager.audit(channel);
 
-        return channelMapper.toResponse(channelRepository.save(channel));
+        ChannelResponseDto response = channelMapper.toResponse(channelRepository.save(channel));
+        log.info("Channel '{}' created with id {} in workspace {}", response.name(), response.id(), workspaceId);
+        return response;
     }
 
     @Override
@@ -80,11 +87,13 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         if (!canEdit(workspaceRole)) {
+            log.warn("User {} attempted to update channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
             throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
         }
 
         String channelName = request.name().trim();
         if (channelRepository.existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(workspaceId, channelName, channelId)) {
+            log.warn("Channel update rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
@@ -93,7 +102,9 @@ public class ChannelServiceImpl implements ChannelService {
         channel.setType(request.visibility());
         auditManager.audit(channel);
 
-        return channelMapper.toResponse(channelRepository.save(channel));
+        ChannelResponseDto response = channelMapper.toResponse(channelRepository.save(channel));
+        log.info("Channel {} updated in workspace {}", channelId, workspaceId);
+        return response;
     }
 
     @Override
@@ -103,6 +114,7 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         if (!canEdit(workspaceRole)) {
+            log.warn("User {} attempted to delete channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
             throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
         }
 
@@ -116,6 +128,7 @@ public class ChannelServiceImpl implements ChannelService {
         }
 
         channelRepository.save(channel);
+        log.info("Channel {} soft-deleted in workspace {}", channelId, workspaceId);
     }
 
     private boolean canEdit(String workspaceRole) {

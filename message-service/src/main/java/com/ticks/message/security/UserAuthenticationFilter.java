@@ -1,9 +1,11 @@
 package com.ticks.message.security;
 
+import com.ticks.message.constants.SecurityConstants;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -14,9 +16,10 @@ import java.util.Collections;
 import java.util.UUID;
 
 @Component
+@Slf4j
 public class UserAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String USER_ID_HEADER = "X-User-Id";
+    private static final String USER_ID_HEADER = SecurityConstants.USER_ID_HEADER;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -30,7 +33,9 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+                log.debug("Authenticated request for user {}", userId);
             } catch (IllegalArgumentException ignored) {
+                log.warn("Rejected request with invalid {} header value", USER_ID_HEADER);
                 SecurityContextHolder.clearContext();
             }
         }

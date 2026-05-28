@@ -2,6 +2,7 @@ package com.ticks.message.websocket.auth;
 
 import com.ticks.message.security.JwtTokenProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.simp.stomp.StompCommand;
@@ -15,6 +16,7 @@ import org.springframework.util.StringUtils;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
@@ -30,8 +32,10 @@ public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
         if (StompCommand.CONNECT.equals(accessor.getCommand())) {
             String token = extractBearerToken(accessor);
             if (!StringUtils.hasText(token) || !tokenProvider.validateToken(token)) {
+                log.warn("Rejected websocket CONNECT attempt due to missing or invalid bearer token");
                 throw new AccessDeniedException("Valid bearer token is required to connect to the message socket");
             }
+            log.debug("Accepted websocket CONNECT attempt");
             accessor.setUser(new StompPrincipal(tokenProvider.getUserIdFromToken(token)));
             return MessageBuilder.createMessage(message.getPayload(), accessor.getMessageHeaders());
         }
