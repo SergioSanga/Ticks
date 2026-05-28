@@ -1,6 +1,7 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.command.LoginCommand;
 import com.ticks.auth.command.LogoutCommand;
 import com.ticks.auth.command.RefreshCommand;
@@ -22,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping(ApiRoutes.AUTH)
 public class AuthController {
 
     private final CommandInvoker commandInvoker;
@@ -35,7 +36,7 @@ public class AuthController {
         this.userService = userService;
     }
 
-    @PostMapping("/register")
+    @PostMapping(ApiRoutes.REGISTER)
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         UserResponse response = commandInvoker.execute(
                 new RegisterCommand(userService, request),
@@ -43,7 +44,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @PostMapping("/login")
+    @PostMapping(ApiRoutes.LOGIN)
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         AuthResponse response = commandInvoker.execute(
                 new LoginCommand(authService, request),
@@ -51,7 +52,7 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/refresh")
+    @PostMapping(ApiRoutes.REFRESH)
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         AuthResponse response = commandInvoker.execute(
                 new RefreshCommand(authService, request.refreshToken()),
@@ -59,7 +60,7 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/logout")
+    @PostMapping(ApiRoutes.LOGOUT)
     public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
         commandInvoker.execute(
                 new LogoutCommand(authService, request.refreshToken()),
