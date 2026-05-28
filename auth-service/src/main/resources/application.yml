@@ -84,6 +84,9 @@ application:
       access-token-expiration: 900000
       refresh-token-expiration: 604800000
 
+  password-reset:
+    token-expiration-minutes: 60
+
   mfa:
     code-length: 6
     code-expiration-minutes: 5
