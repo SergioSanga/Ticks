@@ -13,19 +13,7 @@ export const routes: Routes = [
       import('./layouts/auth-layout/auth-layout.component').then(
         (m) => m.AuthLayoutComponent
       ),
-    children: [
-      {
-        path: '',
-        redirectTo: ROUTES.AUTH.LOGIN,
-        pathMatch: 'full',
-      },
-      {
-        path: ROUTES.AUTH.LOGIN,
-        loadComponent: () =>
-          import('./features/auth/pages/login/login.component').then(
-            (m) => m.LoginComponent
-          ),
-      },
-    ],
+    loadChildren: () =>
+      import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
 ];
