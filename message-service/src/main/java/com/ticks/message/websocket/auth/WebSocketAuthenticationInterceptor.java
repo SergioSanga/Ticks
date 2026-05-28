@@ -1,6 +1,7 @@
 package com.ticks.message.websocket.auth;
 
 import com.ticks.message.security.JwtTokenProvider;
+import com.ticks.message.websocket.constants.SecurityConstants;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.Message;
@@ -19,8 +20,8 @@ import org.springframework.util.StringUtils;
 @Slf4j
 public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
 
-    private static final String AUTHORIZATION_HEADER = "Authorization";
-    private static final String BEARER_PREFIX = "Bearer ";
+    private static final String AUTHORIZATION_HEADER = SecurityConstants.AUTHORIZATION_HEADER;
+    private static final String BEARER_PREFIX = SecurityConstants.BEARER_PREFIX;
 
     private final JwtTokenProvider tokenProvider;
 
