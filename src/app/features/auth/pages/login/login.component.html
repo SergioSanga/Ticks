@@ -111,6 +111,9 @@
           @if (hasError(registerForm, 'name', 'minlength')) {
             <mat-error>Minimo 2 caracteres</mat-error>
           }
+          @if (hasError(registerForm, 'name', 'maxlength')) {
+            <mat-error>Maximo 100 caracteres</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="login__field">
@@ -122,11 +125,27 @@
             formControlName="username"
             autocomplete="username"
           />
+          @if (checkingUsername()) {
+            <mat-spinner matSuffix diameter="16"></mat-spinner>
+          } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
+            <mat-icon matSuffix color="warn">close</mat-icon>
+          } @else if (registerForm.get('username')?.valid && registerForm.get('username')?.touched) {
+            <mat-icon matSuffix color="primary">check_circle</mat-icon>
+          }
           @if (hasError(registerForm, 'username', 'required')) {
             <mat-error>El usuario es requerido</mat-error>
           }
+          @if (hasError(registerForm, 'username', 'minlength')) {
+            <mat-error>Minimo 3 caracteres</mat-error>
+          }
+          @if (hasError(registerForm, 'username', 'maxlength')) {
+            <mat-error>Maximo 50 caracteres</mat-error>
+          }
           @if (hasError(registerForm, 'username', 'pattern')) {
             <mat-error>Solo letras, numeros, _ y -</mat-error>
+          }
+          @if (hasError(registerForm, 'username', 'usernameTaken')) {
+            <mat-error>El usuario ya esta en uso</mat-error>
           }
         </mat-form-field>
 
@@ -144,6 +163,9 @@
           }
           @if (hasError(registerForm, 'email', 'email')) {
             <mat-error>Ingresa un correo valido</mat-error>
+          }
+          @if (hasError(registerForm, 'email', 'maxlength')) {
+            <mat-error>Maximo 255 caracteres</mat-error>
           }
         </mat-form-field>
 
@@ -169,6 +191,9 @@
           }
           @if (hasError(registerForm, 'password', 'minlength')) {
             <mat-error>Minimo 8 caracteres</mat-error>
+          }
+          @if (hasError(registerForm, 'password', 'maxlength')) {
+            <mat-error>Maximo 128 caracteres</mat-error>
           }
         </mat-form-field>
 

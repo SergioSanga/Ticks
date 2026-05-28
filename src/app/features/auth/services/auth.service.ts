@@ -9,6 +9,7 @@ import {
   RegisterRequest,
   LogoutRequest,
   RefreshTokenRequest,
+  UsernameAvailabilityResponse,
 } from '../../../models';
 import { User } from '../../../models';
 
@@ -27,6 +28,12 @@ export class AuthService {
 
   register(request: RegisterRequest): Observable<User> {
     return this.http.post<User>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REGISTER}`, request);
+  }
+
+  checkUsername(username: string): Observable<UsernameAvailabilityResponse> {
+    return this.http.get<UsernameAvailabilityResponse>(`${this.apiUrl}${API_ENDPOINTS.USERS.CHECK_USERNAME}`, {
+      params: { username },
+    });
   }
 
   logout(): Observable<void> {
