@@ -10,7 +10,9 @@ import {
   RegisterRequest,
   LogoutRequest,
   RefreshTokenRequest,
+  ResetChallengeResponse,
   ResetPasswordRequest,
+  VerifyResetCodeRequest,
   UsernameAvailabilityResponse,
 } from '../../../models';
 import { User } from '../../../models';
@@ -57,9 +59,16 @@ export class AuthService {
       .pipe(tap(response => this.storeTokens(response)));
   }
 
-  forgotPassword(request: ForgotPasswordRequest): Observable<void> {
-    return this.http.post<void>(
+  forgotPassword(request: ForgotPasswordRequest): Observable<ResetChallengeResponse> {
+    return this.http.post<ResetChallengeResponse>(
       `${this.apiUrl}${API_ENDPOINTS.AUTH.FORGOT_PASSWORD}`,
+      request
+    );
+  }
+
+  verifyResetCode(request: VerifyResetCodeRequest): Observable<void> {
+    return this.http.post<void>(
+      `${this.apiUrl}${API_ENDPOINTS.AUTH.VERIFY_RESET_CODE}`,
       request
     );
   }

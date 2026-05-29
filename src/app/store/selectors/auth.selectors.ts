@@ -11,6 +11,8 @@ export const selectAuthIsLoading = createSelector(selectAuthState, (state) => st
 
 export const selectAuthError = createSelector(selectAuthState, (state) => state.error);
 
+export const selectAuthChallengeToken = createSelector(selectAuthState, (state) => state.challengeToken);
+
 export const selectUserName = createSelector(selectUser, (user) => user?.name ?? null);
 
 export const selectUserEmail = createSelector(selectUser, (user) => user?.email ?? null);

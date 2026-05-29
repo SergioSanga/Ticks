@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
+import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { AuthActions } from '../../../../store/actions/auth.actions';
 import { selectAuthIsLoading, selectAuthError } from '../../../../store/selectors/auth.selectors';
@@ -30,6 +31,7 @@ type AuthMode = 'login' | 'register';
     MatCheckboxModule,
     MatProgressSpinnerModule,
     MatDividerModule,
+    RouterLink,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',

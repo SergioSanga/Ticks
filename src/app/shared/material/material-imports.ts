@@ -28,6 +28,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatStepperModule } from '@angular/material/stepper';
 
 export const MATERIAL_MODULES = [
   MatButtonModule,
@@ -60,4 +61,5 @@ export const MATERIAL_MODULES = [
   MatDividerModule,
   MatAutocompleteModule,
   MatButtonToggleModule,
+  MatStepperModule,
 ];

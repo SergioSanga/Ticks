@@ -98,9 +98,25 @@ export class AuthEffects {
       ofType(AuthActions.forgotPassword),
       exhaustMap(({ request }) =>
         this.authService.forgotPassword(request).pipe(
-          map(() => AuthActions.forgotPasswordSuccess()),
+          map(response => AuthActions.forgotPasswordSuccess({
+            challengeToken: response.challengeToken ?? '',
+          })),
           catchError(error =>
             of(AuthActions.forgotPasswordFailure({ error: error.error?.message ?? error.message }))
+          )
+        )
+      )
+    )
+  );
+
+  verifyResetCode$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AuthActions.verifyResetCode),
+      exhaustMap(({ request }) =>
+        this.authService.verifyResetCode(request).pipe(
+          map(() => AuthActions.verifyResetCodeSuccess()),
+          catchError(error =>
+            of(AuthActions.verifyResetCodeFailure({ error: error.error?.message ?? error.message }))
           )
         )
       )
@@ -119,15 +135,6 @@ export class AuthEffects {
         )
       )
     )
-  );
-
-  forgotPasswordSuccess$ = createEffect(
-    () =>
-      this.actions$.pipe(
-        ofType(AuthActions.forgotPasswordSuccess),
-        tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
-      ),
-    { dispatch: false }
   );
 
   resetPasswordSuccess$ = createEffect(
