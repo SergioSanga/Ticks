@@ -137,6 +137,20 @@ export class AuthEffects {
     )
   );
 
+  changePassword$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AuthActions.changePassword),
+      exhaustMap(({ request }) =>
+        this.authService.changePassword(request).pipe(
+          map(() => AuthActions.changePasswordSuccess()),
+          catchError(error =>
+            of(AuthActions.changePasswordFailure({ error: error.error?.message ?? error.message }))
+          )
+        )
+      )
+    )
+  );
+
   resetPasswordSuccess$ = createEffect(
     () =>
       this.actions$.pipe(

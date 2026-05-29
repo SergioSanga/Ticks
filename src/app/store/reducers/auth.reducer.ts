@@ -183,6 +183,33 @@ export const authReducer = createReducer(
   ),
 
   on(
+    AuthActions.changePassword,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+      error: null,
+    })
+  ),
+
+  on(
+    AuthActions.changePasswordSuccess,
+    (state): AuthState => ({
+      ...state,
+      isLoading: false,
+      error: null,
+    })
+  ),
+
+  on(
+    AuthActions.changePasswordFailure,
+    (state, { error }): AuthState => ({
+      ...state,
+      isLoading: false,
+      error,
+    })
+  ),
+
+  on(
     AuthActions.clearError,
     (state): AuthState => ({
       ...state,

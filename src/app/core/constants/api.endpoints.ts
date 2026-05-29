@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
     ROOT: '/users',
     PROFILE: '/users/profile',
     CHECK_USERNAME: '/users/check-username',
+    ME_PASSWORD: '/users/me/password',
   },
   WORKSPACES: {
     ROOT: '/workspaces',
