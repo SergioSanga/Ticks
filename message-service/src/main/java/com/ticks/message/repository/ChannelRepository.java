@@ -12,9 +12,7 @@ public interface ChannelRepository extends JpaRepository<Channel, UUID> {
 
     boolean existsByWorkspaceIdAndName(UUID workspaceId, String name);
 
-    boolean existsByWorkspaceIdAndNameIgnoreCase(UUID workspaceId, String name);
-
-    boolean existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(UUID workspaceId, String name, UUID id);
+    boolean existsByWorkspaceIdAndNameAndIdNot(UUID workspaceId, String name, UUID id);
 
     Optional<Channel> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
