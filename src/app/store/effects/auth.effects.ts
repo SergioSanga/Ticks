@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, map, of, tap } from 'rxjs';
+import { catchError, delay, exhaustMap, map, of, tap } from 'rxjs';
 import { AuthService } from '../../features/auth/services/auth.service';
 import { AuthActions } from '../actions/auth.actions';
 import { FULL_ROUTES } from '../../core/constants';
@@ -141,6 +141,7 @@ export class AuthEffects {
     () =>
       this.actions$.pipe(
         ofType(AuthActions.resetPasswordSuccess),
+        delay(2000),
         tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
       ),
     { dispatch: false }

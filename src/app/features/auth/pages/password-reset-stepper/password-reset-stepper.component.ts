@@ -1,6 +1,6 @@
-import { Component, ChangeDetectionStrategy, inject, signal, viewChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, viewChild, effect, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
 import { MatStepperModule, MatStepper } from '@angular/material/stepper';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -9,6 +9,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
+import { Actions, ofType } from '@ngrx/effects';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthActions } from '../../../../store/actions/auth.actions';
 import { selectAuthIsLoading, selectAuthError, selectAuthChallengeToken } from '../../../../store/selectors/auth.selectors';
 
@@ -33,6 +35,8 @@ import { selectAuthIsLoading, selectAuthError, selectAuthChallengeToken } from '
 export class PasswordResetStepperComponent {
   private readonly fb = inject(FormBuilder);
   private readonly store = inject(Store);
+  private readonly actions$ = inject(Actions);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly stepper = viewChild.required<MatStepper>('stepper');
 
@@ -42,6 +46,10 @@ export class PasswordResetStepperComponent {
 
   readonly codeValues = signal<string[]>(['', '', '', '', '', '']);
   readonly codeLength = 6;
+  readonly codeSent = signal(false);
+  readonly codeVerified = signal(false);
+  readonly passwordDone = signal(false);
+  private submitted = false;
 
   readonly emailForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -50,10 +58,67 @@ export class PasswordResetStepperComponent {
   readonly passwordForm: FormGroup = this.fb.group({
     newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
     confirmPassword: ['', [Validators.required]],
-  });
+  }, { validators: this.passwordsMatchValidator });
 
   readonly showNewPassword = signal(false);
   readonly showConfirmPassword = signal(false);
+
+  constructor() {
+    effect(() => {
+      if (this.passwordForm.valid && !this.submitted) {
+        const pw = this.passwordForm.value;
+        if (pw.newPassword && pw.confirmPassword) {
+          this.submitted = true;
+          this.onPasswordSubmit();
+        }
+      }
+    });
+
+    this.actions$.pipe(
+      ofType(AuthActions.forgotPasswordSuccess),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      setTimeout(() => {
+        this.stepper()?.next();
+      }, 500);
+    });
+
+    this.actions$.pipe(
+      ofType(AuthActions.verifyResetCodeSuccess),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      this.codeVerified.set(true);
+      setTimeout(() => this.stepper()?.next(), 1000);
+    });
+
+    this.actions$.pipe(
+      ofType(AuthActions.forgotPasswordFailure),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      this.codeSent.set(false);
+    });
+
+    this.actions$.pipe(
+      ofType(AuthActions.verifyResetCodeFailure),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      this.codeVerified.set(false);
+    });
+
+    this.actions$.pipe(
+      ofType(AuthActions.resetPasswordFailure),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      this.submitted = false;
+    });
+
+    this.actions$.pipe(
+      ofType(AuthActions.resetPasswordSuccess),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(() => {
+      this.passwordDone.set(true);
+    });
+  }
 
   onEmailSubmit(): void {
     if (this.emailForm.invalid) {
@@ -61,6 +126,7 @@ export class PasswordResetStepperComponent {
       return;
     }
 
+    this.codeSent.set(true);
     this.store.dispatch(AuthActions.forgotPassword({
       request: { email: this.emailForm.value.email },
     }));
@@ -70,16 +136,25 @@ export class PasswordResetStepperComponent {
     const input = event.target as HTMLInputElement;
     const value = input.value.replace(/\D/g, '');
 
-    if (!value) return;
+    if (!value) {
+      input.value = '';
+      return;
+    }
 
     this.codeValues.update(values => {
       values[index] = value;
       return [...values];
     });
 
+    input.value = value;
+
     if (index < this.codeLength - 1) {
       const next = document.getElementById(`code-${index + 1}`);
       next?.focus();
+    }
+
+    if (this.codeValues().every(c => c !== '')) {
+      setTimeout(() => this.onCodeSubmit(), 100);
     }
   }
 
@@ -94,10 +169,6 @@ export class PasswordResetStepperComponent {
         const prev = document.getElementById(`code-${index - 1}`);
         prev?.focus();
       }
-    }
-
-    if (event.key === 'Enter') {
-      this.onCodeSubmit();
     }
   }
 
@@ -117,6 +188,10 @@ export class PasswordResetStepperComponent {
     const nextIndex = Math.min(data.length, this.codeLength - 1);
     const next = document.getElementById(`code-${nextIndex}`);
     next?.focus();
+
+    if (this.codeValues().every(c => c !== '')) {
+      setTimeout(() => this.onCodeSubmit(), 100);
+    }
   }
 
   onCodeSubmit(): void {
@@ -161,6 +236,11 @@ export class PasswordResetStepperComponent {
     return this.passwordForm.value.newPassword === this.passwordForm.value.confirmPassword;
   }
 
-  readonly emailFormValid = () => this.emailForm.valid;
-  readonly codeCompleted = () => this.codeValues().every(c => c !== '');
+  private passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
+    const newPassword = control.get('newPassword')?.value;
+    const confirmPassword = control.get('confirmPassword')?.value;
+    return newPassword && confirmPassword && newPassword !== confirmPassword
+      ? { passwordsMismatch: true }
+      : null;
+  }
 }
