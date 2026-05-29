@@ -7,11 +7,15 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
+import java.util.List;
+
 @Mapper(componentModel = "spring")
 public interface ChannelMapper {
 
     @Mapping(source = "type", target = "visibility")
     ChannelResponseDto toResponse(Channel channel);
+
+    List<ChannelResponseDto> toResponse(List<Channel> channels);
 
     @Mapping(source = "visibility", target = "type")
     @Mapping(target = "workspaceId", ignore = true)

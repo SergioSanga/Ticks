@@ -4,6 +4,7 @@ import com.ticks.message.entity.Channel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,4 +18,6 @@ public interface ChannelRepository extends JpaRepository<Channel, UUID> {
     Optional<Channel> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
     Optional<Channel> findByIdAndWorkspaceIdAndIsRemovedFalse(UUID id, UUID workspaceId);
+
+    List<Channel> findAllByWorkspaceIdAndIsRemovedFalse(UUID workspaceId);
 }

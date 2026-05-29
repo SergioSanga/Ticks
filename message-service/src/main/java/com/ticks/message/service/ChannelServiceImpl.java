@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 
@@ -42,6 +43,12 @@ public class ChannelServiceImpl implements ChannelService {
     public Channel get(UUID workspaceId, UUID channelId) {
         return channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Channel> getAll(UUID workspaceId) {
+        return channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId);
     }
 
     @Override
