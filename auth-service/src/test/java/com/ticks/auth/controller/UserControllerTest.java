@@ -1,12 +1,14 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
+import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.service.UserService;
 import org.junit.jupiter.api.AfterEach;
@@ -30,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -182,5 +185,59 @@ class UserControllerTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void changePassword_returns200() throws Exception {
+        UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
 
+        doNothing().when(userService).changePassword(eq(userId), any(ChangePasswordRequest.class));
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"oldPass123\",\"newPassword\":\"newPass456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Password updated successfully"));
+
+        verify(userService).changePassword(eq(userId), any(ChangePasswordRequest.class));
+    }
+
+    @Test
+    void changePassword_returns400_whenCurrentPasswordIncorrect() throws Exception {
+        UUID userId = UUID.randomUUID();
+        authenticateAs(userId);
+
+        doThrow(new InvalidPasswordException("Current password is incorrect"))
+                .when(userService).changePassword(eq(userId), any(ChangePasswordRequest.class));
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"wrongPass\",\"newPassword\":\"newPass456\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid password"))
+                .andExpect(jsonPath("$.message").value("Current password is incorrect"));
+    }
+
+    @Test
+    void changePassword_returns400_whenFieldsBlank() throws Exception {
+        authenticateAs(UUID.randomUUID());
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"\",\"newPassword\":\"\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void changePassword_returns400_whenMissingBody() throws Exception {
+        authenticateAs(UUID.randomUUID());
+
+        mockMvc.perform(patch("/users/me/password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(userService);
+    }
 }
