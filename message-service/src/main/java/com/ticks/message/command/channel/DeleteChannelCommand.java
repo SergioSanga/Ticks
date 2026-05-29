@@ -1,7 +1,6 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.AbstractCommand;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
@@ -45,16 +44,13 @@ public class DeleteChannelCommand extends AbstractCommand {
     }
     @Override
     protected void onExecute() {
-        Channel channel = channelService.get(workspaceId, channelId);
 
         if (!canEdit(workspaceRole)) {
             log.warn("User {} attempted to delete channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
             throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
         }
 
-        channel.setIsRemoved(true);
-
-        channelService.delete(channel);
+        channelService.delete(workspaceId, channelId);
     }
 
     @Override

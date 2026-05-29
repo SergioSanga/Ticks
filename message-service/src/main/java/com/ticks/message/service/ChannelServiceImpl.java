@@ -79,8 +79,13 @@ public class ChannelServiceImpl implements ChannelService {
 
     @Override
     @Transactional
-    public void delete(Channel channel) {
+    public void delete(UUID workspaceId,
+                       UUID channelId) {
 
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        channel.setIsRemoved(true);
         auditManager.audit(channel);
 
         for (Message message : channel.getMessages()) {
