@@ -85,7 +85,9 @@ application:
       refresh-token-expiration: 604800000
 
   password-reset:
-    token-expiration-minutes: 60
+    code-length: 6
+    code-expiration-minutes: 10
+    max-attempts: 3
 
   mfa:
     code-length: 6

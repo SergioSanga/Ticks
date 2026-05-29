@@ -2,6 +2,7 @@ package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
 import com.ticks.auth.dto.response.AuthResponse;
+import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
@@ -25,6 +26,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -229,12 +231,14 @@ class AuthControllerTest {
 
     @Test
     void forgotPassword_returns200() throws Exception {
-        doNothing().when(passwordResetService).requestReset(anyString());
+        when(passwordResetService.createChallenge(anyString()))
+                .thenReturn(new ResetChallengeResponse("challenge-token-123"));
 
         mockMvc.perform(post("/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"user@test.com\"}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.challengeToken").value("challenge-token-123"));
     }
 
     @Test
@@ -246,12 +250,30 @@ class AuthControllerTest {
     }
 
     @Test
+    void verifyResetCode_returns200() throws Exception {
+        doNothing().when(passwordResetService).verifyCode(anyString(), anyString());
+
+        mockMvc.perform(post("/auth/verify-reset-code")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeToken\":\"token-123\",\"code\":\"123456\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void verifyResetCode_missingFields_returns400() throws Exception {
+        mockMvc.perform(post("/auth/verify-reset-code")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void resetPassword_returns200() throws Exception {
         doNothing().when(passwordResetService).resetPassword(anyString(), anyString());
 
         mockMvc.perform(post("/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"valid-token\",\"newPassword\":\"newPassword123\"}"))
+                        .content("{\"challengeToken\":\"challenge-token\",\"newPassword\":\"newPassword123\"}"))
                 .andExpect(status().isOk());
     }
 
@@ -259,7 +281,15 @@ class AuthControllerTest {
     void resetPassword_shortPassword_returns400() throws Exception {
         mockMvc.perform(post("/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"some-token\",\"newPassword\":\"short\"}"))
+                        .content("{\"challengeToken\":\"challenge-token\",\"newPassword\":\"short\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPassword_missingChallengeToken_returns400() throws Exception {
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newPassword\":\"newPassword123\"}"))
                 .andExpect(status().isBadRequest());
     }
 }

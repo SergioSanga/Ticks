@@ -19,6 +19,7 @@ public final class ApiRoutes {
 
     // Password Reset
     public static final String FORGOT_PASSWORD = "/forgot-password";
+    public static final String VERIFY_RESET_CODE = "/verify-reset-code";
     public static final String RESET_PASSWORD = "/reset-password";
 
     // MFA

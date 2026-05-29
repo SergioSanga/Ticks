@@ -21,6 +21,6 @@ class ForgotPasswordCommandTest {
 
         command.execute();
 
-        verify(service).requestReset("test@test.com");
+        verify(service).createChallenge("test@test.com");
     }
 }

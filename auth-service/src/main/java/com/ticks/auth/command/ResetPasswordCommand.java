@@ -7,7 +7,7 @@ public record ResetPasswordCommand(PasswordResetService service, ResetPasswordRe
 
     @Override
     public Void execute() {
-        service.resetPassword(request.token(), request.newPassword());
+        service.resetPassword(request.challengeToken(), request.newPassword());
         return null;
     }
 }
