@@ -86,7 +86,7 @@ public class UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
 
-        if (user.isDeleted()) {
+        if (Boolean.TRUE.equals(user.getDeleted())) {
             throw new UserAlreadyDeletedException(id);
         }
 

@@ -101,7 +101,7 @@ class ChannelServiceImplTest {
         UUID channelId = UUID.randomUUID();
         Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
 
         Channel response = service.get(workspaceId, channelId);
@@ -114,7 +114,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.get(workspaceId, channelId))
@@ -128,7 +128,7 @@ class ChannelServiceImplTest {
         Channel firstChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
         Channel secondChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
 
-        when(channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId))
+        when(channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId))
                 .thenReturn(List.of(firstChannel, secondChannel));
 
         List<Channel> response = service.getAll(workspaceId);
@@ -144,7 +144,7 @@ class ChannelServiceImplTest {
         Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
         channel.setType(Channel.ChannelType.PUBLIC);
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
 
         Channel response = service.getVisible(workspaceId, channelId, userId);
@@ -160,7 +160,7 @@ class ChannelServiceImplTest {
         Channel channel = channelWithMember(workspaceId, channelId, userId);
         channel.setType(Channel.ChannelType.PRIVATE);
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
 
         Channel response = service.getVisible(workspaceId, channelId, userId);
@@ -177,7 +177,7 @@ class ChannelServiceImplTest {
         Channel channel = channelWithMember(workspaceId, channelId, memberId);
         channel.setType(Channel.ChannelType.PRIVATE);
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
 
         assertThatThrownBy(() -> service.getVisible(workspaceId, channelId, userId))
@@ -196,7 +196,7 @@ class ChannelServiceImplTest {
         Channel hiddenPrivateChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
         hiddenPrivateChannel.setType(Channel.ChannelType.PRIVATE);
 
-        when(channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId))
+        when(channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId))
                 .thenReturn(List.of(publicChannel, privateChannelForUser, hiddenPrivateChannel));
 
         List<Channel> response = service.getAllVisible(workspaceId, userId);
@@ -251,7 +251,7 @@ class ChannelServiceImplTest {
         channel.getMessages().add(firstMessage);
         channel.getMessages().add(secondMessage);
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
         when(auditManager.audit(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(auditManager.audit(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -259,11 +259,11 @@ class ChannelServiceImplTest {
 
         service.delete(workspaceId, channelId);
 
-        assertThat(channel.getIsRemoved()).isTrue();
-        assertThat(firstMessage.getIsDeleted()).isTrue();
-        assertThat(firstMessage.getIsRemoved()).isTrue();
-        assertThat(secondMessage.getIsDeleted()).isTrue();
-        assertThat(secondMessage.getIsRemoved()).isTrue();
+        assertThat(channel.getDeleted()).isTrue();
+        assertThat(firstMessage.getContentDeleted()).isTrue();
+        assertThat(firstMessage.getDeleted()).isTrue();
+        assertThat(secondMessage.getContentDeleted()).isTrue();
+        assertThat(secondMessage.getDeleted()).isTrue();
         verify(auditManager).audit(channel);
         verify(auditManager).audit(firstMessage);
         verify(auditManager).audit(secondMessage);
@@ -275,7 +275,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
 
-        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.delete(workspaceId, channelId))

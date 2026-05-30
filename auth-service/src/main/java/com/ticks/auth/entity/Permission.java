@@ -7,10 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -21,7 +19,7 @@ import java.util.UUID;
     @Index(name = "idx_permissions_name", columnList = "name"),
     @Index(name = "idx_permissions_category", columnList = "category")
 })
-public class Permission {
+public class Permission extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -39,9 +37,6 @@ public class Permission {
     @OneToMany(mappedBy = "permission")
     private Set<RolePermission> rolePermissions = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public Permission() {}
 
     public Permission(UUID id, String name, String description, String category) {
@@ -49,11 +44,6 @@ public class Permission {
         this.name = name;
         this.description = description;
         this.category = category;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
@@ -70,8 +60,6 @@ public class Permission {
 
     public Set<RolePermission> getRolePermissions() { return rolePermissions; }
     public void setRolePermissions(Set<RolePermission> rolePermissions) { this.rolePermissions = rolePermissions; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {

@@ -25,7 +25,8 @@ public interface ChannelMapper {
     @Mapping(target = "messages", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "isRemoved", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
     Channel toEntity(ChannelCreateRequestDto request);
 
 }

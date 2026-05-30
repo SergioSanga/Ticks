@@ -54,14 +54,14 @@ public class Message extends Audit implements Auditable {
     @Column(name = "message_type", nullable = false, length = 20)
     private MessageType messageType = MessageType.TEXT;
 
-    @Column(name = "is_edited", nullable = false)
-    private Boolean isEdited = false;
+    @Column(nullable = false)
+    private Boolean edited = false;
 
-    @Column(name = "is_pinned", nullable = false)
-    private Boolean isPinned = false;
+    @Column(nullable = false)
+    private Boolean pinned = false;
 
-    @Column(name = "is_deleted", nullable = false)
-    private Boolean isDeleted = false;
+    @Column(name = "content_deleted", nullable = false)
+    private Boolean contentDeleted = false;
 
     @OneToMany(mappedBy = "message", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<MessageReaction> reactions = new HashSet<>();
@@ -92,14 +92,14 @@ public class Message extends Audit implements Auditable {
     public MessageType getMessageType() { return messageType; }
     public void setMessageType(MessageType messageType) { this.messageType = messageType; }
 
-    public Boolean getIsEdited() { return isEdited; }
-    public void setIsEdited(Boolean isEdited) { this.isEdited = isEdited; }
+    public Boolean getEdited() { return edited; }
+    public void setEdited(Boolean edited) { this.edited = edited; }
 
-    public Boolean getIsPinned() { return isPinned; }
-    public void setIsPinned(Boolean isPinned) { this.isPinned = isPinned; }
+    public Boolean getPinned() { return pinned; }
+    public void setPinned(Boolean pinned) { this.pinned = pinned; }
 
-    public Boolean getIsDeleted() { return isDeleted; }
-    public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
+    public Boolean getContentDeleted() { return contentDeleted; }
+    public void setContentDeleted(Boolean contentDeleted) { this.contentDeleted = contentDeleted; }
 
     public Set<MessageReaction> getReactions() { return reactions; }
     public void setReactions(Set<MessageReaction> reactions) { this.reactions = reactions; }

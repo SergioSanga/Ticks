@@ -17,7 +17,7 @@ public interface ChannelRepository extends JpaRepository<Channel, UUID> {
 
     Optional<Channel> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
-    Optional<Channel> findByIdAndWorkspaceIdAndIsRemovedFalse(UUID id, UUID workspaceId);
+    Optional<Channel> findByIdAndWorkspaceIdAndDeletedFalse(UUID id, UUID workspaceId);
 
-    List<Channel> findAllByWorkspaceIdAndIsRemovedFalse(UUID workspaceId);
+    List<Channel> findAllByWorkspaceIdAndDeletedFalse(UUID workspaceId);
 }

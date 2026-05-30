@@ -18,8 +18,8 @@ public class AuditManager {
 
         entity.setUpdatedAt(now);
 
-        if (Objects.isNull(entity.getIsRemoved())) {
-            entity.setIsRemoved(false);
+        if (Objects.isNull(entity.getDeleted())) {
+            entity.setDeleted(false);
         }
 
         return entity;

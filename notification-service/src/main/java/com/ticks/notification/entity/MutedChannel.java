@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
@@ -24,7 +23,7 @@ import java.util.UUID;
         @Index(name = "idx_muted_channels_channel", columnList = "channel_id")
     }
 )
-public class MutedChannel {
+public class MutedChannel extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -39,15 +38,7 @@ public class MutedChannel {
     @Column(name = "muted_until")
     private LocalDateTime mutedUntil;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public MutedChannel() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -60,8 +51,6 @@ public class MutedChannel {
 
     public LocalDateTime getMutedUntil() { return mutedUntil; }
     public void setMutedUntil(LocalDateTime mutedUntil) { this.mutedUntil = mutedUntil; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {
