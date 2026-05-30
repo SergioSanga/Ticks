@@ -1,22 +1,26 @@
 package com.ticks.message.service;
 
-import com.ticks.message.dto.request.ChannelCreateRequestDto;
-import com.ticks.message.dto.request.ChannelUpdateRequestDto;
-import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.entity.Channel;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface ChannelService {
 
-    ChannelResponseDto get(UUID workspaceId, UUID channelId);
+    Channel get(UUID workspaceId, UUID channelId);
 
-    ChannelResponseDto create(UUID workspaceId, UUID creatorId, ChannelCreateRequestDto request);
+    List<Channel> getAll(UUID workspaceId);
 
-    ChannelResponseDto update(UUID workspaceId,
-                              UUID channelId,
-                              UUID userId,
-                              String workspaceRole,
-                              ChannelUpdateRequestDto request);
+    Channel getVisible(UUID workspaceId, UUID channelId, UUID userId);
 
-    void delete(UUID workspaceId, UUID channelId, UUID userId, String workspaceRole);
+    List<Channel> getAllVisible(UUID workspaceId, UUID userId);
+
+    Channel create(Channel channel);
+
+    Channel update(UUID workspaceId,
+                   UUID channelId,
+                   Channel channel);
+
+    void delete(UUID workspaceId,
+                UUID channelId);
 }

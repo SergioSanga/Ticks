@@ -2,9 +2,14 @@ package com.ticks.message.controller;
 
 import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
+import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.PatchChannelCommand;
+import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.request.ChannelPatchRequestDto;
+import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
@@ -17,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -38,6 +44,15 @@ class ChannelControllerTest {
     @Mock
     private GetChannelCommand getChannelCommand;
 
+    @Mock
+    private GetAllChannelsCommand getAllChannelsCommand;
+
+    @Mock
+    private PatchChannelCommand patchChannelCommand;
+
+    @Mock
+    private UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
+
     private ChannelController controller;
 
     @BeforeEach
@@ -46,8 +61,40 @@ class ChannelControllerTest {
                 createChannelCommand,
                 updateChannelCommand,
                 deleteChannelCommand,
-                getChannelCommand
+                getChannelCommand,
+                getAllChannelsCommand,
+                patchChannelCommand,
+                updateChannelVisibilityCommand
         );
+    }
+
+    @Test
+    void getAllExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime createdAt = LocalDateTime.now();
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Engineering",
+                "Team coordination",
+                Channel.ChannelType.PUBLIC,
+                creatorId,
+                createdAt,
+                createdAt
+        );
+
+        when(getAllChannelsCommand.getResponse()).thenReturn(List.of(commandResponse));
+
+        ResponseEntity<List<ChannelResponseDto>> response = controller.getAll(workspaceId, userId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).containsExactly(commandResponse);
+        verify(getAllChannelsCommand).setInput(workspaceId, userId);
+        verify(getAllChannelsCommand).execute();
+        verify(getAllChannelsCommand).getResponse();
     }
 
     @Test
@@ -74,7 +121,7 @@ class ChannelControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(commandResponse);
-        verify(getChannelCommand).setInput(workspaceId, channelId);
+        verify(getChannelCommand).setInput(workspaceId, channelId, userId);
         verify(getChannelCommand).execute();
         verify(getChannelCommand).getResponse();
     }
@@ -154,6 +201,80 @@ class ChannelControllerTest {
         verify(updateChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
         verify(updateChannelCommand).execute();
         verify(updateChannelCommand).getResponse();
+    }
+
+    @Test
+    void patchExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        LocalDateTime updatedAt = LocalDateTime.now();
+        ChannelPatchRequestDto request = new ChannelPatchRequestDto(
+                "Product",
+                null,
+                Channel.ChannelType.PRIVATE
+        );
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Product",
+                "Team coordination",
+                Channel.ChannelType.PRIVATE,
+                userId,
+                updatedAt,
+                updatedAt
+        );
+
+        when(patchChannelCommand.getResponse()).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.patch(
+                workspaceId,
+                userId,
+                "ADMIN",
+                channelId,
+                request
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(patchChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
+        verify(patchChannelCommand).execute();
+        verify(patchChannelCommand).getResponse();
+    }
+
+    @Test
+    void updateVisibilityExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        LocalDateTime updatedAt = LocalDateTime.now();
+        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(Channel.ChannelType.PRIVATE);
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Product",
+                "Team coordination",
+                Channel.ChannelType.PRIVATE,
+                userId,
+                updatedAt,
+                updatedAt
+        );
+
+        when(updateChannelVisibilityCommand.getResponse()).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.updateVisibility(
+                workspaceId,
+                userId,
+                "ADMIN",
+                channelId,
+                request
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(updateChannelVisibilityCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
+        verify(updateChannelVisibilityCommand).execute();
+        verify(updateChannelVisibilityCommand).getResponse();
     }
 
     @Test

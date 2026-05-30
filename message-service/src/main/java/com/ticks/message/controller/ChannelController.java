@@ -2,13 +2,18 @@ package com.ticks.message.controller;
 
 import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
+import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.PatchChannelCommand;
+import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.constants.ApiRoutes;
+import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.request.ChannelPatchRequestDto;
+import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
-import com.ticks.message.config.OpenApiConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -21,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,6 +35,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -45,14 +52,44 @@ public class ChannelController {
 
     private final GetChannelCommand getChannelCommand;
 
+    private final GetAllChannelsCommand getAllChannelsCommand;
+
+    private final PatchChannelCommand patchChannelCommand;
+
+    private final UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
+
     public ChannelController(CreateChannelCommand createChannelCommand,
                              UpdateChannelCommand updateChannelCommand,
                              DeleteChannelCommand deleteChannelCommand,
-                             GetChannelCommand getChannelCommand) {
+                             GetChannelCommand getChannelCommand,
+                             GetAllChannelsCommand getAllChannelsCommand,
+                             PatchChannelCommand patchChannelCommand,
+                             UpdateChannelVisibilityCommand updateChannelVisibilityCommand) {
         this.createChannelCommand = createChannelCommand;
         this.updateChannelCommand = updateChannelCommand;
         this.deleteChannelCommand = deleteChannelCommand;
         this.getChannelCommand = getChannelCommand;
+        this.getAllChannelsCommand = getAllChannelsCommand;
+        this.patchChannelCommand = patchChannelCommand;
+        this.updateChannelVisibilityCommand = updateChannelVisibilityCommand;
+    }
+
+    @GetMapping
+    @Operation(summary = "Get all channels", description = "Fetches all channels in the current workspace.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channels found"),
+            @ApiResponse(responseCode = "400", description = "Invalid request header")
+    })
+    public ResponseEntity<List<ChannelResponseDto>> getAll(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId) {
+
+        getAllChannelsCommand.setInput(workspaceId, userId);
+        getAllChannelsCommand.execute();
+
+        return ResponseEntity.ok(getAllChannelsCommand.getResponse());
     }
 
     @GetMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -69,7 +106,7 @@ public class ChannelController {
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
-        getChannelCommand.setInput(workspaceId, channelId);
+        getChannelCommand.setInput(workspaceId, channelId, userId);
         getChannelCommand.execute();
 
         return ResponseEntity.ok(getChannelCommand.getResponse());
@@ -116,10 +153,70 @@ public class ChannelController {
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelUpdateRequestDto request) {
+        return handleUpdate(workspaceId, channelId, userId, workspaceRole, request);
+    }
+
+    private ResponseEntity<ChannelResponseDto> handleUpdate(UUID workspaceId,
+                                                            UUID channelId,
+                                                            UUID userId,
+                                                            String workspaceRole,
+                                                            ChannelUpdateRequestDto request) {
         updateChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
         updateChannelCommand.execute();
 
         return ResponseEntity.ok(updateChannelCommand.getResponse());
+    }
+
+    @PatchMapping(ApiRoutes.CHANNEL_BY_ID)
+    @Operation(summary = "Patch a channel", description = "Partially updates a channel when the user has an allowed workspace role.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channel updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "User is not allowed to edit the channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found"),
+            @ApiResponse(responseCode = "409", description = "Channel name already exists")
+    })
+    public ResponseEntity<ChannelResponseDto> patch(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
+            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId,
+            @Valid @RequestBody ChannelPatchRequestDto request) {
+
+        patchChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
+        patchChannelCommand.execute();
+
+        return ResponseEntity.ok(patchChannelCommand.getResponse());
+    }
+
+    @PatchMapping(ApiRoutes.CHANNEL_VISIBILITY)
+    @Operation(summary = "Update channel visibility", description = "Updates only the visibility of a channel when the user has an allowed workspace role.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channel visibility updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "User is not allowed to edit the channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found"),
+            @ApiResponse(responseCode = "409", description = "Channel name already exists")
+    })
+    public ResponseEntity<ChannelResponseDto> updateVisibility(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
+            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId,
+            @Valid @RequestBody ChannelVisibilityRequestDto request) {
+
+        updateChannelVisibilityCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
+        updateChannelVisibilityCommand.execute();
+
+        return ResponseEntity.ok(updateChannelVisibilityCommand.getResponse());
     }
 
     @DeleteMapping(ApiRoutes.CHANNEL_BY_ID)

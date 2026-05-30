@@ -1,12 +1,17 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.enums.WorkspaceRole;
+import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
 @Service
+@Slf4j
 public class DeleteChannelCommand extends AbstractCommand {
 
     private final ChannelService channelService;
@@ -19,8 +24,11 @@ public class DeleteChannelCommand extends AbstractCommand {
 
     private String workspaceRole;
 
-    public DeleteChannelCommand(ChannelService channelService) {
+    private final ChannelMapper channelMapper;
+
+    public DeleteChannelCommand(ChannelService channelService, ChannelMapper channelMapper) {
         this.channelService = channelService;
+        this.channelMapper = channelMapper;
     }
 
     public void setInput(UUID workspaceId, UUID channelId, UUID userId, String workspaceRole) {
@@ -31,7 +39,36 @@ public class DeleteChannelCommand extends AbstractCommand {
     }
 
     @Override
+    protected void preExecute() {
+        log.info("Deleting channel {} in workspace {}", channelId, workspaceId);
+    }
+    @Override
     protected void onExecute() {
-        channelService.delete(workspaceId, channelId, userId, workspaceRole);
+
+        if (!canEdit(workspaceRole)) {
+            log.warn("User {} attempted to delete channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
+            throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
+        }
+
+        channelService.delete(workspaceId, channelId);
+    }
+
+    @Override
+    protected void postExecute() {
+        log.info("Channel {} soft-deleted in workspace {}", channelId, workspaceId);
+    }
+
+    private boolean canEdit(String workspaceRole) {
+        if (workspaceRole == null || workspaceRole.isBlank()) {
+            return false;
+        }
+
+        WorkspaceRole role = WorkspaceRole.valueOf(
+                workspaceRole.trim().toUpperCase()
+        );
+
+        return role == WorkspaceRole.ADMIN
+                || role == WorkspaceRole.WORKSPACE_ADMIN
+                || role == WorkspaceRole.OWNER;
     }
 }

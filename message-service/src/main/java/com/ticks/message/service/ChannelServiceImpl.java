@@ -1,10 +1,8 @@
 package com.ticks.message.service;
 
-import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
-import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
 import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ChannelNotFoundException;
@@ -17,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 
@@ -41,83 +40,79 @@ public class ChannelServiceImpl implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
-    public ChannelResponseDto get(UUID workspaceId, UUID channelId) {
+    public Channel get(UUID workspaceId, UUID channelId) {
+        return channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Channel> getAll(UUID workspaceId) {
+        return channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Channel getVisible(UUID workspaceId, UUID channelId, UUID userId) {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
-        return channelMapper.toResponse(channel);
+        if (channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId)) {
+            return channel;
+        }
+
+        throw new ChannelNotFoundException("Channel not found");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Channel> getAllVisible(UUID workspaceId, UUID userId) {
+        return channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId)
+                .stream()
+                .filter(channel -> channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId))
+                .toList();
     }
 
     @Override
     @Transactional
-    public ChannelResponseDto create(UUID workspaceId, UUID creatorId, ChannelCreateRequestDto request) {
-        String channelName = request.name().trim();
-        log.info("Creating channel '{}' for workspace {}", channelName, workspaceId);
+    public Channel create(Channel channel) {
+        String channelName = channel.getName().trim();
+        UUID workspaceId = channel.getWorkspaceId();
+
         if (channelRepository.existsByWorkspaceIdAndName(workspaceId, channelName)) {
             log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
-        Channel channel = new Channel();
-        channel.setWorkspaceId(workspaceId);
-        channel.setName(channelName);
-        channel.setDescription(request.description());
-        channel.setType(request.visibility());
-        channel.setCreatedBy(creatorId);
-
-        ChannelMember creatorMember = new ChannelMember();
-        creatorMember.setChannel(channel);
-        creatorMember.setUserId(creatorId);
-        channel.getMembers().add(creatorMember);
-
         auditManager.audit(channel);
 
-        ChannelResponseDto response = channelMapper.toResponse(channelRepository.save(channel));
-        log.info("Channel '{}' created with id {} in workspace {}", response.name(), response.id(), workspaceId);
-        return response;
+        return channelRepository.save(channel);
     }
 
     @Override
     @Transactional
-    public ChannelResponseDto update(UUID workspaceId,
-                                     UUID channelId,
-                                     UUID userId,
-                                     String workspaceRole,
-                                     ChannelUpdateRequestDto request) {
-        Channel channel = channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+    public Channel update(UUID workspaceId,
+                          UUID channelId,
+                          Channel channel) {
 
-        if (!canEdit(workspaceRole)) {
-            log.warn("User {} attempted to update channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
-            throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
-        }
-
-        String channelName = request.name().trim();
-        if (channelRepository.existsByWorkspaceIdAndNameIgnoreCaseAndIdNot(workspaceId, channelName, channelId)) {
+        String channelName = channel.getName().trim();
+        if (channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, channelName, channelId)) {
             log.warn("Channel update rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
-        channel.setName(channelName);
-        channel.setDescription(request.description());
-        channel.setType(request.visibility());
         auditManager.audit(channel);
 
-        ChannelResponseDto response = channelMapper.toResponse(channelRepository.save(channel));
-        log.info("Channel {} updated in workspace {}", channelId, workspaceId);
-        return response;
+        return channelRepository.save(channel);
     }
 
     @Override
     @Transactional
-    public void delete(UUID workspaceId, UUID channelId, UUID userId, String workspaceRole) {
-        Channel channel = channelRepository.findByIdAndWorkspaceId(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+    public void delete(UUID workspaceId,
+                       UUID channelId) {
 
-        if (!canEdit(workspaceRole)) {
-            log.warn("User {} attempted to delete channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
-            throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
-        }
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         channel.setIsRemoved(true);
         auditManager.audit(channel);
@@ -129,20 +124,11 @@ public class ChannelServiceImpl implements ChannelService {
         }
 
         channelRepository.save(channel);
-        log.info("Channel {} soft-deleted in workspace {}", channelId, workspaceId);
     }
 
-    private boolean canEdit(String workspaceRole) {
-        if (workspaceRole == null || workspaceRole.isBlank()) {
-            return false;
-        }
-
-        WorkspaceRole role = WorkspaceRole.valueOf(
-                workspaceRole.trim().toUpperCase()
-        );
-
-        return role == WorkspaceRole.ADMIN
-                || role == WorkspaceRole.WORKSPACE_ADMIN
-                || role == WorkspaceRole.OWNER;
+    private boolean isMember(Channel channel, UUID userId) {
+        return channel.getMembers()
+                .stream()
+                .anyMatch(member -> userId.equals(member.getUserId()));
     }
 }

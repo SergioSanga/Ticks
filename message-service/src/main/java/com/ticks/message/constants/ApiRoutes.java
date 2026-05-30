@@ -8,4 +8,5 @@ public final class ApiRoutes {
 
     public static final String CHANNELS = API_V1 + "/channels";
     public static final String CHANNEL_BY_ID = "/{channelId}";
+    public static final String CHANNEL_VISIBILITY = "/{channelId}/visibility";
 }
