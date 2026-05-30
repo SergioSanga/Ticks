@@ -16,11 +16,11 @@ class ResetPasswordCommandTest {
 
     @Test
     void execute_shouldDelegateToService() {
-        ResetPasswordRequest request = new ResetPasswordRequest("token123", "newPass1234");
+        ResetPasswordRequest request = new ResetPasswordRequest("challenge-token", "newPass1234");
         ResetPasswordCommand command = new ResetPasswordCommand(service, request);
 
         command.execute();
 
-        verify(service).resetPassword("token123", "newPass1234");
+        verify(service).resetPassword("challenge-token", "newPass1234");
     }
 }

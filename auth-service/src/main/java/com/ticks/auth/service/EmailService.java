@@ -16,23 +16,25 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final int codeExpirationMinutes;
+    private final int resetCodeExpirationMinutes;
 
     public EmailService(
             JavaMailSender mailSender,
-            @Value("${application.mfa.code-expiration-minutes}") int codeExpirationMinutes
+            @Value("${application.mfa.code-expiration-minutes}") int codeExpirationMinutes,
+            @Value("${application.password-reset.code-expiration-minutes}") int resetCodeExpirationMinutes
     ) {
         this.mailSender = mailSender;
         this.codeExpirationMinutes = codeExpirationMinutes;
+        this.resetCodeExpirationMinutes = resetCodeExpirationMinutes;
     }
 
-    public void sendPasswordResetEmail(String to, String token) {
+    public void sendPasswordResetEmail(String to, String code) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
         message.setSubject("Reset your Ticks password");
         message.setText("You have requested to reset your password.\n\n"
-                + "Use the following token to reset your password:\n"
-                + token + "\n\n"
-                + "This token will expire in 1 hour."
+                + "Your verification code is: " + code + "\n\n"
+                + "This code will expire in " + resetCodeExpirationMinutes + " minutes."
                 + "\nIf you did not request this, please ignore this email.");
 
         try {

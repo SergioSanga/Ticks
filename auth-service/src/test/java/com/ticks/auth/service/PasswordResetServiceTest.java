@@ -1,9 +1,8 @@
 package com.ticks.auth.service;
 
-import com.ticks.auth.entity.PasswordResetToken;
+import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
-import com.ticks.auth.repository.PasswordResetTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,8 +20,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,13 +30,10 @@ import static org.mockito.Mockito.when;
 class PasswordResetServiceTest {
 
     @Mock private UserRepository userRepository;
-    @Mock private PasswordResetTokenRepository tokenRepository;
     @Mock private EmailService emailService;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private PasswordResetService service;
-
-    @Captor private ArgumentCaptor<PasswordResetToken> tokenCaptor;
 
     private User user;
     private static final UUID USER_ID = UUID.randomUUID();
@@ -46,110 +42,129 @@ class PasswordResetServiceTest {
     @BeforeEach
     void setUp() {
         service = new PasswordResetService(
-                userRepository, tokenRepository, emailService, passwordEncoder, 60
-        );
+                userRepository, emailService, passwordEncoder, 6, 10, 3);
         user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null,
                 User.UserStatus.OFFLINE, LocalDateTime.now(), LocalDateTime.now());
     }
 
     @Test
-    void requestReset_shouldSendEmail_whenUserExists() {
+    void createChallenge_shouldReturnChallengeToken_whenUserExists() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
 
-        service.requestReset(EMAIL);
+        ResetChallengeResponse response = service.createChallenge(EMAIL);
 
-        verify(tokenRepository).save(tokenCaptor.capture());
-        assertThat(tokenCaptor.getValue().getUserId()).isEqualTo(USER_ID);
-        assertThat(tokenCaptor.getValue().getToken()).isNotBlank();
-        assertThat(tokenCaptor.getValue().getExpiresAt()).isAfter(LocalDateTime.now());
-        assertThat(tokenCaptor.getValue().isUsed()).isFalse();
-        verify(emailService).sendPasswordResetEmail(EMAIL, tokenCaptor.getValue().getToken());
+        assertThat(response.challengeToken()).isNotBlank();
+        verify(emailService).sendPasswordResetEmail(eq(EMAIL), anyString());
     }
 
     @Test
-    void requestReset_shouldNotSendEmail_whenUserDoesNotExist() {
+    void createChallenge_shouldReturnNull_whenUserDoesNotExist() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
-        service.requestReset(EMAIL);
+        ResetChallengeResponse response = service.createChallenge(EMAIL);
 
-        verify(tokenRepository, never()).save(any());
+        assertThat(response.challengeToken()).isNull();
         verify(emailService, never()).sendPasswordResetEmail(anyString(), anyString());
     }
 
     @Test
-    void requestReset_shouldNotSendEmail_whenUserIsDeleted() {
+    void createChallenge_shouldReturnNull_whenUserIsDeleted() {
         user.setDeleted(true);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
 
-        service.requestReset(EMAIL);
+        ResetChallengeResponse response = service.createChallenge(EMAIL);
 
-        verify(tokenRepository, never()).save(any());
+        assertThat(response.challengeToken()).isNull();
         verify(emailService, never()).sendPasswordResetEmail(anyString(), anyString());
     }
 
     @Test
-    void resetPassword_shouldUpdatePassword_whenTokenIsValid() {
-        String token = "validToken123";
-        String newPassword = "newSecurePass123";
-        PasswordResetToken resetToken = new PasswordResetToken(
-                USER_ID, token, LocalDateTime.now().plusMinutes(30));
-        resetToken.setId(UUID.randomUUID());
-        when(tokenRepository.findByToken(token)).thenReturn(Optional.of(resetToken));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+    void verifyCode_shouldSucceed_whenCodeIsValid() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
 
-        service.resetPassword(token, newPassword);
+        service.verifyCode(challenge.challengeToken(), extractCode());
+
+        assertThat(challenge.challengeToken()).isNotNull();
+    }
+
+    @Test
+    void verifyCode_shouldThrow_whenChallengeNotFound() {
+        assertThatThrownBy(() -> service.verifyCode("unknown-token", "123456"))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("No reset request found");
+    }
+
+    @Test
+    void verifyCode_shouldThrow_whenCodeIsInvalid() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+
+        assertThatThrownBy(() -> service.verifyCode(challenge.challengeToken(), "000000"))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("Invalid verification code");
+    }
+
+    @Test
+    void verifyCode_shouldThrow_whenMaxAttemptsExceeded() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        String token = challenge.challengeToken();
+
+        assertThatThrownBy(() -> service.verifyCode(token, "000001")).isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> service.verifyCode(token, "000002")).isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> service.verifyCode(token, "000003")).isInstanceOf(InvalidTokenException.class);
+        assertThatThrownBy(() -> service.verifyCode(token, "000004"))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("Maximum attempts exceeded");
+    }
+
+    @Test
+    void resetPassword_shouldUpdatePassword_whenChallengeIsValid() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        String newPassword = "newSecurePass123";
+        service.verifyCode(challenge.challengeToken(), extractCode());
+
+        service.resetPassword(challenge.challengeToken(), newPassword);
 
         assertThat(passwordEncoder.matches(newPassword, user.getPasswordHash())).isTrue();
-        assertThat(resetToken.isUsed()).isTrue();
         verify(userRepository).save(user);
-        verify(tokenRepository).save(resetToken);
     }
 
     @Test
-    void resetPassword_shouldThrow_whenTokenNotFound() {
-        when(tokenRepository.findByToken("unknown")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> service.resetPassword("unknown", "pass1234"))
+    void resetPassword_shouldThrow_whenChallengeNotFound() {
+        assertThatThrownBy(() -> service.resetPassword("unknown-token", "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("Invalid or expired");
+                .hasMessageContaining("No reset request found");
     }
 
     @Test
-    void resetPassword_shouldThrow_whenTokenIsUsed() {
-        String token = "usedToken";
-        PasswordResetToken resetToken = new PasswordResetToken(USER_ID, token, LocalDateTime.now().plusMinutes(30));
-        resetToken.setUsed(true);
-        when(tokenRepository.findByToken(token)).thenReturn(Optional.of(resetToken));
+    void resetPassword_shouldThrow_whenCodeNotVerified() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
 
-        assertThatThrownBy(() -> service.resetPassword(token, "pass1234"))
+        assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("already been used");
-    }
-
-    @Test
-    void resetPassword_shouldThrow_whenTokenIsExpired() {
-        String token = "expiredToken";
-        PasswordResetToken resetToken = new PasswordResetToken(
-                USER_ID, token, LocalDateTime.now().minusMinutes(1));
-        when(tokenRepository.findByToken(token)).thenReturn(Optional.of(resetToken));
-
-        assertThatThrownBy(() -> service.resetPassword(token, "pass1234"))
-                .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("expired");
+                .hasMessageContaining("has not been verified");
     }
 
     @Test
     void resetPassword_shouldThrow_whenUserIsDeleted() {
-        String token = "deletedUserToken";
-        user.setDeleted(true);
-        PasswordResetToken resetToken = new PasswordResetToken(
-                USER_ID, token, LocalDateTime.now().plusMinutes(30));
-        resetToken.setId(UUID.randomUUID());
-        when(tokenRepository.findByToken(token)).thenReturn(Optional.of(resetToken));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        service.verifyCode(challenge.challengeToken(), extractCode());
 
-        assertThatThrownBy(() -> service.resetPassword(token, "pass1234"))
+        user.setDeleted(true);
+
+        assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
                 .hasMessageContaining("no longer active");
+    }
+
+    private String extractCode() {
+        var codeCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService).sendPasswordResetEmail(eq(EMAIL), codeCaptor.capture());
+        return codeCaptor.getValue();
     }
 }
