@@ -10,17 +10,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
 @Entity
 @Table(name = "mfa_settings")
-public class MfaSetting {
+public class MfaSetting extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -40,28 +37,11 @@ public class MfaSetting {
     @Column(length = 255)
     private String email;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
     public MfaSetting() {}
 
     public MfaSetting(User user) {
         this.user = user;
         this.email = user.getEmail();
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
@@ -78,9 +58,6 @@ public class MfaSetting {
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     @Override
     public boolean equals(Object o) {

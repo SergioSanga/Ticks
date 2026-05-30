@@ -42,8 +42,8 @@ public class DmMessage extends Audit implements Auditable {
     @Column(name = "message_type", nullable = false, length = 20)
     private MessageType messageType = MessageType.TEXT;
 
-    @Column(name = "is_edited", nullable = false)
-    private Boolean isEdited = false;
+    @Column(nullable = false)
+    private Boolean edited = false;
 
     public DmMessage() {}
 
@@ -62,8 +62,8 @@ public class DmMessage extends Audit implements Auditable {
     public MessageType getMessageType() { return messageType; }
     public void setMessageType(MessageType messageType) { this.messageType = messageType; }
 
-    public Boolean getIsEdited() { return isEdited; }
-    public void setIsEdited(Boolean isEdited) { this.isEdited = isEdited; }
+    public Boolean getEdited() { return edited; }
+    public void setEdited(Boolean edited) { this.edited = edited; }
 
     @Override
     public boolean equals(Object o) {

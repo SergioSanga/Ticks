@@ -6,8 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
@@ -17,7 +17,7 @@ import java.util.UUID;
     @Index(name = "idx_prt_token", columnList = "token"),
     @Index(name = "idx_prt_user_id", columnList = "user_id")
 })
-public class PasswordResetToken {
+public class PasswordResetToken extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,9 +35,6 @@ public class PasswordResetToken {
     @Column(nullable = false)
     private boolean used = false;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public PasswordResetToken() {}
 
     public PasswordResetToken(UUID userId, String token, LocalDateTime expiresAt) {
@@ -46,22 +43,20 @@ public class PasswordResetToken {
         this.expiresAt = expiresAt;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
-
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
+
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
+
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }
+
     public LocalDateTime getExpiresAt() { return expiresAt; }
     public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
+
     public boolean isUsed() { return used; }
     public void setUsed(boolean used) { this.used = used; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {

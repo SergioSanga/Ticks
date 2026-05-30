@@ -26,7 +26,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
 
-        if (user.isDeleted()) {
+        if (Boolean.TRUE.equals(user.getDeleted())) {
             throw new UsernameNotFoundException("User is deleted: " + email);
         }
 

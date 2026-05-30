@@ -12,7 +12,11 @@ public interface Auditable {
 
     void setUpdatedAt(LocalDateTime updatedAt);
 
-    Boolean getIsRemoved();
+    Boolean getDeleted();
 
-    void setIsRemoved(Boolean removed);
+    void setDeleted(Boolean deleted);
+
+    LocalDateTime getDeletedAt();
+
+    void setDeletedAt(LocalDateTime deletedAt);
 }

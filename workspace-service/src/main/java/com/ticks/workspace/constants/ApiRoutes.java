@@ -1,0 +1,10 @@
+package com.ticks.workspace.constants;
+
+public final class ApiRoutes {
+
+    private ApiRoutes() {}
+
+    public static final String API_V1 = "/api/v1";
+    public static final String WORKSPACES = API_V1 + "/workspaces";
+    public static final String WORKSPACE_BY_ID = "/{id}";
+}

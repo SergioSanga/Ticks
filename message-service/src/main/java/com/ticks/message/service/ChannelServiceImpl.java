@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,20 +38,20 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public Channel get(UUID workspaceId, UUID channelId) {
-        return channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+        return channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<Channel> getAll(UUID workspaceId) {
-        return channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId);
+        return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public Channel getVisible(UUID workspaceId, UUID channelId, UUID userId) {
-        Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         if (channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId)) {
@@ -63,7 +64,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public List<Channel> getAllVisible(UUID workspaceId, UUID userId) {
-        return channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId)
+        return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId)
                 .stream()
                 .filter(channel -> channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId))
                 .toList();
@@ -107,15 +108,17 @@ public class ChannelServiceImpl implements ChannelService {
     public void delete(UUID workspaceId,
                        UUID channelId) {
 
-        Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
-        channel.setIsRemoved(true);
+        channel.setDeleted(true);
+        channel.setDeletedAt(LocalDateTime.now());
         auditManager.audit(channel);
 
         for (Message message : channel.getMessages()) {
-            message.setIsDeleted(true);
-            message.setIsRemoved(true);
+            message.setContentDeleted(true);
+            message.setDeleted(true);
+            message.setDeletedAt(LocalDateTime.now());
             auditManager.audit(message);
         }
 

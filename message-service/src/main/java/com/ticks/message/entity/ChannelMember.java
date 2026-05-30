@@ -39,8 +39,8 @@ public class ChannelMember extends Audit implements Auditable {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "is_favorite", nullable = false)
-    private Boolean isFavorite = false;
+    @Column(nullable = false)
+    private Boolean favorite = false;
 
     @Column(name = "last_read_at")
     private LocalDateTime lastReadAt;
@@ -65,8 +65,8 @@ public class ChannelMember extends Audit implements Auditable {
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
 
-    public Boolean getIsFavorite() { return isFavorite; }
-    public void setIsFavorite(Boolean isFavorite) { this.isFavorite = isFavorite; }
+    public Boolean getFavorite() { return favorite; }
+    public void setFavorite(Boolean favorite) { this.favorite = favorite; }
 
     public LocalDateTime getLastReadAt() { return lastReadAt; }
     public void setLastReadAt(LocalDateTime lastReadAt) { this.lastReadAt = lastReadAt; }

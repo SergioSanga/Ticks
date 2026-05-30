@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -18,7 +17,7 @@ import java.util.UUID;
     @Index(name = "idx_refresh_tokens_token", columnList = "token"),
     @Index(name = "idx_refresh_tokens_user_id", columnList = "user_id")
 })
-public class RefreshToken {
+public class RefreshToken extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,9 +35,6 @@ public class RefreshToken {
     @Column(nullable = false)
     private boolean revoked;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public RefreshToken() {}
 
     public RefreshToken(UUID id, UUID userId, String token, LocalDateTime expiresAt, boolean revoked, LocalDateTime createdAt) {
@@ -47,12 +43,7 @@ public class RefreshToken {
         this.token = token;
         this.expiresAt = expiresAt;
         this.revoked = revoked;
-        this.createdAt = createdAt;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        setCreatedAt(createdAt);
     }
 
     public UUID getId() { return id; }
@@ -69,8 +60,6 @@ public class RefreshToken {
 
     public boolean isRevoked() { return revoked; }
     public void setRevoked(boolean revoked) { this.revoked = revoked; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {

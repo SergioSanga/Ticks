@@ -51,11 +51,11 @@ public class FileItem extends Audit implements Auditable {
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
-    @Column(name = "is_favorite", nullable = false)
-    private Boolean isFavorite = false;
+    @Column(nullable = false)
+    private Boolean favorite = false;
 
-    @Column(name = "is_deleted", nullable = false)
-    private Boolean isDeleted = false;
+    @Column(name = "content_deleted", nullable = false)
+    private Boolean contentDeleted = false;
 
     @Column(name = "file_size")
     private Long fileSize;
@@ -104,11 +104,11 @@ public class FileItem extends Audit implements Auditable {
     public UUID getCreatedBy() { return createdBy; }
     public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
 
-    public Boolean getIsFavorite() { return isFavorite; }
-    public void setIsFavorite(Boolean isFavorite) { this.isFavorite = isFavorite; }
+    public Boolean getFavorite() { return favorite; }
+    public void setFavorite(Boolean favorite) { this.favorite = favorite; }
 
-    public Boolean getIsDeleted() { return isDeleted; }
-    public void setIsDeleted(Boolean isDeleted) { this.isDeleted = isDeleted; }
+    public Boolean getContentDeleted() { return contentDeleted; }
+    public void setContentDeleted(Boolean contentDeleted) { this.contentDeleted = contentDeleted; }
 
     public Long getFileSize() { return fileSize; }
     public void setFileSize(Long fileSize) { this.fileSize = fileSize; }

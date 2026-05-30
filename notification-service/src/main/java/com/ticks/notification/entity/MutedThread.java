@@ -6,11 +6,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -24,7 +22,7 @@ import java.util.UUID;
         @Index(name = "idx_muted_threads_message", columnList = "message_id")
     }
 )
-public class MutedThread {
+public class MutedThread extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,15 +34,7 @@ public class MutedThread {
     @Column(name = "message_id", nullable = false)
     private UUID messageId;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public MutedThread() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -54,8 +44,6 @@ public class MutedThread {
 
     public UUID getMessageId() { return messageId; }
     public void setMessageId(UUID messageId) { this.messageId = messageId; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {

@@ -1,9 +1,8 @@
 package com.ticks.auth.service;
 
-import com.ticks.auth.entity.PasswordResetToken;
+import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
-import com.ticks.auth.repository.PasswordResetTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,8 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
-import java.util.Base64;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class PasswordResetService {
@@ -23,76 +24,126 @@ public class PasswordResetService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
-    private final PasswordResetTokenRepository tokenRepository;
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
-    private final int tokenExpirationMinutes;
+
+    private final Map<String, PendingReset> challenges = new ConcurrentHashMap<>();
+
+    private final int codeLength;
+    private final int codeExpirationMinutes;
+    private final int maxAttempts;
 
     public PasswordResetService(
             UserRepository userRepository,
-            PasswordResetTokenRepository tokenRepository,
             EmailService emailService,
             PasswordEncoder passwordEncoder,
-            @Value("${application.password-reset.token-expiration-minutes}") int tokenExpirationMinutes
+            @Value("${application.password-reset.code-length}") int codeLength,
+            @Value("${application.password-reset.code-expiration-minutes}") int codeExpirationMinutes,
+            @Value("${application.password-reset.max-attempts}") int maxAttempts
     ) {
         this.userRepository = userRepository;
-        this.tokenRepository = tokenRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
-        this.tokenExpirationMinutes = tokenExpirationMinutes;
+        this.codeLength = codeLength;
+        this.codeExpirationMinutes = codeExpirationMinutes;
+        this.maxAttempts = maxAttempts;
     }
 
-    public void requestReset(String email) {
-        userRepository.findByEmail(email).ifPresent(user -> {
-            if (user.isDeleted()) {
-                log.warn("Password reset requested for deleted user {}", user.getId());
-                return;
-            }
+    public ResetChallengeResponse createChallenge(String email) {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null || Boolean.TRUE.equals(user.getDeleted())) {
+            return new ResetChallengeResponse(null);
+        }
 
-            String token = generateToken();
-            PasswordResetToken resetToken = new PasswordResetToken(
-                    user.getId(),
-                    token,
-                    LocalDateTime.now().plusMinutes(tokenExpirationMinutes)
-            );
-            tokenRepository.save(resetToken);
-            emailService.sendPasswordResetEmail(user.getEmail(), token);
-            log.info("Password reset token sent for user {}", user.getId());
-        });
+        String challengeToken = UUID.randomUUID().toString();
+        String code = generateCode();
+
+        challenges.put(challengeToken, new PendingReset(email, code, Instant.now()));
+
+        emailService.sendPasswordResetEmail(user.getEmail(), code);
+        log.info("Password reset challenge created for user {}", user.getId());
+
+        return new ResetChallengeResponse(challengeToken);
+    }
+
+    public void verifyCode(String challengeToken, String code) {
+        PendingReset challenge = challenges.get(challengeToken);
+
+        if (challenge == null) {
+            throw new InvalidTokenException("No reset request found or already used");
+        }
+
+        if (challenge.attempts >= maxAttempts) {
+            challenges.remove(challengeToken);
+            throw new InvalidTokenException("Maximum attempts exceeded");
+        }
+
+        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
+            challenges.remove(challengeToken);
+            throw new InvalidTokenException("Code has expired");
+        }
+
+        challenge.attempts++;
+
+        if (!challenge.code.equals(code)) {
+            throw new InvalidTokenException("Invalid verification code");
+        }
+
+        challenge.verified = true;
+        log.info("Password reset code verified for email {}", challenge.email);
     }
 
     @Transactional
-    public void resetPassword(String token, String newPassword) {
-        PasswordResetToken resetToken = tokenRepository.findByToken(token)
-                .orElseThrow(() -> new InvalidTokenException("Invalid or expired reset token"));
+    public void resetPassword(String challengeToken, String newPassword) {
+        PendingReset challenge = challenges.get(challengeToken);
 
-        if (resetToken.isUsed()) {
-            throw new InvalidTokenException("Reset token has already been used");
+        if (challenge == null) {
+            throw new InvalidTokenException("No reset request found or already used");
         }
 
-        if (LocalDateTime.now().isAfter(resetToken.getExpiresAt())) {
-            throw new InvalidTokenException("Reset token has expired");
+        if (!challenge.verified) {
+            throw new InvalidTokenException("Verification code has not been verified");
         }
 
-        User user = userRepository.findById(resetToken.getUserId())
+        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
+            challenges.remove(challengeToken);
+            throw new InvalidTokenException("Code has expired");
+        }
+
+        User user = userRepository.findByEmail(challenge.email)
                 .orElseThrow(() -> new InvalidTokenException("User not found"));
 
-        if (user.isDeleted()) {
+        if (Boolean.TRUE.equals(user.getDeleted())) {
+            challenges.remove(challengeToken);
             throw new InvalidTokenException("User account is no longer active");
         }
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
-        resetToken.setUsed(true);
-        tokenRepository.save(resetToken);
-
+        challenges.remove(challengeToken);
         log.info("Password reset successfully for user {}", user.getId());
     }
 
-    private String generateToken() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    private String generateCode() {
+        StringBuilder code = new StringBuilder(codeLength);
+        for (int i = 0; i < codeLength; i++) {
+            code.append(RANDOM.nextInt(10));
+        }
+        return code.toString();
+    }
+
+    private static class PendingReset {
+        final String email;
+        final String code;
+        final Instant createdAt;
+        boolean verified = false;
+        int attempts = 0;
+
+        PendingReset(String email, String code, Instant createdAt) {
+            this.email = email;
+            this.code = code;
+            this.createdAt = createdAt;
+        }
     }
 }

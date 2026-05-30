@@ -1,9 +1,11 @@
 package com.ticks.workspace.controller;
 
+import com.ticks.workspace.command.workspace.*;
+import com.ticks.workspace.constants.ApiRoutes;
+import com.ticks.workspace.constants.SecurityConstants;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
-import com.ticks.workspace.service.WorkspaceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,55 +15,77 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/workspaces")
+@RequestMapping(ApiRoutes.WORKSPACES)
 public class WorkspaceController {
 
-    private final WorkspaceService workspaceService;
+    private final CreateWorkspaceCommand createWorkspaceCommand;
+    private final FindAllWorkspacesCommand findAllWorkspacesCommand;
+    private final FindWorkspaceByIdCommand findWorkspaceByIdCommand;
+    private final UpdateWorkspaceCommand updateWorkspaceCommand;
+    private final DeleteWorkspaceCommand deleteWorkspaceCommand;
 
-    public WorkspaceController(WorkspaceService workspaceService) {
-        this.workspaceService = workspaceService;
+    public WorkspaceController(
+            CreateWorkspaceCommand createWorkspaceCommand,
+            FindAllWorkspacesCommand findAllWorkspacesCommand,
+            FindWorkspaceByIdCommand findWorkspaceByIdCommand,
+            UpdateWorkspaceCommand updateWorkspaceCommand,
+            DeleteWorkspaceCommand deleteWorkspaceCommand) {
+        this.createWorkspaceCommand = createWorkspaceCommand;
+        this.findAllWorkspacesCommand = findAllWorkspacesCommand;
+        this.findWorkspaceByIdCommand = findWorkspaceByIdCommand;
+        this.updateWorkspaceCommand = updateWorkspaceCommand;
+        this.deleteWorkspaceCommand = deleteWorkspaceCommand;
     }
 
     @PostMapping
     public ResponseEntity<WorkspaceResponseDto> create(
             @Valid @RequestBody WorkspaceRequestDto dto,
-            @RequestHeader("X-User-Id") UUID userId
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
     ) {
+        createWorkspaceCommand.setInput(userId, dto);
+        createWorkspaceCommand.execute();
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(workspaceService.create(dto, userId));
+                .body(createWorkspaceCommand.getResponse());
     }
 
     @GetMapping
     public ResponseEntity<List<WorkspaceResponseDto>> findAll(
-            @RequestHeader("X-User-Id") UUID userId
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
     ) {
-        return ResponseEntity.ok(workspaceService.findAllByUser(userId));
+        findAllWorkspacesCommand.setInput(userId);
+        findAllWorkspacesCommand.execute();
+        return ResponseEntity.ok(findAllWorkspacesCommand.getResponse());
     }
 
-    @GetMapping("/{id}")
+    @GetMapping(ApiRoutes.WORKSPACE_BY_ID)
     public ResponseEntity<WorkspaceResponseDto> findById(
             @PathVariable UUID id,
-            @RequestHeader("X-User-Id") UUID userId
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
     ) {
-        return ResponseEntity.ok(workspaceService.findById(id, userId));
+        findWorkspaceByIdCommand.setInput(id, userId);
+        findWorkspaceByIdCommand.execute();
+        return ResponseEntity.ok(findWorkspaceByIdCommand.getResponse());
     }
 
-    @PatchMapping("/{id}")
+    @PatchMapping(ApiRoutes.WORKSPACE_BY_ID)
     public ResponseEntity<WorkspaceResponseDto> update(
             @PathVariable UUID id,
             @Valid @RequestBody WorkspaceUpdateRequestDto dto,
-            @RequestHeader("X-User-Id") UUID userId
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
     ) {
-        return ResponseEntity.ok(workspaceService.update(id, dto, userId));
+        updateWorkspaceCommand.setInput(id, userId, dto);
+        updateWorkspaceCommand.execute();
+        return ResponseEntity.ok(updateWorkspaceCommand.getResponse());
     }
 
-    @DeleteMapping("/{id}")
+    @DeleteMapping(ApiRoutes.WORKSPACE_BY_ID)
     public ResponseEntity<Void> delete(
             @PathVariable UUID id,
-            @RequestHeader("X-User-Id") UUID userId
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
     ) {
-        workspaceService.delete(id, userId);
+        deleteWorkspaceCommand.setInput(id, userId);
+        deleteWorkspaceCommand.execute();
         return ResponseEntity.noContent().build();
     }
 }

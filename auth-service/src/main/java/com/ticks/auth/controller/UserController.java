@@ -2,10 +2,12 @@ package com.ticks.auth.controller;
 
 import com.ticks.auth.command.CommandInvoker;
 import com.ticks.auth.constant.ApiRoutes;
+import com.ticks.auth.command.ChangePasswordCommand;
 import com.ticks.auth.command.CheckUsernameCommand;
 import com.ticks.auth.command.DeleteUserCommand;
 import com.ticks.auth.command.GetCurrentUserCommand;
 import com.ticks.auth.command.UpdateUsernameCommand;
+import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
@@ -61,6 +63,16 @@ public class UserController {
                 new UpdateUsernameCommand(userService, user.getId(), request),
                 "Update username");
         return ResponseEntity.ok(response);
+    }
+
+    @PatchMapping(ApiRoutes.ME_PASSWORD)
+    public ResponseEntity<java.util.Map<String, String>> changePassword(
+            @AuthenticationPrincipal User user,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        commandInvoker.execute(
+                new ChangePasswordCommand(userService, user.getId(), request),
+                "Change password");
+        return ResponseEntity.ok(java.util.Map.of("message", "Password updated successfully"));
     }
 
     @DeleteMapping(ApiRoutes.ME)
