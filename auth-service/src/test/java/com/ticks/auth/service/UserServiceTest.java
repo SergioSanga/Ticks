@@ -1,11 +1,13 @@
 package com.ticks.auth.service;
 
+import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
+import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -318,5 +320,54 @@ class UserServiceTest {
                 !user.getPasswordHash().equals("password123") &&
                 passwordEncoder.matches("password123", user.getPasswordHash())
         ));
+    }
+
+    @Test
+    void changePassword_success() {
+        UUID userId = UUID.randomUUID();
+        String currentPassword = "oldPass123";
+        String newPassword = "newPass456";
+        ChangePasswordRequest request = new ChangePasswordRequest(currentPassword, newPassword);
+
+        User user = new User();
+        user.setId(userId);
+        user.setPasswordHash(passwordEncoder.encode(currentPassword));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        userService.changePassword(userId, request);
+
+        assertTrue(passwordEncoder.matches(newPassword, user.getPasswordHash()));
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void changePassword_throws_whenCurrentPasswordIncorrect() {
+        UUID userId = UUID.randomUUID();
+        ChangePasswordRequest request = new ChangePasswordRequest("wrongPassword", "newPass456");
+
+        User user = new User();
+        user.setId(userId);
+        user.setPasswordHash(passwordEncoder.encode("correctPassword"));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+
+        InvalidPasswordException ex = assertThrows(InvalidPasswordException.class,
+                () -> userService.changePassword(userId, request));
+        assertTrue(ex.getMessage().contains("incorrect"));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void changePassword_throws_whenUserNotFound() {
+        UUID userId = UUID.randomUUID();
+        ChangePasswordRequest request = new ChangePasswordRequest("oldPass123", "newPass456");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> userService.changePassword(userId, request));
+        assertTrue(ex.getMessage().contains("User not found"));
+        verify(userRepository, never()).save(any());
     }
 }

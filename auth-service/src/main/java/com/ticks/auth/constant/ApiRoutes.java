@@ -17,6 +17,8 @@ public final class ApiRoutes {
     public static final String ME_USERNAME = "/me/username";
     public static final String CHECK_USERNAME = "/check-username";
 
+    public static final String ME_PASSWORD = "/me/password";
+
     // Password Reset
     public static final String FORGOT_PASSWORD = "/forgot-password";
     public static final String VERIFY_RESET_CODE = "/verify-reset-code";
