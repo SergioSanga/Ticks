@@ -137,6 +137,74 @@ class ChannelServiceImplTest {
     }
 
     @Test
+    void getVisibleReturnsPublicChannelForAnyWorkspaceMember() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        channel.setType(Channel.ChannelType.PUBLIC);
+
+        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+
+        Channel response = service.getVisible(workspaceId, channelId, userId);
+
+        assertThat(response).isSameAs(channel);
+    }
+
+    @Test
+    void getVisibleReturnsPrivateChannelOnlyForMembers() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        channel.setType(Channel.ChannelType.PRIVATE);
+
+        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+
+        Channel response = service.getVisible(workspaceId, channelId, userId);
+
+        assertThat(response).isSameAs(channel);
+    }
+
+    @Test
+    void getVisibleThrowsWhenPrivateChannelIsNotMembershipVisible() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID memberId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, memberId);
+        channel.setType(Channel.ChannelType.PRIVATE);
+
+        when(channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+
+        assertThatThrownBy(() -> service.getVisible(workspaceId, channelId, userId))
+                .isInstanceOf(ChannelNotFoundException.class)
+                .hasMessageContaining("Channel not found");
+    }
+
+    @Test
+    void getAllVisibleReturnsPublicAndMemberPrivateChannels() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel publicChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+        publicChannel.setType(Channel.ChannelType.PUBLIC);
+        Channel privateChannelForUser = channelWithMember(workspaceId, UUID.randomUUID(), userId);
+        privateChannelForUser.setType(Channel.ChannelType.PRIVATE);
+        Channel hiddenPrivateChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+        hiddenPrivateChannel.setType(Channel.ChannelType.PRIVATE);
+
+        when(channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId))
+                .thenReturn(List.of(publicChannel, privateChannelForUser, hiddenPrivateChannel));
+
+        List<Channel> response = service.getAllVisible(workspaceId, userId);
+
+        assertThat(response).containsExactly(publicChannel, privateChannelForUser);
+    }
+
+    @Test
     void updateSavesChannelWhenChannelNameIsAvailable() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();

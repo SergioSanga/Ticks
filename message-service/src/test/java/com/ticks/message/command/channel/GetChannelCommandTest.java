@@ -57,14 +57,14 @@ class GetChannelCommandTest {
                 createdAt
         );
 
-        when(channelService.get(workspaceId, channelId)).thenReturn(channel);
+        when(channelService.getVisible(workspaceId, channelId, creatorId)).thenReturn(channel);
         when(channelMapper.toResponse(channel)).thenReturn(serviceResponse);
 
-        command.setInput(workspaceId, channelId);
+        command.setInput(workspaceId, channelId, creatorId);
         command.execute();
 
         assertThat(command.getResponse()).isSameAs(serviceResponse);
-        verify(channelService).get(workspaceId, channelId);
+        verify(channelService).getVisible(workspaceId, channelId, creatorId);
         verify(channelMapper).toResponse(channel);
     }
 }

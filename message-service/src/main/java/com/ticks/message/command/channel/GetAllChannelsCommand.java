@@ -20,6 +20,8 @@ public class GetAllChannelsCommand extends AbstractCommand {
 
     private UUID workspaceId;
 
+    private UUID userId;
+
     private List<ChannelResponseDto> response;
 
     public GetAllChannelsCommand(ChannelService channelService, ChannelMapper channelMapper) {
@@ -27,8 +29,9 @@ public class GetAllChannelsCommand extends AbstractCommand {
         this.channelMapper = channelMapper;
     }
 
-    public void setInput(UUID workspaceId) {
+    public void setInput(UUID workspaceId, UUID userId) {
         this.workspaceId = workspaceId;
+        this.userId = userId;
     }
 
     public List<ChannelResponseDto> getResponse() {
@@ -42,7 +45,7 @@ public class GetAllChannelsCommand extends AbstractCommand {
 
     @Override
     protected void onExecute() {
-        response = channelMapper.toResponse(channelService.getAll(workspaceId));
+        response = channelMapper.toResponse(channelService.getAllVisible(workspaceId, userId));
     }
 
     @Override

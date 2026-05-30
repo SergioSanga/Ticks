@@ -52,6 +52,28 @@ public class ChannelServiceImpl implements ChannelService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Channel getVisible(UUID workspaceId, UUID channelId, UUID userId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndIsRemovedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        if (channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId)) {
+            return channel;
+        }
+
+        throw new ChannelNotFoundException("Channel not found");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Channel> getAllVisible(UUID workspaceId, UUID userId) {
+        return channelRepository.findAllByWorkspaceIdAndIsRemovedFalse(workspaceId)
+                .stream()
+                .filter(channel -> channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId))
+                .toList();
+    }
+
+    @Override
     @Transactional
     public Channel create(Channel channel) {
         String channelName = channel.getName().trim();
@@ -102,5 +124,11 @@ public class ChannelServiceImpl implements ChannelService {
         }
 
         channelRepository.save(channel);
+    }
+
+    private boolean isMember(Channel channel, UUID userId) {
+        return channel.getMembers()
+                .stream()
+                .anyMatch(member -> userId.equals(member.getUserId()));
     }
 }

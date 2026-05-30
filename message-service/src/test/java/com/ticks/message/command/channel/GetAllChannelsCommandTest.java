@@ -57,14 +57,14 @@ class GetAllChannelsCommandTest {
                 createdAt
         );
 
-        when(channelService.getAll(workspaceId)).thenReturn(List.of(channel));
+        when(channelService.getAllVisible(workspaceId, creatorId)).thenReturn(List.of(channel));
         when(channelMapper.toResponse(List.of(channel))).thenReturn(List.of(serviceResponse));
 
-        command.setInput(workspaceId);
+        command.setInput(workspaceId, creatorId);
         command.execute();
 
         assertThat(command.getResponse()).containsExactly(serviceResponse);
-        verify(channelService).getAll(workspaceId);
+        verify(channelService).getAllVisible(workspaceId, creatorId);
         verify(channelMapper).toResponse(List.of(channel));
     }
 }

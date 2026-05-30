@@ -5,9 +5,11 @@ import com.ticks.message.command.channel.DeleteChannelCommand;
 import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
+import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
+import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
@@ -48,6 +50,9 @@ class ChannelControllerTest {
     @Mock
     private PatchChannelCommand patchChannelCommand;
 
+    @Mock
+    private UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
+
     private ChannelController controller;
 
     @BeforeEach
@@ -58,7 +63,8 @@ class ChannelControllerTest {
                 deleteChannelCommand,
                 getChannelCommand,
                 getAllChannelsCommand,
-                patchChannelCommand
+                patchChannelCommand,
+                updateChannelVisibilityCommand
         );
     }
 
@@ -86,7 +92,7 @@ class ChannelControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).containsExactly(commandResponse);
-        verify(getAllChannelsCommand).setInput(workspaceId);
+        verify(getAllChannelsCommand).setInput(workspaceId, userId);
         verify(getAllChannelsCommand).execute();
         verify(getAllChannelsCommand).getResponse();
     }
@@ -115,7 +121,7 @@ class ChannelControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(commandResponse);
-        verify(getChannelCommand).setInput(workspaceId, channelId);
+        verify(getChannelCommand).setInput(workspaceId, channelId, userId);
         verify(getChannelCommand).execute();
         verify(getChannelCommand).getResponse();
     }
@@ -234,6 +240,41 @@ class ChannelControllerTest {
         verify(patchChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
         verify(patchChannelCommand).execute();
         verify(patchChannelCommand).getResponse();
+    }
+
+    @Test
+    void updateVisibilityExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        LocalDateTime updatedAt = LocalDateTime.now();
+        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(Channel.ChannelType.PRIVATE);
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "Product",
+                "Team coordination",
+                Channel.ChannelType.PRIVATE,
+                userId,
+                updatedAt,
+                updatedAt
+        );
+
+        when(updateChannelVisibilityCommand.getResponse()).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.updateVisibility(
+                workspaceId,
+                userId,
+                "ADMIN",
+                channelId,
+                request
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(updateChannelVisibilityCommand).setInput(workspaceId, channelId, userId, "ADMIN", request);
+        verify(updateChannelVisibilityCommand).execute();
+        verify(updateChannelVisibilityCommand).getResponse();
     }
 
     @Test

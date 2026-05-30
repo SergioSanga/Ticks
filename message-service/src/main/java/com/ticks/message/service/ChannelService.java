@@ -11,6 +11,10 @@ public interface ChannelService {
 
     List<Channel> getAll(UUID workspaceId);
 
+    Channel getVisible(UUID workspaceId, UUID channelId, UUID userId);
+
+    List<Channel> getAllVisible(UUID workspaceId, UUID userId);
+
     Channel create(Channel channel);
 
     Channel update(UUID workspaceId,
