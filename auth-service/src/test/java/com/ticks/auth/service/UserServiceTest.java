@@ -255,7 +255,7 @@ class UserServiceTest {
 
         userService.softDeleteUser(userId);
 
-        assertTrue(user.isDeleted());
+        assertTrue(Boolean.TRUE.equals(user.getDeleted()));
         assertNotNull(user.getDeletedAt());
         verify(userRepository).save(user);
         verify(refreshTokenRepository).revokeAllByUserId(userId);

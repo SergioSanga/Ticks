@@ -8,11 +8,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -20,7 +17,7 @@ import java.util.UUID;
 @Table(name = "notification_preferences", indexes = {
     @Index(name = "idx_notification_preferences_user", columnList = "user_id")
 })
-public class NotificationPreference {
+public class NotificationPreference extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -60,24 +57,7 @@ public class NotificationPreference {
     @Column(name = "notification_schedule", nullable = false, length = 20)
     private NotificationSchedule notificationSchedule = NotificationSchedule.ALL_TIME;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
     public NotificationPreference() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -114,9 +94,6 @@ public class NotificationPreference {
 
     public NotificationSchedule getNotificationSchedule() { return notificationSchedule; }
     public void setNotificationSchedule(NotificationSchedule notificationSchedule) { this.notificationSchedule = notificationSchedule; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     @Override
     public boolean equals(Object o) {

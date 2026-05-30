@@ -51,7 +51,7 @@ public class PasswordResetService {
 
     public ResetChallengeResponse createChallenge(String email) {
         User user = userRepository.findByEmail(email).orElse(null);
-        if (user == null || user.isDeleted()) {
+        if (user == null || Boolean.TRUE.equals(user.getDeleted())) {
             return new ResetChallengeResponse(null);
         }
 
@@ -113,7 +113,7 @@ public class PasswordResetService {
         User user = userRepository.findByEmail(challenge.email)
                 .orElseThrow(() -> new InvalidTokenException("User not found"));
 
-        if (user.isDeleted()) {
+        if (Boolean.TRUE.equals(user.getDeleted())) {
             challenges.remove(challengeToken);
             throw new InvalidTokenException("User account is no longer active");
         }

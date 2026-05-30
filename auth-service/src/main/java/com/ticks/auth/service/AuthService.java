@@ -63,7 +63,7 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
-        if (user.isDeleted()) {
+        if (Boolean.TRUE.equals(user.getDeleted())) {
             throw new BadCredentialsException("User is deleted");
         }
 
@@ -108,7 +108,7 @@ public class AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("User not found"));
 
-        if (user.isDeleted()) {
+        if (Boolean.TRUE.equals(user.getDeleted())) {
             throw new InvalidTokenException("User is deleted");
         }
 

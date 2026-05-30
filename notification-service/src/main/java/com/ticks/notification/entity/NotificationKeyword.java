@@ -6,10 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,7 +16,7 @@ import java.util.UUID;
     @Index(name = "idx_notification_keywords_user", columnList = "user_id"),
     @Index(name = "idx_notification_keywords_workspace", columnList = "workspace_id")
 })
-public class NotificationKeyword {
+public class NotificationKeyword extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,18 +34,10 @@ public class NotificationKeyword {
     @Column(name = "case_sensitive", nullable = false)
     private Boolean caseSensitive = false;
 
-    @Column(name = "is_active", nullable = false)
-    private Boolean isActive = true;
-
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    @Column(nullable = false)
+    private Boolean active = true;
 
     public NotificationKeyword() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -64,10 +54,8 @@ public class NotificationKeyword {
     public Boolean getCaseSensitive() { return caseSensitive; }
     public void setCaseSensitive(Boolean caseSensitive) { this.caseSensitive = caseSensitive; }
 
-    public Boolean getIsActive() { return isActive; }
-    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
 
     @Override
     public boolean equals(Object o) {

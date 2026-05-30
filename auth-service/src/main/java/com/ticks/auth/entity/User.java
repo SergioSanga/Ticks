@@ -8,8 +8,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -22,7 +20,7 @@ import java.util.UUID;
     @Index(name = "idx_users_username", columnList = "username"),
     @Index(name = "idx_users_status", columnList = "status")
 })
-public class User {
+public class User extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -47,18 +45,6 @@ public class User {
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.OFFLINE;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    @Column(nullable = false)
-    private boolean deleted = false;
-
-    @Column(name = "deleted_at")
-    private LocalDateTime deletedAt;
-
     public User() {}
 
     public User(UUID id, String email, String username, String passwordHash, String name,
@@ -70,8 +56,8 @@ public class User {
         this.name = name;
         this.avatarUrl = avatarUrl;
         this.status = status;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
+        setCreatedAt(createdAt);
+        setUpdatedAt(updatedAt);
     }
 
     public User(UUID id, String email, String username, String passwordHash, String name,
@@ -84,21 +70,10 @@ public class User {
         this.name = name;
         this.avatarUrl = avatarUrl;
         this.status = status;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.deleted = deleted;
-        this.deletedAt = deletedAt;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        setCreatedAt(createdAt);
+        setUpdatedAt(updatedAt);
+        setDeleted(deleted);
+        setDeletedAt(deletedAt);
     }
 
     public UUID getId() { return id; }
@@ -121,15 +96,6 @@ public class User {
 
     public UserStatus getStatus() { return status; }
     public void setStatus(UserStatus status) { this.status = status; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-
-    public boolean isDeleted() { return deleted; }
-    public void setDeleted(boolean deleted) { this.deleted = deleted; }
-
-    public LocalDateTime getDeletedAt() { return deletedAt; }
-    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 
     @Override
     public boolean equals(Object o) {

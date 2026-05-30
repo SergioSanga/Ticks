@@ -8,7 +8,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
@@ -19,10 +18,10 @@ import java.util.UUID;
 @Table(name = "notifications", indexes = {
     @Index(name = "idx_notifications_user", columnList = "user_id"),
     @Index(name = "idx_notifications_workspace", columnList = "workspace_id"),
-    @Index(name = "idx_notifications_is_read", columnList = "is_read"),
+    @Index(name = "idx_notifications_read", columnList = "read"),
     @Index(name = "idx_notifications_created_at", columnList = "created_at")
 })
-public class Notification {
+public class Notification extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -51,21 +50,13 @@ public class Notification {
     @Column(name = "link_id")
     private UUID linkId;
 
-    @Column(name = "is_read", nullable = false)
-    private Boolean isRead = false;
+    @Column(nullable = false)
+    private Boolean read = false;
 
     @Column(name = "read_at")
     private LocalDateTime readAt;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
     public Notification() {}
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -91,13 +82,11 @@ public class Notification {
     public UUID getLinkId() { return linkId; }
     public void setLinkId(UUID linkId) { this.linkId = linkId; }
 
-    public Boolean getIsRead() { return isRead; }
-    public void setIsRead(Boolean isRead) { this.isRead = isRead; }
+    public Boolean getRead() { return read; }
+    public void setRead(Boolean read) { this.read = read; }
 
     public LocalDateTime getReadAt() { return readAt; }
     public void setReadAt(LocalDateTime readAt) { this.readAt = readAt; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
 
     @Override
     public boolean equals(Object o) {

@@ -8,11 +8,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -22,7 +19,7 @@ import java.util.UUID;
 @Table(name = "roles", indexes = {
     @Index(name = "idx_roles_name", columnList = "name")
 })
-public class Role {
+public class Role extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -40,12 +37,6 @@ public class Role {
     @OneToMany(mappedBy = "role", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<RolePermission> rolePermissions = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
     public Role() {}
 
     public Role(UUID id, String name, String description, Boolean isDefault) {
@@ -53,17 +44,6 @@ public class Role {
         this.name = name;
         this.description = description;
         this.isDefault = isDefault;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
@@ -80,9 +60,6 @@ public class Role {
 
     public Set<RolePermission> getRolePermissions() { return rolePermissions; }
     public void setRolePermissions(Set<RolePermission> rolePermissions) { this.rolePermissions = rolePermissions; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
 
     @Override
     public boolean equals(Object o) {

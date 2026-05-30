@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 @MappedSuperclass
-public class Audit {
+public abstract class Audit implements Auditable {
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -17,31 +17,50 @@ public class Audit {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    @Column(name = "is_removed", nullable = false)
-    private Boolean isRemoved = false;
+    @Column(nullable = false)
+    private Boolean deleted = false;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Override
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
+    @Override
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }
 
+    @Override
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
 
+    @Override
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
 
-    public Boolean getIsRemoved() {
-        return isRemoved;
+    @Override
+    public Boolean getDeleted() {
+        return deleted;
     }
 
-    public void setIsRemoved(Boolean removed) {
-        isRemoved = removed;
+    @Override
+    public void setDeleted(Boolean deleted) {
+        this.deleted = deleted;
+    }
+
+    @Override
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    @Override
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 
     @PrePersist
@@ -54,8 +73,8 @@ public class Audit {
 
         updatedAt = now;
 
-        if (Objects.isNull(isRemoved)) {
-            isRemoved = false;
+        if (Objects.isNull(deleted)) {
+            deleted = false;
         }
     }
 
@@ -63,8 +82,8 @@ public class Audit {
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
 
-        if (Objects.isNull(isRemoved)) {
-            isRemoved = false;
+        if (Objects.isNull(deleted)) {
+            deleted = false;
         }
     }
 }
