@@ -1,13 +1,9 @@
 package com.ticks.message.service;
 
-import com.ticks.message.dto.request.ChannelUpdateRequestDto;
-import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.Message;
-import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;

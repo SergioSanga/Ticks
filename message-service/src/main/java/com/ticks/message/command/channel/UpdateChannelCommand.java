@@ -92,7 +92,6 @@ public class UpdateChannelCommand extends AbstractCommand {
         );
 
         return role == WorkspaceRole.ADMIN
-                || role == WorkspaceRole.WORKSPACE_ADMIN
-                || role == WorkspaceRole.OWNER;
+                || role == WorkspaceRole.MODERATOR;
     }
 }
