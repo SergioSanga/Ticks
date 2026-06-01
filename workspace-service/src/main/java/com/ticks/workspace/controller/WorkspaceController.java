@@ -9,6 +9,7 @@ import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -38,6 +39,7 @@ public class WorkspaceController {
     }
 
     @PostMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<WorkspaceResponseDto> create(
             @Valid @RequestBody WorkspaceRequestDto dto,
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
@@ -50,6 +52,7 @@ public class WorkspaceController {
     }
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<WorkspaceResponseDto>> findAll(
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
     ) {
@@ -59,6 +62,7 @@ public class WorkspaceController {
     }
 
     @GetMapping(ApiRoutes.WORKSPACE_BY_ID)
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<WorkspaceResponseDto> findById(
             @PathVariable UUID id,
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
@@ -69,6 +73,7 @@ public class WorkspaceController {
     }
 
     @PatchMapping(ApiRoutes.WORKSPACE_BY_ID)
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<WorkspaceResponseDto> update(
             @PathVariable UUID id,
             @Valid @RequestBody WorkspaceUpdateRequestDto dto,
@@ -80,6 +85,7 @@ public class WorkspaceController {
     }
 
     @DeleteMapping(ApiRoutes.WORKSPACE_BY_ID)
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> delete(
             @PathVariable UUID id,
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
