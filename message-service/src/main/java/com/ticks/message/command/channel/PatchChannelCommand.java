@@ -115,7 +115,7 @@ public class PatchChannelCommand extends AbstractCommand {
                 workspaceRole.trim().toUpperCase()
         );
 
-        return role == WorkspaceRole.ADMIN
-                || role == WorkspaceRole.MODERATOR;
+        return role == WorkspaceRole.OWNER
+                || role == WorkspaceRole.ADMIN;
     }
 }
