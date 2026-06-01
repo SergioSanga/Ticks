@@ -1,8 +1,8 @@
 package com.ticks.message.enums;
 
 public enum WorkspaceRole {
-    MEMBER,
+    OWNER,
     ADMIN,
-    WORKSPACE_ADMIN,
-    OWNER
+    MEMBER,
+    GUEST
 }

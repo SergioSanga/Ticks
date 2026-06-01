@@ -41,6 +41,9 @@ public class User extends Audit {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
+    @Column(name = "role_name", nullable = false, length = 50, columnDefinition = "varchar(50) default 'MEMBER'")
+    private String roleName = "MEMBER";
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.OFFLINE;
@@ -93,6 +96,9 @@ public class User extends Audit {
 
     public String getAvatarUrl() { return avatarUrl; }
     public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
+
+    public String getRoleName() { return roleName; }
+    public void setRoleName(String roleName) { this.roleName = roleName; }
 
     public UserStatus getStatus() { return status; }
     public void setStatus(UserStatus status) { this.status = status; }

@@ -3,11 +3,15 @@ package com.ticks.workspace.service.impl;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
+import com.ticks.workspace.entity.Role;
 import com.ticks.workspace.entity.Workspace;
+import com.ticks.workspace.entity.WorkspaceMember;
+import com.ticks.workspace.enums.WorkspaceRole;
 import com.ticks.workspace.exception.UnauthorizedWorkspaceException;
 import com.ticks.workspace.exception.WorkspaceAlreadyExistsException;
 import com.ticks.workspace.exception.WorkspaceNotFoundException;
 import com.ticks.workspace.mapper.WorkspaceMapper;
+import com.ticks.workspace.repository.RoleRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
 import com.ticks.workspace.service.WorkspaceService;
 import org.springframework.stereotype.Service;
@@ -22,11 +26,14 @@ import java.util.UUID;
 public class WorkspaceServiceImpl implements WorkspaceService {
 
     private final WorkspaceRepository workspaceRepository;
+    private final RoleRepository roleRepository;
     private final WorkspaceMapper workspaceMapper;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
+                                RoleRepository roleRepository,
                                 WorkspaceMapper workspaceMapper) {
         this.workspaceRepository = workspaceRepository;
+        this.roleRepository = roleRepository;
         this.workspaceMapper = workspaceMapper;
     }
 
@@ -47,6 +54,15 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         workspace.setSlug(slug);
         workspace.setInviteCode(generateUniqueInviteCode());
         workspace.setCreatedBy(userId);
+
+        Role ownerRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.OWNER.name())
+                .orElseThrow(() -> new IllegalStateException("Default workspace role OWNER is not seeded"));
+
+        WorkspaceMember owner = new WorkspaceMember();
+        owner.setWorkspace(workspace);
+        owner.setUserId(userId);
+        owner.setRole(ownerRole);
+        workspace.getMembers().add(owner);
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
     }

@@ -86,9 +86,10 @@ class AuthServiceTest {
         user.setEmail(EMAIL);
         user.setUsername("testuser");
         user.setName("Test User");
+        user.setRoleName("MEMBER");
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(eq(USER_ID), anyMap())).thenReturn(ACCESS_TOKEN);
+        when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 
@@ -149,6 +150,7 @@ class AuthServiceTest {
         user.setEmail(EMAIL);
         user.setUsername("testuser");
         user.setName("Test User");
+        user.setRoleName("MEMBER");
 
         RefreshToken storedToken = new RefreshToken();
         storedToken.setUserId(USER_ID);
@@ -160,7 +162,7 @@ class AuthServiceTest {
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(eq(USER_ID), anyMap())).thenReturn("new-access");
+        when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn("new-access");
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 

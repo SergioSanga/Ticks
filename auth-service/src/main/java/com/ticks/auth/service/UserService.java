@@ -61,6 +61,7 @@ public class UserService {
 
         User user = userMapper.toEntity(request);
         user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+        user.setRoleName("MEMBER");
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);

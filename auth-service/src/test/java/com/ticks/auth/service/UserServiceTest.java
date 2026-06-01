@@ -77,7 +77,6 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
-
         User mappedUser = new User();
         mappedUser.setUsername("john_doe");
         mappedUser.setEmail("john@test.com");
@@ -104,7 +103,7 @@ class UserServiceTest {
         assertNotNull(response);
         assertEquals("john_doe", response.username());
         assertEquals("john@test.com", response.email());
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).save(argThat(user -> "MEMBER".equals(user.getRoleName())));
     }
 
     @Test
@@ -297,7 +296,6 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
-
         User mappedUser = new User();
         mappedUser.setUsername("john_doe");
         mappedUser.setEmail("john@test.com");
@@ -318,7 +316,8 @@ class UserServiceTest {
         verify(userRepository).save(argThat(user ->
                 user.getPasswordHash() != null &&
                 !user.getPasswordHash().equals("password123") &&
-                passwordEncoder.matches("password123", user.getPasswordHash())
+                passwordEncoder.matches("password123", user.getPasswordHash()) &&
+                "MEMBER".equals(user.getRoleName())
         ));
     }
 

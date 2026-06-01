@@ -40,8 +40,9 @@ public class WorkspaceMember {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "role_id", nullable = false)
-    private UUID roleId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id", nullable = false)
+    private Role role;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
@@ -65,8 +66,8 @@ public class WorkspaceMember {
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
 
-    public UUID getRoleId() { return roleId; }
-    public void setRoleId(UUID roleId) { this.roleId = roleId; }
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
 
     public Boolean getIsActive() { return isActive; }
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }

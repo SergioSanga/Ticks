@@ -1,4 +1,4 @@
-package com.ticks.auth.entity;
+package com.ticks.workspace.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,13 +16,13 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "role_permissions",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_role_permission", columnNames = {"role_id", "permission_id"})
-    },
-    indexes = {
-        @Index(name = "idx_role_permissions_role", columnList = "role_id"),
-        @Index(name = "idx_role_permissions_permission", columnList = "permission_id")
-    }
+        uniqueConstraints = {
+                @UniqueConstraint(name = "uk_role_permission", columnNames = {"role_id", "permission_id"})
+        },
+        indexes = {
+                @Index(name = "idx_role_permissions_role", columnList = "role_id"),
+                @Index(name = "idx_role_permissions_permission", columnList = "permission_id")
+        }
 )
 public class RolePermission extends Audit {
 

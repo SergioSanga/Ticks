@@ -1,4 +1,4 @@
-package com.ticks.auth.entity;
+package com.ticks.workspace.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,8 +16,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "permissions", indexes = {
-    @Index(name = "idx_permissions_name", columnList = "name"),
-    @Index(name = "idx_permissions_category", columnList = "category")
+        @Index(name = "idx_permissions_name", columnList = "name"),
+        @Index(name = "idx_permissions_category", columnList = "category")
 })
 public class Permission extends Audit {
 

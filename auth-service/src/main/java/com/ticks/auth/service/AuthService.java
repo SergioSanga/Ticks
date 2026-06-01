@@ -67,7 +67,7 @@ public class AuthService {
             throw new BadCredentialsException("User is deleted");
         }
 
-        String accessToken = jwtService.generateAccessToken(userId, Map.of());
+        String accessToken = jwtService.generateAccessToken(userId, resolveRole(user));
         String refreshToken = jwtService.generateRefreshToken(userId);
 
         saveRefreshToken(userId, refreshToken);
@@ -112,7 +112,7 @@ public class AuthService {
             throw new InvalidTokenException("User is deleted");
         }
 
-        String newAccessToken = jwtService.generateAccessToken(userId, Map.of());
+        String newAccessToken = jwtService.generateAccessToken(userId, resolveRole(user));
         String newRefreshToken = jwtService.generateRefreshToken(userId);
 
         saveRefreshToken(userId, newRefreshToken);
@@ -138,5 +138,12 @@ public class AuthService {
         refreshToken.setExpiresAt(LocalDateTime.now().plus(jwtProperties.refreshTokenExpiration(), ChronoUnit.MILLIS));
         refreshToken.setRevoked(false);
         refreshTokenRepository.save(refreshToken);
+    }
+
+    private String resolveRole(User user) {
+        if (user.getRoleName() != null && !user.getRoleName().isBlank()) {
+            return user.getRoleName();
+        }
+        return "MEMBER";
     }
 }

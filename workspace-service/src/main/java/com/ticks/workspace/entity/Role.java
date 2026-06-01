@@ -1,4 +1,4 @@
-package com.ticks.auth.entity;
+package com.ticks.workspace.entity;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "roles", indexes = {
-    @Index(name = "idx_roles_name", columnList = "name")
+        @Index(name = "idx_roles_name", columnList = "name")
 })
 public class Role extends Audit {
 
