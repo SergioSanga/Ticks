@@ -15,4 +15,8 @@ export const AUTH_ROUTES: Routes = [
     path: ROUTES.AUTH.FORGOT_PASSWORD,
     loadComponent: () => import('./pages/password-reset-stepper/password-reset-stepper.component').then(m => m.PasswordResetStepperComponent),
   },
+  {
+    path: ROUTES.AUTH.CHANGE_PASSWORD,
+    loadComponent: () => import('./pages/change-password/change-password.component').then(m => m.ChangePasswordComponent),
+  },
 ];

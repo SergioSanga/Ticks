@@ -48,6 +48,11 @@ export interface ResetPasswordRequest {
 
 export type AuthProvider = 'google' | 'github' | 'microsoft';
 
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface UsernameAvailabilityResponse {
   available: boolean;
 }

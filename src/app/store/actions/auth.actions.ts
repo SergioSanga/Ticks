@@ -1,5 +1,5 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
-import { AuthProvider, AuthResponse, ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, VerifyResetCodeRequest } from '../../models';
+import { AuthProvider, AuthResponse, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, VerifyResetCodeRequest } from '../../models';
 import { User } from '../../models';
 
 export const AuthActions = createActionGroup({
@@ -35,6 +35,10 @@ export const AuthActions = createActionGroup({
     'Reset Password': props<{ request: ResetPasswordRequest }>(),
     'Reset Password Success': emptyProps(),
     'Reset Password Failure': props<{ error: string }>(),
+
+    'Change Password': props<{ request: ChangePasswordRequest }>(),
+    'Change Password Success': emptyProps(),
+    'Change Password Failure': props<{ error: string }>(),
 
     'Clear Error': emptyProps(),
   },
