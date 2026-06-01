@@ -1,7 +1,6 @@
-import { Component, ChangeDetectionStrategy, inject, signal, viewChild, effect, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
-import { MatStepperModule, MatStepper } from '@angular/material/stepper';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +12,9 @@ import { Actions, ofType } from '@ngrx/effects';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthActions } from '../../../../store/actions/auth.actions';
 import { selectAuthIsLoading, selectAuthError, selectAuthChallengeToken } from '../../../../store/selectors/auth.selectors';
+import { CODE_INPUT, FORM_FIELD_NAMES, KEYBOARD_KEYS, PASSWORD } from '../../../../core/constants';
+import { FULL_ROUTES } from '../../../../core/constants/routes';
+import { StepperComponent, StepperStepDirective } from '../../../../shared/components/stepper';
 
 @Component({
   selector: 'app-password-reset-stepper',
@@ -20,13 +22,14 @@ import { selectAuthIsLoading, selectAuthError, selectAuthChallengeToken } from '
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatStepperModule,
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
     RouterLink,
+    StepperComponent,
+    StepperStepDirective,
   ],
   templateUrl: './password-reset-stepper.component.html',
   styleUrl: './password-reset-stepper.component.scss',
@@ -38,85 +41,52 @@ export class PasswordResetStepperComponent {
   private readonly actions$ = inject(Actions);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly stepper = viewChild.required<MatStepper>('stepper');
-
   readonly isLoading = this.store.selectSignal(selectAuthIsLoading);
   readonly error = this.store.selectSignal(selectAuthError);
   readonly challengeToken = this.store.selectSignal(selectAuthChallengeToken);
 
-  readonly codeValues = signal<string[]>(['', '', '', '', '', '']);
-  readonly codeLength = 6;
-  readonly codeSent = signal(false);
-  readonly codeVerified = signal(false);
-  readonly passwordDone = signal(false);
-  private submitted = false;
-
-  readonly emailForm: FormGroup = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
-  });
-
-  readonly passwordForm: FormGroup = this.fb.group({
-    newPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
-    confirmPassword: ['', [Validators.required]],
-  }, { validators: this.passwordsMatchValidator });
-
+  readonly stepLabels = ['Email', 'Verify', 'Password'];
+  readonly currentStep = signal(1);
+  readonly CODE_INPUT = CODE_INPUT;
+  readonly FORM_FIELD_NAMES = FORM_FIELD_NAMES;
   readonly showNewPassword = signal(false);
   readonly showConfirmPassword = signal(false);
 
-  constructor() {
-    effect(() => {
-      if (this.passwordForm.valid && !this.submitted) {
-        const pw = this.passwordForm.value;
-        if (pw.newPassword && pw.confirmPassword) {
-          this.submitted = true;
-          this.onPasswordSubmit();
-        }
-      }
-    });
+  readonly codeValues = signal<string[]>(Array(CODE_INPUT.DEFAULT_LENGTH).fill(''));
+  readonly codeLength = CODE_INPUT.DEFAULT_LENGTH;
 
+  readonly fullRouteLogin = FULL_ROUTES.LOGIN;
+
+  readonly emailForm: FormGroup = this.fb.group({
+    [FORM_FIELD_NAMES.EMAIL]: ['', [Validators.required, Validators.email]],
+  });
+
+  readonly passwordForm: FormGroup = this.fb.group({
+    [FORM_FIELD_NAMES.NEW_PASSWORD]: ['', [
+      Validators.required,
+      Validators.minLength(PASSWORD.MIN_LENGTH),
+      Validators.maxLength(PASSWORD.MAX_LENGTH),
+    ]],
+    [FORM_FIELD_NAMES.CONFIRM_PASSWORD]: ['', [Validators.required]],
+  });
+
+  readonly isCodeComplete = computed(() =>
+    this.codeValues().every(c => c !== '')
+  );
+
+  constructor() {
     this.actions$.pipe(
       ofType(AuthActions.forgotPasswordSuccess),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(() => {
-      setTimeout(() => {
-        this.stepper()?.next();
-      }, 500);
+      this.currentStep.set(2);
     });
 
     this.actions$.pipe(
       ofType(AuthActions.verifyResetCodeSuccess),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(() => {
-      this.codeVerified.set(true);
-      setTimeout(() => this.stepper()?.next(), 1000);
-    });
-
-    this.actions$.pipe(
-      ofType(AuthActions.forgotPasswordFailure),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.codeSent.set(false);
-    });
-
-    this.actions$.pipe(
-      ofType(AuthActions.verifyResetCodeFailure),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.codeVerified.set(false);
-    });
-
-    this.actions$.pipe(
-      ofType(AuthActions.resetPasswordFailure),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.submitted = false;
-    });
-
-    this.actions$.pipe(
-      ofType(AuthActions.resetPasswordSuccess),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.passwordDone.set(true);
+      this.currentStep.set(3);
     });
   }
 
@@ -126,7 +96,6 @@ export class PasswordResetStepperComponent {
       return;
     }
 
-    this.codeSent.set(true);
     this.store.dispatch(AuthActions.forgotPassword({
       request: { email: this.emailForm.value.email },
     }));
@@ -136,37 +105,35 @@ export class PasswordResetStepperComponent {
     const input = event.target as HTMLInputElement;
     const value = input.value.replace(/\D/g, '');
 
-    if (!value) {
-      input.value = '';
-      return;
-    }
+    if (!value) return;
 
     this.codeValues.update(values => {
-      values[index] = value;
-      return [...values];
+      const next = [...values];
+      next[index] = value;
+      return next;
     });
 
-    input.value = value;
-
     if (index < this.codeLength - 1) {
-      const next = document.getElementById(`code-${index + 1}`);
+      const next = document.getElementById(`${CODE_INPUT.PREFIX}${index + 1}`);
       next?.focus();
     }
 
-    if (this.codeValues().every(c => c !== '')) {
-      setTimeout(() => this.onCodeSubmit(), 100);
+    if (this.isCodeComplete()) {
+      setTimeout(() => this.onCodeSubmit(), CODE_INPUT.AUTO_SUBMIT_DELAY_MS);
     }
   }
 
   onCodeKeydown(event: KeyboardEvent, index: number): void {
-    if (event.key === 'Backspace') {
-      this.codeValues.update(values => {
-        values[index] = '';
-        return [...values];
-      });
+    if (event.key === KEYBOARD_KEYS.BACKSPACE) {
+      const currentValue = this.codeValues()[index];
 
-      if (index > 0) {
-        const prev = document.getElementById(`code-${index - 1}`);
+      if (!currentValue && index > 0) {
+        this.codeValues.update(values => {
+          const next = [...values];
+          next[index - 1] = '';
+          return next;
+        });
+        const prev = document.getElementById(`${CODE_INPUT.PREFIX}${index - 1}`);
         prev?.focus();
       }
     }
@@ -174,34 +141,35 @@ export class PasswordResetStepperComponent {
 
   onCodePaste(event: ClipboardEvent): void {
     event.preventDefault();
-    const data = event.clipboardData?.getData('text').replace(/\D/g, '').slice(0, 6);
+    const pasted = event.clipboardData?.getData('text').replace(/\D/g, '').slice(0, this.codeLength);
 
-    if (!data) return;
+    if (!pasted) return;
 
     this.codeValues.update(values => {
-      for (let i = 0; i < data.length; i++) {
-        values[i] = data[i];
+      const next = [...values];
+      for (let i = 0; i < pasted.length && i < this.codeLength; i++) {
+        next[i] = pasted[i];
       }
-      return [...values];
+      return next;
     });
 
-    const nextIndex = Math.min(data.length, this.codeLength - 1);
-    const next = document.getElementById(`code-${nextIndex}`);
+    const nextIndex = Math.min(pasted.length, this.codeLength - 1);
+    const next = document.getElementById(`${CODE_INPUT.PREFIX}${nextIndex}`);
     next?.focus();
 
-    if (this.codeValues().every(c => c !== '')) {
-      setTimeout(() => this.onCodeSubmit(), 100);
+    if (pasted.length === this.codeLength) {
+      setTimeout(() => this.onCodeSubmit(), CODE_INPUT.AUTO_SUBMIT_DELAY_MS);
     }
   }
 
   onCodeSubmit(): void {
-    const code = this.codeValues().join('');
-    const challengeToken = this.challengeToken();
-
-    if (code.length !== this.codeLength || !challengeToken) return;
+    if (!this.isCodeComplete() || !this.challengeToken()) return;
 
     this.store.dispatch(AuthActions.verifyResetCode({
-      request: { challengeToken, code },
+      request: {
+        challengeToken: this.challengeToken()!,
+        code: this.codeValues().join(''),
+      },
     }));
   }
 
@@ -214,16 +182,16 @@ export class PasswordResetStepperComponent {
   }
 
   onPasswordSubmit(): void {
-    if (this.passwordForm.invalid || !this.passwordsMatch()) {
+    if (this.passwordForm.invalid || !this.passwordsMatch() || !this.challengeToken()) {
       this.passwordForm.markAllAsTouched();
       return;
     }
 
-    const challengeToken = this.challengeToken();
-    if (!challengeToken) return;
-
     this.store.dispatch(AuthActions.resetPassword({
-      request: { challengeToken, newPassword: this.passwordForm.value.newPassword },
+      request: {
+        challengeToken: this.challengeToken()!,
+        newPassword: this.passwordForm.value.newPassword,
+      },
     }));
   }
 
@@ -234,13 +202,5 @@ export class PasswordResetStepperComponent {
 
   passwordsMatch(): boolean {
     return this.passwordForm.value.newPassword === this.passwordForm.value.confirmPassword;
-  }
-
-  private passwordsMatchValidator(control: AbstractControl): ValidationErrors | null {
-    const newPassword = control.get('newPassword')?.value;
-    const confirmPassword = control.get('confirmPassword')?.value;
-    return newPassword && confirmPassword && newPassword !== confirmPassword
-      ? { passwordsMismatch: true }
-      : null;
   }
 }
