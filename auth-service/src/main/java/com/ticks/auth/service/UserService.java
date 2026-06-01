@@ -11,7 +11,9 @@ import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
+import com.ticks.auth.repository.RoleRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.enums.SystemRole;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,13 +29,16 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final RoleRepository roleRepository;
 
     public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       UserMapper userMapper, RefreshTokenRepository refreshTokenRepository) {
+                       UserMapper userMapper, RefreshTokenRepository refreshTokenRepository,
+                       RoleRepository roleRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.roleRepository = roleRepository;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +66,8 @@ public class UserService {
 
         User user = userMapper.toEntity(request);
         user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
+        user.setRole(roleRepository.findByNameIgnoreCase(SystemRole.MEMBER.name())
+                .orElseThrow(() -> new IllegalStateException("Default role MEMBER is not seeded")));
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);

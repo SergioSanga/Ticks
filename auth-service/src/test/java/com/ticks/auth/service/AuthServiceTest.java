@@ -4,6 +4,7 @@ import com.ticks.auth.config.JwtProperties;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshToken;
+import com.ticks.auth.entity.Role;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
@@ -86,9 +87,12 @@ class AuthServiceTest {
         user.setEmail(EMAIL);
         user.setUsername("testuser");
         user.setName("Test User");
+        Role role = new Role();
+        role.setName("MEMBER");
+        user.setRole(role);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(eq(USER_ID), anyMap())).thenReturn(ACCESS_TOKEN);
+        when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 
@@ -149,6 +153,9 @@ class AuthServiceTest {
         user.setEmail(EMAIL);
         user.setUsername("testuser");
         user.setName("Test User");
+        Role role = new Role();
+        role.setName("MEMBER");
+        user.setRole(role);
 
         RefreshToken storedToken = new RefreshToken();
         storedToken.setUserId(USER_ID);
@@ -160,7 +167,7 @@ class AuthServiceTest {
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(eq(USER_ID), anyMap())).thenReturn("new-access");
+        when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn("new-access");
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 

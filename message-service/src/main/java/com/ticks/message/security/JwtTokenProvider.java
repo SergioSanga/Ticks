@@ -32,6 +32,11 @@ public class JwtTokenProvider {
         return parseClaims(token).getSubject();
     }
 
+    public String getRoleFromToken(String token) {
+        Object role = parseClaims(token).get("role");
+        return role != null ? role.toString() : null;
+    }
+
     private Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(secretKey)

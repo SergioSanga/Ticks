@@ -15,7 +15,23 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmail(String email);
 
+    @Query("""
+            SELECT DISTINCT u
+            FROM User u
+            LEFT JOIN FETCH u.role r
+            WHERE u.email = :email
+            """)
+    Optional<User> findByEmailWithRole(@Param("email") String email);
+
     Optional<User> findByUsername(String username);
+
+    @Query("""
+            SELECT DISTINCT u
+            FROM User u
+            LEFT JOIN FETCH u.role r
+            WHERE u.id = :id
+            """)
+    Optional<User> findByIdWithRole(@Param("id") UUID id);
 
     boolean existsByEmail(String email);
 
