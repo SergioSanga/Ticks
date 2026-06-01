@@ -141,8 +141,8 @@ public class AuthService {
     }
 
     private String resolveRole(User user) {
-        if (user.getRole() != null && user.getRole().getName() != null && !user.getRole().getName().isBlank()) {
-            return user.getRole().getName();
+        if (user.getRoleName() != null && !user.getRoleName().isBlank()) {
+            return user.getRoleName();
         }
         return "MEMBER";
     }

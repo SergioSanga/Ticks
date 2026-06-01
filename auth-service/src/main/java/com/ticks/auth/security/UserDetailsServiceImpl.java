@@ -25,7 +25,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmailWithRole(email)
+        User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
 
         if (Boolean.TRUE.equals(user.getDeleted())) {
@@ -43,8 +43,8 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     private GrantedAuthority createRoleAuthority(User user) {
-        String roleName = user.getRole() != null && user.getRole().getName() != null
-                ? user.getRole().getName().toUpperCase()
+        String roleName = user.getRoleName() != null && !user.getRoleName().isBlank()
+                ? user.getRoleName().toUpperCase()
                 : "MEMBER";
         return new SimpleGrantedAuthority("ROLE_" + roleName);
     }

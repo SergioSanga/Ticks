@@ -4,7 +4,6 @@ import com.ticks.auth.config.JwtProperties;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshToken;
-import com.ticks.auth.entity.Role;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
@@ -87,9 +86,7 @@ class AuthServiceTest {
         user.setEmail(EMAIL);
         user.setUsername("testuser");
         user.setName("Test User");
-        Role role = new Role();
-        role.setName("MEMBER");
-        user.setRole(role);
+        user.setRoleName("MEMBER");
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
@@ -153,9 +150,7 @@ class AuthServiceTest {
         user.setEmail(EMAIL);
         user.setUsername("testuser");
         user.setName("Test User");
-        Role role = new Role();
-        role.setName("MEMBER");
-        user.setRole(role);
+        user.setRoleName("MEMBER");
 
         RefreshToken storedToken = new RefreshToken();
         storedToken.setUserId(USER_ID);

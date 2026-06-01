@@ -37,7 +37,7 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
         if (userIdHeader != null && !userIdHeader.isBlank()) {
             try {
                 UUID userId = UUID.fromString(userIdHeader);
-                userRepository.findByIdWithRole(userId).ifPresent(user -> {
+                userRepository.findById(userId).ifPresent(user -> {
                     if (!Boolean.TRUE.equals(user.getDeleted())) {
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(
@@ -54,8 +54,8 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private SimpleGrantedAuthority createRoleAuthority(User user) {
-        String roleName = user.getRole() != null && user.getRole().getName() != null
-                ? user.getRole().getName().toUpperCase()
+        String roleName = user.getRoleName() != null && !user.getRoleName().isBlank()
+                ? user.getRoleName().toUpperCase()
                 : "MEMBER";
         return new SimpleGrantedAuthority("ROLE_" + roleName);
     }

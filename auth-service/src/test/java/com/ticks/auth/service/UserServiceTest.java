@@ -11,9 +11,7 @@ import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
-import com.ticks.auth.repository.RoleRepository;
 import com.ticks.auth.repository.UserRepository;
-import com.ticks.auth.entity.Role;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,16 +41,13 @@ class UserServiceTest {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
-    @Mock
-    private RoleRepository roleRepository;
-
     private PasswordEncoder passwordEncoder;
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        userService = new UserService(userRepository, passwordEncoder, userMapper, refreshTokenRepository, roleRepository);
+        userService = new UserService(userRepository, passwordEncoder, userMapper, refreshTokenRepository);
     }
 
     @Test
@@ -82,10 +77,6 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
-        Role memberRole = new Role();
-        memberRole.setName("MEMBER");
-        when(roleRepository.findByNameIgnoreCase("MEMBER")).thenReturn(Optional.of(memberRole));
-
         User mappedUser = new User();
         mappedUser.setUsername("john_doe");
         mappedUser.setEmail("john@test.com");
@@ -112,9 +103,7 @@ class UserServiceTest {
         assertNotNull(response);
         assertEquals("john_doe", response.username());
         assertEquals("john@test.com", response.email());
-        verify(roleRepository).findByNameIgnoreCase("MEMBER");
-        verify(userRepository).save(argThat(user -> user.getRole() != null
-                && "MEMBER".equals(user.getRole().getName())));
+        verify(userRepository).save(argThat(user -> "MEMBER".equals(user.getRoleName())));
     }
 
     @Test
@@ -307,10 +296,6 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
-        Role memberRole = new Role();
-        memberRole.setName("MEMBER");
-        when(roleRepository.findByNameIgnoreCase("MEMBER")).thenReturn(Optional.of(memberRole));
-
         User mappedUser = new User();
         mappedUser.setUsername("john_doe");
         mappedUser.setEmail("john@test.com");
@@ -332,8 +317,7 @@ class UserServiceTest {
                 user.getPasswordHash() != null &&
                 !user.getPasswordHash().equals("password123") &&
                 passwordEncoder.matches("password123", user.getPasswordHash()) &&
-                user.getRole() != null &&
-                "MEMBER".equals(user.getRole().getName())
+                "MEMBER".equals(user.getRoleName())
         ));
     }
 
