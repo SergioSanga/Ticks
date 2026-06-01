@@ -7,6 +7,7 @@ export interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  challengeToken: string | null;
 }
 
 export const initialAuthState: AuthState = {
@@ -14,4 +15,5 @@ export const initialAuthState: AuthState = {
   isAuthenticated: false,
   isLoading: false,
   error: null,
+  challengeToken: null,
 };

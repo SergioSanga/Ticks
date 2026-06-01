@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { catchError, exhaustMap, map, of, tap } from 'rxjs';
+import { catchError, delay, exhaustMap, map, of, tap } from 'rxjs';
 import { AuthService } from '../../features/auth/services/auth.service';
 import { AuthActions } from '../actions/auth.actions';
 import { FULL_ROUTES } from '../../core/constants';
@@ -98,9 +98,25 @@ export class AuthEffects {
       ofType(AuthActions.forgotPassword),
       exhaustMap(({ request }) =>
         this.authService.forgotPassword(request).pipe(
-          map(() => AuthActions.forgotPasswordSuccess()),
+          map(response => AuthActions.forgotPasswordSuccess({
+            challengeToken: response.challengeToken ?? '',
+          })),
           catchError(error =>
             of(AuthActions.forgotPasswordFailure({ error: error.error?.message ?? error.message }))
+          )
+        )
+      )
+    )
+  );
+
+  verifyResetCode$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(AuthActions.verifyResetCode),
+      exhaustMap(({ request }) =>
+        this.authService.verifyResetCode(request).pipe(
+          map(() => AuthActions.verifyResetCodeSuccess()),
+          catchError(error =>
+            of(AuthActions.verifyResetCodeFailure({ error: error.error?.message ?? error.message }))
           )
         )
       )
@@ -121,19 +137,11 @@ export class AuthEffects {
     )
   );
 
-  forgotPasswordSuccess$ = createEffect(
-    () =>
-      this.actions$.pipe(
-        ofType(AuthActions.forgotPasswordSuccess),
-        tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
-      ),
-    { dispatch: false }
-  );
-
   resetPasswordSuccess$ = createEffect(
     () =>
       this.actions$.pipe(
         ofType(AuthActions.resetPasswordSuccess),
+        delay(2000),
         tap(() => this.router.navigate([FULL_ROUTES.LOGIN]))
       ),
     { dispatch: false }

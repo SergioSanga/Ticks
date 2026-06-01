@@ -25,8 +25,6 @@ export const authReducer = createReducer(
     AuthActions.login,
     AuthActions.register,
     AuthActions.socialLogin,
-    AuthActions.forgotPassword,
-    AuthActions.resetPassword,
     (state): AuthState => ({
       ...state,
       isLoading: true,
@@ -48,8 +46,6 @@ export const authReducer = createReducer(
 
   on(
     AuthActions.registerSuccess,
-    AuthActions.forgotPasswordSuccess,
-    AuthActions.resetPasswordSuccess,
     (state): AuthState => ({
       ...state,
       isLoading: false,
@@ -62,8 +58,6 @@ export const authReducer = createReducer(
     AuthActions.registerFailure,
     AuthActions.socialLoginFailure,
     AuthActions.refreshTokenFailure,
-    AuthActions.forgotPasswordFailure,
-    AuthActions.resetPasswordFailure,
     (state, { error }): AuthState => ({
       ...state,
       isLoading: false,
@@ -101,6 +95,90 @@ export const authReducer = createReducer(
       user: mapAuthResponseToUser(response),
       isAuthenticated: true,
       isLoading: false,
+    })
+  ),
+
+  on(
+    AuthActions.forgotPassword,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+      error: null,
+      challengeToken: null,
+    })
+  ),
+
+  on(
+    AuthActions.forgotPasswordSuccess,
+    (state, { challengeToken }): AuthState => ({
+      ...state,
+      isLoading: false,
+      error: null,
+      challengeToken,
+    })
+  ),
+
+  on(
+    AuthActions.forgotPasswordFailure,
+    (state, { error }): AuthState => ({
+      ...state,
+      isLoading: false,
+      error,
+    })
+  ),
+
+  on(
+    AuthActions.verifyResetCode,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+      error: null,
+    })
+  ),
+
+  on(
+    AuthActions.verifyResetCodeSuccess,
+    (state): AuthState => ({
+      ...state,
+      isLoading: false,
+      error: null,
+    })
+  ),
+
+  on(
+    AuthActions.verifyResetCodeFailure,
+    (state, { error }): AuthState => ({
+      ...state,
+      isLoading: false,
+      error,
+    })
+  ),
+
+  on(
+    AuthActions.resetPassword,
+    (state): AuthState => ({
+      ...state,
+      isLoading: true,
+      error: null,
+    })
+  ),
+
+  on(
+    AuthActions.resetPasswordSuccess,
+    (state): AuthState => ({
+      ...state,
+      isLoading: false,
+      error: null,
+      challengeToken: null,
+    })
+  ),
+
+  on(
+    AuthActions.resetPasswordFailure,
+    (state, { error }): AuthState => ({
+      ...state,
+      isLoading: false,
+      error,
     })
   ),
 

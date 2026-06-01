@@ -1,0 +1,18 @@
+<div class="stepper">
+  <div class="steps-indicator">
+    @for (label of steps(); track $index) {
+      <div
+        class="step"
+        [class.active]="currentStep() >= $index + 1"
+        [class.completed]="currentStep() > $index + 1"
+      >
+        <div class="step-number">{{ currentStep() > $index + 1 ? '✓' : $index + 1 }}</div>
+        <div class="step-label">{{ label }}</div>
+      </div>
+    }
+  </div>
+
+  <div class="step-content">
+    <ng-container [ngTemplateOutlet]="activeTemplate()?.templateRef ?? null" />
+  </div>
+</div>

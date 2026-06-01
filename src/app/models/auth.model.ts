@@ -32,8 +32,17 @@ export interface ForgotPasswordRequest {
   email: string;
 }
 
+export interface ResetChallengeResponse {
+  challengeToken: string | null;
+}
+
+export interface VerifyResetCodeRequest {
+  challengeToken: string;
+  code: string;
+}
+
 export interface ResetPasswordRequest {
-  token: string;
+  challengeToken: string;
   newPassword: string;
 }
 
