@@ -70,7 +70,7 @@ export class AuthEffects {
     () =>
       this.actions$.pipe(
         ofType(AuthActions.loginSuccess, AuthActions.socialLoginSuccess),
-        tap(() => this.router.navigate([FULL_ROUTES.WORKSPACE_SELECT]))
+        tap(() => this.router.navigate([FULL_ROUTES.WORKSPACE_CHAT]))
       ),
     { dispatch: false }
   );

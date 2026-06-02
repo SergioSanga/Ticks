@@ -1,0 +1,140 @@
+@use '../../../../../styles/themes/variables' as vars;
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: vars.$spacing-md;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  background: vars.$dark-bg-elevated;
+  border-bottom: 1px solid rgba(vars.$dark-text-primary, 0.05);
+  --avatar-ring: #{vars.$dark-bg-elevated};
+}
+
+.chat-header {
+  &__channel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(vars.$primary-color, 0.2);
+    border: 1px solid rgba(vars.$primary-color, 0.4);
+    color: vars.$primary-color;
+
+    mat-icon {
+      font-size: vars.$font-size-md;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__name {
+    color: vars.$dark-text-primary;
+    font-weight: 600;
+    font-size: vars.$font-size-sm;
+    line-height: 1.1;
+  }
+
+  &__description {
+    color: rgba(vars.$dark-text-primary, 0.5);
+    font-size: vars.$font-size-11;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: vars.$spacing-xs;
+  }
+
+  &__btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: rgba(vars.$dark-text-primary, 0.6);
+    cursor: pointer;
+    transition: all 0.12s ease;
+
+    mat-icon {
+      font-size: vars.$font-size-18;
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover {
+      background: rgba(vars.$dark-text-primary, 0.08);
+      color: vars.$dark-text-primary;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 13px;
+    height: 13px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: vars.$primary-color;
+    color: vars.$dark-text-primary;
+    font-size: vars.$font-size-9;
+    font-weight: 700;
+  }
+
+  &__divider {
+    width: 1px;
+    height: 22px;
+    margin: 0 vars.$spacing-xs;
+    background: rgba(vars.$dark-text-primary, 0.08);
+  }
+
+  &__members {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 6px;
+    border-radius: vars.$border-radius-md;
+    background: rgba(vars.$dark-text-primary, 0.04);
+    border: 1px solid rgba(vars.$dark-text-primary, 0.06);
+    cursor: pointer;
+  }
+
+  &__avatars {
+    display: flex;
+
+    app-avatar:not(:first-child) {
+      margin-left: -6px;
+    }
+  }
+
+  &__count {
+    color: rgba(vars.$dark-text-primary, 0.75);
+    font-size: vars.$font-size-xs;
+    font-weight: 500;
+  }
+}

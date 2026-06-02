@@ -1,0 +1,51 @@
+@if (typingUserName(); as user) {
+  <div class="composer__typing">
+    <span class="composer__dots"><span></span><span></span><span></span></span>
+    <span><b>{{ user }}</b> está escribiendo…</span>
+  </div>
+}
+
+<div class="composer__box">
+  <div class="composer__toolbar">
+    @for (tool of formatTools; track tool.icon) {
+      <button type="button" class="composer__tool" [title]="tool.label" [attr.aria-label]="tool.label">
+        <mat-icon>{{ tool.icon }}</mat-icon>
+      </button>
+    }
+  </div>
+
+  <div class="composer__row">
+    <div class="composer__attach">
+      @for (tool of attachTools; track tool.icon) {
+        <button type="button" class="composer__tool" [title]="tool.label" [attr.aria-label]="tool.label">
+          <mat-icon>{{ tool.icon }}</mat-icon>
+        </button>
+      }
+    </div>
+
+    <input
+      #input
+      class="composer__input"
+      [value]="text()"
+      [placeholder]="'Mensaje a #' + channelName()"
+      aria-label="Escribe un mensaje"
+      (input)="text.set(input.value)"
+      (keyup.enter)="submit()"
+    />
+
+    <button type="button" class="composer__tool" title="Audio" aria-label="Mensaje de audio">
+      <mat-icon>mic</mat-icon>
+    </button>
+
+    <button
+      type="button"
+      class="composer__send"
+      [class.composer__send--active]="text().trim()"
+      [disabled]="!text().trim()"
+      aria-label="Enviar mensaje"
+      (click)="submit()"
+    >
+      <mat-icon>arrow_upward</mat-icon>
+    </button>
+  </div>
+</div>

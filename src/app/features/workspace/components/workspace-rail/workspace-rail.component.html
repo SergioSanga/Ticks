@@ -1,0 +1,30 @@
+<div class="rail__brand">{{ workspace().initial }}</div>
+
+<nav class="rail__nav">
+  @for (item of items(); track item.id) {
+    <button
+      type="button"
+      class="rail__item"
+      [class.rail__item--active]="item.id === activeId()"
+      [title]="item.label"
+      [attr.aria-label]="item.label"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+      (click)="select.emit(item.id)"
+    >
+      <mat-icon>{{ item.icon }}</mat-icon>
+      @if (item.badge) {
+        <span class="rail__badge">{{ item.badge }}</span>
+      }
+    </button>
+  }
+</nav>
+
+<button
+  type="button"
+  class="rail__profile"
+  title="Mi perfil"
+  aria-label="Mi perfil"
+  (click)="openProfile.emit()"
+>
+  <app-avatar [initials]="profile().initials" [color]="profile().color" [size]="36" />
+</button>

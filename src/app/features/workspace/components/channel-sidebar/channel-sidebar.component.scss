@@ -1,0 +1,208 @@
+@use '../../../../../styles/themes/variables' as vars;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  flex-shrink: 0;
+  background: vars.$dark-bg-secondary;
+  border-right: 1px solid rgba(vars.$dark-text-primary, 0.04);
+  --avatar-ring: #{vars.$dark-bg-secondary};
+}
+
+.sidebar {
+  &__workspace {
+    display: flex;
+    align-items: center;
+    gap: vars.$spacing-sm;
+    padding: 14px vars.$spacing-md;
+    border: none;
+    border-bottom: 1px solid rgba(vars.$dark-text-primary, 0.04);
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+
+    &:hover {
+      background: rgba(vars.$dark-text-primary, 0.03);
+    }
+  }
+
+  &__workspace-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: vars.$border-radius-md;
+    background: vars.$primary-color;
+    color: vars.$dark-text-primary;
+    font-weight: 700;
+    font-size: vars.$font-size-sm;
+  }
+
+  &__workspace-meta {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__workspace-name {
+    color: vars.$dark-text-primary;
+    font-weight: 600;
+    font-size: vars.$font-size-sm;
+  }
+
+  &__workspace-members {
+    color: rgba(vars.$dark-text-primary, 0.45);
+    font-size: vars.$font-size-11;
+  }
+
+  &__workspace-chevron {
+    color: rgba(vars.$dark-text-primary, 0.45);
+  }
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: vars.$spacing-sm;
+    margin: 10px vars.$spacing-md;
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: rgba(vars.$dark-text-primary, 0.04);
+    border: 1px solid rgba(vars.$dark-text-primary, 0.06);
+    color: rgba(vars.$dark-text-primary, 0.45);
+
+    mat-icon {
+      font-size: vars.$font-size-md;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__search-label {
+    font-size: vars.$font-size-13;
+  }
+
+  &__search-key {
+    margin-left: auto;
+    padding: 1px 5px;
+    border-radius: vars.$border-radius-sm;
+    background: rgba(vars.$dark-text-primary, 0.06);
+    font-size: vars.$font-size-10;
+    font-family: ui-monospace, monospace;
+  }
+
+  &__scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 6px 16px;
+  }
+
+  &__section-label {
+    margin: 0;
+    padding: 12px 10px 4px;
+    color: rgba(vars.$dark-text-primary, 0.38);
+    font-size: vars.$font-size-11;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  &__channel,
+  &__dm {
+    display: flex;
+    align-items: center;
+    gap: vars.$spacing-sm;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    border-radius: vars.$border-radius-md;
+    background: transparent;
+    color: rgba(vars.$dark-text-primary, 0.72);
+    font-size: vars.$font-size-sm;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.12s ease;
+
+    &:hover {
+      background: rgba(vars.$dark-text-primary, 0.04);
+    }
+  }
+
+  &__channel-icon {
+    flex-shrink: 0;
+    color: rgba(vars.$dark-text-primary, 0.45);
+    font-size: vars.$font-size-md;
+    width: 16px;
+    height: 16px;
+  }
+
+  &__channel-name,
+  &__dm-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__channel {
+    &--muted {
+      color: rgba(vars.$dark-text-primary, 0.42);
+    }
+
+    &--unread {
+      color: vars.$dark-text-primary;
+      font-weight: 600;
+    }
+
+    &--active,
+    &--active:hover {
+      background: rgba(vars.$primary-color, 0.25);
+      color: vars.$dark-text-primary;
+
+      .sidebar__channel-icon {
+        color: vars.$dark-text-primary;
+      }
+    }
+  }
+
+  &__badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: vars.$error-color;
+    color: vars.$dark-text-primary;
+    font-size: vars.$font-size-11;
+    font-weight: 700;
+  }
+
+  &__add {
+    display: flex;
+    align-items: center;
+    gap: vars.$spacing-sm;
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: vars.$border-radius-md;
+    background: transparent;
+    color: rgba(vars.$dark-text-primary, 0.38);
+    font-size: vars.$font-size-13;
+    text-align: left;
+    cursor: pointer;
+
+    mat-icon {
+      font-size: vars.$font-size-sm;
+      width: 14px;
+      height: 14px;
+    }
+
+    &:hover {
+      color: rgba(vars.$dark-text-primary, 0.6);
+    }
+  }
+}

@@ -1,0 +1,19 @@
+<app-workspace-rail
+  [workspace]="workspace"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile"
+/>
+
+<app-channel-sidebar
+  [workspace]="workspace"
+  [sections]="sections"
+  [directMessages]="directMessages"
+  [activeChannelId]="activeChannelId"
+/>
+
+<main class="chat">
+  <app-chat-header [channel]="channelHeader" />
+  <app-message-list [groups]="groups" [currentUserName]="currentUserName" />
+  <app-message-composer [channelName]="channelHeader.name" [typingUserName]="typingUserName" />
+</main>
