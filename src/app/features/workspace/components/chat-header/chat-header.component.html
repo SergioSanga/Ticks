@@ -1,0 +1,49 @@
+<div class="chat-header__channel">
+  <span class="chat-header__icon">
+    <mat-icon>{{ channel().isPrivate ? 'lock' : 'tag' }}</mat-icon>
+  </span>
+  <span class="chat-header__meta">
+    <span class="chat-header__name">{{ channel().name }}</span>
+    <span class="chat-header__description">{{ channel().description }}</span>
+  </span>
+</div>
+
+<div class="chat-header__actions">
+  @for (item of primaryActions; track item.id) {
+    <button
+      type="button"
+      class="chat-header__btn"
+      [title]="item.label"
+      [attr.aria-label]="item.label"
+      (click)="action.emit(item.id)"
+    >
+      <mat-icon>{{ item.icon }}</mat-icon>
+      @if (item.badge) {
+        <span class="chat-header__badge">{{ item.badge }}</span>
+      }
+    </button>
+  }
+
+  <span class="chat-header__divider"></span>
+
+  <div class="chat-header__members">
+    <div class="chat-header__avatars">
+      @for (member of channel().members; track member.initials) {
+        <app-avatar [initials]="member.initials" [color]="member.color" [size]="20" />
+      }
+    </div>
+    <span class="chat-header__count">{{ channel().memberCount }}</span>
+  </div>
+
+  @for (item of secondaryActions; track item.id) {
+    <button
+      type="button"
+      class="chat-header__btn"
+      [title]="item.label"
+      [attr.aria-label]="item.label"
+      (click)="action.emit(item.id)"
+    >
+      <mat-icon>{{ item.icon }}</mat-icon>
+    </button>
+  }
+</div>

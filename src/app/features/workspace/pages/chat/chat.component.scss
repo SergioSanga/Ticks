@@ -1,0 +1,15 @@
+@use '../../../../../styles/themes/variables' as vars;
+
+:host {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: vars.$dark-bg-tertiary;
+}

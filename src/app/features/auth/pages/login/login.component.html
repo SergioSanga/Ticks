@@ -204,6 +204,7 @@
             matInput
             [type]="showConfirmPassword() ? 'text' : 'password'"
             formControlName="confirmPassword"
+            [errorStateMatcher]="confirmPasswordMatcher"
             autocomplete="new-password"
           />
           <button
@@ -217,7 +218,7 @@
           @if (hasError(registerForm, 'confirmPassword', 'required')) {
             <mat-error>Confirma tu contrasena</mat-error>
           }
-          @if (!passwordsMatch() && registerForm.get('confirmPassword')?.touched) {
+          @if (registerForm.hasError(passwordsMismatchError) && registerForm.get('confirmPassword')?.value) {
             <mat-error>Las contrasenas no coinciden</mat-error>
           }
         </mat-form-field>
@@ -234,7 +235,7 @@
           color="primary"
           type="submit"
           class="login__submit"
-          [disabled]="isLoading() || !passwordsMatch()"
+          [disabled]="isLoading() || registerForm.invalid"
         >
           @if (isLoading()) {
             <mat-spinner diameter="20"></mat-spinner>

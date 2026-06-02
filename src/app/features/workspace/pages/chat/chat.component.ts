@@ -1,0 +1,46 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { WorkspaceRailComponent } from '../../components/workspace-rail/workspace-rail.component';
+import { ChannelSidebarComponent } from '../../components/channel-sidebar/channel-sidebar.component';
+import { ChatHeaderComponent } from '../../components/chat-header/chat-header.component';
+import { MessageListComponent } from '../../components/message-list/message-list.component';
+import { MessageComposerComponent } from '../../components/message-composer/message-composer.component';
+import { AvatarColor, MemberAvatar } from '../../models/chat-view.model';
+import {
+  ACTIVE_CHANNEL_ID,
+  ACTIVE_RAIL_DESTINATION,
+  CHANNEL_HEADER,
+  CHANNEL_SECTIONS,
+  CHAT_GROUPS,
+  CURRENT_USER_NAME,
+  DIRECT_MESSAGES,
+  RAIL_ITEMS,
+  WORKSPACE_SUMMARY,
+} from '../../data/chat.mock';
+
+@Component({
+  selector: 'app-chat',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    WorkspaceRailComponent,
+    ChannelSidebarComponent,
+    ChatHeaderComponent,
+    MessageListComponent,
+    MessageComposerComponent,
+  ],
+  templateUrl: './chat.component.html',
+  styleUrl: './chat.component.scss',
+})
+export class ChatComponent {
+  protected readonly railItems = RAIL_ITEMS;
+  protected readonly activeRail = ACTIVE_RAIL_DESTINATION;
+  protected readonly workspace = WORKSPACE_SUMMARY;
+  protected readonly sections = CHANNEL_SECTIONS;
+  protected readonly directMessages = DIRECT_MESSAGES;
+  protected readonly activeChannelId = ACTIVE_CHANNEL_ID;
+  protected readonly channelHeader = CHANNEL_HEADER;
+  protected readonly groups = CHAT_GROUPS;
+  protected readonly currentUserName = CURRENT_USER_NAME;
+  protected readonly typingUserName = 'Lucía';
+  protected readonly profile: MemberAvatar = { initials: 'PG', color: AvatarColor.Blurple };
+}

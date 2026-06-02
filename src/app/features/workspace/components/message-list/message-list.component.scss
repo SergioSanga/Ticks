@@ -1,0 +1,35 @@
+@use '../../../../../styles/themes/variables' as vars;
+
+:host {
+  display: block;
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: vars.$spacing-md;
+}
+
+.message-list {
+  &__divider {
+    display: flex;
+    align-items: center;
+    gap: vars.$spacing-md;
+    padding: vars.$spacing-md vars.$spacing-lg vars.$spacing-sm;
+
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: rgba(vars.$dark-text-primary, 0.06);
+    }
+  }
+
+  &__divider-label {
+    padding: 3px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(vars.$dark-text-primary, 0.06);
+    background: rgba(vars.$dark-text-primary, 0.04);
+    color: rgba(vars.$dark-text-primary, 0.55);
+    font-size: vars.$font-size-11;
+    font-weight: 600;
+  }
+}

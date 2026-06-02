@@ -1,0 +1,67 @@
+@if (!self()) {
+  <div class="message__avatar">
+    @if (!message().grouped) {
+      <app-avatar
+        [initials]="message().author.initials"
+        [color]="message().author.color"
+        [status]="message().author.status ?? null"
+        [size]="36"
+      />
+    } @else {
+      <span class="message__time-hover">{{ message().time }}</span>
+    }
+  </div>
+}
+
+<div class="message__content">
+  @if (!message().grouped) {
+    <div class="message__head">
+      <span class="message__author">{{ message().author.name }}</span>
+      <span class="message__time">{{ message().time }}</span>
+      @if (message().edited) {
+        <span class="message__edited">(editado)</span>
+      }
+    </div>
+  }
+
+  <div class="message__bubble">
+    @for (segment of segments(); track $index) {
+      @switch (segment.kind) {
+        @case (SegmentKind.Mention) {
+          <span class="message__mention">{{ segment.value }}</span>
+        }
+        @case (SegmentKind.Bold) {
+          <strong>{{ segment.value }}</strong>
+        }
+        @default {
+          <span>{{ segment.value }}</span>
+        }
+      }
+    }
+
+    @if (message().threadCount; as threadCount) {
+      <button type="button" class="message__thread">
+        <mat-icon>forum</mat-icon>
+        <span>{{ threadCount }}</span>
+      </button>
+    }
+  </div>
+
+  @if (message().reactions; as reactions) {
+    <div class="message__reactions">
+      @for (reaction of reactions; track reaction.emoji) {
+        <button
+          type="button"
+          class="message__reaction"
+          [class.message__reaction--active]="reaction.reacted"
+        >
+          <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
+          <span class="message__reaction-count">{{ reaction.count }}</span>
+        </button>
+      }
+      <button type="button" class="message__reaction message__reaction--add" aria-label="Añadir reacción">
+        <mat-icon>add_reaction</mat-icon>
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,59 @@
+<button type="button" class="sidebar__workspace">
+  <span class="sidebar__workspace-icon">{{ workspace().initial }}</span>
+  <span class="sidebar__workspace-meta">
+    <span class="sidebar__workspace-name">{{ workspace().name }}</span>
+    <span class="sidebar__workspace-members">{{ workspace().memberCount }} miembros</span>
+  </span>
+  <mat-icon class="sidebar__workspace-chevron">expand_more</mat-icon>
+</button>
+
+<div class="sidebar__search">
+  <mat-icon>search</mat-icon>
+  <span class="sidebar__search-label">Buscar</span>
+  <kbd class="sidebar__search-key">Ctrl K</kbd>
+</div>
+
+<div class="sidebar__scroll">
+  @for (section of sections(); track section.title) {
+    <p class="sidebar__section-label">{{ section.title }}</p>
+
+    @for (channel of section.channels; track channel.id) {
+      <button
+        type="button"
+        class="sidebar__channel"
+        [class.sidebar__channel--active]="channel.id === activeChannelId()"
+        [class.sidebar__channel--muted]="channel.muted"
+        [class.sidebar__channel--unread]="channel.unreadCount"
+        (click)="selectChannel.emit(channel.id)"
+      >
+        <mat-icon class="sidebar__channel-icon">{{ channel.isPrivate ? 'lock' : 'tag' }}</mat-icon>
+        <span class="sidebar__channel-name">{{ channel.name }}</span>
+        @if (channel.unreadCount) {
+          <span class="sidebar__badge">{{ channel.unreadCount }}</span>
+        }
+      </button>
+    }
+  }
+
+  <button type="button" class="sidebar__add" (click)="addChannel.emit()">
+    <mat-icon>add</mat-icon>
+    <span>Añadir canal</span>
+  </button>
+
+  <p class="sidebar__section-label">Mensajes directos</p>
+
+  @for (dm of directMessages(); track dm.id) {
+    <button type="button" class="sidebar__dm" (click)="selectDirectMessage.emit(dm.id)">
+      <app-avatar [initials]="dm.initials" [color]="dm.color" [status]="dm.status" [size]="24" />
+      <span class="sidebar__dm-name">{{ dm.name }}</span>
+      @if (dm.unreadCount) {
+        <span class="sidebar__badge">{{ dm.unreadCount }}</span>
+      }
+    </button>
+  }
+
+  <button type="button" class="sidebar__add" (click)="addMember.emit()">
+    <mat-icon>add</mat-icon>
+    <span>Añadir compañeros</span>
+  </button>
+</div>

@@ -16,4 +16,11 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
+  {
+    path: ROUTES.WORKSPACE.ROOT,
+    loadChildren: () =>
+      import('./features/workspace/workspace.routes').then(
+        (m) => m.WORKSPACE_ROUTES
+      ),
+  },
 ];
