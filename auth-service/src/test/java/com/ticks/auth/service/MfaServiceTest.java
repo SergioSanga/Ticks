@@ -9,6 +9,7 @@ import com.ticks.auth.exception.MfaException;
 import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.service.impl.MfaServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class MfaServiceTest {
 
     @BeforeEach
     void setUp() {
-        mfaService = new MfaService(
+        mfaService = new MfaServiceImpl(
                 mfaSettingRepository, userRepository, emailService, mapper,
                 6, 5, 3
         );
