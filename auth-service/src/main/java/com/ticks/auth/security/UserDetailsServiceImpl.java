@@ -1,6 +1,7 @@
 package com.ticks.auth.security;
 
 import com.ticks.auth.entity.User;
+import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.repository.UserRepository;
 
 import org.springframework.security.core.GrantedAuthority;
@@ -11,6 +12,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Service
@@ -43,9 +45,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     private GrantedAuthority createRoleAuthority(User user) {
-        String roleName = user.getRoleName() != null && !user.getRoleName().isBlank()
-                ? user.getRoleName().toUpperCase()
-                : "MEMBER";
-        return new SimpleGrantedAuthority("ROLE_" + roleName);
+        String roleName = user.getRoleName();
+
+        WorkspaceRole role = Arrays.stream(WorkspaceRole.values())
+                .filter(r -> r.name().equalsIgnoreCase(roleName))
+                .findFirst()
+                .orElse(WorkspaceRole.MEMBER);
+
+        return new SimpleGrantedAuthority(role.getAuthority());
     }
 }
