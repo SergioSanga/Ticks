@@ -5,6 +5,7 @@ import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshToken;
 import com.ticks.auth.entity.User;
+import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -147,6 +148,6 @@ public class AuthServiceImpl implements AuthService {
         if (user.getRoleName() != null && !user.getRoleName().isBlank()) {
             return user.getRoleName();
         }
-        return "MEMBER";
+        return WorkspaceRole.MEMBER.name();
     }
 }

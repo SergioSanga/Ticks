@@ -6,6 +6,7 @@ import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
+import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
@@ -65,7 +66,7 @@ public class UserServiceImpl implements UserService {
 
         User user = userMapper.toEntity(request);
         user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
-        user.setRoleName("MEMBER");
+        user.setRoleName(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);
