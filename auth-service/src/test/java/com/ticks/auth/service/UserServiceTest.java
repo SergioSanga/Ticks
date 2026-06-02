@@ -12,6 +12,7 @@ import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.service.impl.UserServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        userService = new UserService(userRepository, passwordEncoder, userMapper, refreshTokenRepository);
+        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, refreshTokenRepository);
     }
 
     @Test
