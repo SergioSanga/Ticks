@@ -1,9 +1,13 @@
 package com.ticks.message.service;
 
+import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
+import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
+import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
@@ -101,6 +105,47 @@ public class ChannelServiceImpl implements ChannelService {
         auditManager.audit(channel);
 
         return channelRepository.save(channel);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ChannelDto getChannelWithMembersData(UUID workspaceId, UUID channelId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+        return channelMapper.toDto(channel);
+    }
+
+    @Override
+    @Transactional
+    public ChannelResponseDto addChannelMember(UUID workspaceId, UUID channelId, UUID userId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        ChannelMember member = new ChannelMember();
+        member.setChannel(channel);
+        member.setUserId(userId);
+        channel.getMembers().add(member);
+
+        auditManager.audit(channel);
+        channelRepository.save(channel);
+
+        return channelMapper.toResponse(channel);
+    }
+
+    @Override
+    @Transactional
+    public void removeChannelMember(UUID workspaceId, UUID channelId, UUID userId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        ChannelMember member = channel.getMembers().stream()
+                .filter(m -> m.getUserId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new NotChannelMemberException("User is not a member of this channel"));
+
+        channel.getMembers().remove(member);
+        auditManager.audit(channel);
+        channelRepository.save(channel);
     }
 
     @Override
