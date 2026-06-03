@@ -1,11 +1,9 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.CommandBus;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.exception.GlobalExceptionHandler;
-import com.ticks.auth.service.MfaService;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -17,23 +15,22 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(MfaController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {MfaController.class, GlobalExceptionHandler.class, CommandInvoker.class})
+@ContextConfiguration(classes = {MfaController.class, GlobalExceptionHandler.class})
 class MfaControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockBean
-    private MfaService mfaService;
+    private CommandBus commandBus;
 
     private static final UUID USER_ID = UUID.randomUUID();
     private static final String CHALLENGE_TOKEN = "test-challenge-token";
@@ -41,8 +38,7 @@ class MfaControllerTest {
 
     @Test
     void sendCode_returnsOk() throws Exception {
-        when(mfaService.sendCode(any(UUID.class)))
-                .thenReturn(new MfaSendCodeResponse(CHALLENGE_TOKEN));
+        when(commandBus.send(any())).thenReturn(new MfaSendCodeResponse(CHALLENGE_TOKEN));
 
         mockMvc.perform(post("/auth/mfa/send-code")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -61,8 +57,7 @@ class MfaControllerTest {
 
     @Test
     void verifyCode_success_returnsOk() throws Exception {
-        when(mfaService.verifyCode(eq(CHALLENGE_TOKEN), eq(CODE)))
-                .thenReturn(new MfaVerifyResponse(true, USER_ID.toString(), null));
+        when(commandBus.send(any())).thenReturn(new MfaVerifyResponse(true, USER_ID.toString(), null));
 
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -74,8 +69,7 @@ class MfaControllerTest {
 
     @Test
     void verifyCode_invalid_returnsUnauthorized() throws Exception {
-        when(mfaService.verifyCode(eq(CHALLENGE_TOKEN), eq("000000")))
-                .thenReturn(new MfaVerifyResponse(false, null, "Invalid verification code"));
+        when(commandBus.send(any())).thenReturn(new MfaVerifyResponse(false, null, "Invalid verification code"));
 
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
