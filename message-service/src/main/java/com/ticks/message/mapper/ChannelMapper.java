@@ -2,12 +2,17 @@ package com.ticks.message.mapper;
 
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
+import com.ticks.message.entity.ChannelMember;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Mapper(componentModel = "spring")
 public interface ChannelMapper {
@@ -29,4 +34,19 @@ public interface ChannelMapper {
     @Mapping(target = "deletedAt", ignore = true)
     Channel toEntity(ChannelCreateRequestDto request);
 
+    @Mapping(source = "type", target = "type")
+    @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
+    ChannelDto toDto(Channel channel);
+
+    default Set<UUID> mapMemberUserIds(Set<ChannelMember> members) {
+        if (members == null) return Set.of();
+        return members.stream()
+                .map(ChannelMember::getUserId)
+                .collect(Collectors.toSet());
+    }
+
+    default List<ChannelDto> toDto(List<Channel> channels) {
+        if (channels == null) return List.of();
+        return channels.stream().map(this::toDto).toList();
+    }
 }
