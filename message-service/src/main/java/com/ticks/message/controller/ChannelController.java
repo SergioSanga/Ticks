@@ -4,6 +4,8 @@ import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
 import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.JoinChannelCommand;
+import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
@@ -58,13 +60,19 @@ public class ChannelController {
 
     private final UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
 
+    private final JoinChannelCommand joinChannelCommand;
+
+    private final LeaveChannelCommand leaveChannelCommand;
+
     public ChannelController(CreateChannelCommand createChannelCommand,
                              UpdateChannelCommand updateChannelCommand,
                              DeleteChannelCommand deleteChannelCommand,
                              GetChannelCommand getChannelCommand,
                              GetAllChannelsCommand getAllChannelsCommand,
                              PatchChannelCommand patchChannelCommand,
-                             UpdateChannelVisibilityCommand updateChannelVisibilityCommand) {
+                             UpdateChannelVisibilityCommand updateChannelVisibilityCommand,
+                             JoinChannelCommand joinChannelCommand,
+                             LeaveChannelCommand leaveChannelCommand) {
         this.createChannelCommand = createChannelCommand;
         this.updateChannelCommand = updateChannelCommand;
         this.deleteChannelCommand = deleteChannelCommand;
@@ -72,6 +80,8 @@ public class ChannelController {
         this.getAllChannelsCommand = getAllChannelsCommand;
         this.patchChannelCommand = patchChannelCommand;
         this.updateChannelVisibilityCommand = updateChannelVisibilityCommand;
+        this.joinChannelCommand = joinChannelCommand;
+        this.leaveChannelCommand = leaveChannelCommand;
     }
 
     @GetMapping
@@ -237,6 +247,48 @@ public class ChannelController {
             @PathVariable UUID channelId) {
         deleteChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole);
         deleteChannelCommand.execute();
+
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(ApiRoutes.CHANNEL_JOIN)
+    @Operation(summary = "Join a channel", description = "Allows a user to join a public channel directly.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Successfully joined the channel"),
+            @ApiResponse(responseCode = "400", description = "Invalid request header"),
+            @ApiResponse(responseCode = "403", description = "Cannot join a private channel directly"),
+            @ApiResponse(responseCode = "404", description = "Channel not found"),
+            @ApiResponse(responseCode = "409", description = "User is already a member")
+    })
+    public ResponseEntity<ChannelResponseDto> join(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId) {
+        joinChannelCommand.setInput(workspaceId, channelId, userId);
+        joinChannelCommand.execute();
+
+        return ResponseEntity.ok(joinChannelCommand.getResponse());
+    }
+
+    @DeleteMapping(ApiRoutes.CHANNEL_LEAVE)
+    @Operation(summary = "Leave a channel", description = "Allows a user to leave a channel they belong to.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Successfully left the channel"),
+            @ApiResponse(responseCode = "400", description = "Cannot leave the default channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found or user is not a member")
+    })
+    public ResponseEntity<Void> leave(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId) {
+        leaveChannelCommand.setInput(workspaceId, channelId, userId);
+        leaveChannelCommand.execute();
 
         return ResponseEntity.noContent().build();
     }
