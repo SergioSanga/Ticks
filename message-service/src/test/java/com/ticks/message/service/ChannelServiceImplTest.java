@@ -1,23 +1,26 @@
 package com.ticks.message.service;
 
+import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
+import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,6 +47,84 @@ class ChannelServiceImplTest {
     @BeforeEach
     void setUp() {
         service = new ChannelServiceImpl(channelRepository, channelMapper, auditManager);
+    }
+
+    @Test
+    void getChannelWithMembersDataReturnsDto() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        Channel channel = channelWithMember(workspaceId, channelId, userId);
+
+        ChannelDto expected = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, userId, now, now, Set.of(userId));
+
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+        when(channelMapper.toDto(channel)).thenReturn(expected);
+
+        ChannelDto result = service.getChannelWithMembersData(workspaceId, channelId);
+
+        assertThat(result).isSameAs(expected);
+    }
+
+    @Test
+    void addChannelMemberPersistsAndReturnsResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ChannelResponseDto expectedResponse = new ChannelResponseDto(
+                channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), LocalDateTime.now(), LocalDateTime.now()
+        );
+
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+        when(auditManager.audit(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelRepository.save(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelMapper.toResponse(any(Channel.class))).thenReturn(expectedResponse);
+
+        ChannelResponseDto result = service.addChannelMember(workspaceId, channelId, userId);
+
+        assertThat(result).isSameAs(expectedResponse);
+        verify(channelRepository).save(channel);
+    }
+
+    @Test
+    void removeChannelMemberDeletesMembership() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, userId);
+
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+        when(auditManager.audit(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelRepository.save(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.removeChannelMember(workspaceId, channelId, userId);
+
+        assertThat(channel.getMembers()).isEmpty();
+        verify(channelRepository).save(channel);
+    }
+
+    @Test
+    void removeChannelMemberThrowsWhenNotAMember() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
+
+        assertThatThrownBy(() -> service.removeChannelMember(workspaceId, channelId, userId))
+                .isInstanceOf(NotChannelMemberException.class)
+                .hasMessageContaining("not a member");
+
+        verify(channelRepository, never()).save(any(Channel.class));
     }
 
     @Test

@@ -4,6 +4,8 @@ import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
 import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.JoinChannelCommand;
+import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
@@ -53,6 +55,12 @@ class ChannelControllerTest {
     @Mock
     private UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
 
+    @Mock
+    private JoinChannelCommand joinChannelCommand;
+
+    @Mock
+    private LeaveChannelCommand leaveChannelCommand;
+
     private ChannelController controller;
 
     @BeforeEach
@@ -64,7 +72,9 @@ class ChannelControllerTest {
                 getChannelCommand,
                 getAllChannelsCommand,
                 patchChannelCommand,
-                updateChannelVisibilityCommand
+                updateChannelVisibilityCommand,
+                joinChannelCommand,
+                leaveChannelCommand
         );
     }
 
@@ -294,5 +304,48 @@ class ChannelControllerTest {
         assertThat(response.getBody()).isNull();
         verify(deleteChannelCommand).setInput(workspaceId, channelId, userId, "ADMIN");
         verify(deleteChannelCommand).execute();
+    }
+
+    @Test
+    void joinExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId,
+                workspaceId,
+                "engineering",
+                null,
+                Channel.ChannelType.PUBLIC,
+                creatorId,
+                now,
+                now
+        );
+
+        when(joinChannelCommand.getResponse()).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.join(workspaceId, userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(joinChannelCommand).setInput(workspaceId, channelId, userId);
+        verify(joinChannelCommand).execute();
+        verify(joinChannelCommand).getResponse();
+    }
+
+    @Test
+    void leaveExecutesCommandAndReturnsNoContentResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+
+        ResponseEntity<Void> response = controller.leave(workspaceId, userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getBody()).isNull();
+        verify(leaveChannelCommand).setInput(workspaceId, channelId, userId);
+        verify(leaveChannelCommand).execute();
     }
 }
