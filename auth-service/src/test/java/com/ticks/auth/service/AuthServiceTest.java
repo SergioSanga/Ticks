@@ -10,6 +10,7 @@ import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.security.JwtService;
+import com.ticks.auth.service.impl.AuthServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -61,7 +62,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        authService = new AuthService(
+        authService = new AuthServiceImpl(
                 authenticationManager,
                 jwtService,
                 refreshTokenRepository,

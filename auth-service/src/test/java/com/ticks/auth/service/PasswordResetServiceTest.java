@@ -4,6 +4,7 @@ import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.service.impl.PasswordResetServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,7 +42,7 @@ class PasswordResetServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new PasswordResetService(
+        service = new PasswordResetServiceImpl(
                 userRepository, emailService, passwordEncoder, 6, 10, 3);
         user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null,
                 User.UserStatus.OFFLINE, LocalDateTime.now(), LocalDateTime.now());
