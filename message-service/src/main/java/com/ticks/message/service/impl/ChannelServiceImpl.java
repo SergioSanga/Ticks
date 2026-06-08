@@ -1,4 +1,4 @@
-package com.ticks.message.service;
+package com.ticks.message.service.impl;
 
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -11,6 +11,7 @@ import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
+import com.ticks.message.service.ChannelService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
