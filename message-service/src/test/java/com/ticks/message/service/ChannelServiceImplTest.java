@@ -129,47 +129,61 @@ class ChannelServiceImplTest {
     }
 
     @Test
-    void createSavesChannelAndReturnsSavedEntity() {
+    void createSavesChannelFromDtoAndReturnsDto() {
         UUID workspaceId = UUID.randomUUID();
         UUID creatorId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
-        Channel channel = new Channel();
-        channel.setWorkspaceId(workspaceId);
-        channel.setName("Engineering");
-        channel.setDescription("Team coordination");
-        channel.setType(Channel.ChannelType.PRIVATE);
-        channel.setCreatedBy(creatorId);
+        ChannelDto inputDto = new ChannelDto(
+                null, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PRIVATE, creatorId, null, null, Set.of(creatorId)
+        );
+
+        Channel mappedEntity = new Channel();
+        mappedEntity.setWorkspaceId(workspaceId);
+
+        Channel savedEntity = new Channel();
+        savedEntity.setId(channelId);
+        savedEntity.setWorkspaceId(workspaceId);
+        savedEntity.setName("Engineering");
+        savedEntity.setDescription("Team coordination");
+        savedEntity.setType(Channel.ChannelType.PRIVATE);
+        savedEntity.setCreatedBy(creatorId);
+
+        ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PRIVATE, creatorId, createdAt, createdAt, Set.of(creatorId));
 
         when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(false);
-        when(auditManager.audit(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(channelRepository.save(any(Channel.class))).thenAnswer(invocation -> {
-            Channel savedChannel = invocation.getArgument(0);
-            savedChannel.setId(channelId);
-            savedChannel.setCreatedAt(createdAt);
-            savedChannel.setUpdatedAt(createdAt);
-            return savedChannel;
+        when(channelMapper.toEntity(inputDto)).thenReturn(mappedEntity);
+        when(auditManager.audit(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelRepository.save(any(Channel.class))).thenAnswer(inv -> {
+            Channel ch = inv.getArgument(0);
+            ch.setId(channelId);
+            ch.setCreatedAt(createdAt);
+            ch.setUpdatedAt(createdAt);
+            return ch;
         });
+        when(channelMapper.toDto(any(Channel.class))).thenReturn(expectedDto);
 
-        Channel response = service.create(channel);
+        ChannelDto result = service.create(inputDto);
 
-        assertThat(response.getId()).isEqualTo(channelId);
-        assertThat(response.getWorkspaceId()).isEqualTo(workspaceId);
-        assertThat(response.getName()).isEqualTo("Engineering");
-        verify(auditManager).audit(channel);
-        verify(channelRepository).save(channel);
+        assertThat(result).isSameAs(expectedDto);
+        verify(channelMapper).toEntity(inputDto);
+        verify(auditManager).audit(any(Channel.class));
+        verify(channelRepository).save(any(Channel.class));
     }
 
     @Test
     void createThrowsWhenChannelNameAlreadyExistsInWorkspace() {
         UUID workspaceId = UUID.randomUUID();
-        Channel channel = new Channel();
-        channel.setWorkspaceId(workspaceId);
-        channel.setName("Engineering");
+        ChannelDto inputDto = new ChannelDto(
+                null, workspaceId, "Engineering", null,
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), null, null, Set.of()
+        );
 
         when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(true);
 
-        assertThatThrownBy(() -> service.create(channel))
+        assertThatThrownBy(() -> service.create(inputDto))
                 .isInstanceOf(DuplicateChannelNameException.class)
                 .hasMessageContaining("Channel name already exists");
 
@@ -178,17 +192,21 @@ class ChannelServiceImplTest {
     }
 
     @Test
-    void getReturnsChannelWhenChannelExistsInWorkspace() {
+    void getReturnsDtoWhenChannelExistsInWorkspace() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, userId, LocalDateTime.now(), LocalDateTime.now(), Set.of(userId));
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
+        when(channelMapper.toDto(channel)).thenReturn(expectedDto);
 
-        Channel response = service.get(workspaceId, channelId);
+        ChannelDto result = service.get(workspaceId, channelId);
 
-        assertThat(response).isSameAs(channel);
+        assertThat(result).isSameAs(expectedDto);
     }
 
     @Test
@@ -205,33 +223,43 @@ class ChannelServiceImplTest {
     }
 
     @Test
-    void getAllReturnsChannelsInWorkspace() {
+    void getAllReturnsDtosInWorkspace() {
         UUID workspaceId = UUID.randomUUID();
-        Channel firstChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
-        Channel secondChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+        UUID firstChannelId = UUID.randomUUID();
+        UUID secondChannelId = UUID.randomUUID();
+        Channel firstChannel = channelWithMember(workspaceId, firstChannelId, UUID.randomUUID());
+        Channel secondChannel = channelWithMember(workspaceId, secondChannelId, UUID.randomUUID());
+        ChannelDto firstDto = new ChannelDto(firstChannelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), null, null, Set.of());
+        ChannelDto secondDto = new ChannelDto(secondChannelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), null, null, Set.of());
 
         when(channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId))
                 .thenReturn(List.of(firstChannel, secondChannel));
+        when(channelMapper.toDto(List.of(firstChannel, secondChannel))).thenReturn(List.of(firstDto, secondDto));
 
-        List<Channel> response = service.getAll(workspaceId);
+        List<ChannelDto> result = service.getAll(workspaceId);
 
-        assertThat(response).containsExactly(firstChannel, secondChannel);
+        assertThat(result).containsExactly(firstDto, secondDto);
     }
 
     @Test
-    void getVisibleReturnsPublicChannelForAnyWorkspaceMember() {
+    void getVisibleReturnsPublicChannelAsDto() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
         channel.setType(Channel.ChannelType.PUBLIC);
+        ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), null, null, Set.of());
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
+        when(channelMapper.toDto(channel)).thenReturn(expectedDto);
 
-        Channel response = service.getVisible(workspaceId, channelId, userId);
+        ChannelDto result = service.getVisible(workspaceId, channelId, userId);
 
-        assertThat(response).isSameAs(channel);
+        assertThat(result).isSameAs(expectedDto);
     }
 
     @Test
@@ -241,13 +269,16 @@ class ChannelServiceImplTest {
         UUID userId = UUID.randomUUID();
         Channel channel = channelWithMember(workspaceId, channelId, userId);
         channel.setType(Channel.ChannelType.PRIVATE);
+        ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PRIVATE, userId, null, null, Set.of(userId));
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
+        when(channelMapper.toDto(channel)).thenReturn(expectedDto);
 
-        Channel response = service.getVisible(workspaceId, channelId, userId);
+        ChannelDto result = service.getVisible(workspaceId, channelId, userId);
 
-        assertThat(response).isSameAs(channel);
+        assertThat(result).isSameAs(expectedDto);
     }
 
     @Test
@@ -268,7 +299,7 @@ class ChannelServiceImplTest {
     }
 
     @Test
-    void getAllVisibleReturnsPublicAndMemberPrivateChannels() {
+    void getAllVisibleReturnsPublicAndMemberPrivateChannelsAsDtos() {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         Channel publicChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
@@ -278,29 +309,48 @@ class ChannelServiceImplTest {
         Channel hiddenPrivateChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
         hiddenPrivateChannel.setType(Channel.ChannelType.PRIVATE);
 
+        ChannelDto publicDto = new ChannelDto(publicChannel.getId(), workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), null, null, Set.of());
+        ChannelDto privateDto = new ChannelDto(privateChannelForUser.getId(), workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PRIVATE, userId, null, null, Set.of(userId));
+
         when(channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId))
                 .thenReturn(List.of(publicChannel, privateChannelForUser, hiddenPrivateChannel));
+        when(channelMapper.toDto(publicChannel)).thenReturn(publicDto);
+        when(channelMapper.toDto(privateChannelForUser)).thenReturn(privateDto);
 
-        List<Channel> response = service.getAllVisible(workspaceId, userId);
+        List<ChannelDto> result = service.getAllVisible(workspaceId, userId);
 
-        assertThat(response).containsExactly(publicChannel, privateChannelForUser);
+        assertThat(result).containsExactly(publicDto, privateDto);
     }
 
     @Test
-    void updateSavesChannelWhenChannelNameIsAvailable() {
+    void updateAppliesFieldsFromDtoAndReturnsDto() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
-        channel.setName("Product");
+        UUID userId = UUID.randomUUID();
+        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelDto inputDto = new ChannelDto(
+                channelId, workspaceId, "Product", "Product planning",
+                Channel.ChannelType.PRIVATE, userId, null, null, Set.of(userId)
+        );
+        ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Product", "Product planning",
+                Channel.ChannelType.PRIVATE, userId, null, null, Set.of(userId));
 
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channel));
         when(channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, "Product", channelId))
                 .thenReturn(false);
         when(auditManager.audit(channel)).thenReturn(channel);
         when(channelRepository.save(channel)).thenReturn(channel);
+        when(channelMapper.toDto(channel)).thenReturn(expectedDto);
 
-        Channel response = service.update(workspaceId, channelId, channel);
+        ChannelDto result = service.update(workspaceId, channelId, inputDto);
 
-        assertThat(response).isSameAs(channel);
+        assertThat(result).isSameAs(expectedDto);
+        assertThat(channel.getName()).isEqualTo("Product");
+        assertThat(channel.getDescription()).isEqualTo("Product planning");
+        assertThat(channel.getType()).isEqualTo(Channel.ChannelType.PRIVATE);
         verify(auditManager).audit(channel);
         verify(channelRepository).save(channel);
     }
@@ -309,13 +359,17 @@ class ChannelServiceImplTest {
     void updateThrowsWhenNewChannelNameAlreadyExistsInWorkspace() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
-        channel.setName("Product");
+        ChannelDto inputDto = new ChannelDto(
+                channelId, workspaceId, "Product", "Product planning",
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), null, null, Set.of()
+        );
 
+        when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
+                .thenReturn(Optional.of(channelWithMember(workspaceId, channelId, UUID.randomUUID())));
         when(channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, "Product", channelId))
                 .thenReturn(true);
 
-        assertThatThrownBy(() -> service.update(workspaceId, channelId, channel))
+        assertThatThrownBy(() -> service.update(workspaceId, channelId, inputDto))
                 .isInstanceOf(DuplicateChannelNameException.class)
                 .hasMessageContaining("Channel name already exists");
 

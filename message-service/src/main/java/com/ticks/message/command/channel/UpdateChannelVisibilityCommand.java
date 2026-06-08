@@ -3,7 +3,7 @@ package com.ticks.message.command.channel;
 import com.ticks.message.command.AbstractCommand;
 import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
-import com.ticks.message.entity.Channel;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
@@ -26,9 +26,24 @@ public final class UpdateChannelVisibilityCommand extends AbstractCommand<Update
         if (!canEdit(input.workspaceRole())) {
             throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
         }
-        Channel channel = channelService.get(input.workspaceId(), input.channelId());
-        channel.setType(input.request().visibility());
-        return channelMapper.toResponse(channelService.update(input.workspaceId(), input.channelId(), channel));
+        return channelMapper.toResponseFromDto(
+                channelService.update(input.workspaceId(), input.channelId(), composeChannelDto(input))
+        );
+    }
+
+    private ChannelDto composeChannelDto(UpdateChannelVisibilityInput input) {
+        ChannelDto current = channelService.get(input.workspaceId(), input.channelId());
+        return new ChannelDto(
+                current.id(),
+                current.workspaceId(),
+                current.name(),
+                current.description(),
+                input.request().visibility(),
+                current.createdBy(),
+                current.createdAt(),
+                current.updatedAt(),
+                current.memberUserIds()
+        );
     }
 
     private boolean canEdit(String workspaceRole) {

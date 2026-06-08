@@ -22,6 +22,6 @@ public final class GetAllChannelsCommand extends AbstractCommand<GetAllChannelsI
 
     @Override
     protected List<ChannelResponseDto> onExecute(GetAllChannelsInput input) {
-        return channelMapper.toResponse(channelService.getAllVisible(input.workspaceId(), input.userId()));
+        return channelMapper.toResponseFromDto(channelService.getAllVisible(input.workspaceId(), input.userId()));
     }
 }

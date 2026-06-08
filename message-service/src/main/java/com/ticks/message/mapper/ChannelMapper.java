@@ -7,7 +7,6 @@ import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
 
 import java.util.List;
 import java.util.Set;
@@ -37,6 +36,20 @@ public interface ChannelMapper {
     @Mapping(source = "type", target = "type")
     @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
     ChannelDto toDto(Channel channel);
+
+    @Mapping(source = "type", target = "visibility")
+    ChannelResponseDto toResponseFromDto(ChannelDto dto);
+
+    List<ChannelResponseDto> toResponseFromDto(List<ChannelDto> dtos);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "members", ignore = true)
+    @Mapping(target = "messages", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "deleted", ignore = true)
+    @Mapping(target = "deletedAt", ignore = true)
+    Channel toEntity(ChannelDto dto);
 
     default Set<UUID> mapMemberUserIds(Set<ChannelMember> members) {
         if (members == null) return Set.of();

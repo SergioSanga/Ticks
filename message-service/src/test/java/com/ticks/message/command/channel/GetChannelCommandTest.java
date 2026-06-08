@@ -2,6 +2,7 @@ package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.GetChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
@@ -12,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,25 +42,22 @@ class GetChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID creatorId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
-        Channel channel = new Channel();
-        channel.setId(channelId);
-        channel.setWorkspaceId(workspaceId);
-        channel.setName("Engineering");
-        channel.setDescription("Team coordination");
-        channel.setType(Channel.ChannelType.PUBLIC);
-        channel.setCreatedBy(creatorId);
+        ChannelDto channelDto = new ChannelDto(
+                channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt, Set.of()
+        );
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
                 Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
         );
 
-        when(channelService.getVisible(workspaceId, channelId, creatorId)).thenReturn(channel);
-        when(channelMapper.toResponse(channel)).thenReturn(serviceResponse);
+        when(channelService.getVisible(workspaceId, channelId, creatorId)).thenReturn(channelDto);
+        when(channelMapper.toResponseFromDto(channelDto)).thenReturn(serviceResponse);
 
         ChannelResponseDto result = command.execute(new GetChannelInput(workspaceId, channelId, creatorId));
 
         assertThat(result).isSameAs(serviceResponse);
         verify(channelService).getVisible(workspaceId, channelId, creatorId);
-        verify(channelMapper).toResponse(channel);
+        verify(channelMapper).toResponseFromDto(channelDto);
     }
 }

@@ -3,6 +3,7 @@ package com.ticks.message.command.channel;
 import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
@@ -15,6 +16,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,43 +49,36 @@ class UpdateChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime updatedAt = LocalDateTime.now();
-        Channel existingChannel = new Channel();
-        existingChannel.setId(channelId);
-        existingChannel.setWorkspaceId(workspaceId);
-        existingChannel.setName("Engineering");
-        existingChannel.setDescription("Team coordination");
-        existingChannel.setType(Channel.ChannelType.PUBLIC);
-        existingChannel.setCreatedBy(userId);
+        ChannelDto existingDto = new ChannelDto(
+                channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
+        );
         ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("  Product  ", "Product planning", Channel.ChannelType.PRIVATE);
-        Channel updatedChannel = new Channel();
-        updatedChannel.setId(channelId);
-        updatedChannel.setWorkspaceId(workspaceId);
-        updatedChannel.setName("Product");
-        updatedChannel.setDescription("Product planning");
-        updatedChannel.setType(Channel.ChannelType.PRIVATE);
-        updatedChannel.setCreatedBy(userId);
-        ChannelResponseDto serviceResponse = new ChannelResponseDto(
+        ChannelDto updatedDto = new ChannelDto(
+                channelId, workspaceId, "Product", "Product planning",
+                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
+        );
+        ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Product planning",
                 Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt
         );
 
-        when(channelService.get(workspaceId, channelId)).thenReturn(existingChannel);
-        when(channelService.update(workspaceId, channelId, existingChannel)).thenReturn(updatedChannel);
-        when(channelMapper.toResponse(updatedChannel)).thenReturn(serviceResponse);
+        when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
+        when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
+        when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);
 
         ChannelResponseDto result = command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "ADMIN", request));
 
-        assertThat(result).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(expectedResponse);
 
-        ArgumentCaptor<Channel> channelCaptor = ArgumentCaptor.forClass(Channel.class);
-        verify(channelService).get(workspaceId, channelId);
-        verify(channelService).update(eq(workspaceId), eq(channelId), channelCaptor.capture());
-        verify(channelMapper).toResponse(updatedChannel);
+        ArgumentCaptor<ChannelDto> dtoCaptor = ArgumentCaptor.forClass(ChannelDto.class);
+        verify(channelService).update(eq(workspaceId), eq(channelId), dtoCaptor.capture());
+        verify(channelMapper).toResponseFromDto(updatedDto);
 
-        Channel composedChannel = channelCaptor.getValue();
-        assertThat(composedChannel.getName()).isEqualTo("Product");
-        assertThat(composedChannel.getDescription()).isEqualTo("Product planning");
-        assertThat(composedChannel.getType()).isEqualTo(Channel.ChannelType.PRIVATE);
+        ChannelDto composed = dtoCaptor.getValue();
+        assertThat(composed.name()).isEqualTo("Product");
+        assertThat(composed.description()).isEqualTo("Product planning");
+        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PRIVATE);
     }
 
     @Test
@@ -99,6 +94,6 @@ class UpdateChannelCommandTest {
 
         verify(channelService, never()).get(any(), any());
         verify(channelService, never()).update(any(), any(), any());
-        verify(channelMapper, never()).toResponse(any(Channel.class));
+        verify(channelMapper, never()).toResponseFromDto(any());
     }
 }
