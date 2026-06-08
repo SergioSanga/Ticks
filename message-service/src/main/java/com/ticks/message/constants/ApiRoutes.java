@@ -11,6 +11,7 @@ public final class ApiRoutes {
     public static final String CHANNEL_VISIBILITY = "/{channelId}/visibility";
     public static final String CHANNEL_JOIN = "/{channelId}/join";
     public static final String CHANNEL_LEAVE = "/{channelId}/leave";
+    public static final String CHANNEL_MEMBERS = "/{channelId}/members";
 
     public static final String DEFAULT_CHANNEL_NAME = "general";
 }
