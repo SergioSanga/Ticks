@@ -66,6 +66,54 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
+    @ExceptionHandler(AlreadyChannelMemberException.class)
+    public ResponseEntity<ApiError> handleAlreadyChannelMember(
+            AlreadyChannelMemberException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.CONFLICT.value(),
+                "User is already a member of this channel.",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    @ExceptionHandler(NotChannelMemberException.class)
+    public ResponseEntity<ApiError> handleNotChannelMember(
+            NotChannelMemberException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Not found on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.NOT_FOUND.value(),
+                "User is not a member of this channel.",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
+    }
+
+    @ExceptionHandler(CannotLeaveDefaultChannelException.class)
+    public ResponseEntity<ApiError> handleCannotLeaveDefaultChannel(
+            CannotLeaveDefaultChannelException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                "Cannot leave the default channel.",
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.badRequest().body(error);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidationErrors(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new HashMap<>();
