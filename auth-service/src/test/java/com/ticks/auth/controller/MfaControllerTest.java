@@ -1,6 +1,10 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandBus;
+import com.ticks.auth.command.mfa.DisableMfaCommand;
+import com.ticks.auth.command.mfa.EnableMfaCommand;
+import com.ticks.auth.command.mfa.GetMfaStatusCommand;
+import com.ticks.auth.command.mfa.SendMfaCodeCommand;
+import com.ticks.auth.command.mfa.VerifyMfaCommand;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.exception.GlobalExceptionHandler;
@@ -30,7 +34,19 @@ class MfaControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private CommandBus commandBus;
+    private SendMfaCodeCommand sendMfaCodeCommand;
+
+    @MockBean
+    private VerifyMfaCommand verifyMfaCommand;
+
+    @MockBean
+    private GetMfaStatusCommand getMfaStatusCommand;
+
+    @MockBean
+    private EnableMfaCommand enableMfaCommand;
+
+    @MockBean
+    private DisableMfaCommand disableMfaCommand;
 
     private static final UUID USER_ID = UUID.randomUUID();
     private static final String CHALLENGE_TOKEN = "test-challenge-token";
@@ -38,7 +54,7 @@ class MfaControllerTest {
 
     @Test
     void sendCode_returnsOk() throws Exception {
-        when(commandBus.send(any())).thenReturn(new MfaSendCodeResponse(CHALLENGE_TOKEN));
+        when(sendMfaCodeCommand.execute(any())).thenReturn(new MfaSendCodeResponse(CHALLENGE_TOKEN));
 
         mockMvc.perform(post("/auth/mfa/send-code")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -57,7 +73,7 @@ class MfaControllerTest {
 
     @Test
     void verifyCode_success_returnsOk() throws Exception {
-        when(commandBus.send(any())).thenReturn(new MfaVerifyResponse(true, USER_ID.toString(), null));
+        when(verifyMfaCommand.execute(any())).thenReturn(new MfaVerifyResponse(true, USER_ID.toString(), null));
 
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -69,7 +85,7 @@ class MfaControllerTest {
 
     @Test
     void verifyCode_invalid_returnsUnauthorized() throws Exception {
-        when(commandBus.send(any())).thenReturn(new MfaVerifyResponse(false, null, "Invalid verification code"));
+        when(verifyMfaCommand.execute(any())).thenReturn(new MfaVerifyResponse(false, null, "Invalid verification code"));
 
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)

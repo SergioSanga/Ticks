@@ -1,13 +1,12 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandBus;
-import com.ticks.auth.command.ForgotPasswordCommand;
-import com.ticks.auth.command.LoginCommand;
-import com.ticks.auth.command.LogoutCommand;
-import com.ticks.auth.command.RefreshCommand;
-import com.ticks.auth.command.RegisterCommand;
-import com.ticks.auth.command.ResetPasswordCommand;
-import com.ticks.auth.command.VerifyResetCodeCommand;
+import com.ticks.auth.command.auth.ForgotPasswordCommand;
+import com.ticks.auth.command.auth.LoginCommand;
+import com.ticks.auth.command.auth.LogoutCommand;
+import com.ticks.auth.command.auth.RefreshCommand;
+import com.ticks.auth.command.auth.RegisterCommand;
+import com.ticks.auth.command.auth.ResetPasswordCommand;
+import com.ticks.auth.command.auth.VerifyResetCodeCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.ForgotPasswordRequest;
 import com.ticks.auth.dto.request.LoginRequest;
@@ -31,48 +30,66 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(ApiRoutes.AUTH)
 public class AuthController {
 
-    private final CommandBus commandBus;
+    private final RegisterCommand registerCommand;
+    private final LoginCommand loginCommand;
+    private final RefreshCommand refreshCommand;
+    private final LogoutCommand logoutCommand;
+    private final ForgotPasswordCommand forgotPasswordCommand;
+    private final VerifyResetCodeCommand verifyResetCodeCommand;
+    private final ResetPasswordCommand resetPasswordCommand;
 
-    public AuthController(CommandBus commandBus) {
-        this.commandBus = commandBus;
+    public AuthController(
+            RegisterCommand registerCommand,
+            LoginCommand loginCommand,
+            RefreshCommand refreshCommand,
+            LogoutCommand logoutCommand,
+            ForgotPasswordCommand forgotPasswordCommand,
+            VerifyResetCodeCommand verifyResetCodeCommand,
+            ResetPasswordCommand resetPasswordCommand) {
+        this.registerCommand = registerCommand;
+        this.loginCommand = loginCommand;
+        this.refreshCommand = refreshCommand;
+        this.logoutCommand = logoutCommand;
+        this.forgotPasswordCommand = forgotPasswordCommand;
+        this.verifyResetCodeCommand = verifyResetCodeCommand;
+        this.resetPasswordCommand = resetPasswordCommand;
     }
 
     @PostMapping(ApiRoutes.REGISTER)
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(commandBus.send(new RegisterCommand(request)));
+        return ResponseEntity.status(HttpStatus.CREATED).body(registerCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.LOGIN)
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(commandBus.send(new LoginCommand(request)));
+        return ResponseEntity.ok(loginCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.REFRESH)
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        return ResponseEntity.ok(commandBus.send(new RefreshCommand(request.refreshToken())));
+        return ResponseEntity.ok(refreshCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.LOGOUT)
     public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
-        commandBus.send(new LogoutCommand(request.refreshToken()));
+        logoutCommand.execute(request);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping(ApiRoutes.FORGOT_PASSWORD)
     public ResponseEntity<ResetChallengeResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
-        return ResponseEntity.ok(commandBus.send(new ForgotPasswordCommand(request)));
+        return ResponseEntity.ok(forgotPasswordCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.VERIFY_RESET_CODE)
     public ResponseEntity<Void> verifyResetCode(@Valid @RequestBody VerifyResetCodeRequest request) {
-        commandBus.send(new VerifyResetCodeCommand(request));
+        verifyResetCodeCommand.execute(request);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping(ApiRoutes.RESET_PASSWORD)
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        commandBus.send(new ResetPasswordCommand(request));
+        resetPasswordCommand.execute(request);
         return ResponseEntity.ok().build();
     }
 }

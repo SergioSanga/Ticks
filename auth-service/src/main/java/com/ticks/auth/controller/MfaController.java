@@ -1,11 +1,11 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandBus;
-import com.ticks.auth.command.DisableMfaCommand;
-import com.ticks.auth.command.EnableMfaCommand;
-import com.ticks.auth.command.GetMfaStatusCommand;
-import com.ticks.auth.command.SendMfaCodeCommand;
-import com.ticks.auth.command.VerifyMfaCommand;
+import com.ticks.auth.command.input.EnableMfaInput;
+import com.ticks.auth.command.mfa.DisableMfaCommand;
+import com.ticks.auth.command.mfa.EnableMfaCommand;
+import com.ticks.auth.command.mfa.GetMfaStatusCommand;
+import com.ticks.auth.command.mfa.SendMfaCodeCommand;
+import com.ticks.auth.command.mfa.VerifyMfaCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.MfaEnableRequest;
 import com.ticks.auth.dto.request.MfaSendCodeRequest;
@@ -24,45 +24,56 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.UUID;
-
 @RestController
 @RequestMapping(ApiRoutes.MFA)
 public class MfaController {
 
-    private final CommandBus commandBus;
+    private final SendMfaCodeCommand sendMfaCodeCommand;
+    private final VerifyMfaCommand verifyMfaCommand;
+    private final GetMfaStatusCommand getMfaStatusCommand;
+    private final EnableMfaCommand enableMfaCommand;
+    private final DisableMfaCommand disableMfaCommand;
 
-    public MfaController(CommandBus commandBus) {
-        this.commandBus = commandBus;
+    public MfaController(
+            SendMfaCodeCommand sendMfaCodeCommand,
+            VerifyMfaCommand verifyMfaCommand,
+            GetMfaStatusCommand getMfaStatusCommand,
+            EnableMfaCommand enableMfaCommand,
+            DisableMfaCommand disableMfaCommand) {
+        this.sendMfaCodeCommand = sendMfaCodeCommand;
+        this.verifyMfaCommand = verifyMfaCommand;
+        this.getMfaStatusCommand = getMfaStatusCommand;
+        this.enableMfaCommand = enableMfaCommand;
+        this.disableMfaCommand = disableMfaCommand;
     }
 
     @PostMapping(ApiRoutes.SEND_CODE)
     public ResponseEntity<MfaSendCodeResponse> sendCode(@Valid @RequestBody MfaSendCodeRequest request) {
-        return ResponseEntity.ok(commandBus.send(new SendMfaCodeCommand(UUID.fromString(request.userId()))));
+        return ResponseEntity.ok(sendMfaCodeCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.VERIFY)
     public ResponseEntity<MfaVerifyResponse> verify(@Valid @RequestBody MfaVerifyRequest request) {
-        MfaVerifyResponse response = commandBus.send(new VerifyMfaCommand(request.challengeToken(), request.code()));
+        MfaVerifyResponse response = verifyMfaCommand.execute(request);
         HttpStatus status = response.valid() ? HttpStatus.OK : HttpStatus.UNAUTHORIZED;
         return ResponseEntity.status(status).body(response);
     }
 
     @GetMapping(ApiRoutes.STATUS)
     public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(commandBus.send(new GetMfaStatusCommand(user.getId())));
+        return ResponseEntity.ok(getMfaStatusCommand.execute(user.getId()));
     }
 
     @PostMapping(ApiRoutes.ENABLE)
     public ResponseEntity<MfaStatusResponse> enable(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody MfaEnableRequest request) {
-        return ResponseEntity.ok(commandBus.send(new EnableMfaCommand(user, request.email())));
+        return ResponseEntity.ok(enableMfaCommand.execute(new EnableMfaInput(user, request.email())));
     }
 
     @PostMapping(ApiRoutes.DISABLE)
     public ResponseEntity<Void> disable(@AuthenticationPrincipal User user) {
-        commandBus.send(new DisableMfaCommand(user.getId()));
+        disableMfaCommand.execute(user.getId());
         return ResponseEntity.noContent().build();
     }
 }

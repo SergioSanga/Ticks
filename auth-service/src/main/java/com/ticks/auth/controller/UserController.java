@@ -1,11 +1,12 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.ChangePasswordCommand;
-import com.ticks.auth.command.CheckUsernameCommand;
-import com.ticks.auth.command.CommandBus;
-import com.ticks.auth.command.DeleteUserCommand;
-import com.ticks.auth.command.GetCurrentUserCommand;
-import com.ticks.auth.command.UpdateUsernameCommand;
+import com.ticks.auth.command.input.ChangePasswordInput;
+import com.ticks.auth.command.input.UpdateUsernameInput;
+import com.ticks.auth.command.user.ChangePasswordCommand;
+import com.ticks.auth.command.user.CheckUsernameCommand;
+import com.ticks.auth.command.user.DeleteUserCommand;
+import com.ticks.auth.command.user.GetCurrentUserCommand;
+import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
@@ -31,41 +32,54 @@ import java.util.Map;
 @RequestMapping(ApiRoutes.USERS)
 public class UserController {
 
-    private final CommandBus commandBus;
+    private final CheckUsernameCommand checkUsernameCommand;
+    private final GetCurrentUserCommand getCurrentUserCommand;
+    private final UpdateUsernameCommand updateUsernameCommand;
+    private final ChangePasswordCommand changePasswordCommand;
+    private final DeleteUserCommand deleteUserCommand;
 
-    public UserController(CommandBus commandBus) {
-        this.commandBus = commandBus;
+    public UserController(
+            CheckUsernameCommand checkUsernameCommand,
+            GetCurrentUserCommand getCurrentUserCommand,
+            UpdateUsernameCommand updateUsernameCommand,
+            ChangePasswordCommand changePasswordCommand,
+            DeleteUserCommand deleteUserCommand) {
+        this.checkUsernameCommand = checkUsernameCommand;
+        this.getCurrentUserCommand = getCurrentUserCommand;
+        this.updateUsernameCommand = updateUsernameCommand;
+        this.changePasswordCommand = changePasswordCommand;
+        this.deleteUserCommand = deleteUserCommand;
     }
 
     @GetMapping(ApiRoutes.CHECK_USERNAME)
     public ResponseEntity<UsernameAvailabilityResponse> checkUsername(
             @RequestParam @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_-]+$") String username) {
-        return ResponseEntity.ok(commandBus.send(new CheckUsernameCommand(username)));
+        return ResponseEntity.ok(checkUsernameCommand.execute(username));
     }
 
     @GetMapping(ApiRoutes.ME)
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(commandBus.send(new GetCurrentUserCommand(user.getId())));
+        return ResponseEntity.ok(getCurrentUserCommand.execute(user.getId()));
     }
 
     @PatchMapping(ApiRoutes.ME_USERNAME)
     public ResponseEntity<UserResponse> updateUsername(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody UpdateUsernameRequest request) {
-        return ResponseEntity.ok(commandBus.send(new UpdateUsernameCommand(user.getId(), request)));
+        return ResponseEntity.ok(updateUsernameCommand.execute(new UpdateUsernameInput(user.getId(), request)));
     }
 
     @PatchMapping(ApiRoutes.ME_PASSWORD)
     public ResponseEntity<Map<String, String>> changePassword(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ChangePasswordRequest request) {
-        commandBus.send(new ChangePasswordCommand(user.getId(), request));
+        changePasswordCommand.execute(new ChangePasswordInput(user.getId(), request));
         return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
     }
 
     @DeleteMapping(ApiRoutes.ME)
     public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal User user) {
-        commandBus.send(new DeleteUserCommand(user.getId()));
+        deleteUserCommand.execute(user.getId());
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,6 +1,10 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandBus;
+import com.ticks.auth.command.user.ChangePasswordCommand;
+import com.ticks.auth.command.user.CheckUsernameCommand;
+import com.ticks.auth.command.user.DeleteUserCommand;
+import com.ticks.auth.command.user.GetCurrentUserCommand;
+import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
@@ -41,7 +45,19 @@ class UserControllerTest {
     private MockMvc mockMvc;
 
     @MockBean
-    private CommandBus commandBus;
+    private CheckUsernameCommand checkUsernameCommand;
+
+    @MockBean
+    private GetCurrentUserCommand getCurrentUserCommand;
+
+    @MockBean
+    private UpdateUsernameCommand updateUsernameCommand;
+
+    @MockBean
+    private ChangePasswordCommand changePasswordCommand;
+
+    @MockBean
+    private DeleteUserCommand deleteUserCommand;
 
     @AfterEach
     void tearDown() {
@@ -57,7 +73,7 @@ class UserControllerTest {
 
     @Test
     void checkUsername_returns200_whenAvailable() throws Exception {
-        when(commandBus.send(any())).thenReturn(new UsernameAvailabilityResponse(true));
+        when(checkUsernameCommand.execute(any())).thenReturn(new UsernameAvailabilityResponse(true));
 
         mockMvc.perform(get("/users/check-username")
                         .param("username", "new_user"))
@@ -67,7 +83,7 @@ class UserControllerTest {
 
     @Test
     void checkUsername_returns200_whenTaken() throws Exception {
-        when(commandBus.send(any())).thenReturn(new UsernameAvailabilityResponse(false));
+        when(checkUsernameCommand.execute(any())).thenReturn(new UsernameAvailabilityResponse(false));
 
         mockMvc.perform(get("/users/check-username")
                         .param("username", "taken_user"))
@@ -90,7 +106,7 @@ class UserControllerTest {
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
 
-        when(commandBus.send(any())).thenReturn(response);
+        when(updateUsernameCommand.execute(any())).thenReturn(response);
         authenticateAs(userId);
 
         mockMvc.perform(patch("/users/me/username")
@@ -103,7 +119,7 @@ class UserControllerTest {
 
     @Test
     void updateUsername_duplicate_returns409() throws Exception {
-        when(commandBus.send(any())).thenThrow(new DuplicateResourceException("Username", "taken"));
+        when(updateUsernameCommand.execute(any())).thenThrow(new DuplicateResourceException("Username", "taken"));
         authenticateAs(UUID.randomUUID());
 
         mockMvc.perform(patch("/users/me/username")
@@ -133,7 +149,6 @@ class UserControllerTest {
     void deleteUser_returns204() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-        when(commandBus.send(any())).thenReturn(null);
 
         mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isNoContent());
@@ -143,7 +158,7 @@ class UserControllerTest {
     void deleteUser_returns400_whenNotFound() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-        when(commandBus.send(any())).thenThrow(new IllegalArgumentException("User not found: " + userId));
+        when(deleteUserCommand.execute(any())).thenThrow(new IllegalArgumentException("User not found: " + userId));
 
         mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isBadRequest());
@@ -153,7 +168,7 @@ class UserControllerTest {
     void deleteUser_returns409_whenAlreadyDeleted() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-        when(commandBus.send(any())).thenThrow(new UserAlreadyDeletedException(userId));
+        when(deleteUserCommand.execute(any())).thenThrow(new UserAlreadyDeletedException(userId));
 
         mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isConflict());
@@ -163,7 +178,6 @@ class UserControllerTest {
     void changePassword_returns200() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-        when(commandBus.send(any())).thenReturn(null);
 
         mockMvc.perform(patch("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -176,7 +190,7 @@ class UserControllerTest {
     void changePassword_returns400_whenCurrentPasswordIncorrect() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-        when(commandBus.send(any())).thenThrow(new InvalidPasswordException("Current password is incorrect"));
+        when(changePasswordCommand.execute(any())).thenThrow(new InvalidPasswordException("Current password is incorrect"));
 
         mockMvc.perform(patch("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
