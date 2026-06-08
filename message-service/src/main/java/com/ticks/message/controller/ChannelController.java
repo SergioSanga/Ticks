@@ -7,14 +7,23 @@ import com.ticks.message.command.channel.GetChannelCommand;
 import com.ticks.message.command.channel.JoinChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
-import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
-import com.ticks.message.constants.ApiRoutes;
+import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
+import com.ticks.message.command.input.CreateChannelInput;
+import com.ticks.message.command.input.DeleteChannelInput;
+import com.ticks.message.command.input.GetAllChannelsInput;
+import com.ticks.message.command.input.GetChannelInput;
+import com.ticks.message.command.input.JoinChannelInput;
+import com.ticks.message.command.input.LeaveChannelInput;
+import com.ticks.message.command.input.PatchChannelInput;
+import com.ticks.message.command.input.UpdateChannelInput;
+import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.config.OpenApiConfig;
+import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
-import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
+import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -25,10 +34,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -47,21 +56,13 @@ import java.util.UUID;
 public class ChannelController {
 
     private final CreateChannelCommand createChannelCommand;
-
     private final UpdateChannelCommand updateChannelCommand;
-
     private final DeleteChannelCommand deleteChannelCommand;
-
     private final GetChannelCommand getChannelCommand;
-
     private final GetAllChannelsCommand getAllChannelsCommand;
-
     private final PatchChannelCommand patchChannelCommand;
-
     private final UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
-
     private final JoinChannelCommand joinChannelCommand;
-
     private final LeaveChannelCommand leaveChannelCommand;
 
     public ChannelController(CreateChannelCommand createChannelCommand,
@@ -95,11 +96,7 @@ public class ChannelController {
             @RequestHeader("X-Workspace-Id") UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId) {
-
-        getAllChannelsCommand.setInput(workspaceId, userId);
-        getAllChannelsCommand.execute();
-
-        return ResponseEntity.ok(getAllChannelsCommand.getResponse());
+        return ResponseEntity.ok(getAllChannelsCommand.execute(new GetAllChannelsInput(workspaceId, userId)));
     }
 
     @GetMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -116,10 +113,7 @@ public class ChannelController {
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
-        getChannelCommand.setInput(workspaceId, channelId, userId);
-        getChannelCommand.execute();
-
-        return ResponseEntity.ok(getChannelCommand.getResponse());
+        return ResponseEntity.ok(getChannelCommand.execute(new GetChannelInput(workspaceId, channelId, userId)));
     }
 
     @PostMapping
@@ -135,13 +129,8 @@ public class ChannelController {
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID creatorId,
             @Valid @RequestBody ChannelCreateRequestDto request) {
-        createChannelCommand.setInput(workspaceId, creatorId, request);
-        createChannelCommand.execute();
-
-        ChannelResponseDto response = createChannelCommand.getResponse();
-        return ResponseEntity
-                .created(URI.create("/channels/" + response.id()))
-                .body(response);
+        ChannelResponseDto response = createChannelCommand.execute(new CreateChannelInput(workspaceId, creatorId, request));
+        return ResponseEntity.created(URI.create("/channels/" + response.id())).body(response);
     }
 
     @PutMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -163,18 +152,7 @@ public class ChannelController {
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelUpdateRequestDto request) {
-        return handleUpdate(workspaceId, channelId, userId, workspaceRole, request);
-    }
-
-    private ResponseEntity<ChannelResponseDto> handleUpdate(UUID workspaceId,
-                                                            UUID channelId,
-                                                            UUID userId,
-                                                            String workspaceRole,
-                                                            ChannelUpdateRequestDto request) {
-        updateChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
-        updateChannelCommand.execute();
-
-        return ResponseEntity.ok(updateChannelCommand.getResponse());
+        return ResponseEntity.ok(updateChannelCommand.execute(new UpdateChannelInput(workspaceId, channelId, userId, workspaceRole, request)));
     }
 
     @PatchMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -196,11 +174,7 @@ public class ChannelController {
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelPatchRequestDto request) {
-
-        patchChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
-        patchChannelCommand.execute();
-
-        return ResponseEntity.ok(patchChannelCommand.getResponse());
+        return ResponseEntity.ok(patchChannelCommand.execute(new PatchChannelInput(workspaceId, channelId, userId, workspaceRole, request)));
     }
 
     @PatchMapping(ApiRoutes.CHANNEL_VISIBILITY)
@@ -222,11 +196,7 @@ public class ChannelController {
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelVisibilityRequestDto request) {
-
-        updateChannelVisibilityCommand.setInput(workspaceId, channelId, userId, workspaceRole, request);
-        updateChannelVisibilityCommand.execute();
-
-        return ResponseEntity.ok(updateChannelVisibilityCommand.getResponse());
+        return ResponseEntity.ok(updateChannelVisibilityCommand.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, workspaceRole, request)));
     }
 
     @DeleteMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -245,9 +215,7 @@ public class ChannelController {
             @RequestHeader(value = "X-Workspace-Role", required = false) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
-        deleteChannelCommand.setInput(workspaceId, channelId, userId, workspaceRole);
-        deleteChannelCommand.execute();
-
+        deleteChannelCommand.execute(new DeleteChannelInput(workspaceId, channelId, userId, workspaceRole));
         return ResponseEntity.noContent().build();
     }
 
@@ -267,10 +235,7 @@ public class ChannelController {
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
-        joinChannelCommand.setInput(workspaceId, channelId, userId);
-        joinChannelCommand.execute();
-
-        return ResponseEntity.ok(joinChannelCommand.getResponse());
+        return ResponseEntity.ok(joinChannelCommand.execute(new JoinChannelInput(workspaceId, channelId, userId)));
     }
 
     @DeleteMapping(ApiRoutes.CHANNEL_LEAVE)
@@ -287,9 +252,7 @@ public class ChannelController {
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
-        leaveChannelCommand.setInput(workspaceId, channelId, userId);
-        leaveChannelCommand.execute();
-
+        leaveChannelCommand.execute(new LeaveChannelInput(workspaceId, channelId, userId));
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
@@ -38,17 +39,14 @@ class LeaveChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now,
-                Set.of(userId)
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
-        command.setInput(workspaceId, channelId, userId);
-        command.execute();
+        command.execute(new LeaveChannelInput(workspaceId, channelId, userId));
 
         verify(channelService).removeChannelMember(workspaceId, channelId, userId);
     }
@@ -59,18 +57,14 @@ class LeaveChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "general", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now,
-                Set.of(userId)
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
-        command.setInput(workspaceId, channelId, userId);
-
-        assertThatThrownBy(() -> command.execute())
+        assertThatThrownBy(() -> command.execute(new LeaveChannelInput(workspaceId, channelId, userId)))
                 .isInstanceOf(CannotLeaveDefaultChannelException.class)
                 .hasMessageContaining("Cannot leave the default channel");
     }
@@ -81,18 +75,14 @@ class LeaveChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now,
-                Set.of()
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of()
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
-        command.setInput(workspaceId, channelId, userId);
-
-        assertThatThrownBy(() -> command.execute())
+        assertThatThrownBy(() -> command.execute(new LeaveChannelInput(workspaceId, channelId, userId)))
                 .isInstanceOf(NotChannelMemberException.class)
                 .hasMessageContaining("not a member");
     }

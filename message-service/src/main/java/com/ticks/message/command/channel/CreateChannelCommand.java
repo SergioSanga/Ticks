@@ -1,31 +1,18 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.AbstractCommand;
-import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
-
 @Service
-@Slf4j
-public class CreateChannelCommand extends AbstractCommand {
+public final class CreateChannelCommand extends AbstractCommand<CreateChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
-
-    private UUID workspaceId;
-
-    private UUID creatorId;
-
-    private ChannelCreateRequestDto input;
-
-    private ChannelResponseDto response;
-
     private final ChannelMapper channelMapper;
 
     public CreateChannelCommand(ChannelService channelService, ChannelMapper channelMapper) {
@@ -33,44 +20,24 @@ public class CreateChannelCommand extends AbstractCommand {
         this.channelMapper = channelMapper;
     }
 
-    public void setInput(UUID workspaceId, UUID creatorId, ChannelCreateRequestDto input) {
-        this.workspaceId = workspaceId;
-        this.creatorId = creatorId;
-        this.input = input;
-    }
-
-    public ChannelResponseDto getResponse() {
-        return response;
-    }
-
     @Override
-    protected void preExecute() {
-        log.info("Creating channel '{}' for workspace {}", input.name().trim(), workspaceId);
+    protected ChannelResponseDto onExecute(CreateChannelInput input) {
+        return channelMapper.toResponse(channelService.create(composeChannel(input)));
     }
 
-    @Override
-    protected void onExecute() {
-        response = channelMapper.toResponse(channelService.create(composeChannel(input)));
-    }
-
-    @Override
-    protected void postExecute() {
-        log.info("Channel '{}' created with id {} in workspace {}", response.name(), response.id(), workspaceId);
-    }
-
-    private Channel composeChannel(ChannelCreateRequestDto input) {
-        String channelName = input.name().trim();
+    private Channel composeChannel(CreateChannelInput input) {
+        String channelName = input.request().name().trim();
 
         Channel channel = new Channel();
-        channel.setWorkspaceId(workspaceId);
+        channel.setWorkspaceId(input.workspaceId());
         channel.setName(channelName);
-        channel.setDescription(input.description());
-        channel.setType(input.visibility());
-        channel.setCreatedBy(creatorId);
+        channel.setDescription(input.request().description());
+        channel.setType(input.request().visibility());
+        channel.setCreatedBy(input.creatorId());
 
         ChannelMember creatorMember = new ChannelMember();
         creatorMember.setChannel(channel);
-        creatorMember.setUserId(creatorId);
+        creatorMember.setUserId(input.creatorId());
         channel.getMembers().add(creatorMember);
 
         return channel;

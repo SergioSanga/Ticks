@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
@@ -61,14 +62,8 @@ class UpdateChannelVisibilityCommandTest {
         updatedChannel.setType(Channel.ChannelType.PRIVATE);
         updatedChannel.setCreatedBy(userId);
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
-                channelId,
-                workspaceId,
-                "Engineering",
-                "Team coordination",
-                Channel.ChannelType.PRIVATE,
-                userId,
-                updatedAt,
-                updatedAt
+                channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt
         );
         ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(Channel.ChannelType.PRIVATE);
 
@@ -76,10 +71,9 @@ class UpdateChannelVisibilityCommandTest {
         when(channelService.update(workspaceId, channelId, existingChannel)).thenReturn(updatedChannel);
         when(channelMapper.toResponse(updatedChannel)).thenReturn(serviceResponse);
 
-        command.setInput(workspaceId, channelId, userId, "ADMIN", request);
-        command.execute();
+        ChannelResponseDto result = command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, "ADMIN", request));
 
-        assertThat(command.getResponse()).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(serviceResponse);
 
         ArgumentCaptor<Channel> channelCaptor = ArgumentCaptor.forClass(Channel.class);
         verify(channelService).get(workspaceId, channelId);
@@ -98,9 +92,7 @@ class UpdateChannelVisibilityCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(Channel.ChannelType.PRIVATE);
 
-        command.setInput(workspaceId, channelId, userId, "MEMBER", request);
-
-        assertThatThrownBy(command::execute)
+        assertThatThrownBy(() -> command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, "MEMBER", request)))
                 .isInstanceOf(ForbiddenChannelOperationException.class)
                 .hasMessageContaining("permission");
 

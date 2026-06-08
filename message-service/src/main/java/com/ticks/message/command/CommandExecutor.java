@@ -1,16 +1,20 @@
 package com.ticks.message.command;
 
-public abstract class CommandExecutor {
+public abstract class CommandExecutor<I, O> {
 
-    public void execute() {
-        this.preExecute();
-        this.onExecute();
-        this.postExecute();
+    protected CommandExecutor() {
     }
 
-    protected abstract void preExecute();
+    public O execute(I input) {
+        preExecute(input);
+        O output = onExecute(input);
+        postExecute(output);
+        return output;
+    }
 
-    protected abstract void onExecute();
+    protected abstract void preExecute(I input);
 
-    protected abstract void postExecute();
+    protected abstract O onExecute(I input);
+
+    protected abstract void postExecute(O output);
 }

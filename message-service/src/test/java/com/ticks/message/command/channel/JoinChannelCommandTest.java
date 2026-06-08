@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
@@ -18,7 +19,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,13 +41,10 @@ class JoinChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now,
-                Set.of()
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of()
         );
-
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
                 Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now
@@ -56,10 +53,9 @@ class JoinChannelCommandTest {
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
         when(channelService.addChannelMember(workspaceId, channelId, userId)).thenReturn(expectedResponse);
 
-        command.setInput(workspaceId, channelId, userId);
-        command.execute();
+        ChannelResponseDto result = command.execute(new JoinChannelInput(workspaceId, channelId, userId));
 
-        assertThat(command.getResponse()).isSameAs(expectedResponse);
+        assertThat(result).isSameAs(expectedResponse);
         verify(channelService).addChannelMember(workspaceId, channelId, userId);
     }
 
@@ -69,18 +65,14 @@ class JoinChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PRIVATE, UUID.randomUUID(), now, now,
-                Set.of()
+                Channel.ChannelType.PRIVATE, UUID.randomUUID(), now, now, Set.of()
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
-        command.setInput(workspaceId, channelId, userId);
-
-        assertThatThrownBy(() -> command.execute())
+        assertThatThrownBy(() -> command.execute(new JoinChannelInput(workspaceId, channelId, userId)))
                 .isInstanceOf(ForbiddenChannelOperationException.class)
                 .hasMessageContaining("Only public channels can be joined directly");
     }
@@ -91,18 +83,14 @@ class JoinChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now,
-                Set.of(userId)
+                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
-        command.setInput(workspaceId, channelId, userId);
-
-        assertThatThrownBy(() -> command.execute())
+        assertThatThrownBy(() -> command.execute(new JoinChannelInput(workspaceId, channelId, userId)))
                 .isInstanceOf(AlreadyChannelMemberException.class)
                 .hasMessageContaining("already a member");
     }

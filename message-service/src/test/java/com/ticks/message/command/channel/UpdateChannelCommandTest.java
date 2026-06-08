@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
@@ -41,7 +42,7 @@ class UpdateChannelCommandTest {
     }
 
     @Test
-    void executeDelegatesUpdateToChannelServiceAndStoresResponse() {
+    void executeDelegatesUpdateToChannelServiceAndReturnsResponse() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -53,11 +54,7 @@ class UpdateChannelCommandTest {
         existingChannel.setDescription("Team coordination");
         existingChannel.setType(Channel.ChannelType.PUBLIC);
         existingChannel.setCreatedBy(userId);
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
-                "  Product  ",
-                "Product planning",
-                Channel.ChannelType.PRIVATE
-        );
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("  Product  ", "Product planning", Channel.ChannelType.PRIVATE);
         Channel updatedChannel = new Channel();
         updatedChannel.setId(channelId);
         updatedChannel.setWorkspaceId(workspaceId);
@@ -66,24 +63,17 @@ class UpdateChannelCommandTest {
         updatedChannel.setType(Channel.ChannelType.PRIVATE);
         updatedChannel.setCreatedBy(userId);
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
-                channelId,
-                workspaceId,
-                "Product",
-                "Product planning",
-                Channel.ChannelType.PRIVATE,
-                userId,
-                updatedAt,
-                updatedAt
+                channelId, workspaceId, "Product", "Product planning",
+                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt
         );
 
         when(channelService.get(workspaceId, channelId)).thenReturn(existingChannel);
         when(channelService.update(workspaceId, channelId, existingChannel)).thenReturn(updatedChannel);
         when(channelMapper.toResponse(updatedChannel)).thenReturn(serviceResponse);
 
-        command.setInput(workspaceId, channelId, userId, "ADMIN", request);
-        command.execute();
+        ChannelResponseDto result = command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "ADMIN", request));
 
-        assertThat(command.getResponse()).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(serviceResponse);
 
         ArgumentCaptor<Channel> channelCaptor = ArgumentCaptor.forClass(Channel.class);
         verify(channelService).get(workspaceId, channelId);
@@ -101,15 +91,9 @@ class UpdateChannelCommandTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto(
-                "Product",
-                "Product planning",
-                Channel.ChannelType.PUBLIC
-        );
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", Channel.ChannelType.PUBLIC);
 
-        command.setInput(workspaceId, channelId, userId, "MEMBER", request);
-
-        assertThatThrownBy(command::execute)
+        assertThatThrownBy(() -> command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "MEMBER", request)))
                 .isInstanceOf(ForbiddenChannelOperationException.class)
                 .hasMessageContaining("permission");
 

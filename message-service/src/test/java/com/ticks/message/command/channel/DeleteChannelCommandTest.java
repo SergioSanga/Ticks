@@ -1,6 +1,6 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.mapper.ChannelMapper;
+import com.ticks.message.command.input.DeleteChannelInput;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,14 +22,11 @@ class DeleteChannelCommandTest {
     @Mock
     private ChannelService channelService;
 
-    @Mock
-    private ChannelMapper channelMapper;
-
     private DeleteChannelCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new DeleteChannelCommand(channelService, channelMapper);
+        command = new DeleteChannelCommand(channelService);
     }
 
     @Test
@@ -38,8 +35,7 @@ class DeleteChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        command.setInput(workspaceId, channelId, userId, "ADMIN");
-        command.execute();
+        command.execute(new DeleteChannelInput(workspaceId, channelId, userId, "ADMIN"));
 
         verify(channelService).delete(workspaceId, channelId);
     }
@@ -50,9 +46,7 @@ class DeleteChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        command.setInput(workspaceId, channelId, userId, "MEMBER");
-
-        assertThatThrownBy(command::execute)
+        assertThatThrownBy(() -> command.execute(new DeleteChannelInput(workspaceId, channelId, userId, "MEMBER")))
                 .isInstanceOf(ForbiddenChannelOperationException.class)
                 .hasMessageContaining("permission");
 
