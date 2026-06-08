@@ -1,18 +1,18 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.input.ChangePasswordInput;
+import com.ticks.auth.command.input.UpdateUsernameInput;
+import com.ticks.auth.command.user.ChangePasswordCommand;
+import com.ticks.auth.command.user.CheckUsernameCommand;
+import com.ticks.auth.command.user.DeleteUserCommand;
+import com.ticks.auth.command.user.GetCurrentUserCommand;
+import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.constant.ApiRoutes;
-import com.ticks.auth.command.ChangePasswordCommand;
-import com.ticks.auth.command.CheckUsernameCommand;
-import com.ticks.auth.command.DeleteUserCommand;
-import com.ticks.auth.command.GetCurrentUserCommand;
-import com.ticks.auth.command.UpdateUsernameCommand;
 import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
-import com.ticks.auth.service.UserService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -26,60 +26,60 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping(ApiRoutes.USERS)
 public class UserController {
 
-    private final CommandInvoker commandInvoker;
-    private final UserService userService;
+    private final CheckUsernameCommand checkUsernameCommand;
+    private final GetCurrentUserCommand getCurrentUserCommand;
+    private final UpdateUsernameCommand updateUsernameCommand;
+    private final ChangePasswordCommand changePasswordCommand;
+    private final DeleteUserCommand deleteUserCommand;
 
-    public UserController(CommandInvoker commandInvoker, UserService userService) {
-        this.commandInvoker = commandInvoker;
-        this.userService = userService;
+    public UserController(
+            CheckUsernameCommand checkUsernameCommand,
+            GetCurrentUserCommand getCurrentUserCommand,
+            UpdateUsernameCommand updateUsernameCommand,
+            ChangePasswordCommand changePasswordCommand,
+            DeleteUserCommand deleteUserCommand) {
+        this.checkUsernameCommand = checkUsernameCommand;
+        this.getCurrentUserCommand = getCurrentUserCommand;
+        this.updateUsernameCommand = updateUsernameCommand;
+        this.changePasswordCommand = changePasswordCommand;
+        this.deleteUserCommand = deleteUserCommand;
     }
 
     @GetMapping(ApiRoutes.CHECK_USERNAME)
     public ResponseEntity<UsernameAvailabilityResponse> checkUsername(
             @RequestParam @NotBlank @Pattern(regexp = "^[a-zA-Z0-9_-]+$") String username) {
-        UsernameAvailabilityResponse response = commandInvoker.execute(
-                new CheckUsernameCommand(userService, username),
-                "Check username availability");
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(checkUsernameCommand.execute(username));
     }
 
     @GetMapping(ApiRoutes.ME)
     public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
-        UserResponse response = commandInvoker.execute(
-                new GetCurrentUserCommand(userService, user.getId()),
-                "Get current user profile");
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(getCurrentUserCommand.execute(user.getId()));
     }
 
     @PatchMapping(ApiRoutes.ME_USERNAME)
     public ResponseEntity<UserResponse> updateUsername(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody UpdateUsernameRequest request) {
-        UserResponse response = commandInvoker.execute(
-                new UpdateUsernameCommand(userService, user.getId(), request),
-                "Update username");
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(updateUsernameCommand.execute(new UpdateUsernameInput(user.getId(), request)));
     }
 
     @PatchMapping(ApiRoutes.ME_PASSWORD)
-    public ResponseEntity<java.util.Map<String, String>> changePassword(
+    public ResponseEntity<Map<String, String>> changePassword(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ChangePasswordRequest request) {
-        commandInvoker.execute(
-                new ChangePasswordCommand(userService, user.getId(), request),
-                "Change password");
-        return ResponseEntity.ok(java.util.Map.of("message", "Password updated successfully"));
+        changePasswordCommand.execute(new ChangePasswordInput(user.getId(), request));
+        return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
     }
 
     @DeleteMapping(ApiRoutes.ME)
     public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal User user) {
-        commandInvoker.execute(
-                new DeleteUserCommand(userService, user.getId()),
-                "Soft delete user");
+        deleteUserCommand.execute(user.getId());
         return ResponseEntity.noContent().build();
     }
 }

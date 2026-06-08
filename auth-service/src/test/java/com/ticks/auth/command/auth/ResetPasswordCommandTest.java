@@ -1,6 +1,6 @@
-package com.ticks.auth.command;
+package com.ticks.auth.command.auth;
 
-import com.ticks.auth.dto.request.VerifyResetCodeRequest;
+import com.ticks.auth.dto.request.ResetPasswordRequest;
 import com.ticks.auth.service.PasswordResetService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -10,17 +10,17 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
-class VerifyResetCodeCommandTest {
+class ResetPasswordCommandTest {
 
     @Mock private PasswordResetService service;
 
     @Test
     void execute_shouldDelegateToService() {
-        VerifyResetCodeRequest request = new VerifyResetCodeRequest("challenge-token", "123456");
-        VerifyResetCodeCommand command = new VerifyResetCodeCommand(service, request);
+        ResetPasswordRequest request = new ResetPasswordRequest("challenge-token", "newPass1234");
+        ResetPasswordCommand command = new ResetPasswordCommand(service);
 
-        command.execute();
+        command.execute(request);
 
-        verify(service).verifyCode("challenge-token", "123456");
+        verify(service).resetPassword("challenge-token", "newPass1234");
     }
 }
