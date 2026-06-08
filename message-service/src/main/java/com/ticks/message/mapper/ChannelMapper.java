@@ -17,6 +17,7 @@ import java.util.stream.Collectors;
 public interface ChannelMapper {
 
     @Mapping(source = "type", target = "visibility")
+    @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
     ChannelResponseDto toResponse(Channel channel);
 
     List<ChannelResponseDto> toResponse(List<Channel> channels);

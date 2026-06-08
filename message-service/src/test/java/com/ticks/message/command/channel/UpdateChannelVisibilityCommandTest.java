@@ -93,6 +93,6 @@ class UpdateChannelVisibilityCommandTest {
 
         verify(channelService, never()).get(any(), any());
         verify(channelService, never()).update(any(), any(), any());
-        verify(channelMapper, never()).toResponseFromDto(any());
+        verify(channelMapper, never()).toResponseFromDto(any(ChannelDto.class));
     }
 }
