@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.GetChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
@@ -34,7 +35,7 @@ class GetChannelCommandTest {
     }
 
     @Test
-    void executeDelegatesGetToChannelServiceAndStoresResponse() {
+    void executeDelegatesGetToChannelServiceAndReturnsResponse() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID creatorId = UUID.randomUUID();
@@ -47,23 +48,16 @@ class GetChannelCommandTest {
         channel.setType(Channel.ChannelType.PUBLIC);
         channel.setCreatedBy(creatorId);
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
-                channelId,
-                workspaceId,
-                "Engineering",
-                "Team coordination",
-                Channel.ChannelType.PUBLIC,
-                creatorId,
-                createdAt,
-                createdAt
+                channelId, workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.getVisible(workspaceId, channelId, creatorId)).thenReturn(channel);
         when(channelMapper.toResponse(channel)).thenReturn(serviceResponse);
 
-        command.setInput(workspaceId, channelId, creatorId);
-        command.execute();
+        ChannelResponseDto result = command.execute(new GetChannelInput(workspaceId, channelId, creatorId));
 
-        assertThat(command.getResponse()).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(serviceResponse);
         verify(channelService).getVisible(workspaceId, channelId, creatorId);
         verify(channelMapper).toResponse(channel);
     }

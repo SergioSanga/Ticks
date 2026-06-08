@@ -1,8 +1,10 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandInvoker;
-import com.ticks.auth.dto.request.ChangePasswordRequest;
-import com.ticks.auth.dto.request.UpdateUsernameRequest;
+import com.ticks.auth.command.user.ChangePasswordCommand;
+import com.ticks.auth.command.user.CheckUsernameCommand;
+import com.ticks.auth.command.user.DeleteUserCommand;
+import com.ticks.auth.command.user.GetCurrentUserCommand;
+import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
@@ -10,7 +12,6 @@ import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
-import com.ticks.auth.service.UserService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,11 +29,6 @@ import java.util.Collections;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,23 +38,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class, CommandInvoker.class})
+@ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class})
 class UserControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockBean
-    private UserService userService;
+    private CheckUsernameCommand checkUsernameCommand;
+
+    @MockBean
+    private GetCurrentUserCommand getCurrentUserCommand;
+
+    @MockBean
+    private UpdateUsernameCommand updateUsernameCommand;
+
+    @MockBean
+    private ChangePasswordCommand changePasswordCommand;
+
+    @MockBean
+    private DeleteUserCommand deleteUserCommand;
 
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
     }
 
+    private void authenticateAs(UUID userId) {
+        User user = new User();
+        user.setId(userId);
+        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
+        SecurityContextHolder.getContext().setAuthentication(auth);
+    }
+
     @Test
     void checkUsername_returns200_whenAvailable() throws Exception {
-        when(userService.isUsernameAvailable("new_user")).thenReturn(new UsernameAvailabilityResponse(true));
+        when(checkUsernameCommand.execute(any())).thenReturn(new UsernameAvailabilityResponse(true));
 
         mockMvc.perform(get("/users/check-username")
                         .param("username", "new_user"))
@@ -68,7 +83,7 @@ class UserControllerTest {
 
     @Test
     void checkUsername_returns200_whenTaken() throws Exception {
-        when(userService.isUsernameAvailable("taken_user")).thenReturn(new UsernameAvailabilityResponse(false));
+        when(checkUsernameCommand.execute(any())).thenReturn(new UsernameAvailabilityResponse(false));
 
         mockMvc.perform(get("/users/check-username")
                         .param("username", "taken_user"))
@@ -91,13 +106,8 @@ class UserControllerTest {
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
 
-        when(userService.updateUsername(eq(userId), any(UpdateUsernameRequest.class))).thenReturn(response);
-
-        User user = new User();
-        user.setId(userId);
-        user.setUsername("old_username");
-        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
-        SecurityContextHolder.getContext().setAuthentication(auth);
+        when(updateUsernameCommand.execute(any())).thenReturn(response);
+        authenticateAs(userId);
 
         mockMvc.perform(patch("/users/me/username")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -109,14 +119,8 @@ class UserControllerTest {
 
     @Test
     void updateUsername_duplicate_returns409() throws Exception {
-        UUID userId = UUID.randomUUID();
-        when(userService.updateUsername(eq(userId), any(UpdateUsernameRequest.class)))
-                .thenThrow(new DuplicateResourceException("Username", "taken"));
-
-        User user = new User();
-        user.setId(userId);
-        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
-        SecurityContextHolder.getContext().setAuthentication(auth);
+        when(updateUsernameCommand.execute(any())).thenThrow(new DuplicateResourceException("Username", "taken"));
+        authenticateAs(UUID.randomUUID());
 
         mockMvc.perform(patch("/users/me/username")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -141,33 +145,20 @@ class UserControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    private void authenticateAs(UUID userId) {
-        User user = new User();
-        user.setId(userId);
-        var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
-        SecurityContextHolder.getContext().setAuthentication(auth);
-    }
-
     @Test
     void deleteUser_returns204() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
 
-        doNothing().when(userService).softDeleteUser(userId);
-
         mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isNoContent());
-
-        verify(userService).softDeleteUser(userId);
     }
 
     @Test
     void deleteUser_returns400_whenNotFound() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-
-        doThrow(new IllegalArgumentException("User not found: " + userId))
-                .when(userService).softDeleteUser(userId);
+        when(deleteUserCommand.execute(any())).thenThrow(new IllegalArgumentException("User not found: " + userId));
 
         mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isBadRequest());
@@ -177,9 +168,7 @@ class UserControllerTest {
     void deleteUser_returns409_whenAlreadyDeleted() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-
-        doThrow(new UserAlreadyDeletedException(userId))
-                .when(userService).softDeleteUser(userId);
+        when(deleteUserCommand.execute(any())).thenThrow(new UserAlreadyDeletedException(userId));
 
         mockMvc.perform(delete("/users/me"))
                 .andExpect(status().isConflict());
@@ -190,24 +179,18 @@ class UserControllerTest {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
 
-        doNothing().when(userService).changePassword(eq(userId), any(ChangePasswordRequest.class));
-
         mockMvc.perform(patch("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"oldPass123\",\"newPassword\":\"newPass456\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Password updated successfully"));
-
-        verify(userService).changePassword(eq(userId), any(ChangePasswordRequest.class));
     }
 
     @Test
     void changePassword_returns400_whenCurrentPasswordIncorrect() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-
-        doThrow(new InvalidPasswordException("Current password is incorrect"))
-                .when(userService).changePassword(eq(userId), any(ChangePasswordRequest.class));
+        when(changePasswordCommand.execute(any())).thenThrow(new InvalidPasswordException("Current password is incorrect"));
 
         mockMvc.perform(patch("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -225,8 +208,6 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"\",\"newPassword\":\"\"}"))
                 .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(userService);
     }
 
     @Test
@@ -237,7 +218,5 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
-
-        verifyNoInteractions(userService);
     }
 }

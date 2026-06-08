@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
@@ -38,33 +39,24 @@ class CreateChannelCommandTest {
     }
 
     @Test
-    void executeDelegatesCreateToChannelServiceAndStoresResponse() {
+    void executeDelegatesCreateToChannelServiceAndReturnsResponse() {
         UUID workspaceId = UUID.randomUUID();
         UUID creatorId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelCreateRequestDto request = new ChannelCreateRequestDto(
-                "  Engineering  ",
-                "Team coordination",
-                Channel.ChannelType.PUBLIC
+                "  Engineering  ", "Team coordination", Channel.ChannelType.PUBLIC
         );
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
-                UUID.randomUUID(),
-                workspaceId,
-                "Engineering",
-                "Team coordination",
-                Channel.ChannelType.PUBLIC,
-                creatorId,
-                createdAt,
-                createdAt
+                UUID.randomUUID(), workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.create(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(channelMapper.toResponse(any(Channel.class))).thenReturn(serviceResponse);
 
-        command.setInput(workspaceId, creatorId, request);
-        command.execute();
+        ChannelResponseDto result = command.execute(new CreateChannelInput(workspaceId, creatorId, request));
 
-        assertThat(command.getResponse()).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(serviceResponse);
 
         ArgumentCaptor<Channel> channelCaptor = ArgumentCaptor.forClass(Channel.class);
         verify(channelService).create(channelCaptor.capture());

@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.GetAllChannelsInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
@@ -35,7 +36,7 @@ class GetAllChannelsCommandTest {
     }
 
     @Test
-    void executeDelegatesGetAllToChannelServiceAndStoresResponse() {
+    void executeDelegatesGetAllToChannelServiceAndReturnsResponse() {
         UUID workspaceId = UUID.randomUUID();
         UUID creatorId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
@@ -47,23 +48,16 @@ class GetAllChannelsCommandTest {
         channel.setType(Channel.ChannelType.PUBLIC);
         channel.setCreatedBy(creatorId);
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
-                channel.getId(),
-                workspaceId,
-                "Engineering",
-                "Team coordination",
-                Channel.ChannelType.PUBLIC,
-                creatorId,
-                createdAt,
-                createdAt
+                channel.getId(), workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.getAllVisible(workspaceId, creatorId)).thenReturn(List.of(channel));
         when(channelMapper.toResponse(List.of(channel))).thenReturn(List.of(serviceResponse));
 
-        command.setInput(workspaceId, creatorId);
-        command.execute();
+        List<ChannelResponseDto> result = command.execute(new GetAllChannelsInput(workspaceId, creatorId));
 
-        assertThat(command.getResponse()).containsExactly(serviceResponse);
+        assertThat(result).containsExactly(serviceResponse);
         verify(channelService).getAllVisible(workspaceId, creatorId);
         verify(channelMapper).toResponse(List.of(channel));
     }

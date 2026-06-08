@@ -1,5 +1,6 @@
 package com.ticks.message.command.channel;
 
+import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
@@ -62,29 +63,18 @@ class PatchChannelCommandTest {
         patchedChannel.setType(Channel.ChannelType.PUBLIC);
         patchedChannel.setCreatedBy(userId);
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
-                channelId,
-                workspaceId,
-                "Product",
-                "Team coordination",
-                Channel.ChannelType.PUBLIC,
-                userId,
-                updatedAt,
-                updatedAt
+                channelId, workspaceId, "Product", "Team coordination",
+                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt
         );
-        ChannelPatchRequestDto request = new ChannelPatchRequestDto(
-                "  Product  ",
-                null,
-                null
-        );
+        ChannelPatchRequestDto request = new ChannelPatchRequestDto("  Product  ", null, null);
 
         when(channelService.get(workspaceId, channelId)).thenReturn(existingChannel);
         when(channelService.update(workspaceId, channelId, existingChannel)).thenReturn(patchedChannel);
         when(channelMapper.toResponse(patchedChannel)).thenReturn(serviceResponse);
 
-        command.setInput(workspaceId, channelId, userId, "ADMIN", request);
-        command.execute();
+        ChannelResponseDto result = command.execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request));
 
-        assertThat(command.getResponse()).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(serviceResponse);
 
         ArgumentCaptor<Channel> channelCaptor = ArgumentCaptor.forClass(Channel.class);
         verify(channelService).get(workspaceId, channelId);
@@ -104,9 +94,7 @@ class PatchChannelCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelPatchRequestDto request = new ChannelPatchRequestDto(null, null, null);
 
-        command.setInput(workspaceId, channelId, userId, "ADMIN", request);
-
-        assertThatThrownBy(command::execute)
+        assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request)))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("At least one field must be provided");
 
@@ -122,9 +110,7 @@ class PatchChannelCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelPatchRequestDto request = new ChannelPatchRequestDto("Product", null, null);
 
-        command.setInput(workspaceId, channelId, userId, "MEMBER", request);
-
-        assertThatThrownBy(command::execute)
+        assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, "MEMBER", request)))
                 .isInstanceOf(ForbiddenChannelOperationException.class)
                 .hasMessageContaining("permission");
 

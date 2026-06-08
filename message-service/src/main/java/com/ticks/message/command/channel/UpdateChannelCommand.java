@@ -1,36 +1,19 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.AbstractCommand;
-import com.ticks.message.dto.request.ChannelUpdateRequestDto;
+import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.UUID;
-
 @Service
-@Slf4j
-public class UpdateChannelCommand extends AbstractCommand {
+public final class UpdateChannelCommand extends AbstractCommand<UpdateChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
-
-    private UUID workspaceId;
-
-    private UUID channelId;
-
-    private UUID userId;
-
-    private String workspaceRole;
-
-    private ChannelUpdateRequestDto input;
-
-    private ChannelResponseDto response;
-
     private final ChannelMapper channelMapper;
 
     public UpdateChannelCommand(ChannelService channelService, ChannelMapper channelMapper) {
@@ -38,47 +21,19 @@ public class UpdateChannelCommand extends AbstractCommand {
         this.channelMapper = channelMapper;
     }
 
-    public void setInput(UUID workspaceId,
-                         UUID channelId,
-                         UUID userId,
-                         String workspaceRole,
-                         ChannelUpdateRequestDto input) {
-        this.workspaceId = workspaceId;
-        this.channelId = channelId;
-        this.userId = userId;
-        this.workspaceRole = workspaceRole;
-        this.input = input;
-    }
-
-    public ChannelResponseDto getResponse() {
-        return response;
-    }
-
     @Override
-    protected void preExecute() {
-        log.info("Updating channel {} in workspace {}", channelId, workspaceId);
-        if (!canEdit(workspaceRole)) {
-            log.warn("User {} attempted to update channel {} in workspace {} without sufficient role", userId, channelId, workspaceId);
+    protected ChannelResponseDto onExecute(UpdateChannelInput input) {
+        if (!canEdit(input.workspaceRole())) {
             throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
         }
+        return channelMapper.toResponse(channelService.update(input.workspaceId(), input.channelId(), composeChannelUpdate(input)));
     }
 
-    @Override
-    protected void onExecute() {
-        response = channelMapper.toResponse(channelService.update(workspaceId, channelId, composeChannelUpdate(input)));
-    }
-
-    @Override
-    protected void postExecute() {
-        log.info("Channel {} updated in workspace {}", channelId, workspaceId);
-    }
-
-    protected Channel composeChannelUpdate(ChannelUpdateRequestDto input) {
-        Channel channel = channelService.get(workspaceId, channelId);
-        String channelName = input.name().trim();
-        channel.setName(channelName);
-        channel.setDescription(input.description());
-        channel.setType(input.visibility());
+    private Channel composeChannelUpdate(UpdateChannelInput input) {
+        Channel channel = channelService.get(input.workspaceId(), input.channelId());
+        channel.setName(input.request().name().trim());
+        channel.setDescription(input.request().description());
+        channel.setType(input.request().visibility());
         return channel;
     }
 
@@ -86,12 +41,7 @@ public class UpdateChannelCommand extends AbstractCommand {
         if (workspaceRole == null || workspaceRole.isBlank()) {
             return false;
         }
-
-        WorkspaceRole role = WorkspaceRole.valueOf(
-                workspaceRole.trim().toUpperCase()
-        );
-
-        return role == WorkspaceRole.OWNER
-                || role == WorkspaceRole.ADMIN;
+        WorkspaceRole role = WorkspaceRole.valueOf(workspaceRole.trim().toUpperCase());
+        return role == WorkspaceRole.OWNER || role == WorkspaceRole.ADMIN;
     }
 }

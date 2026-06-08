@@ -1,30 +1,22 @@
 package com.ticks.workspace.command.workspace;
 
 import com.ticks.workspace.command.AbstractCommand;
+import com.ticks.workspace.command.input.DeleteWorkspaceInput;
 import com.ticks.workspace.service.WorkspaceService;
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
-import java.util.UUID;
-
-@Component
-public class DeleteWorkspaceCommand extends AbstractCommand {
+@Service
+public final class DeleteWorkspaceCommand extends AbstractCommand<DeleteWorkspaceInput, Void> {
 
     private final WorkspaceService workspaceService;
-
-    private UUID id;
-    private UUID userId;
 
     public DeleteWorkspaceCommand(WorkspaceService workspaceService) {
         this.workspaceService = workspaceService;
     }
 
-    public void setInput(UUID id, UUID userId) {
-        this.id = id;
-        this.userId = userId;
-    }
-
     @Override
-    protected void onExecute() {
-        workspaceService.delete(id, userId);
+    protected Void onExecute(DeleteWorkspaceInput input) {
+        workspaceService.delete(input.id(), input.userId());
+        return null;
     }
 }

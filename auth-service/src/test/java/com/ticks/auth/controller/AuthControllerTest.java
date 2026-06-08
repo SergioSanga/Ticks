@@ -1,15 +1,18 @@
 package com.ticks.auth.controller;
 
-import com.ticks.auth.command.CommandInvoker;
+import com.ticks.auth.command.auth.ForgotPasswordCommand;
+import com.ticks.auth.command.auth.LoginCommand;
+import com.ticks.auth.command.auth.LogoutCommand;
+import com.ticks.auth.command.auth.RefreshCommand;
+import com.ticks.auth.command.auth.RegisterCommand;
+import com.ticks.auth.command.auth.ResetPasswordCommand;
+import com.ticks.auth.command.auth.VerifyResetCodeCommand;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.exception.InvalidTokenException;
-import com.ticks.auth.service.AuthService;
-import com.ticks.auth.service.PasswordResetService;
-import com.ticks.auth.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -24,9 +27,6 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,20 +34,32 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(AuthController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {AuthController.class, GlobalExceptionHandler.class, CommandInvoker.class})
+@ContextConfiguration(classes = {AuthController.class, GlobalExceptionHandler.class})
 class AuthControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockBean
-    private AuthService authService;
+    private RegisterCommand registerCommand;
 
     @MockBean
-    private UserService userService;
+    private LoginCommand loginCommand;
 
     @MockBean
-    private PasswordResetService passwordResetService;
+    private RefreshCommand refreshCommand;
+
+    @MockBean
+    private LogoutCommand logoutCommand;
+
+    @MockBean
+    private ForgotPasswordCommand forgotPasswordCommand;
+
+    @MockBean
+    private VerifyResetCodeCommand verifyResetCodeCommand;
+
+    @MockBean
+    private ResetPasswordCommand resetPasswordCommand;
 
     @Test
     void login_returns200() throws Exception {
@@ -57,7 +69,7 @@ class AuthControllerTest {
                 userId, "user@test.com", "testuser", "Test User"
         );
 
-        when(authService.login(any())).thenReturn(response);
+        when(loginCommand.execute(any())).thenReturn(response);
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -71,7 +83,7 @@ class AuthControllerTest {
 
     @Test
     void login_invalidCredentials_returns401() throws Exception {
-        when(authService.login(any())).thenThrow(new BadCredentialsException("Invalid email or password"));
+        when(loginCommand.execute(any())).thenThrow(new BadCredentialsException("Invalid email or password"));
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -96,7 +108,7 @@ class AuthControllerTest {
                 userId, "user@test.com", "testuser", "Test User"
         );
 
-        when(authService.refresh(anyString())).thenReturn(response);
+        when(refreshCommand.execute(any())).thenReturn(response);
 
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -108,7 +120,7 @@ class AuthControllerTest {
 
     @Test
     void refresh_invalidToken_returns401() throws Exception {
-        when(authService.refresh(anyString())).thenThrow(new InvalidTokenException("Refresh token has expired"));
+        when(refreshCommand.execute(any())).thenThrow(new InvalidTokenException("Refresh token has expired"));
 
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -128,8 +140,6 @@ class AuthControllerTest {
 
     @Test
     void logout_returns204() throws Exception {
-        doNothing().when(authService).logout(anyString());
-
         mockMvc.perform(post("/auth/logout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"valid-refresh-token\"}"))
@@ -152,7 +162,7 @@ class AuthControllerTest {
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
 
-        when(userService.createUser(any())).thenReturn(response);
+        when(registerCommand.execute(any())).thenReturn(response);
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -165,8 +175,7 @@ class AuthControllerTest {
 
     @Test
     void register_duplicateUsername_returns409() throws Exception {
-        when(userService.createUser(any()))
-                .thenThrow(new DuplicateResourceException("Username", "john_doe"));
+        when(registerCommand.execute(any())).thenThrow(new DuplicateResourceException("Username", "john_doe"));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -178,8 +187,7 @@ class AuthControllerTest {
 
     @Test
     void register_duplicateEmail_returns409() throws Exception {
-        when(userService.createUser(any()))
-                .thenThrow(new DuplicateResourceException("Email", "john@test.com"));
+        when(registerCommand.execute(any())).thenThrow(new DuplicateResourceException("Email", "john@test.com"));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -231,8 +239,7 @@ class AuthControllerTest {
 
     @Test
     void forgotPassword_returns200() throws Exception {
-        when(passwordResetService.createChallenge(anyString()))
-                .thenReturn(new ResetChallengeResponse("challenge-token-123"));
+        when(forgotPasswordCommand.execute(any())).thenReturn(new ResetChallengeResponse("challenge-token-123"));
 
         mockMvc.perform(post("/auth/forgot-password")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -251,8 +258,6 @@ class AuthControllerTest {
 
     @Test
     void verifyResetCode_returns200() throws Exception {
-        doNothing().when(passwordResetService).verifyCode(anyString(), anyString());
-
         mockMvc.perform(post("/auth/verify-reset-code")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"challengeToken\":\"token-123\",\"code\":\"123456\"}"))
@@ -269,8 +274,6 @@ class AuthControllerTest {
 
     @Test
     void resetPassword_returns200() throws Exception {
-        doNothing().when(passwordResetService).resetPassword(anyString(), anyString());
-
         mockMvc.perform(post("/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"challengeToken\":\"challenge-token\",\"newPassword\":\"newPassword123\"}"))
