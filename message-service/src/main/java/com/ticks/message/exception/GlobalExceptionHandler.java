@@ -10,6 +10,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.HashMap;
@@ -106,7 +107,23 @@ public class GlobalExceptionHandler {
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                "Cannot leave the default channel.",
+                ex.getMessage(),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(CannotLeaveChannelException.class)
+    public ResponseEntity<ApiError> handleCannotLeaveChannel(
+            CannotLeaveChannelException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                "Cannot leave the channel.",
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -129,7 +146,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({
             MissingRequestHeaderException.class,
-            MethodArgumentTypeMismatchException.class
+            MethodArgumentTypeMismatchException.class,
+            HttpMessageNotReadableException.class
     })
     public ResponseEntity<ApiError> handleBadRequest(
             Exception ex,

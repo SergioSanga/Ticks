@@ -4,10 +4,14 @@ import com.ticks.message.command.AbstractCommand;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.transfer.ChannelDto;
+import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.exception.CannotLeaveChannelException;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.service.ChannelService;
 import org.springframework.stereotype.Service;
+
+import java.util.UUID;
 
 @Service
 public final class LeaveChannelCommand extends AbstractCommand<LeaveChannelInput, Void> {
@@ -27,6 +31,20 @@ public final class LeaveChannelCommand extends AbstractCommand<LeaveChannelInput
         if (!dto.memberUserIds().contains(input.userId())) {
             throw new NotChannelMemberException("User is not a member of this channel");
         }
+
+        ChannelRole role = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
+        if (role == ChannelRole.OWNER) {
+            long ownerCount = channelService.countChannelOwners(input.workspaceId(), input.channelId());
+            if (ownerCount <= 1) {
+                UUID newOwnerId = input.request() != null ? input.request().newOwnerId() : null;
+                if (newOwnerId == null) {
+                    throw new CannotLeaveChannelException(
+                            "Cannot leave the channel. You are the only owner. Transfer ownership to another member first.");
+                }
+                channelService.updateMemberRole(input.workspaceId(), input.channelId(), newOwnerId, ChannelRole.OWNER);
+            }
+        }
+
         channelService.removeChannelMember(input.workspaceId(), input.channelId(), input.userId());
         return null;
     }
