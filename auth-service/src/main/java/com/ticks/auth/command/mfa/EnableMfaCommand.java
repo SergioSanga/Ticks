@@ -17,6 +17,6 @@ public final class EnableMfaCommand extends AbstractCommand<EnableMfaInput, MfaS
 
     @Override
     protected MfaStatusResponse onExecute(EnableMfaInput input) {
-        return mfaService.enableMfa(input.user(), input.email());
+        return mfaService.enableMfa(input.userId(), input.userEmail(), input.emailOverride());
     }
 }

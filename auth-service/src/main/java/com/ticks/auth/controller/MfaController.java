@@ -68,7 +68,7 @@ public class MfaController {
     public ResponseEntity<MfaStatusResponse> enable(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody MfaEnableRequest request) {
-        return ResponseEntity.ok(enableMfaCommand.execute(new EnableMfaInput(user, request.email())));
+        return ResponseEntity.ok(enableMfaCommand.execute(new EnableMfaInput(user.getId(), user.getEmail(), request.email())));
     }
 
     @PostMapping(ApiRoutes.DISABLE)
