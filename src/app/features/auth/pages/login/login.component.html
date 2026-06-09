@@ -29,19 +29,16 @@
     @if (isLoginMode()) {
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
         <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Correo electronico</mat-label>
-          <mat-icon matPrefix>email</mat-icon>
+          <mat-label>Correo o usuario</mat-label>
+          <mat-icon matPrefix>person</mat-icon>
           <input
             matInput
-            type="email"
+            type="text"
             formControlName="email"
-            autocomplete="email"
+            autocomplete="username"
           />
           @if (hasError(loginForm, 'email', 'required')) {
-            <mat-error>El correo es requerido</mat-error>
-          }
-          @if (hasError(loginForm, 'email', 'email')) {
-            <mat-error>Ingresa un correo valido</mat-error>
+            <mat-error>El correo o usuario es requerido</mat-error>
           }
         </mat-form-field>
 
