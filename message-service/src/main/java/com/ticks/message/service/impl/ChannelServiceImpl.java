@@ -215,6 +215,17 @@ public class ChannelServiceImpl implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
+    public long countChannelOwners(UUID workspaceId, UUID channelId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        return channel.getMembers().stream()
+                .filter(m -> ChannelRole.OWNER == m.getRole())
+                .count();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public ChannelRole getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId) {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));

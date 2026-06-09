@@ -37,4 +37,6 @@ public interface ChannelService {
     ChannelRole getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId);
 
     ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRole newRole);
+
+    long countChannelOwners(UUID workspaceId, UUID channelId);
 }
