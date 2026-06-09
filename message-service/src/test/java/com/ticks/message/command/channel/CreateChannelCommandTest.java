@@ -3,8 +3,8 @@ package com.ticks.message.command.channel;
 import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
-import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -46,32 +47,31 @@ class CreateChannelCommandTest {
         ChannelCreateRequestDto request = new ChannelCreateRequestDto(
                 "  Engineering  ", "Team coordination", Channel.ChannelType.PUBLIC
         );
-        ChannelResponseDto serviceResponse = new ChannelResponseDto(
+        ChannelDto serviceResult = new ChannelDto(
                 UUID.randomUUID(), workspaceId, "Engineering", "Team coordination",
+                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt, Set.of(creatorId)
+        );
+        ChannelResponseDto expectedResponse = new ChannelResponseDto(
+                serviceResult.id(), workspaceId, "Engineering", "Team coordination",
                 Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
         );
 
-        when(channelService.create(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(channelMapper.toResponse(any(Channel.class))).thenReturn(serviceResponse);
+        when(channelService.create(any(ChannelDto.class))).thenReturn(serviceResult);
+        when(channelMapper.toResponseFromDto(serviceResult)).thenReturn(expectedResponse);
 
         ChannelResponseDto result = command.execute(new CreateChannelInput(workspaceId, creatorId, request));
 
-        assertThat(result).isSameAs(serviceResponse);
+        assertThat(result).isSameAs(expectedResponse);
 
-        ArgumentCaptor<Channel> channelCaptor = ArgumentCaptor.forClass(Channel.class);
-        verify(channelService).create(channelCaptor.capture());
-        verify(channelMapper).toResponse(channelCaptor.getValue());
+        ArgumentCaptor<ChannelDto> dtoCaptor = ArgumentCaptor.forClass(ChannelDto.class);
+        verify(channelService).create(dtoCaptor.capture());
 
-        Channel createdChannel = channelCaptor.getValue();
-        assertThat(createdChannel.getWorkspaceId()).isEqualTo(workspaceId);
-        assertThat(createdChannel.getName()).isEqualTo("Engineering");
-        assertThat(createdChannel.getDescription()).isEqualTo("Team coordination");
-        assertThat(createdChannel.getType()).isEqualTo(Channel.ChannelType.PUBLIC);
-        assertThat(createdChannel.getCreatedBy()).isEqualTo(creatorId);
-        assertThat(createdChannel.getMembers()).hasSize(1);
-
-        ChannelMember creatorMember = createdChannel.getMembers().iterator().next();
-        assertThat(creatorMember.getChannel()).isSameAs(createdChannel);
-        assertThat(creatorMember.getUserId()).isEqualTo(creatorId);
+        ChannelDto composed = dtoCaptor.getValue();
+        assertThat(composed.workspaceId()).isEqualTo(workspaceId);
+        assertThat(composed.name()).isEqualTo("Engineering");
+        assertThat(composed.description()).isEqualTo("Team coordination");
+        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PUBLIC);
+        assertThat(composed.createdBy()).isEqualTo(creatorId);
+        assertThat(composed.memberUserIds()).containsExactly(creatorId);
     }
 }

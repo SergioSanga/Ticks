@@ -1,4 +1,4 @@
-package com.ticks.message.service;
+package com.ticks.message.service.impl;
 
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -11,6 +11,7 @@ import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.AuditManager;
 import com.ticks.message.repository.ChannelRepository;
+import com.ticks.message.service.ChannelService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,25 +42,27 @@ public class ChannelServiceImpl implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
-    public Channel get(UUID workspaceId, UUID channelId) {
-        return channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+    public ChannelDto get(UUID workspaceId, UUID channelId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+        return channelMapper.toDto(channel);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Channel> getAll(UUID workspaceId) {
-        return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId);
+    public List<ChannelDto> getAll(UUID workspaceId) {
+        List<Channel> channels = channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId);
+        return channelMapper.toDto(channels);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Channel getVisible(UUID workspaceId, UUID channelId, UUID userId) {
+    public ChannelDto getVisible(UUID workspaceId, UUID channelId, UUID userId) {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         if (channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId)) {
-            return channel;
+            return channelMapper.toDto(channel);
         }
 
         throw new ChannelNotFoundException("Channel not found");
@@ -67,44 +70,64 @@ public class ChannelServiceImpl implements ChannelService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Channel> getAllVisible(UUID workspaceId, UUID userId) {
+    public List<ChannelDto> getAllVisible(UUID workspaceId, UUID userId) {
         return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId)
                 .stream()
                 .filter(channel -> channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId))
+                .map(channelMapper::toDto)
                 .toList();
     }
 
     @Override
     @Transactional
-    public Channel create(Channel channel) {
-        String channelName = channel.getName().trim();
-        UUID workspaceId = channel.getWorkspaceId();
+    public ChannelDto create(ChannelDto dto) {
+        String channelName = dto.name().trim();
 
-        if (channelRepository.existsByWorkspaceIdAndName(workspaceId, channelName)) {
-            log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
+        if (channelRepository.existsByWorkspaceIdAndName(dto.workspaceId(), channelName)) {
+            log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, dto.workspaceId());
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
-        auditManager.audit(channel);
+        Channel channel = channelMapper.toEntity(dto);
+        channel.setName(channelName);
+        channel.setWorkspaceId(dto.workspaceId());
+        channel.setCreatedBy(dto.createdBy());
 
-        return channelRepository.save(channel);
+        if (dto.memberUserIds() != null && !dto.memberUserIds().isEmpty()) {
+            for (UUID userId : dto.memberUserIds()) {
+                ChannelMember member = new ChannelMember();
+                member.setChannel(channel);
+                member.setUserId(userId);
+                channel.getMembers().add(member);
+            }
+        }
+
+        auditManager.audit(channel);
+        Channel saved = channelRepository.save(channel);
+
+        return channelMapper.toDto(saved);
     }
 
     @Override
     @Transactional
-    public Channel update(UUID workspaceId,
-                          UUID channelId,
-                          Channel channel) {
+    public ChannelDto update(UUID workspaceId, UUID channelId, ChannelDto dto) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
-        String channelName = channel.getName().trim();
+        String channelName = dto.name().trim();
         if (channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, channelName, channelId)) {
             log.warn("Channel update rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new DuplicateChannelNameException("Channel name already exists in this workspace");
         }
 
-        auditManager.audit(channel);
+        channel.setName(channelName);
+        channel.setDescription(dto.description());
+        channel.setType(dto.type());
 
-        return channelRepository.save(channel);
+        auditManager.audit(channel);
+        Channel saved = channelRepository.save(channel);
+
+        return channelMapper.toDto(saved);
     }
 
     @Override

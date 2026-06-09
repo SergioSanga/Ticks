@@ -4,6 +4,7 @@ import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
 import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.InviteChannelMembersCommand;
 import com.ticks.message.command.channel.JoinChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
@@ -13,6 +14,7 @@ import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.command.input.DeleteChannelInput;
 import com.ticks.message.command.input.GetAllChannelsInput;
 import com.ticks.message.command.input.GetChannelInput;
+import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.command.input.PatchChannelInput;
@@ -24,7 +26,9 @@ import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
+import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -33,6 +37,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -62,6 +67,7 @@ public class ChannelController {
     private final GetAllChannelsCommand getAllChannelsCommand;
     private final PatchChannelCommand patchChannelCommand;
     private final UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
+    private final InviteChannelMembersCommand inviteChannelMembersCommand;
     private final JoinChannelCommand joinChannelCommand;
     private final LeaveChannelCommand leaveChannelCommand;
 
@@ -72,6 +78,7 @@ public class ChannelController {
                              GetAllChannelsCommand getAllChannelsCommand,
                              PatchChannelCommand patchChannelCommand,
                              UpdateChannelVisibilityCommand updateChannelVisibilityCommand,
+                             InviteChannelMembersCommand inviteChannelMembersCommand,
                              JoinChannelCommand joinChannelCommand,
                              LeaveChannelCommand leaveChannelCommand) {
         this.createChannelCommand = createChannelCommand;
@@ -81,6 +88,7 @@ public class ChannelController {
         this.getAllChannelsCommand = getAllChannelsCommand;
         this.patchChannelCommand = patchChannelCommand;
         this.updateChannelVisibilityCommand = updateChannelVisibilityCommand;
+        this.inviteChannelMembersCommand = inviteChannelMembersCommand;
         this.joinChannelCommand = joinChannelCommand;
         this.leaveChannelCommand = leaveChannelCommand;
     }
@@ -217,6 +225,29 @@ public class ChannelController {
             @PathVariable UUID channelId) {
         deleteChannelCommand.execute(new DeleteChannelInput(workspaceId, channelId, userId, workspaceRole));
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping(ApiRoutes.CHANNEL_MEMBERS)
+    @Operation(summary = "Invite users to a channel", description = "Invites users to a channel. For private channels, requires ADMIN or OWNER role.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Users invited successfully"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "Not allowed to invite users"),
+            @ApiResponse(responseCode = "404", description = "Channel not found")
+    })
+    public ResponseEntity<InviteChannelMembersResponseDto> inviteMembers(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
+            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId,
+            @Valid @RequestBody InviteUsersToChannelRequestDto request) {
+        InviteChannelMembersResponseDto response = inviteChannelMembersCommand.execute(
+                new InviteChannelMembersInput(workspaceId, channelId, userId, workspaceRole, request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PostMapping(ApiRoutes.CHANNEL_JOIN)

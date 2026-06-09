@@ -4,7 +4,7 @@ import com.ticks.message.command.AbstractCommand;
 import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
-import com.ticks.message.entity.Channel;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
@@ -32,25 +32,26 @@ public final class PatchChannelCommand extends AbstractCommand<PatchChannelInput
         if (!hasPatchFields(input.request())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field must be provided");
         }
-        Channel channel = channelService.get(input.workspaceId(), input.channelId());
-        applyPatch(channel, input.request());
-        return channelMapper.toResponse(channelService.update(input.workspaceId(), input.channelId(), channel));
+        return channelMapper.toResponseFromDto(
+                channelService.update(input.workspaceId(), input.channelId(), applyPatch(input))
+        );
     }
 
-    private void applyPatch(Channel channel, ChannelPatchRequestDto patch) {
-        if (patch.name() != null) {
-            String name = patch.name().trim();
-            if (name.isBlank()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Channel name cannot be blank");
-            }
-            channel.setName(name);
-        }
-        if (patch.description() != null) {
-            channel.setDescription(patch.description());
-        }
-        if (patch.visibility() != null) {
-            channel.setType(patch.visibility());
-        }
+    private ChannelDto applyPatch(PatchChannelInput input) {
+        ChannelDto current = channelService.get(input.workspaceId(), input.channelId());
+        ChannelPatchRequestDto patch = input.request();
+
+        return new ChannelDto(
+                current.id(),
+                current.workspaceId(),
+                patch.name() != null ? patch.name().trim() : current.name(),
+                patch.description() != null ? patch.description() : current.description(),
+                patch.visibility() != null ? patch.visibility() : current.type(),
+                current.createdBy(),
+                current.createdAt(),
+                current.updatedAt(),
+                current.memberUserIds()
+        );
     }
 
     private boolean hasPatchFields(ChannelPatchRequestDto patch) {

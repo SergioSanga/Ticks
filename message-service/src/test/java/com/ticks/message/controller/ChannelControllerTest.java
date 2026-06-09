@@ -4,6 +4,7 @@ import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
 import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.InviteChannelMembersCommand;
 import com.ticks.message.command.channel.JoinChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
@@ -13,6 +14,7 @@ import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.command.input.DeleteChannelInput;
 import com.ticks.message.command.input.GetAllChannelsInput;
 import com.ticks.message.command.input.GetChannelInput;
+import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.command.input.PatchChannelInput;
@@ -22,7 +24,9 @@ import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
+import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
+import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import com.ticks.message.entity.Channel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +70,9 @@ class ChannelControllerTest {
     private UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
 
     @Mock
+    private InviteChannelMembersCommand inviteChannelMembersCommand;
+
+    @Mock
     private JoinChannelCommand joinChannelCommand;
 
     @Mock
@@ -83,6 +90,7 @@ class ChannelControllerTest {
                 getAllChannelsCommand,
                 patchChannelCommand,
                 updateChannelVisibilityCommand,
+                inviteChannelMembersCommand,
                 joinChannelCommand,
                 leaveChannelCommand
         );
@@ -226,6 +234,29 @@ class ChannelControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(response.getBody()).isNull();
         verify(deleteChannelCommand).execute(new DeleteChannelInput(workspaceId, channelId, userId, "ADMIN"));
+    }
+
+    @Test
+    void inviteMembersExecutesCommandAndReturnsCreatedResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        InviteUsersToChannelRequestDto request = new InviteUsersToChannelRequestDto(List.of(UUID.randomUUID(), UUID.randomUUID()));
+        ChannelResponseDto channelResponse = new ChannelResponseDto(
+                channelId, workspaceId, "engineering", null,
+                Channel.ChannelType.PUBLIC, creatorId, now, now
+        );
+        InviteChannelMembersResponseDto commandResponse = new InviteChannelMembersResponseDto(channelResponse, List.of());
+
+        when(inviteChannelMembersCommand.execute(any())).thenReturn(commandResponse);
+
+        ResponseEntity<InviteChannelMembersResponseDto> response = controller.inviteMembers(workspaceId, userId, "ADMIN", channelId, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(inviteChannelMembersCommand).execute(new InviteChannelMembersInput(workspaceId, channelId, userId, "ADMIN", request));
     }
 
     @Test

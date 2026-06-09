@@ -3,7 +3,7 @@ package com.ticks.message.command.channel;
 import com.ticks.message.command.AbstractCommand;
 import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
-import com.ticks.message.entity.Channel;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
@@ -26,15 +26,24 @@ public final class UpdateChannelCommand extends AbstractCommand<UpdateChannelInp
         if (!canEdit(input.workspaceRole())) {
             throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
         }
-        return channelMapper.toResponse(channelService.update(input.workspaceId(), input.channelId(), composeChannelUpdate(input)));
+        return channelMapper.toResponseFromDto(
+                channelService.update(input.workspaceId(), input.channelId(), composeChannelDto(input))
+        );
     }
 
-    private Channel composeChannelUpdate(UpdateChannelInput input) {
-        Channel channel = channelService.get(input.workspaceId(), input.channelId());
-        channel.setName(input.request().name().trim());
-        channel.setDescription(input.request().description());
-        channel.setType(input.request().visibility());
-        return channel;
+    private ChannelDto composeChannelDto(UpdateChannelInput input) {
+        ChannelDto current = channelService.get(input.workspaceId(), input.channelId());
+        return new ChannelDto(
+                current.id(),
+                current.workspaceId(),
+                input.request().name().trim(),
+                input.request().description(),
+                input.request().visibility(),
+                current.createdBy(),
+                current.createdAt(),
+                current.updatedAt(),
+                current.memberUserIds()
+        );
     }
 
     private boolean canEdit(String workspaceRole) {
