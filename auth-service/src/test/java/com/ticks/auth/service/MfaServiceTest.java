@@ -131,10 +131,11 @@ class MfaServiceTest {
         MfaStatusResponse expectedResponse = new MfaStatusResponse(true, "EMAIL", "test@test.com");
 
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.save(any(MfaSetting.class))).thenReturn(setting);
         when(mapper.toStatusResponse(any(MfaSetting.class))).thenReturn(expectedResponse);
 
-        MfaStatusResponse response = mfaService.enableMfa(user, "test@test.com");
+        MfaStatusResponse response = mfaService.enableMfa(userId, "test@example.com", "test@test.com");
 
         assertNotNull(response);
         assertTrue(response.enabled());

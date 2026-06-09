@@ -1,6 +1,6 @@
 package com.ticks.auth.command.input;
 
-import com.ticks.auth.entity.User;
+import java.util.UUID;
 
-public record EnableMfaInput(User user, String email) {
+public record EnableMfaInput(UUID userId, String userEmail, String emailOverride) {
 }

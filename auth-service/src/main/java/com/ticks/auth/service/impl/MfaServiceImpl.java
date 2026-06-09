@@ -67,16 +67,20 @@ public class MfaServiceImpl implements MfaService {
 
     @Transactional
     @Override
-    public MfaStatusResponse enableMfa(User user, String emailOverride) {
-        MfaSetting setting = mfaSettingRepository.findByUserId(user.getId())
-                .orElseGet(() -> new MfaSetting(user));
+    public MfaStatusResponse enableMfa(UUID userId, String userEmail, String emailOverride) {
+        MfaSetting setting = mfaSettingRepository.findByUserId(userId)
+                .orElseGet(() -> {
+                    User user = userRepository.findById(userId)
+                            .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                    return new MfaSetting(user);
+                });
 
         setting.setEnabled(true);
         setting.setMethod(MfaSetting.MfaMethod.EMAIL);
-        setting.setEmail(resolveEmail(user, emailOverride));
+        setting.setEmail(resolveEmail(userEmail, emailOverride));
 
         mfaSettingRepository.save(setting);
-        log.info("MFA enabled for user {}", user.getId());
+        log.info("MFA enabled for user {}", userId);
 
         return mapper.toStatusResponse(setting);
     }
@@ -159,8 +163,8 @@ public class MfaServiceImpl implements MfaService {
         return code.toString();
     }
 
-    private String resolveEmail(User user, String emailOverride) {
-        return (emailOverride != null && !emailOverride.isBlank()) ? emailOverride : user.getEmail();
+    private String resolveEmail(String userEmail, String emailOverride) {
+        return (emailOverride != null && !emailOverride.isBlank()) ? emailOverride : userEmail;
     }
 
     private static class PendingChallenge {
