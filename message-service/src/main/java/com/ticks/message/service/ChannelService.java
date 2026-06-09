@@ -30,4 +30,6 @@ public interface ChannelService {
     ChannelResponseDto addChannelMember(UUID workspaceId, UUID channelId, UUID userId);
 
     void removeChannelMember(UUID workspaceId, UUID channelId, UUID userId);
+
+    void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite);
 }
