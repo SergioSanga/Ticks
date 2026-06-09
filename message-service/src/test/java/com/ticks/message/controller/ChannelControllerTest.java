@@ -4,6 +4,7 @@ import com.ticks.message.command.channel.CreateChannelCommand;
 import com.ticks.message.command.channel.DeleteChannelCommand;
 import com.ticks.message.command.channel.GetAllChannelsCommand;
 import com.ticks.message.command.channel.GetChannelCommand;
+import com.ticks.message.command.channel.GetChannelMembersCommand;
 import com.ticks.message.command.channel.InviteChannelMembersCommand;
 import com.ticks.message.command.channel.JoinChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
@@ -14,6 +15,7 @@ import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.command.input.DeleteChannelInput;
 import com.ticks.message.command.input.GetAllChannelsInput;
 import com.ticks.message.command.input.GetChannelInput;
+import com.ticks.message.command.input.GetChannelMembersInput;
 import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.command.input.LeaveChannelInput;
@@ -25,6 +27,7 @@ import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
+import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import com.ticks.message.entity.Channel;
@@ -38,6 +41,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,6 +74,9 @@ class ChannelControllerTest {
     private UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
 
     @Mock
+    private GetChannelMembersCommand getChannelMembersCommand;
+
+    @Mock
     private InviteChannelMembersCommand inviteChannelMembersCommand;
 
     @Mock
@@ -90,6 +97,7 @@ class ChannelControllerTest {
                 getAllChannelsCommand,
                 patchChannelCommand,
                 updateChannelVisibilityCommand,
+                getChannelMembersCommand,
                 inviteChannelMembersCommand,
                 joinChannelCommand,
                 leaveChannelCommand
@@ -248,7 +256,7 @@ class ChannelControllerTest {
                 channelId, workspaceId, "engineering", null,
                 Channel.ChannelType.PUBLIC, creatorId, now, now
         );
-        InviteChannelMembersResponseDto commandResponse = new InviteChannelMembersResponseDto(channelResponse, List.of());
+        InviteChannelMembersResponseDto commandResponse = new InviteChannelMembersResponseDto(channelResponse, List.of(), Set.of());
 
         when(inviteChannelMembersCommand.execute(any())).thenReturn(commandResponse);
 
@@ -257,6 +265,23 @@ class ChannelControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isSameAs(commandResponse);
         verify(inviteChannelMembersCommand).execute(new InviteChannelMembersInput(workspaceId, channelId, userId, "ADMIN", request));
+    }
+
+    @Test
+    void getMembersExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        ChannelMemberResponseDto member = new ChannelMemberResponseDto(userId, null, null);
+        List<ChannelMemberResponseDto> members = List.of(member);
+
+        when(getChannelMembersCommand.execute(any())).thenReturn(members);
+
+        ResponseEntity<List<ChannelMemberResponseDto>> response = controller.getMembers(workspaceId, userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(members);
+        verify(getChannelMembersCommand).execute(new GetChannelMembersInput(workspaceId, channelId, userId));
     }
 
     @Test
