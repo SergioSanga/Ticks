@@ -214,6 +214,37 @@ public class ChannelServiceImpl implements ChannelService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ChannelRole getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        return channel.getMembers().stream()
+                .filter(m -> m.getUserId().equals(userId))
+                .findFirst()
+                .map(ChannelMember::getRole)
+                .orElseThrow(() -> new NotChannelMemberException("User is not a member of this channel"));
+    }
+
+    @Override
+    @Transactional
+    public ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRole newRole) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        ChannelMember member = channel.getMembers().stream()
+                .filter(m -> m.getUserId().equals(targetUserId))
+                .findFirst()
+                .orElseThrow(() -> new NotChannelMemberException("User is not a member of this channel"));
+
+        member.setRole(newRole);
+        auditManager.audit(channel);
+        channelRepository.save(channel);
+
+        return channelMapper.toMemberResponse(member);
+    }
+
+    @Override
     @Transactional
     public void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite) {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
