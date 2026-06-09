@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -64,7 +65,7 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         if (channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId)) {
-            return channelMapper.toDto(channel);
+            return withFavorite(channelMapper.toDto(channel), channel, userId);
         }
 
         throw new ChannelNotFoundException("Channel not found");
@@ -76,7 +77,8 @@ public class ChannelServiceImpl implements ChannelService {
         return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId)
                 .stream()
                 .filter(channel -> channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId))
-                .map(channelMapper::toDto)
+                .map(channel -> withFavorite(channelMapper.toDto(channel), channel, userId))
+                .sorted(Comparator.comparing(ChannelDto::favorite).reversed())
                 .toList();
     }
 
@@ -211,9 +213,34 @@ public class ChannelServiceImpl implements ChannelService {
         channelRepository.save(channel);
     }
 
+    @Override
+    @Transactional
+    public void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        ChannelMember member = channel.getMembers().stream()
+                .filter(m -> m.getUserId().equals(userId))
+                .findFirst()
+                .orElseThrow(() -> new NotChannelMemberException("User is not a member of this channel"));
+
+        member.setFavorite(favorite);
+        channelRepository.save(channel);
+    }
+
     private boolean isMember(Channel channel, UUID userId) {
         return channel.getMembers()
                 .stream()
                 .anyMatch(member -> userId.equals(member.getUserId()));
+    }
+
+    private ChannelDto withFavorite(ChannelDto dto, Channel channel, UUID userId) {
+        boolean isFav = channel.getMembers().stream()
+                .anyMatch(m -> userId.equals(m.getUserId()) && Boolean.TRUE.equals(m.getFavorite()));
+        return new ChannelDto(
+                dto.id(), dto.workspaceId(), dto.name(), dto.description(),
+                dto.type(), dto.createdBy(), dto.createdAt(), dto.updatedAt(),
+                dto.memberUserIds(), isFav
+        );
     }
 }

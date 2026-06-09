@@ -15,5 +15,13 @@ public record ChannelDto(
         UUID createdBy,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
-        Set<UUID> memberUserIds
-) {}
+        Set<UUID> memberUserIds,
+        Boolean favorite
+) {
+    public ChannelDto(UUID id, UUID workspaceId, String name, String description,
+                      Channel.ChannelType type, UUID createdBy,
+                      LocalDateTime createdAt, LocalDateTime updatedAt,
+                      Set<UUID> memberUserIds) {
+        this(id, workspaceId, name, description, type, createdBy, createdAt, updatedAt, memberUserIds, false);
+    }
+}

@@ -259,7 +259,7 @@ class ChannelServiceImplTest {
 
         ChannelDto result = service.getVisible(workspaceId, channelId, userId);
 
-        assertThat(result).isSameAs(expectedDto);
+        assertThat(result).isEqualTo(expectedDto);
     }
 
     @Test
@@ -278,7 +278,7 @@ class ChannelServiceImplTest {
 
         ChannelDto result = service.getVisible(workspaceId, channelId, userId);
 
-        assertThat(result).isSameAs(expectedDto);
+        assertThat(result).isEqualTo(expectedDto);
     }
 
     @Test

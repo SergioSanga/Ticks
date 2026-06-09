@@ -22,6 +22,13 @@ public record ChannelResponseDto(
         @Schema(description = "Creation timestamp")
         LocalDateTime createdAt,
         @Schema(description = "Last update timestamp")
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        @Schema(description = "Whether the channel is favorited by the current user")
+        Boolean favorite
 ) {
+    public ChannelResponseDto(UUID id, UUID workspaceId, String name, String description,
+                               Channel.ChannelType visibility, UUID createdBy,
+                               LocalDateTime createdAt, LocalDateTime updatedAt) {
+        this(id, workspaceId, name, description, visibility, createdBy, createdAt, updatedAt, false);
+    }
 }

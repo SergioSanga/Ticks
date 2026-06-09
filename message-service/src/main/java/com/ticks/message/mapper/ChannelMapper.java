@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 public interface ChannelMapper {
 
     @Mapping(source = "type", target = "visibility")
+    @Mapping(target = "favorite", ignore = true)
     ChannelResponseDto toResponse(Channel channel);
 
     List<ChannelResponseDto> toResponse(List<Channel> channels);
@@ -36,6 +37,7 @@ public interface ChannelMapper {
 
     @Mapping(source = "type", target = "type")
     @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
+    @Mapping(target = "favorite", ignore = true)
     ChannelDto toDto(Channel channel);
 
     @Mapping(source = "type", target = "visibility")
