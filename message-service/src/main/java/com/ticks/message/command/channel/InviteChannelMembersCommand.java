@@ -49,7 +49,7 @@ public final class InviteChannelMembersCommand extends AbstractCommand<InviteCha
         }
 
         ChannelDto updated = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
-        return new InviteChannelMembersResponseDto(channelMapper.toResponseFromDto(updated), alreadyMemberIds);
+        return new InviteChannelMembersResponseDto(channelMapper.toResponseFromDto(updated), alreadyMemberIds, updated.memberUserIds());
     }
 
     private boolean isAdmin(String workspaceRole) {
