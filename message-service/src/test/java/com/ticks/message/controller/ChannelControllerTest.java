@@ -10,6 +10,7 @@ import com.ticks.message.command.channel.JoinChannelCommand;
 import com.ticks.message.command.channel.SetFavoriteChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
+import com.ticks.message.command.channel.UpdateMemberRoleCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.input.CreateChannelInput;
@@ -22,6 +23,7 @@ import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.command.input.SetFavoriteChannelInput;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.command.input.PatchChannelInput;
+import com.ticks.message.command.input.UpdateMemberRoleInput;
 import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
@@ -29,6 +31,7 @@ import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
+import com.ticks.message.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
@@ -82,6 +85,9 @@ class ChannelControllerTest {
     private SetFavoriteChannelCommand setFavoriteChannelCommand;
 
     @Mock
+    private UpdateMemberRoleCommand updateMemberRoleCommand;
+
+    @Mock
     private InviteChannelMembersCommand inviteChannelMembersCommand;
 
     @Mock
@@ -104,6 +110,7 @@ class ChannelControllerTest {
                 updateChannelVisibilityCommand,
                 getChannelMembersCommand,
                 setFavoriteChannelCommand,
+                updateMemberRoleCommand,
                 inviteChannelMembersCommand,
                 joinChannelCommand,
                 leaveChannelCommand
@@ -364,5 +371,25 @@ class ChannelControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(commandResponse);
         verify(setFavoriteChannelCommand).execute(new SetFavoriteChannelInput(workspaceId, channelId, userId, false));
+    }
+
+    @Test
+    void updateMemberRoleExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID targetUserId = UUID.randomUUID();
+        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(null);
+        ChannelMemberResponseDto commandResponse = new ChannelMemberResponseDto(targetUserId, null, null);
+
+        when(updateMemberRoleCommand.execute(any())).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelMemberResponseDto> response = controller.updateMemberRole(
+                workspaceId, userId, channelId, targetUserId, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(updateMemberRoleCommand).execute(new UpdateMemberRoleInput(
+                workspaceId, channelId, userId, targetUserId, request));
     }
 }

@@ -1,0 +1,73 @@
+package com.ticks.message.command.channel;
+
+import com.ticks.message.command.input.UpdateMemberRoleInput;
+import com.ticks.message.dto.request.UpdateMemberRoleRequestDto;
+import com.ticks.message.dto.response.ChannelMemberResponseDto;
+import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.service.ChannelService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class UpdateMemberRoleCommandTest {
+
+    @Mock
+    private ChannelService channelService;
+
+    private UpdateMemberRoleCommand command;
+
+    @BeforeEach
+    void setUp() {
+        command = new UpdateMemberRoleCommand(channelService);
+    }
+
+    @Test
+    void executeUpdatesRoleWhenRequesterIsOwner() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(ChannelRole.ADMIN);
+
+        ChannelMemberResponseDto expected = new ChannelMemberResponseDto(targetId, ChannelRole.ADMIN, now);
+
+        when(channelService.getMemberChannelRole(workspaceId, channelId, ownerId)).thenReturn(ChannelRole.OWNER);
+        when(channelService.updateMemberRole(workspaceId, channelId, targetId, ChannelRole.ADMIN)).thenReturn(expected);
+
+        ChannelMemberResponseDto result = command.execute(
+                new UpdateMemberRoleInput(workspaceId, channelId, ownerId, targetId, request));
+
+        assertThat(result).isSameAs(expected);
+        verify(channelService).getMemberChannelRole(workspaceId, channelId, ownerId);
+        verify(channelService).updateMemberRole(workspaceId, channelId, targetId, ChannelRole.ADMIN);
+    }
+
+    @Test
+    void executeThrowsForbiddenWhenRequesterIsNotOwner() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID requesterId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(ChannelRole.ADMIN);
+
+        when(channelService.getMemberChannelRole(workspaceId, channelId, requesterId)).thenReturn(ChannelRole.MEMBER);
+
+        assertThatThrownBy(() -> command.execute(
+                new UpdateMemberRoleInput(workspaceId, channelId, requesterId, targetId, request)))
+                .isInstanceOf(ForbiddenChannelOperationException.class)
+                .hasMessage("Only channel owners can assign roles");
+    }
+}

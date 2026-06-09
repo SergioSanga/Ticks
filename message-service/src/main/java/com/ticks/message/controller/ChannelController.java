@@ -11,6 +11,7 @@ import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
 import com.ticks.message.command.channel.SetFavoriteChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
+import com.ticks.message.command.channel.UpdateMemberRoleCommand;
 import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.command.input.DeleteChannelInput;
@@ -24,6 +25,7 @@ import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.command.input.SetFavoriteChannelInput;
 import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.command.input.UpdateChannelVisibilityInput;
+import com.ticks.message.command.input.UpdateMemberRoleInput;
 import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
@@ -31,6 +33,7 @@ import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
+import com.ticks.message.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
@@ -74,6 +77,7 @@ public class ChannelController {
     private final UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
     private final GetChannelMembersCommand getChannelMembersCommand;
     private final SetFavoriteChannelCommand setFavoriteChannelCommand;
+    private final UpdateMemberRoleCommand updateMemberRoleCommand;
     private final InviteChannelMembersCommand inviteChannelMembersCommand;
     private final JoinChannelCommand joinChannelCommand;
     private final LeaveChannelCommand leaveChannelCommand;
@@ -87,6 +91,7 @@ public class ChannelController {
                              UpdateChannelVisibilityCommand updateChannelVisibilityCommand,
                              GetChannelMembersCommand getChannelMembersCommand,
                              SetFavoriteChannelCommand setFavoriteChannelCommand,
+                             UpdateMemberRoleCommand updateMemberRoleCommand,
                              InviteChannelMembersCommand inviteChannelMembersCommand,
                              JoinChannelCommand joinChannelCommand,
                              LeaveChannelCommand leaveChannelCommand) {
@@ -99,6 +104,7 @@ public class ChannelController {
         this.updateChannelVisibilityCommand = updateChannelVisibilityCommand;
         this.getChannelMembersCommand = getChannelMembersCommand;
         this.setFavoriteChannelCommand = setFavoriteChannelCommand;
+        this.updateMemberRoleCommand = updateMemberRoleCommand;
         this.inviteChannelMembersCommand = inviteChannelMembersCommand;
         this.joinChannelCommand = joinChannelCommand;
         this.leaveChannelCommand = leaveChannelCommand;
@@ -295,6 +301,28 @@ public class ChannelController {
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
         return ResponseEntity.ok(setFavoriteChannelCommand.execute(new SetFavoriteChannelInput(workspaceId, channelId, userId, false)));
+    }
+
+    @PatchMapping(ApiRoutes.CHANNEL_MEMBER_ROLE)
+    @Operation(summary = "Update member role", description = "Updates the role of a channel member. Only channel owners can assign roles.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Member role updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "403", description = "Only channel owners can assign roles"),
+            @ApiResponse(responseCode = "404", description = "Channel or member not found")
+    })
+    public ResponseEntity<ChannelMemberResponseDto> updateMemberRole(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId,
+            @Parameter(in = ParameterIn.PATH, description = "Target member user identifier", required = true)
+            @PathVariable UUID targetUserId,
+            @Valid @RequestBody UpdateMemberRoleRequestDto request) {
+        return ResponseEntity.ok(updateMemberRoleCommand.execute(
+                new UpdateMemberRoleInput(workspaceId, channelId, userId, targetUserId, request)));
     }
 
     @GetMapping(ApiRoutes.CHANNEL_MEMBERS)
