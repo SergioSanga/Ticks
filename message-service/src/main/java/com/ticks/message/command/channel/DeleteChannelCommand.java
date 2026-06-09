@@ -2,7 +2,10 @@ package com.ticks.message.command.channel;
 
 import com.ticks.message.command.AbstractCommand;
 import com.ticks.message.command.input.DeleteChannelInput;
+import com.ticks.message.constants.ApiRoutes;
+import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.enums.WorkspaceRole;
+import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
 import org.springframework.stereotype.Service;
@@ -20,6 +23,10 @@ public final class DeleteChannelCommand extends AbstractCommand<DeleteChannelInp
     protected Void onExecute(DeleteChannelInput input) {
         if (!canEdit(input.workspaceRole())) {
             throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
+        }
+        ChannelDto dto = channelService.get(input.workspaceId(), input.channelId());
+        if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
+            throw new CannotLeaveDefaultChannelException("Cannot delete the default channel");
         }
         channelService.delete(input.workspaceId(), input.channelId());
         return null;

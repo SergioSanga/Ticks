@@ -107,7 +107,7 @@ public class GlobalExceptionHandler {
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                "Cannot leave the default channel.",
+                ex.getMessage(),
                 ex.getMessage(),
                 request.getRequestURI()
         );
