@@ -33,6 +33,7 @@ import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
+import com.ticks.message.dto.request.LeaveChannelRequestDto;
 import com.ticks.message.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
@@ -361,11 +362,11 @@ public class ChannelController {
         return ResponseEntity.ok(joinChannelCommand.execute(new JoinChannelInput(workspaceId, channelId, userId)));
     }
 
-    @DeleteMapping(ApiRoutes.CHANNEL_LEAVE)
-    @Operation(summary = "Leave a channel", description = "Allows a user to leave a channel they belong to.")
+    @PostMapping(ApiRoutes.CHANNEL_LEAVE)
+    @Operation(summary = "Leave a channel", description = "Allows a user to leave a channel they belong to. If the user is the only owner, a newOwnerId must be provided to transfer ownership.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Successfully left the channel"),
-            @ApiResponse(responseCode = "400", description = "Cannot leave the default channel"),
+            @ApiResponse(responseCode = "400", description = "Cannot leave the default channel, or user is the only owner without providing a new owner"),
             @ApiResponse(responseCode = "404", description = "Channel not found or user is not a member")
     })
     public ResponseEntity<Void> leave(
@@ -374,8 +375,9 @@ public class ChannelController {
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
-            @PathVariable UUID channelId) {
-        leaveChannelCommand.execute(new LeaveChannelInput(workspaceId, channelId, userId));
+            @PathVariable UUID channelId,
+            @RequestBody(required = false) LeaveChannelRequestDto request) {
+        leaveChannelCommand.execute(new LeaveChannelInput(workspaceId, channelId, userId, request));
         return ResponseEntity.noContent().build();
     }
 }
