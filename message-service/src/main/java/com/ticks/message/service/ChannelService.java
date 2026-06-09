@@ -1,5 +1,6 @@
 package com.ticks.message.service;
 
+import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 
@@ -23,6 +24,8 @@ public interface ChannelService {
     void delete(UUID workspaceId, UUID channelId);
 
     ChannelDto getChannelWithMembersData(UUID workspaceId, UUID channelId);
+
+    List<ChannelMemberResponseDto> getChannelMembers(UUID workspaceId, UUID channelId, UUID userId);
 
     ChannelResponseDto addChannelMember(UUID workspaceId, UUID channelId, UUID userId);
 

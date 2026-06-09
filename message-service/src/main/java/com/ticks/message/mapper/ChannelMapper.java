@@ -1,6 +1,7 @@
 package com.ticks.message.mapper;
 
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
+import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
@@ -17,7 +18,6 @@ import java.util.stream.Collectors;
 public interface ChannelMapper {
 
     @Mapping(source = "type", target = "visibility")
-    @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
     ChannelResponseDto toResponse(Channel channel);
 
     List<ChannelResponseDto> toResponse(List<Channel> channels);
@@ -58,6 +58,8 @@ public interface ChannelMapper {
                 .map(ChannelMember::getUserId)
                 .collect(Collectors.toSet());
     }
+
+    ChannelMemberResponseDto toMemberResponse(ChannelMember member);
 
     default List<ChannelDto> toDto(List<Channel> channels) {
         if (channels == null) return List.of();

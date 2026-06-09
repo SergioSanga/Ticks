@@ -1,10 +1,12 @@
 package com.ticks.message.service.impl;
 
+import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
+import com.ticks.message.enums.ChannelRole;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.NotChannelMemberException;
@@ -98,6 +100,7 @@ public class ChannelServiceImpl implements ChannelService {
                 ChannelMember member = new ChannelMember();
                 member.setChannel(channel);
                 member.setUserId(userId);
+                member.setRole(userId.equals(dto.createdBy()) ? ChannelRole.OWNER : ChannelRole.MEMBER);
                 channel.getMembers().add(member);
             }
         }
@@ -136,6 +139,21 @@ public class ChannelServiceImpl implements ChannelService {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
         return channelMapper.toDto(channel);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ChannelMemberResponseDto> getChannelMembers(UUID workspaceId, UUID channelId, UUID userId) {
+        Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
+
+        if (channel.getType() == Channel.ChannelType.PRIVATE && !isMember(channel, userId)) {
+            throw new ChannelNotFoundException("Channel not found");
+        }
+
+        return channel.getMembers().stream()
+                .map(channelMapper::toMemberResponse)
+                .toList();
     }
 
     @Override
