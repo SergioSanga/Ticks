@@ -7,6 +7,7 @@ import com.ticks.message.command.channel.GetChannelCommand;
 import com.ticks.message.command.channel.GetChannelMembersCommand;
 import com.ticks.message.command.channel.InviteChannelMembersCommand;
 import com.ticks.message.command.channel.JoinChannelCommand;
+import com.ticks.message.command.channel.SetFavoriteChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
@@ -18,6 +19,7 @@ import com.ticks.message.command.input.GetChannelInput;
 import com.ticks.message.command.input.GetChannelMembersInput;
 import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.command.input.JoinChannelInput;
+import com.ticks.message.command.input.SetFavoriteChannelInput;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.command.input.UpdateChannelInput;
@@ -77,6 +79,9 @@ class ChannelControllerTest {
     private GetChannelMembersCommand getChannelMembersCommand;
 
     @Mock
+    private SetFavoriteChannelCommand setFavoriteChannelCommand;
+
+    @Mock
     private InviteChannelMembersCommand inviteChannelMembersCommand;
 
     @Mock
@@ -98,6 +103,7 @@ class ChannelControllerTest {
                 patchChannelCommand,
                 updateChannelVisibilityCommand,
                 getChannelMembersCommand,
+                setFavoriteChannelCommand,
                 inviteChannelMembersCommand,
                 joinChannelCommand,
                 leaveChannelCommand
@@ -316,5 +322,47 @@ class ChannelControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(response.getBody()).isNull();
         verify(leaveChannelCommand).execute(new LeaveChannelInput(workspaceId, channelId, userId));
+    }
+
+    @Test
+    void favoriteExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId, workspaceId, "engineering", null,
+                Channel.ChannelType.PUBLIC, creatorId, now, now
+        );
+
+        when(setFavoriteChannelCommand.execute(any())).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.favorite(workspaceId, userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(setFavoriteChannelCommand).execute(new SetFavoriteChannelInput(workspaceId, channelId, userId, true));
+    }
+
+    @Test
+    void unfavoriteExecutesCommandAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        UUID creatorId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        ChannelResponseDto commandResponse = new ChannelResponseDto(
+                channelId, workspaceId, "engineering", null,
+                Channel.ChannelType.PUBLIC, creatorId, now, now
+        );
+
+        when(setFavoriteChannelCommand.execute(any())).thenReturn(commandResponse);
+
+        ResponseEntity<ChannelResponseDto> response = controller.unfavorite(workspaceId, userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(setFavoriteChannelCommand).execute(new SetFavoriteChannelInput(workspaceId, channelId, userId, false));
     }
 }

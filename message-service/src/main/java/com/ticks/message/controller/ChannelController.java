@@ -9,6 +9,7 @@ import com.ticks.message.command.channel.InviteChannelMembersCommand;
 import com.ticks.message.command.channel.JoinChannelCommand;
 import com.ticks.message.command.channel.LeaveChannelCommand;
 import com.ticks.message.command.channel.PatchChannelCommand;
+import com.ticks.message.command.channel.SetFavoriteChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelCommand;
 import com.ticks.message.command.channel.UpdateChannelVisibilityCommand;
 import com.ticks.message.command.input.CreateChannelInput;
@@ -20,6 +21,7 @@ import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.command.input.PatchChannelInput;
+import com.ticks.message.command.input.SetFavoriteChannelInput;
 import com.ticks.message.command.input.UpdateChannelInput;
 import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.config.OpenApiConfig;
@@ -71,6 +73,7 @@ public class ChannelController {
     private final PatchChannelCommand patchChannelCommand;
     private final UpdateChannelVisibilityCommand updateChannelVisibilityCommand;
     private final GetChannelMembersCommand getChannelMembersCommand;
+    private final SetFavoriteChannelCommand setFavoriteChannelCommand;
     private final InviteChannelMembersCommand inviteChannelMembersCommand;
     private final JoinChannelCommand joinChannelCommand;
     private final LeaveChannelCommand leaveChannelCommand;
@@ -83,6 +86,7 @@ public class ChannelController {
                              PatchChannelCommand patchChannelCommand,
                              UpdateChannelVisibilityCommand updateChannelVisibilityCommand,
                              GetChannelMembersCommand getChannelMembersCommand,
+                             SetFavoriteChannelCommand setFavoriteChannelCommand,
                              InviteChannelMembersCommand inviteChannelMembersCommand,
                              JoinChannelCommand joinChannelCommand,
                              LeaveChannelCommand leaveChannelCommand) {
@@ -94,6 +98,7 @@ public class ChannelController {
         this.patchChannelCommand = patchChannelCommand;
         this.updateChannelVisibilityCommand = updateChannelVisibilityCommand;
         this.getChannelMembersCommand = getChannelMembersCommand;
+        this.setFavoriteChannelCommand = setFavoriteChannelCommand;
         this.inviteChannelMembersCommand = inviteChannelMembersCommand;
         this.joinChannelCommand = joinChannelCommand;
         this.leaveChannelCommand = leaveChannelCommand;
@@ -254,6 +259,42 @@ public class ChannelController {
         InviteChannelMembersResponseDto response = inviteChannelMembersCommand.execute(
                 new InviteChannelMembersInput(workspaceId, channelId, userId, workspaceRole, request));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @PostMapping(ApiRoutes.CHANNEL_FAVORITE)
+    @Operation(summary = "Favorite a channel", description = "Marks a channel as favorited for the current user.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channel favorited"),
+            @ApiResponse(responseCode = "400", description = "Invalid request header"),
+            @ApiResponse(responseCode = "403", description = "User is not a member of this channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found")
+    })
+    public ResponseEntity<ChannelResponseDto> favorite(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId) {
+        return ResponseEntity.ok(setFavoriteChannelCommand.execute(new SetFavoriteChannelInput(workspaceId, channelId, userId, true)));
+    }
+
+    @DeleteMapping(ApiRoutes.CHANNEL_FAVORITE)
+    @Operation(summary = "Unfavorite a channel", description = "Removes the favorite mark from a channel for the current user.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Channel unfavorited"),
+            @ApiResponse(responseCode = "400", description = "Invalid request header"),
+            @ApiResponse(responseCode = "403", description = "User is not a member of this channel"),
+            @ApiResponse(responseCode = "404", description = "Channel not found")
+    })
+    public ResponseEntity<ChannelResponseDto> unfavorite(
+            @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
+            @RequestHeader("X-User-Id") UUID userId,
+            @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
+            @PathVariable UUID channelId) {
+        return ResponseEntity.ok(setFavoriteChannelCommand.execute(new SetFavoriteChannelInput(workspaceId, channelId, userId, false)));
     }
 
     @GetMapping(ApiRoutes.CHANNEL_MEMBERS)
