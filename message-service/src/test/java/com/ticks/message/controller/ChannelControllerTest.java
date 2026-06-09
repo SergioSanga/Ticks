@@ -31,6 +31,7 @@ import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
+import com.ticks.message.dto.request.LeaveChannelRequestDto;
 import com.ticks.message.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
@@ -319,16 +320,30 @@ class ChannelControllerTest {
     }
 
     @Test
-    void leaveExecutesCommandAndReturnsNoContentResponse() {
+    void leaveExecutesCommandWithOptionalBodyAndReturnsNoContentResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        LeaveChannelRequestDto request = new LeaveChannelRequestDto(null);
+
+        ResponseEntity<Void> response = controller.leave(workspaceId, userId, channelId, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        assertThat(response.getBody()).isNull();
+        verify(leaveChannelCommand).execute(new LeaveChannelInput(workspaceId, channelId, userId, request));
+    }
+
+    @Test
+    void leaveWithNullBodyExecutesCommandAndReturnsNoContentResponse() {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
 
-        ResponseEntity<Void> response = controller.leave(workspaceId, userId, channelId);
+        ResponseEntity<Void> response = controller.leave(workspaceId, userId, channelId, null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(response.getBody()).isNull();
-        verify(leaveChannelCommand).execute(new LeaveChannelInput(workspaceId, channelId, userId));
+        verify(leaveChannelCommand).execute(new LeaveChannelInput(workspaceId, channelId, userId, null));
     }
 
     @Test
