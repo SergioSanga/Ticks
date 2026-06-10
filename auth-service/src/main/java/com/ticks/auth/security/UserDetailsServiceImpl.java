@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
@@ -26,12 +27,16 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+    public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
+        Optional<User> userOpt = userRepository.findByEmail(login);
+        if (userOpt.isEmpty()) {
+            userOpt = userRepository.findByUsername(login);
+        }
+
+        User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("User not found: " + login));
 
         if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new UsernameNotFoundException("User is deleted: " + email);
+            throw new UsernameNotFoundException("User is deleted: " + login);
         }
 
         List<GrantedAuthority> authorities = List.of(createRoleAuthority(user));
