@@ -1,13 +1,13 @@
 package com.ticks.auth.command.user;
 
-import com.ticks.auth.command.AbstractCommand;
+import com.ticks.auth.command.CommandExecutor;
 import com.ticks.auth.service.UserService;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
 @Service
-public final class DeleteUserCommand extends AbstractCommand<UUID, Void> {
+public final class DeleteUserCommand extends CommandExecutor<UUID, Void> {
 
     private final UserService userService;
 

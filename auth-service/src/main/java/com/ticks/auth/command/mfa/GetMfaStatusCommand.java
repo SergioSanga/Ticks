@@ -1,6 +1,6 @@
 package com.ticks.auth.command.mfa;
 
-import com.ticks.auth.command.AbstractCommand;
+import com.ticks.auth.command.CommandExecutor;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.service.MfaService;
 import org.springframework.stereotype.Service;
@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public final class GetMfaStatusCommand extends AbstractCommand<UUID, MfaStatusResponse> {
+public final class GetMfaStatusCommand extends CommandExecutor<UUID, MfaStatusResponse> {
 
     private final MfaService mfaService;
 
