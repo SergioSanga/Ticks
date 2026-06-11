@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
     @NotBlank
-    @Size(min = 3, max = 50, message = "Username must be between 3 and 50 characters")
-    @Pattern(regexp = "^[a-zA-Z0-9_-]+$", message = "Username must be alphanumeric and may contain _ or -")
+    @Size(min = 3, max = 50, message = "{validation.username.size}")
+    @Pattern(regexp = "^[a-zA-Z0-9_-]+$", message = "{validation.username.pattern}")
     String username,
 
     @NotBlank
@@ -17,10 +17,10 @@ public record RegisterRequest(
     String email,
 
     @NotBlank
-    @Size(min = 8, max = 128, message = "Password must be between 8 and 128 characters")
+    @Size(min = 8, max = 128, message = "{validation.password.size}")
     String password,
 
     @NotBlank
-    @Size(min = 2, max = 100, message = "Name must be between 2 and 100 characters")
+    @Size(min = 2, max = 100, message = "{validation.name.size}")
     String name
 ) {}

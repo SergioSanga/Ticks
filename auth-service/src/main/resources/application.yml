@@ -8,6 +8,11 @@ spring:
   application:
     name: auth-service
 
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+
   security:
     user:
       name: admin

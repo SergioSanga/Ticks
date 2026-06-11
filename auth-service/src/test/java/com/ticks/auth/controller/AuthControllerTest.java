@@ -120,7 +120,7 @@ class AuthControllerTest {
 
     @Test
     void refresh_invalidToken_returns401() throws Exception {
-        when(refreshCommand.execute(any())).thenThrow(new InvalidTokenException("Refresh token has expired"));
+        when(refreshCommand.execute(any())).thenThrow(new InvalidTokenException("error.token.expired"));
 
         mockMvc.perform(post("/auth/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +175,7 @@ class AuthControllerTest {
 
     @Test
     void register_duplicateUsername_returns409() throws Exception {
-        when(registerCommand.execute(any())).thenThrow(new DuplicateResourceException("Username", "john_doe"));
+        when(registerCommand.execute(any())).thenThrow(new DuplicateResourceException("error.duplicate.username", "john_doe"));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -187,7 +187,7 @@ class AuthControllerTest {
 
     @Test
     void register_duplicateEmail_returns409() throws Exception {
-        when(registerCommand.execute(any())).thenThrow(new DuplicateResourceException("Email", "john@test.com"));
+        when(registerCommand.execute(any())).thenThrow(new DuplicateResourceException("error.duplicate.email", "john@test.com"));
 
         mockMvc.perform(post("/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

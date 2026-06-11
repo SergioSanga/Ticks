@@ -1,8 +1,8 @@
 package com.ticks.auth.exception;
 
-public class InvalidTokenException extends RuntimeException {
+public class InvalidTokenException extends LocalizedException {
 
-    public InvalidTokenException(String message) {
-        super(message);
+    public InvalidTokenException(String code, Object... args) {
+        super(code, args);
     }
 }

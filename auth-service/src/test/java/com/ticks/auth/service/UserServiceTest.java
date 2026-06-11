@@ -115,7 +115,7 @@ class UserServiceTest {
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
-        assertTrue(ex.getMessage().contains("john_doe"));
+        assertTrue(ex.getArgs()[0].equals("john_doe"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -128,7 +128,7 @@ class UserServiceTest {
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
-        assertTrue(ex.getMessage().contains("john@test.com"));
+        assertTrue(ex.getArgs()[0].equals("john@test.com"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -185,7 +185,7 @@ class UserServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.updateUsername(userId, request));
-        assertTrue(ex.getMessage().contains("User not found"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -204,7 +204,7 @@ class UserServiceTest {
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.updateUsername(userId, request));
-        assertTrue(ex.getMessage().contains("taken_user"));
+        assertTrue(ex.getArgs()[0].equals("taken_user"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -269,7 +269,7 @@ class UserServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.softDeleteUser(userId));
-        assertTrue(ex.getMessage().contains("User not found"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
         verify(refreshTokenRepository, never()).revokeAllByUserId(any());
     }
@@ -286,7 +286,7 @@ class UserServiceTest {
 
         UserAlreadyDeletedException ex = assertThrows(UserAlreadyDeletedException.class,
                 () -> userService.softDeleteUser(userId));
-        assertTrue(ex.getMessage().contains("already deleted"));
+        assertTrue(ex.getMessage().contains("error.user.already_deleted"));
         verify(userRepository, never()).save(any());
         verify(refreshTokenRepository, never()).revokeAllByUserId(any());
     }
@@ -367,7 +367,7 @@ class UserServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.changePassword(userId, request));
-        assertTrue(ex.getMessage().contains("User not found"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
     }
 }

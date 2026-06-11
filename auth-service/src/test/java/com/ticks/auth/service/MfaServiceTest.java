@@ -98,7 +98,7 @@ class MfaServiceTest {
         MfaVerifyResponse response = mfaService.verifyCode(sendResponse.challengeToken(), "000000");
 
         assertFalse(response.valid());
-        assertEquals("Invalid verification code", response.error());
+        assertEquals("error.mfa.invalid_code", response.error());
     }
 
     @Test
@@ -118,11 +118,11 @@ class MfaServiceTest {
 
         MfaVerifyResponse exceeded = mfaService.verifyCode(token, "000000");
         assertFalse(exceeded.valid());
-        assertEquals("Maximum attempts exceeded", exceeded.error());
+        assertEquals("error.mfa.max_attempts", exceeded.error());
 
         MfaVerifyResponse gone = mfaService.verifyCode(token, "000000");
         assertFalse(gone.valid());
-        assertEquals("No challenge found or already used", gone.error());
+        assertEquals("error.mfa.no_challenge", gone.error());
     }
 
     @Test

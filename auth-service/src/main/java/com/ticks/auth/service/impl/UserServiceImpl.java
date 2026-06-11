@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getUserById(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
 
@@ -57,11 +57,11 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse createUser(RegisterRequest request) {
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
-            throw new DuplicateResourceException("Username", request.username());
+            throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new DuplicateResourceException("Email", request.email());
+            throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
         User user = userMapper.toEntity(request);
@@ -76,11 +76,11 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
                 && userRepository.existsByUsernameIgnoreCase(request.username())) {
-            throw new DuplicateResourceException("Username", request.username());
+            throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
         userMapper.updateUsername(user, request);
@@ -92,7 +92,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public void softDeleteUser(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (Boolean.TRUE.equals(user.getDeleted())) {
             throw new UserAlreadyDeletedException(id);
@@ -109,10 +109,10 @@ public class UserServiceImpl implements UserService {
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new InvalidPasswordException("Current password is incorrect");
+            throw new InvalidPasswordException("error.password.incorrect");
         }
 
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));

@@ -28,10 +28,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + email));
+                .orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
 
         if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new UsernameNotFoundException("User is deleted: " + email);
+            throw new UsernameNotFoundException("error.user.deleted");
         }
 
         List<GrantedAuthority> authorities = List.of(createRoleAuthority(user));
