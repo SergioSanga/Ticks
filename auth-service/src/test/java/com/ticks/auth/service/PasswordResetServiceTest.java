@@ -93,7 +93,7 @@ class PasswordResetServiceTest {
     void verifyCode_shouldThrow_whenChallengeNotFound() {
         assertThatThrownBy(() -> service.verifyCode("unknown-token", "123456"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("No reset request found");
+                .hasMessageContaining("error.reset.not_found");
     }
 
     @Test
@@ -103,7 +103,7 @@ class PasswordResetServiceTest {
 
         assertThatThrownBy(() -> service.verifyCode(challenge.challengeToken(), "000000"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("Invalid verification code");
+                .hasMessageContaining("error.reset.invalid_code");
     }
 
     @Test
@@ -117,7 +117,7 @@ class PasswordResetServiceTest {
         assertThatThrownBy(() -> service.verifyCode(token, "000003")).isInstanceOf(InvalidTokenException.class);
         assertThatThrownBy(() -> service.verifyCode(token, "000004"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("Maximum attempts exceeded");
+                .hasMessageContaining("error.reset.max_attempts");
     }
 
     @Test
@@ -137,7 +137,7 @@ class PasswordResetServiceTest {
     void resetPassword_shouldThrow_whenChallengeNotFound() {
         assertThatThrownBy(() -> service.resetPassword("unknown-token", "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("No reset request found");
+                .hasMessageContaining("error.reset.not_found");
     }
 
     @Test
@@ -147,7 +147,7 @@ class PasswordResetServiceTest {
 
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("has not been verified");
+                .hasMessageContaining("error.reset.not_verified");
     }
 
     @Test
@@ -160,7 +160,7 @@ class PasswordResetServiceTest {
 
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("no longer active");
+                .hasMessageContaining("error.reset.account_inactive");
     }
 
     private String extractCode() {

@@ -85,34 +85,34 @@ public class AuthServiceImpl implements AuthService {
         UUID userId;
         try {
             if (!jwtService.isTokenValid(refreshTokenValue)) {
-                throw new InvalidTokenException("Refresh token is expired or invalid");
+                throw new InvalidTokenException("error.token.expired_or_invalid");
             }
             userId = jwtService.extractUserId(refreshTokenValue);
         } catch (InvalidTokenException e) {
             throw e;
         } catch (Exception e) {
-            throw new InvalidTokenException("Refresh token is invalid");
+            throw new InvalidTokenException("error.token.invalid");
         }
 
         RefreshToken storedToken = refreshTokenRepository.findByToken(refreshTokenValue)
-                .orElseThrow(() -> new InvalidTokenException("Refresh token not found"));
+                .orElseThrow(() -> new InvalidTokenException("error.token.not_found"));
 
         if (storedToken.isRevoked()) {
-            throw new InvalidTokenException("Refresh token has been revoked");
+            throw new InvalidTokenException("error.token.revoked");
         }
 
         if (storedToken.getExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new InvalidTokenException("Refresh token has expired");
+            throw new InvalidTokenException("error.token.expired");
         }
 
         storedToken.setRevoked(true);
         refreshTokenRepository.save(storedToken);
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new InvalidTokenException("User not found"));
+                .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
         if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new InvalidTokenException("User is deleted");
+            throw new InvalidTokenException("error.user.deleted");
         }
 
         String newAccessToken = jwtService.generateAccessToken(userId, resolveRole(user));
