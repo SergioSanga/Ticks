@@ -5,7 +5,6 @@ import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
-import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
@@ -27,16 +26,25 @@ public final class InviteChannelMembersCommand extends AbstractCommand<InviteCha
     }
 
     @Override
+    protected void preExecute(InviteChannelMembersInput input) {
+        if (input.request().memberIds() == null || input.request().memberIds().isEmpty()) {
+            throw new IllegalArgumentException("At least one member must be specified");
+        }
+        log.info("Inviting {} users to channel {} in workspace {}", input.request().memberIds().size(), input.channelId(), input.workspaceId());
+    }
+
+    @Override
     protected InviteChannelMembersResponseDto onExecute(InviteChannelMembersInput input) {
         ChannelDto channel = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
 
-        if (channel.type() == Channel.ChannelType.PRIVATE && !isAdmin(input.workspaceRole())) {
+        if (channel.type() == Channel.ChannelType.PRIVATE && !channelService.canEditWorkspace(input.workspaceRole())) {
             throw new ForbiddenChannelOperationException("Only workspace admins can invite users to private channels");
         }
 
         if (!channel.memberUserIds().contains(input.userId())) {
             throw new ForbiddenChannelOperationException("You must be a channel member to invite others");
         }
+
 
         List<UUID> alreadyMemberIds = new ArrayList<>();
 
@@ -52,11 +60,8 @@ public final class InviteChannelMembersCommand extends AbstractCommand<InviteCha
         return new InviteChannelMembersResponseDto(channelMapper.toResponseFromDto(updated), alreadyMemberIds, updated.memberUserIds());
     }
 
-    private boolean isAdmin(String workspaceRole) {
-        if (workspaceRole == null || workspaceRole.isBlank()) {
-            return false;
-        }
-        WorkspaceRole role = WorkspaceRole.valueOf(workspaceRole.trim().toUpperCase());
-        return role == WorkspaceRole.OWNER || role == WorkspaceRole.ADMIN;
+    @Override
+    protected void postExecute(InviteChannelMembersResponseDto output) {
+        log.info("Invited {} users", output.alreadyMemberIds().size());
     }
 }

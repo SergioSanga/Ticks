@@ -22,10 +22,20 @@ public final class CreateChannelCommand extends AbstractCommand<CreateChannelInp
     }
 
     @Override
+    protected void preExecute(CreateChannelInput input) {
+        log.info("Creating channel in workspace {}", input.workspaceId());
+    }
+
+    @Override
     protected ChannelResponseDto onExecute(CreateChannelInput input) {
         return channelMapper.toResponseFromDto(
                 channelService.create(composeChannelDto(input))
         );
+    }
+
+    @Override
+    protected void postExecute(ChannelResponseDto output) {
+        log.info("Created channel {} (id={})", output.name(), output.id());
     }
 
     private ChannelDto composeChannelDto(CreateChannelInput input) {

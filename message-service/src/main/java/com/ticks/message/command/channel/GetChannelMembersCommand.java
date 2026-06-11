@@ -18,7 +18,17 @@ public final class GetChannelMembersCommand extends AbstractCommand<GetChannelMe
     }
 
     @Override
+    protected void preExecute(GetChannelMembersInput input) {
+        log.info("Listing members for channel {} in workspace {}", input.channelId(), input.workspaceId());
+    }
+
+    @Override
     protected List<ChannelMemberResponseDto> onExecute(GetChannelMembersInput input) {
         return channelService.getChannelMembers(input.workspaceId(), input.channelId(), input.userId());
+    }
+
+    @Override
+    protected void postExecute(List<ChannelMemberResponseDto> output) {
+        log.info("Found {} members", output.size());
     }
 }

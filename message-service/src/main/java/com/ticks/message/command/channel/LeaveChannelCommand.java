@@ -23,7 +23,7 @@ public final class LeaveChannelCommand extends AbstractCommand<LeaveChannelInput
     }
 
     @Override
-    protected Void onExecute(LeaveChannelInput input) {
+    protected void preExecute(LeaveChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
         if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
             throw new CannotLeaveDefaultChannelException("Cannot leave the default channel");
@@ -31,7 +31,11 @@ public final class LeaveChannelCommand extends AbstractCommand<LeaveChannelInput
         if (!dto.memberUserIds().contains(input.userId())) {
             throw new NotChannelMemberException("User is not a member of this channel");
         }
+        log.info("User {} leaving channel {} in workspace {}", input.userId(), input.channelId(), input.workspaceId());
+    }
 
+    @Override
+    protected Void onExecute(LeaveChannelInput input) {
         ChannelRole role = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
         if (role == ChannelRole.OWNER) {
             long ownerCount = channelService.countChannelOwners(input.workspaceId(), input.channelId());
@@ -47,5 +51,10 @@ public final class LeaveChannelCommand extends AbstractCommand<LeaveChannelInput
 
         channelService.removeChannelMember(input.workspaceId(), input.channelId(), input.userId());
         return null;
+    }
+
+    @Override
+    protected void postExecute(Void output) {
+        log.info("Leave completed");
     }
 }

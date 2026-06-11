@@ -18,13 +18,21 @@ public final class UpdateMemberRoleCommand extends AbstractCommand<UpdateMemberR
     }
 
     @Override
-    protected ChannelMemberResponseDto onExecute(UpdateMemberRoleInput input) {
+    protected void preExecute(UpdateMemberRoleInput input) {
         ChannelRole requesterRole = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
-
         if (requesterRole != ChannelRole.OWNER) {
             throw new ForbiddenChannelOperationException("Only channel owners can assign roles");
         }
+        log.info("Updating member role for target {} in channel {}", input.targetUserId(), input.channelId());
+    }
 
+    @Override
+    protected ChannelMemberResponseDto onExecute(UpdateMemberRoleInput input) {
         return channelService.updateMemberRole(input.workspaceId(), input.channelId(), input.targetUserId(), input.request().role());
+    }
+
+    @Override
+    protected void postExecute(ChannelMemberResponseDto output) {
+        log.info("Member role updated for user {}", output.userId());
     }
 }

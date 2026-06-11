@@ -7,6 +7,7 @@ import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
 import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.enums.WorkspaceRole;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.NotChannelMemberException;
@@ -268,6 +269,15 @@ public class ChannelServiceImpl implements ChannelService {
 
         member.setFavorite(favorite);
         channelRepository.save(channel);
+    }
+
+    @Override
+    public boolean canEditWorkspace(String workspaceRole) {
+        if (workspaceRole == null || workspaceRole.isBlank()) {
+            return false;
+        }
+        WorkspaceRole role = WorkspaceRole.valueOf(workspaceRole.trim().toUpperCase());
+        return role == WorkspaceRole.OWNER || role == WorkspaceRole.ADMIN;
     }
 
     private boolean isMember(Channel channel, UUID userId) {

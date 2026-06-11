@@ -21,7 +21,17 @@ public final class GetAllChannelsCommand extends AbstractCommand<GetAllChannelsI
     }
 
     @Override
+    protected void preExecute(GetAllChannelsInput input) {
+        log.info("Listing visible channels for workspace {}", input.workspaceId());
+    }
+
+    @Override
     protected List<ChannelResponseDto> onExecute(GetAllChannelsInput input) {
         return channelMapper.toResponseFromDto(channelService.getAllVisible(input.workspaceId(), input.userId()));
+    }
+
+    @Override
+    protected void postExecute(List<ChannelResponseDto> output) {
+        log.info("Found {} visible channels", output.size());
     }
 }

@@ -39,4 +39,6 @@ public interface ChannelService {
     ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRole newRole);
 
     long countChannelOwners(UUID workspaceId, UUID channelId);
+
+    boolean canEditWorkspace(String workspaceRole);
 }

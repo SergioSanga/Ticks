@@ -20,7 +20,7 @@ public final class JoinChannelCommand extends AbstractCommand<JoinChannelInput, 
     }
 
     @Override
-    protected ChannelResponseDto onExecute(JoinChannelInput input) {
+    protected void preExecute(JoinChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
         if (dto.type() != Channel.ChannelType.PUBLIC) {
             throw new ForbiddenChannelOperationException("Only public channels can be joined directly");
@@ -28,6 +28,16 @@ public final class JoinChannelCommand extends AbstractCommand<JoinChannelInput, 
         if (dto.memberUserIds().contains(input.userId())) {
             throw new AlreadyChannelMemberException("User is already a member of this channel");
         }
+        log.info("User {} joining channel {}", input.userId(), input.channelId());
+    }
+
+    @Override
+    protected ChannelResponseDto onExecute(JoinChannelInput input) {
         return channelService.addChannelMember(input.workspaceId(), input.channelId(), input.userId());
+    }
+
+    @Override
+    protected void postExecute(ChannelResponseDto output) {
+        log.info("User joined channel {}", output.id());
     }
 }

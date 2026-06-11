@@ -20,9 +20,19 @@ public final class SetFavoriteChannelCommand extends AbstractCommand<SetFavorite
     }
 
     @Override
+    protected void preExecute(SetFavoriteChannelInput input) {
+        log.info("Setting favorite={} for channel {} / user {}", input.favorite(), input.channelId(), input.userId());
+    }
+
+    @Override
     protected ChannelResponseDto onExecute(SetFavoriteChannelInput input) {
         channelService.setFavorite(input.workspaceId(), input.channelId(), input.userId(), input.favorite());
         ChannelDto channel = channelService.getVisible(input.workspaceId(), input.channelId(), input.userId());
         return channelMapper.toResponseFromDto(channel);
+    }
+
+    @Override
+    protected void postExecute(ChannelResponseDto output) {
+        log.info("Favorite set for channel {}", output.id());
     }
 }
