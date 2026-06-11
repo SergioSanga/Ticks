@@ -1,6 +1,6 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
@@ -8,12 +8,14 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
-public final class PatchChannelCommand extends AbstractCommand<PatchChannelInput, ChannelResponseDto> {
+@Slf4j
+public final class PatchChannelCommand extends CommandExecutor<PatchChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

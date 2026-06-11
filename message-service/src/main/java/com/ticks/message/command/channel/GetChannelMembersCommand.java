@@ -1,15 +1,17 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.GetChannelMembersInput;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
-public final class GetChannelMembersCommand extends AbstractCommand<GetChannelMembersInput, List<ChannelMemberResponseDto>> {
+@Slf4j
+public final class GetChannelMembersCommand extends CommandExecutor<GetChannelMembersInput, List<ChannelMemberResponseDto>> {
 
     private final ChannelService channelService;
 

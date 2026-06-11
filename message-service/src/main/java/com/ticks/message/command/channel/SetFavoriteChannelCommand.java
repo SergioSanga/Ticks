@@ -1,15 +1,17 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.SetFavoriteChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class SetFavoriteChannelCommand extends AbstractCommand<SetFavoriteChannelInput, ChannelResponseDto> {
+@Slf4j
+public final class SetFavoriteChannelCommand extends CommandExecutor<SetFavoriteChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

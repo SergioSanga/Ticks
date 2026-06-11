@@ -1,15 +1,17 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.UpdateMemberRoleInput;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.enums.ChannelRole;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class UpdateMemberRoleCommand extends AbstractCommand<UpdateMemberRoleInput, ChannelMemberResponseDto> {
+@Slf4j
+public final class UpdateMemberRoleCommand extends CommandExecutor<UpdateMemberRoleInput, ChannelMemberResponseDto> {
 
     private final ChannelService channelService;
 

@@ -1,16 +1,18 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.DeleteChannelInput;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class DeleteChannelCommand extends AbstractCommand<DeleteChannelInput, Void> {
+@Slf4j
+public final class DeleteChannelCommand extends CommandExecutor<DeleteChannelInput, Void> {
 
     private final ChannelService channelService;
 

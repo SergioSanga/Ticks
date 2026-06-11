@@ -1,6 +1,6 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -9,12 +9,14 @@ import com.ticks.message.exception.CannotLeaveChannelException;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
 @Service
-public final class LeaveChannelCommand extends AbstractCommand<LeaveChannelInput, Void> {
+@Slf4j
+public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput, Void> {
 
     private final ChannelService channelService;
 
