@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class UserDetailsServiceImpl implements UserDetailsService {
@@ -26,9 +27,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
+    public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
+        Optional<User> userOpt = userRepository.findByEmail(login);
+        if (userOpt.isEmpty()) {
+            userOpt = userRepository.findByUsername(login);
+        }
+
+        User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
 
         if (Boolean.TRUE.equals(user.getDeleted())) {
             throw new UsernameNotFoundException("error.user.deleted");

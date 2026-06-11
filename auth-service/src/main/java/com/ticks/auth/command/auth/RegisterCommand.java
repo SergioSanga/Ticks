@@ -1,13 +1,13 @@
 package com.ticks.auth.command.auth;
 
-import com.ticks.auth.command.AbstractCommand;
+import com.ticks.auth.command.CommandExecutor;
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.service.UserService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class RegisterCommand extends AbstractCommand<RegisterRequest, UserResponse> {
+public final class RegisterCommand extends CommandExecutor<RegisterRequest, UserResponse> {
 
     private final UserService userService;
 

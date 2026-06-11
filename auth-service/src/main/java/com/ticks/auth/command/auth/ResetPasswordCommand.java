@@ -1,12 +1,12 @@
 package com.ticks.auth.command.auth;
 
-import com.ticks.auth.command.AbstractCommand;
+import com.ticks.auth.command.CommandExecutor;
 import com.ticks.auth.dto.request.ResetPasswordRequest;
 import com.ticks.auth.service.PasswordResetService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class ResetPasswordCommand extends AbstractCommand<ResetPasswordRequest, Void> {
+public final class ResetPasswordCommand extends CommandExecutor<ResetPasswordRequest, Void> {
 
     private final PasswordResetService passwordResetService;
 

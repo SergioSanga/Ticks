@@ -93,10 +93,10 @@ class AuthControllerTest {
     }
 
     @Test
-    void login_invalidEmail_returns400() throws Exception {
+    void login_blankEmail_returns400() throws Exception {
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"not-an-email\",\"password\":\"password123\"}"))
+                        .content("{\"email\":\"\",\"password\":\"password123\"}"))
                 .andExpect(status().isBadRequest());
     }
 
