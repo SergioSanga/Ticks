@@ -14,7 +14,6 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "password_reset_tokens", indexes = {
-    @Index(name = "idx_prt_token", columnList = "token"),
     @Index(name = "idx_prt_user_id", columnList = "user_id")
 })
 public class PasswordResetToken extends Audit {
@@ -44,19 +43,14 @@ public class PasswordResetToken extends Audit {
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
     public String getToken() { return token; }
-    public void setToken(String token) { this.token = token; }
-
     public LocalDateTime getExpiresAt() { return expiresAt; }
-    public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
-
     public boolean isUsed() { return used; }
-    public void setUsed(boolean used) { this.used = used; }
+
+    public void markUsed() {
+        this.used = true;
+    }
 
     @Override
     public boolean equals(Object o) {

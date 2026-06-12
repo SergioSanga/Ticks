@@ -9,7 +9,6 @@ import com.ticks.auth.entity.User;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
-import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -19,7 +18,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -64,9 +62,9 @@ public class UserServiceImpl implements UserService {
             throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
-        User user = userMapper.toEntity(request);
-        user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
-        user.setRoleName(WorkspaceRole.MEMBER.name());
+        User user = new User(null, request.email(), request.username(),
+                passwordEncoder.encode(request.password()), request.name(), null, User.UserStatus.OFFLINE);
+        user.assignRole(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);
@@ -83,7 +81,7 @@ public class UserServiceImpl implements UserService {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
-        userMapper.updateUsername(user, request);
+        user.changeUsername(request.username());
         user = userRepository.save(user);
         return userMapper.toResponse(user);
     }
@@ -94,12 +92,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new UserAlreadyDeletedException(id);
-        }
-
-        user.setDeleted(true);
-        user.setDeletedAt(LocalDateTime.now());
+        user.delete();
         userRepository.save(user);
 
         refreshTokenRepository.revokeAllByUserId(id);
@@ -115,7 +108,7 @@ public class UserServiceImpl implements UserService {
             throw new InvalidPasswordException("error.password.incorrect");
         }
 
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
     }
 }

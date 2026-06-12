@@ -65,8 +65,7 @@ class UserControllerTest {
     }
 
     private void authenticateAs(UUID userId) {
-        User user = new User();
-        user.setId(userId);
+        User user = new User(userId, null, null, null, null, null, User.UserStatus.OFFLINE);
         var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
         SecurityContextHolder.getContext().setAuthentication(auth);
     }

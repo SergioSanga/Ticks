@@ -55,7 +55,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     public ResetChallengeResponse createChallenge(String email) {
         User user = userRepository.findByEmail(email).orElse(null);
-        if (user == null || Boolean.TRUE.equals(user.getDeleted())) {
+        if (user == null) {
             return new ResetChallengeResponse(null);
         }
 
@@ -119,12 +119,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         User user = userRepository.findByEmail(challenge.email)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            challenges.remove(challengeToken);
-            throw new InvalidTokenException("error.reset.account_inactive");
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.changePassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
         challenges.remove(challengeToken);

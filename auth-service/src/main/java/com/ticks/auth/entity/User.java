@@ -9,15 +9,16 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
 @Entity
+@SQLDelete(sql = "UPDATE users SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Table(name = "users", indexes = {
-    @Index(name = "idx_users_email", columnList = "email"),
-    @Index(name = "idx_users_username", columnList = "username"),
     @Index(name = "idx_users_status", columnList = "status")
 })
 public class User extends Audit {
@@ -41,7 +42,7 @@ public class User extends Audit {
     @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
-    @Column(name = "role_name", nullable = false, length = 50, columnDefinition = "varchar(50) default 'MEMBER'")
+    @Column(name = "role_name", nullable = false, length = 50)
     private String roleName = "MEMBER";
 
     @Enumerated(EnumType.STRING)
@@ -51,7 +52,7 @@ public class User extends Audit {
     public User() {}
 
     public User(UUID id, String email, String username, String passwordHash, String name,
-                String avatarUrl, UserStatus status, LocalDateTime createdAt, LocalDateTime updatedAt) {
+                String avatarUrl, UserStatus status) {
         this.id = id;
         this.email = email;
         this.username = username;
@@ -59,49 +60,23 @@ public class User extends Audit {
         this.name = name;
         this.avatarUrl = avatarUrl;
         this.status = status;
-        setCreatedAt(createdAt);
-        setUpdatedAt(updatedAt);
-    }
-
-    public User(UUID id, String email, String username, String passwordHash, String name,
-                String avatarUrl, UserStatus status, LocalDateTime createdAt, LocalDateTime updatedAt,
-                boolean deleted, LocalDateTime deletedAt) {
-        this.id = id;
-        this.email = email;
-        this.username = username;
-        this.passwordHash = passwordHash;
-        this.name = name;
-        this.avatarUrl = avatarUrl;
-        this.status = status;
-        setCreatedAt(createdAt);
-        setUpdatedAt(updatedAt);
-        setDeleted(deleted);
-        setDeletedAt(deletedAt);
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
-
     public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
-
     public String getPasswordHash() { return passwordHash; }
-    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
-
     public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-
     public String getAvatarUrl() { return avatarUrl; }
-    public void setAvatarUrl(String avatarUrl) { this.avatarUrl = avatarUrl; }
-
     public String getRoleName() { return roleName; }
-    public void setRoleName(String roleName) { this.roleName = roleName; }
-
     public UserStatus getStatus() { return status; }
-    public void setStatus(UserStatus status) { this.status = status; }
+
+    public void changeUsername(String username) { this.username = username; }
+    public void changePassword(String encodedHash) { this.passwordHash = encodedHash; }
+    public void assignRole(String role) { this.roleName = role; }
+    public void updateAvatar(String url) { this.avatarUrl = url; }
+    public void updateName(String name) { this.name = name; }
+    public void updateStatus(UserStatus status) { this.status = status; }
 
     @Override
     public boolean equals(Object o) {
