@@ -15,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,8 +43,7 @@ class PasswordResetServiceTest {
     void setUp() {
         service = new PasswordResetServiceImpl(
                 userRepository, emailService, passwordEncoder, 6, 10, 3);
-        user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null,
-                User.UserStatus.OFFLINE, LocalDateTime.now(), LocalDateTime.now());
+        user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null, User.UserStatus.OFFLINE);
     }
 
     @Test
@@ -70,8 +68,7 @@ class PasswordResetServiceTest {
 
     @Test
     void createChallenge_shouldReturnNull_whenUserIsDeleted() {
-        user.setDeleted(true);
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);
 
@@ -152,15 +149,15 @@ class PasswordResetServiceTest {
 
     @Test
     void resetPassword_shouldThrow_whenUserIsDeleted() {
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL))
+                .thenReturn(Optional.of(user))
+                .thenReturn(Optional.empty());
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
         service.verifyCode(challenge.challengeToken(), extractCode());
 
-        user.setDeleted(true);
-
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("error.reset.account_inactive");
+                .hasMessageContaining("error.user.not_found");
     }
 
     private String extractCode() {

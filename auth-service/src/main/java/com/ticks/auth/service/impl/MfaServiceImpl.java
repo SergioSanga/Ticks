@@ -75,9 +75,7 @@ public class MfaServiceImpl implements MfaService {
                     return new MfaSetting(user);
                 });
 
-        setting.setEnabled(true);
-        setting.setMethod(MfaSetting.MfaMethod.EMAIL);
-        setting.setEmail(resolveEmail(userEmail, emailOverride));
+        setting.enable(MfaSetting.MfaMethod.EMAIL, resolveEmail(userEmail, emailOverride));
 
         mfaSettingRepository.save(setting);
         log.info("MFA enabled for user {}", userId);
@@ -89,7 +87,7 @@ public class MfaServiceImpl implements MfaService {
     @Override
     public void disableMfa(UUID userId) {
         mfaSettingRepository.findByUserId(userId).ifPresent(setting -> {
-            setting.setEnabled(false);
+            setting.disable();
             mfaSettingRepository.save(setting);
             log.info("MFA disabled for user {}", userId);
         });

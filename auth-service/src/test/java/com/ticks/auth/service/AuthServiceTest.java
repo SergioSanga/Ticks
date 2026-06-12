@@ -82,12 +82,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
-        User user = new User();
-        user.setId(USER_ID);
-        user.setEmail(EMAIL);
-        user.setUsername("testuser");
-        user.setName("Test User");
-        user.setRoleName("MEMBER");
+        User user = new User(USER_ID, EMAIL, "testuser", null, "Test User", null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
@@ -121,15 +116,9 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
-        User user = new User();
-        user.setId(USER_ID);
-        user.setDeleted(true);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-
-        BadCredentialsException ex = assertThrows(BadCredentialsException.class,
-                () -> authService.login(request));
-        assertTrue(ex.getMessage().contains("deleted"));
+        assertThrows(BadCredentialsException.class, () -> authService.login(request));
         verify(refreshTokenRepository, never()).save(any());
     }
 
@@ -146,18 +135,9 @@ class AuthServiceTest {
 
     @Test
     void refresh_success() {
-        User user = new User();
-        user.setId(USER_ID);
-        user.setEmail(EMAIL);
-        user.setUsername("testuser");
-        user.setName("Test User");
-        user.setRoleName("MEMBER");
+        User user = new User(USER_ID, EMAIL, "testuser", null, "Test User", null, User.UserStatus.OFFLINE);
 
-        RefreshToken storedToken = new RefreshToken();
-        storedToken.setUserId(USER_ID);
-        storedToken.setToken(REFRESH_TOKEN);
-        storedToken.setExpiresAt(LocalDateTime.now().plusDays(7));
-        storedToken.setRevoked(false);
+        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
@@ -182,24 +162,14 @@ class AuthServiceTest {
 
     @Test
     void refresh_deletedUser_throwsInvalidToken() {
-        User user = new User();
-        user.setId(USER_ID);
-        user.setDeleted(true);
-
-        RefreshToken storedToken = new RefreshToken();
-        storedToken.setUserId(USER_ID);
-        storedToken.setToken(REFRESH_TOKEN);
-        storedToken.setExpiresAt(LocalDateTime.now().plusDays(7));
-        storedToken.setRevoked(false);
+        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
-        InvalidTokenException ex = assertThrows(InvalidTokenException.class,
-                () -> authService.refresh(REFRESH_TOKEN));
-        assertTrue(ex.getMessage().contains("deleted"));
+        assertThrows(InvalidTokenException.class, () -> authService.refresh(REFRESH_TOKEN));
     }
 
     @Test
@@ -212,8 +182,8 @@ class AuthServiceTest {
 
     @Test
     void refresh_revokedToken_throwsInvalidToken() {
-        RefreshToken storedToken = new RefreshToken();
-        storedToken.setRevoked(true);
+        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
+        storedToken.revoke();
 
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
@@ -233,10 +203,7 @@ class AuthServiceTest {
 
     @Test
     void logout_success() {
-        RefreshToken storedToken = new RefreshToken();
-        storedToken.setUserId(USER_ID);
-        storedToken.setToken(REFRESH_TOKEN);
-        storedToken.setRevoked(false);
+        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
 

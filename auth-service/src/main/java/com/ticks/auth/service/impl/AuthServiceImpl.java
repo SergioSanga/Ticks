@@ -65,10 +65,6 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new BadCredentialsException("User is deleted");
-        }
-
         String accessToken = jwtService.generateAccessToken(userId, resolveRole(user));
         String refreshToken = jwtService.generateRefreshToken(userId);
 
@@ -105,15 +101,11 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidTokenException("error.token.expired");
         }
 
-        storedToken.setRevoked(true);
+        storedToken.revoke();
         refreshTokenRepository.save(storedToken);
 
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
-
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new InvalidTokenException("error.user.deleted");
-        }
 
         String newAccessToken = jwtService.generateAccessToken(userId, resolveRole(user));
         String newRefreshToken = jwtService.generateRefreshToken(userId);
@@ -129,18 +121,18 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void logout(String refreshTokenValue) {
         refreshTokenRepository.findByToken(refreshTokenValue).ifPresent(token -> {
-            token.setRevoked(true);
+            token.revoke();
             refreshTokenRepository.save(token);
             log.info("Refresh token revoked for user {}", token.getUserId());
         });
     }
 
     private void saveRefreshToken(UUID userId, String tokenValue) {
-        RefreshToken refreshToken = new RefreshToken();
-        refreshToken.setUserId(userId);
-        refreshToken.setToken(tokenValue);
-        refreshToken.setExpiresAt(LocalDateTime.now().plus(jwtProperties.refreshTokenExpiration(), ChronoUnit.MILLIS));
-        refreshToken.setRevoked(false);
+        RefreshToken refreshToken = new RefreshToken(
+                userId,
+                tokenValue,
+                LocalDateTime.now().plus(jwtProperties.refreshTokenExpiration(), ChronoUnit.MILLIS)
+        );
         refreshTokenRepository.save(refreshToken);
     }
 

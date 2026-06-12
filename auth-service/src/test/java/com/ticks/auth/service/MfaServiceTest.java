@@ -51,14 +51,13 @@ class MfaServiceTest {
                 6, 5, 3
         );
         userId = UUID.randomUUID();
-        user = new User(userId, "test@example.com", "testuser", "hash",
-                "Test", null, User.UserStatus.ONLINE, null, null);
+        user = new User(userId, "test@example.com", "testuser", "hash", "Test", null, User.UserStatus.ONLINE);
     }
 
     @Test
     void sendCodeSucceeds() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -89,7 +88,7 @@ class MfaServiceTest {
     @Test
     void verifyCodeFailsWithWrongCode() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -104,7 +103,7 @@ class MfaServiceTest {
     @Test
     void verifyCodeExceedsMaxAttempts() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -145,7 +144,7 @@ class MfaServiceTest {
     @Test
     void disableMfaSucceeds() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
 

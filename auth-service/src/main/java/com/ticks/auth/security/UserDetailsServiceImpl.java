@@ -35,10 +35,6 @@ public class UserDetailsServiceImpl implements UserDetailsService {
 
         User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
 
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new UsernameNotFoundException("error.user.deleted");
-        }
-
         List<GrantedAuthority> authorities = List.of(createRoleAuthority(user));
 
         return new org.springframework.security.core.userdetails.User(
