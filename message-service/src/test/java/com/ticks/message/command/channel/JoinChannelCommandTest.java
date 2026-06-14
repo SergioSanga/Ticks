@@ -4,7 +4,6 @@ import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.exception.AlreadyChannelMemberException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;

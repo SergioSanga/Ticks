@@ -4,7 +4,6 @@ import com.ticks.message.command.input.GetChannelInput;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;

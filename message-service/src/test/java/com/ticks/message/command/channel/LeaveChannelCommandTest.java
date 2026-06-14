@@ -1,12 +1,11 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.LeaveChannelInput;
+import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.LeaveChannelRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
-import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.exception.CannotLeaveChannelException;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.NotChannelMemberException;
@@ -22,11 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class LeaveChannelCommandTest {
