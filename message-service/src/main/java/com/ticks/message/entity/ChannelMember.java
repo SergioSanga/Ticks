@@ -1,6 +1,6 @@
 package com.ticks.message.entity;
 
-import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.constants.ChannelRoleEnum;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -53,7 +53,7 @@ public class ChannelMember extends Audit implements Auditable {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ChannelRole role = ChannelRole.MEMBER;
+    private ChannelRoleEnum role = ChannelRoleEnum.MEMBER;
 
     public ChannelMember() {}
 
@@ -80,8 +80,8 @@ public class ChannelMember extends Audit implements Auditable {
 
     public LocalDateTime getJoinedAt() { return joinedAt; }
 
-    public ChannelRole getRole() { return role; }
-    public void setRole(ChannelRole role) { this.role = role; }
+    public ChannelRoleEnum getRole() { return role; }
+    public void setRole(ChannelRoleEnum role) { this.role = role; }
 
     @Override
     public boolean equals(Object o) {

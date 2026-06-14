@@ -1,13 +1,14 @@
 package com.ticks.message.service.impl;
 
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
 import com.ticks.message.entity.ChannelMember;
 import com.ticks.message.entity.Message;
-import com.ticks.message.enums.ChannelRole;
-import com.ticks.message.enums.WorkspaceRole;
+import com.ticks.message.constants.ChannelRoleEnum;
+import com.ticks.message.constants.WorkspaceRoleEnum;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.NotChannelMemberException;
@@ -65,7 +66,7 @@ public class ChannelServiceImpl implements ChannelService {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
-        if (channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId)) {
+        if (channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId)) {
             return withFavorite(channelMapper.toDto(channel), channel, userId);
         }
 
@@ -77,7 +78,7 @@ public class ChannelServiceImpl implements ChannelService {
     public List<ChannelDto> getAllVisible(UUID workspaceId, UUID userId) {
         return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId)
                 .stream()
-                .filter(channel -> channel.getType() == Channel.ChannelType.PUBLIC || isMember(channel, userId))
+                .filter(channel -> channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId))
                 .map(channel -> withFavorite(channelMapper.toDto(channel), channel, userId))
                 .sorted(Comparator.comparing(ChannelDto::favorite).reversed())
                 .toList();
@@ -103,7 +104,7 @@ public class ChannelServiceImpl implements ChannelService {
                 ChannelMember member = new ChannelMember();
                 member.setChannel(channel);
                 member.setUserId(userId);
-                member.setRole(userId.equals(dto.createdBy()) ? ChannelRole.OWNER : ChannelRole.MEMBER);
+                member.setRole(userId.equals(dto.createdBy()) ? ChannelRoleEnum.OWNER : ChannelRoleEnum.MEMBER);
                 channel.getMembers().add(member);
             }
         }
@@ -150,7 +151,7 @@ public class ChannelServiceImpl implements ChannelService {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
-        if (channel.getType() == Channel.ChannelType.PRIVATE && !isMember(channel, userId)) {
+        if (channel.getType() == ChannelTypeEnum.PRIVATE && !isMember(channel, userId)) {
             throw new ChannelNotFoundException("Channel not found");
         }
 
@@ -221,13 +222,13 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
         return channel.getMembers().stream()
-                .filter(m -> ChannelRole.OWNER == m.getRole())
+                .filter(m -> ChannelRoleEnum.OWNER == m.getRole())
                 .count();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public ChannelRole getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId) {
+    public ChannelRoleEnum getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId) {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
@@ -240,7 +241,7 @@ public class ChannelServiceImpl implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRole newRole) {
+    public ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRoleEnum newRole) {
         Channel channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new ChannelNotFoundException("Channel not found"));
 
@@ -276,8 +277,8 @@ public class ChannelServiceImpl implements ChannelService {
         if (workspaceRole == null || workspaceRole.isBlank()) {
             return false;
         }
-        WorkspaceRole role = WorkspaceRole.valueOf(workspaceRole.trim().toUpperCase());
-        return role == WorkspaceRole.OWNER || role == WorkspaceRole.ADMIN;
+        WorkspaceRoleEnum role = WorkspaceRoleEnum.valueOf(workspaceRole.trim().toUpperCase());
+        return role == WorkspaceRoleEnum.OWNER || role == WorkspaceRoleEnum.ADMIN;
     }
 
     private boolean isMember(Channel channel, UUID userId) {

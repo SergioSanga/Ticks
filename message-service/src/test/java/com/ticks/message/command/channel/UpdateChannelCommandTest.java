@@ -1,6 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.UpdateChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -51,16 +52,16 @@ class UpdateChannelCommandTest {
         LocalDateTime updatedAt = LocalDateTime.now();
         ChannelDto existingDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
         );
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("  Product  ", "Product planning", Channel.ChannelType.PRIVATE);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("  Product  ", "Product planning", ChannelTypeEnum.PRIVATE);
         ChannelDto updatedDto = new ChannelDto(
                 channelId, workspaceId, "Product", "Product planning",
-                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Product planning",
-                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt
+                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
@@ -78,7 +79,7 @@ class UpdateChannelCommandTest {
         ChannelDto composed = dtoCaptor.getValue();
         assertThat(composed.name()).isEqualTo("Product");
         assertThat(composed.description()).isEqualTo("Product planning");
-        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PRIVATE);
+        assertThat(composed.type()).isEqualTo(ChannelTypeEnum.PRIVATE);
     }
 
     @Test
@@ -86,7 +87,7 @@ class UpdateChannelCommandTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", Channel.ChannelType.PUBLIC);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", ChannelTypeEnum.PUBLIC);
 
         assertThatThrownBy(() -> command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "MEMBER", request)))
                 .isInstanceOf(ForbiddenChannelOperationException.class)

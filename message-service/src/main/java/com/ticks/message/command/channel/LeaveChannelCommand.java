@@ -4,7 +4,7 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.LeaveChannelInput;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.exception.CannotLeaveChannelException;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.NotChannelMemberException;
@@ -38,8 +38,8 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
 
     @Override
     protected Void onExecute(LeaveChannelInput input) {
-        ChannelRole role = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
-        if (role == ChannelRole.OWNER) {
+        ChannelRoleEnum role = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
+        if (role == ChannelRoleEnum.OWNER) {
             long ownerCount = channelService.countChannelOwners(input.workspaceId(), input.channelId());
             if (ownerCount <= 1) {
                 UUID newOwnerId = input.request() != null ? input.request().newOwnerId() : null;
@@ -47,7 +47,7 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
                     throw new CannotLeaveChannelException(
                             "Cannot leave the channel. You are the only owner. Transfer ownership to another member first.");
                 }
-                channelService.updateMemberRole(input.workspaceId(), input.channelId(), newOwnerId, ChannelRole.OWNER);
+                channelService.updateMemberRole(input.workspaceId(), input.channelId(), newOwnerId, ChannelRoleEnum.OWNER);
             }
         }
 

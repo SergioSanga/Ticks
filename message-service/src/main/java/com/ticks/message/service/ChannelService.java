@@ -3,7 +3,7 @@ package com.ticks.message.service;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.constants.ChannelRoleEnum;
 
 import java.util.List;
 import java.util.UUID;
@@ -34,9 +34,9 @@ public interface ChannelService {
 
     void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite);
 
-    ChannelRole getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId);
+    ChannelRoleEnum getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId);
 
-    ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRole newRole);
+    ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRoleEnum newRole);
 
     long countChannelOwners(UUID workspaceId, UUID channelId);
 

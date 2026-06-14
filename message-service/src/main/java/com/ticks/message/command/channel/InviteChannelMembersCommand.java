@@ -2,9 +2,9 @@ package com.ticks.message.command.channel;
 
 import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.InviteChannelMembersInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
@@ -39,7 +39,7 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
     protected InviteChannelMembersResponseDto onExecute(InviteChannelMembersInput input) {
         ChannelDto channel = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
 
-        if (channel.type() == Channel.ChannelType.PRIVATE && !channelService.canEditWorkspace(input.workspaceRole())) {
+        if (channel.type() == ChannelTypeEnum.PRIVATE && !channelService.canEditWorkspace(input.workspaceRole())) {
             throw new ForbiddenChannelOperationException("Only workspace admins can invite users to private channels");
         }
 

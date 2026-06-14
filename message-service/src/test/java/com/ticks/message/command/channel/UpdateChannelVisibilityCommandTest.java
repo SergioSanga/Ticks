@@ -1,6 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.UpdateChannelVisibilityInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.ChannelVisibilityRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -51,17 +52,17 @@ class UpdateChannelVisibilityCommandTest {
         LocalDateTime updatedAt = LocalDateTime.now();
         ChannelDto existingDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
         );
         ChannelDto updatedDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt
+                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
         );
-        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(Channel.ChannelType.PRIVATE);
+        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(ChannelTypeEnum.PRIVATE);
 
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
@@ -76,7 +77,7 @@ class UpdateChannelVisibilityCommandTest {
         verify(channelMapper).toResponseFromDto(updatedDto);
 
         ChannelDto composed = dtoCaptor.getValue();
-        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PRIVATE);
+        assertThat(composed.type()).isEqualTo(ChannelTypeEnum.PRIVATE);
         assertThat(composed.name()).isEqualTo("Engineering");
     }
 
@@ -85,7 +86,7 @@ class UpdateChannelVisibilityCommandTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(Channel.ChannelType.PRIVATE);
+        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(ChannelTypeEnum.PRIVATE);
 
         assertThatThrownBy(() -> command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, "MEMBER", request)))
                 .isInstanceOf(ForbiddenChannelOperationException.class)

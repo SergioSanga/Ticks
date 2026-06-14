@@ -3,7 +3,7 @@ package com.ticks.message.command.channel;
 import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.UpdateMemberRoleInput;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
-import com.ticks.message.enums.ChannelRole;
+import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
 import lombok.extern.slf4j.Slf4j;
@@ -21,8 +21,8 @@ public final class UpdateMemberRoleCommand extends CommandExecutor<UpdateMemberR
 
     @Override
     protected void preExecute(UpdateMemberRoleInput input) {
-        ChannelRole requesterRole = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
-        if (requesterRole != ChannelRole.OWNER) {
+        ChannelRoleEnum requesterRole = channelService.getMemberChannelRole(input.workspaceId(), input.channelId(), input.userId());
+        if (requesterRole != ChannelRoleEnum.OWNER) {
             throw new ForbiddenChannelOperationException("Only channel owners can assign roles");
         }
         log.info("Updating member role for target {} in channel {}", input.targetUserId(), input.channelId());

@@ -1,5 +1,6 @@
 package com.ticks.message.entity;
 
+import com.ticks.message.constants.MessageTypeEnum;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -40,7 +41,7 @@ public class DmMessage extends Audit implements Auditable {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "message_type", nullable = false, length = 20)
-    private MessageType messageType = MessageType.TEXT;
+    private MessageTypeEnum messageType = MessageTypeEnum.TEXT;
 
     @Column(nullable = false)
     private Boolean edited = false;
@@ -59,8 +60,8 @@ public class DmMessage extends Audit implements Auditable {
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
 
-    public MessageType getMessageType() { return messageType; }
-    public void setMessageType(MessageType messageType) { this.messageType = messageType; }
+    public MessageTypeEnum getMessageType() { return messageType; }
+    public void setMessageType(MessageTypeEnum messageType) { this.messageType = messageType; }
 
     public Boolean getEdited() { return edited; }
     public void setEdited(Boolean edited) { this.edited = edited; }
@@ -76,9 +77,5 @@ public class DmMessage extends Audit implements Auditable {
     @Override
     public int hashCode() {
         return getClass().hashCode();
-    }
-
-    public enum MessageType {
-        TEXT, IMAGE, FILE, SYSTEM
     }
 }

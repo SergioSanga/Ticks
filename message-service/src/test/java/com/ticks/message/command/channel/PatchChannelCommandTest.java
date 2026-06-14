@@ -1,6 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.PatchChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -52,15 +53,15 @@ class PatchChannelCommandTest {
         LocalDateTime updatedAt = LocalDateTime.now();
         ChannelDto existingDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
         );
         ChannelDto updatedDto = new ChannelDto(
                 channelId, workspaceId, "Product", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt
+                ChannelTypeEnum.PUBLIC, userId, updatedAt, updatedAt
         );
         ChannelPatchRequestDto request = new ChannelPatchRequestDto("  Product  ", null, null);
 
@@ -79,7 +80,7 @@ class PatchChannelCommandTest {
         ChannelDto composed = dtoCaptor.getValue();
         assertThat(composed.name()).isEqualTo("Product");
         assertThat(composed.description()).isEqualTo("Team coordination");
-        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PUBLIC);
+        assertThat(composed.type()).isEqualTo(ChannelTypeEnum.PUBLIC);
     }
 
     @Test

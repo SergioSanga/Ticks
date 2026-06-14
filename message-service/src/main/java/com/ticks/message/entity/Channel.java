@@ -1,5 +1,6 @@
 package com.ticks.message.entity;
 
+import com.ticks.message.constants.ChannelTypeEnum;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -45,7 +46,7 @@ public class Channel extends Audit implements Auditable {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private ChannelType type = ChannelType.PUBLIC;
+    private ChannelTypeEnum type = ChannelTypeEnum.PUBLIC;
 
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
@@ -70,8 +71,8 @@ public class Channel extends Audit implements Auditable {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
 
-    public ChannelType getType() { return type; }
-    public void setType(ChannelType type) { this.type = type; }
+    public ChannelTypeEnum getType() { return type; }
+    public void setType(ChannelTypeEnum type) { this.type = type; }
 
     public UUID getCreatedBy() { return createdBy; }
     public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
@@ -93,9 +94,5 @@ public class Channel extends Audit implements Auditable {
     @Override
     public int hashCode() {
         return getClass().hashCode();
-    }
-
-    public enum ChannelType {
-        PUBLIC, PRIVATE
     }
 }

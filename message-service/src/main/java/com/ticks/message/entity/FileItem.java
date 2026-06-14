@@ -1,5 +1,6 @@
 package com.ticks.message.entity;
 
+import com.ticks.message.constants.FileTypeEnum;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -43,7 +44,7 @@ public class FileItem extends Audit implements Auditable {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private FileType type = FileType.FILE;
+    private FileTypeEnum type = FileTypeEnum.FILE;
 
     @Column(nullable = false, length = 255)
     private String name;
@@ -95,8 +96,8 @@ public class FileItem extends Audit implements Auditable {
     public Set<FileItem> getChildren() { return children; }
     public void setChildren(Set<FileItem> children) { this.children = children; }
 
-    public FileType getType() { return type; }
-    public void setType(FileType type) { this.type = type; }
+    public FileTypeEnum getType() { return type; }
+    public void setType(FileTypeEnum type) { this.type = type; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -145,9 +146,5 @@ public class FileItem extends Audit implements Auditable {
     @Override
     public int hashCode() {
         return getClass().hashCode();
-    }
-
-    public enum FileType {
-        FILE, FOLDER
     }
 }

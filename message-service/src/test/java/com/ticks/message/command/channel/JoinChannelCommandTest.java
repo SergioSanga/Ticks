@@ -1,6 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.JoinChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.entity.Channel;
@@ -43,11 +44,11 @@ class JoinChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of()
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of()
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
@@ -67,7 +68,7 @@ class JoinChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PRIVATE, UUID.randomUUID(), now, now, Set.of()
+                ChannelTypeEnum.PRIVATE, UUID.randomUUID(), now, now, Set.of()
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
@@ -85,7 +86,7 @@ class JoinChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
