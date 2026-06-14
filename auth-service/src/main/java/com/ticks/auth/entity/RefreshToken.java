@@ -14,7 +14,6 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "refresh_tokens", indexes = {
-    @Index(name = "idx_refresh_tokens_token", columnList = "token"),
     @Index(name = "idx_refresh_tokens_user_id", columnList = "user_id")
 })
 public class RefreshToken extends Audit {
@@ -37,29 +36,22 @@ public class RefreshToken extends Audit {
 
     public RefreshToken() {}
 
-    public RefreshToken(UUID id, UUID userId, String token, LocalDateTime expiresAt, boolean revoked, LocalDateTime createdAt) {
-        this.id = id;
+    public RefreshToken(UUID userId, String token, LocalDateTime expiresAt) {
         this.userId = userId;
         this.token = token;
         this.expiresAt = expiresAt;
-        this.revoked = revoked;
-        setCreatedAt(createdAt);
+        this.revoked = false;
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
     public String getToken() { return token; }
-    public void setToken(String token) { this.token = token; }
-
     public LocalDateTime getExpiresAt() { return expiresAt; }
-    public void setExpiresAt(LocalDateTime expiresAt) { this.expiresAt = expiresAt; }
-
     public boolean isRevoked() { return revoked; }
-    public void setRevoked(boolean revoked) { this.revoked = revoked; }
+
+    public void revoke() {
+        this.revoked = true;
+    }
 
     @Override
     public boolean equals(Object o) {

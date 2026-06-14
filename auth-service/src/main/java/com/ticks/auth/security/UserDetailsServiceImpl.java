@@ -33,11 +33,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
             userOpt = userRepository.findByUsername(login);
         }
 
-        User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("User not found: " + login));
-
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new UsernameNotFoundException("User is deleted: " + login);
-        }
+        User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
 
         List<GrantedAuthority> authorities = List.of(createRoleAuthority(user));
 

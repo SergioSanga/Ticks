@@ -55,7 +55,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     @Override
     public ResetChallengeResponse createChallenge(String email) {
         User user = userRepository.findByEmail(email).orElse(null);
-        if (user == null || Boolean.TRUE.equals(user.getDeleted())) {
+        if (user == null) {
             return new ResetChallengeResponse(null);
         }
 
@@ -75,23 +75,23 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         PendingReset challenge = challenges.get(challengeToken);
 
         if (challenge == null) {
-            throw new InvalidTokenException("No reset request found or already used");
+            throw new InvalidTokenException("error.reset.not_found");
         }
 
         if (challenge.attempts >= maxAttempts) {
             challenges.remove(challengeToken);
-            throw new InvalidTokenException("Maximum attempts exceeded");
+            throw new InvalidTokenException("error.reset.max_attempts");
         }
 
         if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
             challenges.remove(challengeToken);
-            throw new InvalidTokenException("Code has expired");
+            throw new InvalidTokenException("error.reset.code_expired");
         }
 
         challenge.attempts++;
 
         if (!challenge.code.equals(code)) {
-            throw new InvalidTokenException("Invalid verification code");
+            throw new InvalidTokenException("error.reset.invalid_code");
         }
 
         challenge.verified = true;
@@ -104,27 +104,22 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         PendingReset challenge = challenges.get(challengeToken);
 
         if (challenge == null) {
-            throw new InvalidTokenException("No reset request found or already used");
+            throw new InvalidTokenException("error.reset.not_found");
         }
 
         if (!challenge.verified) {
-            throw new InvalidTokenException("Verification code has not been verified");
+            throw new InvalidTokenException("error.reset.not_verified");
         }
 
         if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
             challenges.remove(challengeToken);
-            throw new InvalidTokenException("Code has expired");
+            throw new InvalidTokenException("error.reset.code_expired");
         }
 
         User user = userRepository.findByEmail(challenge.email)
-                .orElseThrow(() -> new InvalidTokenException("User not found"));
+                .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            challenges.remove(challengeToken);
-            throw new InvalidTokenException("User account is no longer active");
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.changePassword(passwordEncoder.encode(newPassword));
         userRepository.save(user);
 
         challenges.remove(challengeToken);

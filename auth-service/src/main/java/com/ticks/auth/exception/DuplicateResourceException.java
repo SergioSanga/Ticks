@@ -1,8 +1,8 @@
 package com.ticks.auth.exception;
 
-public class DuplicateResourceException extends RuntimeException {
+public class DuplicateResourceException extends LocalizedException {
 
-    public DuplicateResourceException(String resource, String value) {
-        super(resource + " already exists: " + value);
+    public DuplicateResourceException(String code, Object... args) {
+        super(code, args);
     }
 }

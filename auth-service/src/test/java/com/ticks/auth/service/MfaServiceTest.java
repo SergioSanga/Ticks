@@ -51,14 +51,13 @@ class MfaServiceTest {
                 6, 5, 3
         );
         userId = UUID.randomUUID();
-        user = new User(userId, "test@example.com", "testuser", "hash",
-                "Test", null, User.UserStatus.ONLINE, null, null);
+        user = new User(userId, "test@example.com", "testuser", "hash", "Test", null, User.UserStatus.ONLINE);
     }
 
     @Test
     void sendCodeSucceeds() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -89,7 +88,7 @@ class MfaServiceTest {
     @Test
     void verifyCodeFailsWithWrongCode() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -98,13 +97,13 @@ class MfaServiceTest {
         MfaVerifyResponse response = mfaService.verifyCode(sendResponse.challengeToken(), "000000");
 
         assertFalse(response.valid());
-        assertEquals("Invalid verification code", response.error());
+        assertEquals("error.mfa.invalid_code", response.error());
     }
 
     @Test
     void verifyCodeExceedsMaxAttempts() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -118,11 +117,11 @@ class MfaServiceTest {
 
         MfaVerifyResponse exceeded = mfaService.verifyCode(token, "000000");
         assertFalse(exceeded.valid());
-        assertEquals("Maximum attempts exceeded", exceeded.error());
+        assertEquals("error.mfa.max_attempts", exceeded.error());
 
         MfaVerifyResponse gone = mfaService.verifyCode(token, "000000");
         assertFalse(gone.valid());
-        assertEquals("No challenge found or already used", gone.error());
+        assertEquals("error.mfa.no_challenge", gone.error());
     }
 
     @Test
@@ -145,7 +144,7 @@ class MfaServiceTest {
     @Test
     void disableMfaSucceeds() {
         MfaSetting setting = new MfaSetting(user);
-        setting.setEnabled(true);
+        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
 
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
 

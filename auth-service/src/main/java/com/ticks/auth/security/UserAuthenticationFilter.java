@@ -40,15 +40,14 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
             try {
                 UUID userId = UUID.fromString(userIdHeader);
                 userRepository.findById(userId).ifPresent(user -> {
-                    if (!Boolean.TRUE.equals(user.getDeleted())) {
+                    if (!user.isDeleted()) {
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(
                                         user, null, List.of(createRoleAuthority(user)));
                         SecurityContextHolder.getContext().setAuthentication(authentication);
                     }
                 });
-            } catch (IllegalArgumentException e) {
-                // invalid UUID format, skip
+            } catch (IllegalArgumentException ignored) {
             }
         }
 

@@ -65,8 +65,7 @@ class UserControllerTest {
     }
 
     private void authenticateAs(UUID userId) {
-        User user = new User();
-        user.setId(userId);
+        User user = new User(userId, null, null, null, null, null, User.UserStatus.OFFLINE);
         var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
@@ -119,7 +118,7 @@ class UserControllerTest {
 
     @Test
     void updateUsername_duplicate_returns409() throws Exception {
-        when(updateUsernameCommand.execute(any())).thenThrow(new DuplicateResourceException("Username", "taken"));
+        when(updateUsernameCommand.execute(any())).thenThrow(new DuplicateResourceException("error.duplicate.username", "taken"));
         authenticateAs(UUID.randomUUID());
 
         mockMvc.perform(patch("/users/me/username")
@@ -190,7 +189,7 @@ class UserControllerTest {
     void changePassword_returns400_whenCurrentPasswordIncorrect() throws Exception {
         UUID userId = UUID.randomUUID();
         authenticateAs(userId);
-        when(changePasswordCommand.execute(any())).thenThrow(new InvalidPasswordException("Current password is incorrect"));
+        when(changePasswordCommand.execute(any())).thenThrow(new InvalidPasswordException("error.password.incorrect"));
 
         mockMvc.perform(patch("/users/me/password")
                         .contentType(MediaType.APPLICATION_JSON)

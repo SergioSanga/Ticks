@@ -10,12 +10,15 @@ import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
+import com.ticks.auth.dto.response.MessageResponse;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,8 +29,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-
 @RestController
 @RequestMapping(ApiRoutes.USERS)
 public class UserController {
@@ -37,18 +38,21 @@ public class UserController {
     private final UpdateUsernameCommand updateUsernameCommand;
     private final ChangePasswordCommand changePasswordCommand;
     private final DeleteUserCommand deleteUserCommand;
+    private final MessageSource messageSource;
 
     public UserController(
             CheckUsernameCommand checkUsernameCommand,
             GetCurrentUserCommand getCurrentUserCommand,
             UpdateUsernameCommand updateUsernameCommand,
             ChangePasswordCommand changePasswordCommand,
-            DeleteUserCommand deleteUserCommand) {
+            DeleteUserCommand deleteUserCommand,
+            MessageSource messageSource) {
         this.checkUsernameCommand = checkUsernameCommand;
         this.getCurrentUserCommand = getCurrentUserCommand;
         this.updateUsernameCommand = updateUsernameCommand;
         this.changePasswordCommand = changePasswordCommand;
         this.deleteUserCommand = deleteUserCommand;
+        this.messageSource = messageSource;
     }
 
     @GetMapping(ApiRoutes.CHECK_USERNAME)
@@ -70,11 +74,13 @@ public class UserController {
     }
 
     @PatchMapping(ApiRoutes.ME_PASSWORD)
-    public ResponseEntity<Map<String, String>> changePassword(
+    public ResponseEntity<MessageResponse> changePassword(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ChangePasswordRequest request) {
         changePasswordCommand.execute(new ChangePasswordInput(user.getId(), request));
-        return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
+        String message = messageSource.getMessage("success.password_updated", null,
+                LocaleContextHolder.getLocale());
+        return ResponseEntity.ok(new MessageResponse(message));
     }
 
     @DeleteMapping(ApiRoutes.ME)

@@ -45,19 +45,20 @@ public class MfaSetting extends Audit {
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public User getUser() { return user; }
-    public void setUser(User user) { this.user = user; }
-
     public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
-
     public MfaMethod getMethod() { return method; }
-    public void setMethod(MfaMethod method) { this.method = method; }
-
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+
+    public void enable(MfaMethod method, String email) {
+        this.enabled = true;
+        this.method = method;
+        this.email = email;
+    }
+
+    public void disable() {
+        this.enabled = false;
+    }
 
     @Override
     public boolean equals(Object o) {

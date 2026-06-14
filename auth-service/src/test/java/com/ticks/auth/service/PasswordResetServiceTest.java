@@ -15,7 +15,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,8 +43,7 @@ class PasswordResetServiceTest {
     void setUp() {
         service = new PasswordResetServiceImpl(
                 userRepository, emailService, passwordEncoder, 6, 10, 3);
-        user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null,
-                User.UserStatus.OFFLINE, LocalDateTime.now(), LocalDateTime.now());
+        user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null, User.UserStatus.OFFLINE);
     }
 
     @Test
@@ -70,8 +68,7 @@ class PasswordResetServiceTest {
 
     @Test
     void createChallenge_shouldReturnNull_whenUserIsDeleted() {
-        user.setDeleted(true);
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);
 
@@ -93,7 +90,7 @@ class PasswordResetServiceTest {
     void verifyCode_shouldThrow_whenChallengeNotFound() {
         assertThatThrownBy(() -> service.verifyCode("unknown-token", "123456"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("No reset request found");
+                .hasMessageContaining("error.reset.not_found");
     }
 
     @Test
@@ -103,7 +100,7 @@ class PasswordResetServiceTest {
 
         assertThatThrownBy(() -> service.verifyCode(challenge.challengeToken(), "000000"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("Invalid verification code");
+                .hasMessageContaining("error.reset.invalid_code");
     }
 
     @Test
@@ -117,7 +114,7 @@ class PasswordResetServiceTest {
         assertThatThrownBy(() -> service.verifyCode(token, "000003")).isInstanceOf(InvalidTokenException.class);
         assertThatThrownBy(() -> service.verifyCode(token, "000004"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("Maximum attempts exceeded");
+                .hasMessageContaining("error.reset.max_attempts");
     }
 
     @Test
@@ -137,7 +134,7 @@ class PasswordResetServiceTest {
     void resetPassword_shouldThrow_whenChallengeNotFound() {
         assertThatThrownBy(() -> service.resetPassword("unknown-token", "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("No reset request found");
+                .hasMessageContaining("error.reset.not_found");
     }
 
     @Test
@@ -147,20 +144,20 @@ class PasswordResetServiceTest {
 
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("has not been verified");
+                .hasMessageContaining("error.reset.not_verified");
     }
 
     @Test
     void resetPassword_shouldThrow_whenUserIsDeleted() {
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL))
+                .thenReturn(Optional.of(user))
+                .thenReturn(Optional.empty());
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
         service.verifyCode(challenge.challengeToken(), extractCode());
 
-        user.setDeleted(true);
-
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
-                .hasMessageContaining("no longer active");
+                .hasMessageContaining("error.user.not_found");
     }
 
     private String extractCode() {

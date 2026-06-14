@@ -85,7 +85,7 @@ class MfaControllerTest {
 
     @Test
     void verifyCode_invalid_returnsUnauthorized() throws Exception {
-        when(verifyMfaCommand.execute(any())).thenReturn(new MfaVerifyResponse(false, null, "Invalid verification code"));
+        when(verifyMfaCommand.execute(any())).thenReturn(new MfaVerifyResponse(false, null, "error.mfa.invalid_code"));
 
         mockMvc.perform(post("/auth/mfa/verify")
                         .contentType(MediaType.APPLICATION_JSON)

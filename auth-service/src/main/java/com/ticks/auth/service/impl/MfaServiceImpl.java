@@ -71,13 +71,11 @@ public class MfaServiceImpl implements MfaService {
         MfaSetting setting = mfaSettingRepository.findByUserId(userId)
                 .orElseGet(() -> {
                     User user = userRepository.findById(userId)
-                            .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                            .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
                     return new MfaSetting(user);
                 });
 
-        setting.setEnabled(true);
-        setting.setMethod(MfaSetting.MfaMethod.EMAIL);
-        setting.setEmail(resolveEmail(userEmail, emailOverride));
+        setting.enable(MfaSetting.MfaMethod.EMAIL, resolveEmail(userEmail, emailOverride));
 
         mfaSettingRepository.save(setting);
         log.info("MFA enabled for user {}", userId);
@@ -89,7 +87,7 @@ public class MfaServiceImpl implements MfaService {
     @Override
     public void disableMfa(UUID userId) {
         mfaSettingRepository.findByUserId(userId).ifPresent(setting -> {
-            setting.setEnabled(false);
+            setting.disable();
             mfaSettingRepository.save(setting);
             log.info("MFA disabled for user {}", userId);
         });
@@ -107,11 +105,11 @@ public class MfaServiceImpl implements MfaService {
     @Override
     public MfaSendCodeResponse sendCode(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         MfaSetting setting = mfaSettingRepository.findByUserId(userId)
                 .filter(MfaSetting::isEnabled)
-                .orElseThrow(() -> new MfaException("MFA is not enabled for this user"));
+                .orElseThrow(() -> new MfaException("error.mfa.not_enabled"));
 
         String challengeToken = UUID.randomUUID().toString();
         String code = generateCode();
@@ -130,23 +128,23 @@ public class MfaServiceImpl implements MfaService {
         PendingChallenge challenge = challenges.get(challengeToken);
 
         if (challenge == null) {
-            return new MfaVerifyResponse(false, null, "No challenge found or already used");
+            return new MfaVerifyResponse(false, null, "error.mfa.no_challenge");
         }
 
         if (challenge.attempts >= maxAttempts) {
             challenges.remove(challengeToken);
-            return new MfaVerifyResponse(false, null, "Maximum attempts exceeded");
+            return new MfaVerifyResponse(false, null, "error.mfa.max_attempts");
         }
 
         if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
             challenges.remove(challengeToken);
-            return new MfaVerifyResponse(false, null, "Code has expired");
+            return new MfaVerifyResponse(false, null, "error.mfa.code_expired");
         }
 
         challenge.attempts++;
 
         if (!challenge.code.equals(code)) {
-            return new MfaVerifyResponse(false, null, "Invalid verification code");
+            return new MfaVerifyResponse(false, null, "error.mfa.invalid_code");
         }
 
         challenges.remove(challengeToken);

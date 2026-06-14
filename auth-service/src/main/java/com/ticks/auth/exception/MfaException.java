@@ -1,7 +1,8 @@
 package com.ticks.auth.exception;
 
-public class MfaException extends RuntimeException {
-    public MfaException(String message) {
-        super(message);
+public class MfaException extends LocalizedException {
+
+    public MfaException(String code, Object... args) {
+        super(code, args);
     }
 }

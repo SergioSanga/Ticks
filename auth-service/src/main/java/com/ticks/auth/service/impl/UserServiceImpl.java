@@ -9,7 +9,6 @@ import com.ticks.auth.entity.User;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
-import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -19,7 +18,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -42,7 +40,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getUserById(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
 
@@ -57,16 +55,16 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse createUser(RegisterRequest request) {
         if (userRepository.existsByUsernameIgnoreCase(request.username())) {
-            throw new DuplicateResourceException("Username", request.username());
+            throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new DuplicateResourceException("Email", request.email());
+            throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
-        User user = userMapper.toEntity(request);
-        user.setPasswordHash(passwordEncoder.encode(user.getPasswordHash()));
-        user.setRoleName(WorkspaceRole.MEMBER.name());
+        User user = new User(null, request.email(), request.username(),
+                passwordEncoder.encode(request.password()), request.name(), null, User.UserStatus.OFFLINE);
+        user.assignRole(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);
@@ -76,14 +74,14 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
                 && userRepository.existsByUsernameIgnoreCase(request.username())) {
-            throw new DuplicateResourceException("Username", request.username());
+            throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
-        userMapper.updateUsername(user, request);
+        user.changeUsername(request.username());
         user = userRepository.save(user);
         return userMapper.toResponse(user);
     }
@@ -92,14 +90,9 @@ public class UserServiceImpl implements UserService {
     @Override
     public void softDeleteUser(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
-        if (Boolean.TRUE.equals(user.getDeleted())) {
-            throw new UserAlreadyDeletedException(id);
-        }
-
-        user.setDeleted(true);
-        user.setDeletedAt(LocalDateTime.now());
+        user.delete();
         userRepository.save(user);
 
         refreshTokenRepository.revokeAllByUserId(id);
@@ -109,13 +102,13 @@ public class UserServiceImpl implements UserService {
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found: " + userId));
+                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-            throw new InvalidPasswordException("Current password is incorrect");
+            throw new InvalidPasswordException("error.password.incorrect");
         }
 
-        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
     }
 }

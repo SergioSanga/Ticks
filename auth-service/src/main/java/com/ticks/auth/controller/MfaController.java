@@ -15,6 +15,8 @@ import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.entity.User;
 import jakarta.validation.Valid;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,18 +35,21 @@ public class MfaController {
     private final GetMfaStatusCommand getMfaStatusCommand;
     private final EnableMfaCommand enableMfaCommand;
     private final DisableMfaCommand disableMfaCommand;
+    private final MessageSource messageSource;
 
     public MfaController(
             SendMfaCodeCommand sendMfaCodeCommand,
             VerifyMfaCommand verifyMfaCommand,
             GetMfaStatusCommand getMfaStatusCommand,
             EnableMfaCommand enableMfaCommand,
-            DisableMfaCommand disableMfaCommand) {
+            DisableMfaCommand disableMfaCommand,
+            MessageSource messageSource) {
         this.sendMfaCodeCommand = sendMfaCodeCommand;
         this.verifyMfaCommand = verifyMfaCommand;
         this.getMfaStatusCommand = getMfaStatusCommand;
         this.enableMfaCommand = enableMfaCommand;
         this.disableMfaCommand = disableMfaCommand;
+        this.messageSource = messageSource;
     }
 
     @PostMapping(ApiRoutes.SEND_CODE)
@@ -56,7 +61,9 @@ public class MfaController {
     public ResponseEntity<MfaVerifyResponse> verify(@Valid @RequestBody MfaVerifyRequest request) {
         MfaVerifyResponse response = verifyMfaCommand.execute(request);
         HttpStatus status = response.valid() ? HttpStatus.OK : HttpStatus.UNAUTHORIZED;
-        return ResponseEntity.status(status).body(response);
+        String error = response.error() == null ? null
+                : messageSource.getMessage(response.error(), null, response.error(), LocaleContextHolder.getLocale());
+        return ResponseEntity.status(status).body(new MfaVerifyResponse(response.valid(), response.userId(), error));
     }
 
     @GetMapping(ApiRoutes.STATUS)

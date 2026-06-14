@@ -8,7 +8,6 @@ import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.User;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
-import com.ticks.auth.exception.UserAlreadyDeletedException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -78,19 +77,8 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
-        User mappedUser = new User();
-        mappedUser.setUsername("john_doe");
-        mappedUser.setEmail("john@test.com");
-        mappedUser.setPasswordHash("password123");
-        mappedUser.setName("John Doe");
-        when(userMapper.toEntity(request)).thenReturn(mappedUser);
 
-        User savedUser = new User();
-        savedUser.setId(userId);
-        savedUser.setUsername("john_doe");
-        savedUser.setEmail("john@test.com");
-        savedUser.setName("John Doe");
-
+        User savedUser = new User(userId, "john@test.com", "john_doe", null, "John Doe", null, User.UserStatus.OFFLINE);
         when(userRepository.save(any(User.class))).thenReturn(savedUser);
 
         UserResponse expectedResponse = new UserResponse(
@@ -115,7 +103,7 @@ class UserServiceTest {
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
-        assertTrue(ex.getMessage().contains("john_doe"));
+        assertTrue(ex.getArgs()[0].equals("john_doe"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -128,7 +116,7 @@ class UserServiceTest {
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
-        assertTrue(ex.getMessage().contains("john@test.com"));
+        assertTrue(ex.getArgs()[0].equals("john@test.com"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -139,27 +127,11 @@ class UserServiceTest {
         String newUsername = "new_user";
         UpdateUsernameRequest request = new UpdateUsernameRequest(newUsername);
 
-        User existingUser = new User();
-        existingUser.setId(userId);
-        existingUser.setUsername(oldUsername);
-        existingUser.setEmail("user@test.com");
-        existingUser.setName("Test User");
+        User existingUser = new User(userId, "user@test.com", oldUsername, null, "Test User", null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.existsByUsernameIgnoreCase(newUsername)).thenReturn(false);
-
-        doAnswer(invocation -> {
-            ((User) invocation.getArgument(0)).setUsername(newUsername);
-            return null;
-        }).when(userMapper).updateUsername(any(User.class), any(UpdateUsernameRequest.class));
-
-        User savedUser = new User();
-        savedUser.setId(userId);
-        savedUser.setUsername(newUsername);
-        savedUser.setEmail("user@test.com");
-        savedUser.setName("Test User");
-
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+        when(userRepository.save(any(User.class))).thenReturn(existingUser);
 
         UserResponse expectedResponse = new UserResponse(
                 userId, newUsername, "user@test.com", "Test User",
@@ -171,9 +143,7 @@ class UserServiceTest {
 
         assertNotNull(response);
         assertEquals(newUsername, response.username());
-        verify(userRepository).save(argThat(user ->
-                user.getUsername().equals(newUsername)
-        ));
+        verify(userRepository).save(argThat(user -> user.getUsername().equals(newUsername)));
     }
 
     @Test
@@ -185,7 +155,7 @@ class UserServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.updateUsername(userId, request));
-        assertTrue(ex.getMessage().contains("User not found"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -194,17 +164,14 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         UpdateUsernameRequest request = new UpdateUsernameRequest("taken_user");
 
-        User existingUser = new User();
-        existingUser.setId(userId);
-        existingUser.setUsername("current_user");
-        existingUser.setEmail("user@test.com");
+        User existingUser = new User(userId, "user@test.com", "current_user", null, null, null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.existsByUsernameIgnoreCase("taken_user")).thenReturn(true);
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.updateUsername(userId, request));
-        assertTrue(ex.getMessage().contains("taken_user"));
+        assertTrue(ex.getArgs()[0].equals("taken_user"));
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -214,19 +181,9 @@ class UserServiceTest {
         String username = "same_user";
         UpdateUsernameRequest request = new UpdateUsernameRequest(username);
 
-        User existingUser = new User();
-        existingUser.setId(userId);
-        existingUser.setUsername(username);
-        existingUser.setEmail("user@test.com");
-        existingUser.setName("Test User");
+        User existingUser = new User(userId, "user@test.com", username, null, "Test User", null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
-
-        doAnswer(invocation -> {
-            ((User) invocation.getArgument(0)).setUsername(request.username());
-            return null;
-        }).when(userMapper).updateUsername(any(User.class), any(UpdateUsernameRequest.class));
-
         when(userRepository.save(any(User.class))).thenReturn(existingUser);
 
         UserResponse expectedResponse = new UserResponse(
@@ -246,16 +203,13 @@ class UserServiceTest {
     void softDeleteUser_success() {
         UUID userId = UUID.randomUUID();
 
-        User user = new User();
-        user.setId(userId);
-        user.setUsername("testuser");
-        user.setDeleted(false);
+        User user = new User(userId, null, "testuser", null, null, null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
         userService.softDeleteUser(userId);
 
-        assertTrue(Boolean.TRUE.equals(user.getDeleted()));
+        assertTrue(user.isDeleted());
         assertNotNull(user.getDeletedAt());
         verify(userRepository).save(user);
         verify(refreshTokenRepository).revokeAllByUserId(userId);
@@ -269,24 +223,20 @@ class UserServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.softDeleteUser(userId));
-        assertTrue(ex.getMessage().contains("User not found"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
         verify(refreshTokenRepository, never()).revokeAllByUserId(any());
     }
 
     @Test
-    void softDeleteUser_throws409_whenAlreadyDeleted() {
+    void softDeleteUser_throws404_whenAlreadyDeleted() {
         UUID userId = UUID.randomUUID();
 
-        User user = new User();
-        user.setId(userId);
-        user.setDeleted(true);
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-
-        UserAlreadyDeletedException ex = assertThrows(UserAlreadyDeletedException.class,
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.softDeleteUser(userId));
-        assertTrue(ex.getMessage().contains("already deleted"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
         verify(refreshTokenRepository, never()).revokeAllByUserId(any());
     }
@@ -297,12 +247,6 @@ class UserServiceTest {
 
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
-        User mappedUser = new User();
-        mappedUser.setUsername("john_doe");
-        mappedUser.setEmail("john@test.com");
-        mappedUser.setPasswordHash("password123");
-        mappedUser.setName("John Doe");
-        when(userMapper.toEntity(request)).thenReturn(mappedUser);
 
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -329,9 +273,7 @@ class UserServiceTest {
         String newPassword = "newPass456";
         ChangePasswordRequest request = new ChangePasswordRequest(currentPassword, newPassword);
 
-        User user = new User();
-        user.setId(userId);
-        user.setPasswordHash(passwordEncoder.encode(currentPassword));
+        User user = new User(userId, null, null, passwordEncoder.encode(currentPassword), null, null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
@@ -346,9 +288,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         ChangePasswordRequest request = new ChangePasswordRequest("wrongPassword", "newPass456");
 
-        User user = new User();
-        user.setId(userId);
-        user.setPasswordHash(passwordEncoder.encode("correctPassword"));
+        User user = new User(userId, null, null, passwordEncoder.encode("correctPassword"), null, null, User.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
@@ -367,7 +307,7 @@ class UserServiceTest {
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.changePassword(userId, request));
-        assertTrue(ex.getMessage().contains("User not found"));
+        assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
     }
 }
