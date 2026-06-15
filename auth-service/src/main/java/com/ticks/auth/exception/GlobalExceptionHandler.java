@@ -3,27 +3,33 @@ package com.ticks.auth.exception;
 import com.ticks.auth.dto.response.ApiError;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     private final MessageSource messageSource;
 
@@ -33,6 +39,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MfaException.class)
     public ResponseEntity<ApiError> handleMfa(MfaException ex, HttpServletRequest request) {
+        log.warn("MFA error: {}", ex.getCode(), ex);
         return build(HttpStatus.BAD_REQUEST, "error.title.mfa", ex.getCode(), ex.getArgs(), request);
     }
 
@@ -44,60 +51,71 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        String details = ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> e.getField() + ": " + e.getDefaultMessage())
-                .reduce((a, b) -> a + "; " + b)
-                .orElse(msg("error.validation.invalid", null));
-        return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), details, request);
+        log.warn("Validation error: {}", ex.getMessage(), ex);
+        FieldError fieldError = ex.getBindingResult().getFieldErrors().getFirst();
+        String field = fieldError.getField();
+        String errorMessage = fieldError.getDefaultMessage();
+        String message = "Campo: " + field + ", error: " + (errorMessage != null ? errorMessage : "Invalido");
+        return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), message, request);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> handleBadCredentials(BadCredentialsException ex, HttpServletRequest request) {
+        log.warn("Bad credentials", ex);
         return build(HttpStatus.UNAUTHORIZED, "error.title.auth", "error.auth.invalid_credentials", null, request);
     }
 
     @ExceptionHandler(UsernameNotFoundException.class)
     public ResponseEntity<ApiError> handleUsernameNotFound(UsernameNotFoundException ex, HttpServletRequest request) {
+        log.warn("Username not found", ex);
         return build(HttpStatus.UNAUTHORIZED, "error.title.auth", "error.auth.invalid_credentials", null, request);
     }
 
     @ExceptionHandler(InvalidTokenException.class)
     public ResponseEntity<ApiError> handleInvalidToken(InvalidTokenException ex, HttpServletRequest request) {
+        log.warn("Invalid token: {}", ex.getCode(), ex);
         return build(HttpStatus.UNAUTHORIZED, "error.title.invalid_token", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ApiError> handleDuplicate(DuplicateResourceException ex, HttpServletRequest request) {
+        log.warn("Duplicate resource: {}", ex.getCode(), ex);
         return build(HttpStatus.CONFLICT, "error.title.conflict", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(InvalidPasswordException.class)
     public ResponseEntity<ApiError> handleInvalidPassword(InvalidPasswordException ex, HttpServletRequest request) {
+        log.warn("Invalid password: {}", ex.getCode(), ex);
         return build(HttpStatus.BAD_REQUEST, "error.title.invalid_password", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(UserAlreadyDeletedException.class)
     public ResponseEntity<ApiError> handleAlreadyDeleted(UserAlreadyDeletedException ex, HttpServletRequest request) {
+        log.warn("User already deleted: {}", ex.getCode(), ex);
         return build(HttpStatus.CONFLICT, "error.title.conflict", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleBadArgument(IllegalArgumentException ex, HttpServletRequest request) {
+        log.warn("Bad argument: {}", ex.getMessage(), ex);
         return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", ex.getMessage(), null, request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException ex, HttpServletRequest request) {
+        log.warn("Access denied", ex);
         return build(HttpStatus.FORBIDDEN, "error.title.forbidden", "error.access.denied", null, request);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest request) {
+        log.warn("Type mismatch: {}", ex.getName(), ex);
         return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", "error.param.invalid", new Object[]{ex.getName()}, request);
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ApiError> handleHandlerMethodValidation(HandlerMethodValidationException ex, HttpServletRequest request) {
+        log.warn("Handler validation error: {}", ex.getMessage(), ex);
         String details = ex.getAllValidationResults().stream()
                 .flatMap(r -> r.getResolvableErrors().stream())
                 .map(e -> e.getDefaultMessage())
@@ -108,7 +126,68 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> handleMissingParam(MissingServletRequestParameterException ex, HttpServletRequest request) {
+        log.warn("Missing parameter: {}", ex.getParameterName(), ex);
         return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", "error.param.missing", new Object[]{ex.getParameterName()}, request);
+    }
+
+    @ExceptionHandler(UserNotFoundException.class)
+    public ResponseEntity<ApiError> handleUserNotFound(UserNotFoundException ex, HttpServletRequest request) {
+        log.warn("User not found: {}", ex.getMessage(), ex);
+        return buildRaw(HttpStatus.NOT_FOUND, HttpStatus.NOT_FOUND.getReasonPhrase(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ProcessErrorException.class)
+    public ResponseEntity<ApiError> handleProcessError(ProcessErrorException ex, HttpServletRequest request) {
+        log.error("Process error", ex);
+        return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(CommandException.class)
+    public ResponseEntity<ApiError> handleCommandError(CommandException ex, HttpServletRequest request) {
+        log.error("Command error", ex);
+        return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ApiExternalException.class)
+    public ResponseEntity<ApiError> handleApiExternal(ApiExternalException ex, HttpServletRequest request) {
+        log.error("External API error", ex);
+        return buildRaw(HttpStatus.BAD_GATEWAY, HttpStatus.BAD_GATEWAY.getReasonPhrase(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+        log.warn("Method not supported: {}", ex.getMessage(), ex);
+        return buildRaw(HttpStatus.METHOD_NOT_ALLOWED, HttpStatus.METHOD_NOT_ALLOWED.getReasonPhrase(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
+        log.warn("Media type not supported: {}", ex.getMessage(), ex);
+        return buildRaw(HttpStatus.UNSUPPORTED_MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE.getReasonPhrase(), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleMessageNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        log.warn("Message not readable: {}", ex.getMessage(), ex);
+        return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), "Request body is invalid or missing", request);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.error("Data integrity violation", ex);
+        return buildRaw(HttpStatus.CONFLICT, HttpStatus.CONFLICT.getReasonPhrase(), "Data integrity violation", request);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
+        log.warn("Constraint violation: {}", ex.getMessage(), ex);
+        return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public ResponseEntity<ApiError> handleNoHandler(NoHandlerFoundException ex, HttpServletRequest request) {
+        log.warn("No handler found: {} {}", ex.getHttpMethod(), ex.getRequestURL(), ex);
+        return buildRaw(HttpStatus.NOT_FOUND, HttpStatus.NOT_FOUND.getReasonPhrase(), "The requested resource was not found", request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -121,8 +200,8 @@ public class GlobalExceptionHandler {
         return buildRaw(status, msg(titleKey, null), msg(messageKey, args), request);
     }
 
-    private ResponseEntity<ApiError> buildRaw(HttpStatus status, String title, String message, HttpServletRequest request) {
-        return ResponseEntity.status(status).body(new ApiError(status.value(), title, message, request.getRequestURI()));
+    private ResponseEntity<ApiError> buildRaw(HttpStatus status, String error, String message, HttpServletRequest request) {
+        return ResponseEntity.status(status).body(new ApiError(status.value(), error, message, request.getRequestURI()));
     }
 
     private String msg(String key, Object[] args) {

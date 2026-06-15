@@ -8,6 +8,7 @@ import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
+import com.ticks.auth.exception.UserNotFoundException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -153,7 +154,7 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        UserNotFoundException ex = assertThrows(UserNotFoundException.class,
                 () -> userService.updateUsername(userId, request));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any(UserEntity.class));
@@ -221,7 +222,7 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        UserNotFoundException ex = assertThrows(UserNotFoundException.class,
                 () -> userService.softDeleteUser(userId));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
@@ -234,7 +235,7 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        UserNotFoundException ex = assertThrows(UserNotFoundException.class,
                 () -> userService.softDeleteUser(userId));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
@@ -305,7 +306,7 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        UserNotFoundException ex = assertThrows(UserNotFoundException.class,
                 () -> userService.changePassword(userId, request));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
