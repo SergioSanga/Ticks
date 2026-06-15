@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public final class DisableMfaCommand extends CommandExecutor<UUID, Void> {
+public class DisableMfaCommand extends CommandExecutor<UUID, Void> {
 
     private final MfaService mfaService;
 

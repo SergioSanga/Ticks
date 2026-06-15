@@ -3,8 +3,8 @@ package com.ticks.auth.service.impl;
 import com.ticks.auth.config.JwtProperties;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
-import com.ticks.auth.entity.RefreshToken;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.RefreshTokenEntity;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
@@ -62,7 +62,7 @@ public class AuthServiceImpl implements AuthService {
         );
 
         UUID userId = UUID.fromString(authentication.getName());
-        User user = userRepository.findById(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
         String accessToken = jwtService.generateAccessToken(userId, resolveRole(user));
@@ -90,7 +90,7 @@ public class AuthServiceImpl implements AuthService {
             throw new InvalidTokenException("error.token.invalid");
         }
 
-        RefreshToken storedToken = refreshTokenRepository.findByToken(refreshTokenValue)
+        RefreshTokenEntity storedToken = refreshTokenRepository.findByToken(refreshTokenValue)
                 .orElseThrow(() -> new InvalidTokenException("error.token.not_found"));
 
         if (storedToken.isRevoked()) {
@@ -104,7 +104,7 @@ public class AuthServiceImpl implements AuthService {
         storedToken.revoke();
         refreshTokenRepository.save(storedToken);
 
-        User user = userRepository.findById(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
         String newAccessToken = jwtService.generateAccessToken(userId, resolveRole(user));
@@ -128,7 +128,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private void saveRefreshToken(UUID userId, String tokenValue) {
-        RefreshToken refreshToken = new RefreshToken(
+        RefreshTokenEntity refreshToken = new RefreshTokenEntity(
                 userId,
                 tokenValue,
                 LocalDateTime.now().plus(jwtProperties.refreshTokenExpiration(), ChronoUnit.MILLIS)
@@ -136,7 +136,7 @@ public class AuthServiceImpl implements AuthService {
         refreshTokenRepository.save(refreshToken);
     }
 
-    private String resolveRole(User user) {
+    private String resolveRole(UserEntity user) {
         if (user.getRoleName() != null && !user.getRoleName().isBlank()) {
             return user.getRoleName();
         }

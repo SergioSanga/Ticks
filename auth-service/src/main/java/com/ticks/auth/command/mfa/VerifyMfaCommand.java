@@ -7,7 +7,7 @@ import com.ticks.auth.service.MfaService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class VerifyMfaCommand extends CommandExecutor<MfaVerifyRequest, MfaVerifyResponse> {
+public class VerifyMfaCommand extends CommandExecutor<MfaVerifyRequest, MfaVerifyResponse> {
 
     private final MfaService mfaService;
 

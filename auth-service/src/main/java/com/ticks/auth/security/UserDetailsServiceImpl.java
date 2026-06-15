@@ -1,6 +1,6 @@
 package com.ticks.auth.security;
 
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.repository.UserRepository;
 
@@ -28,12 +28,12 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
-        Optional<User> userOpt = userRepository.findByEmail(login);
+        Optional<UserEntity> userOpt = userRepository.findByEmail(login);
         if (userOpt.isEmpty()) {
             userOpt = userRepository.findByUsername(login);
         }
 
-        User user = userOpt.orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
+        UserEntity user = userOpt.orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
 
         List<GrantedAuthority> authorities = List.of(createRoleAuthority(user));
 
@@ -45,7 +45,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         );
     }
 
-    private GrantedAuthority createRoleAuthority(User user) {
+    private GrantedAuthority createRoleAuthority(UserEntity user) {
         String roleName = user.getRoleName();
 
         WorkspaceRole role = Arrays.stream(WorkspaceRole.values())

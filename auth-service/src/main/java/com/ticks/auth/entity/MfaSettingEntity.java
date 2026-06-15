@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "mfa_settings")
-public class MfaSetting extends Audit {
+public class MfaSettingEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -25,7 +25,7 @@ public class MfaSetting extends Audit {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false, unique = true)
-    private User user;
+    private UserEntity user;
 
     @Column(nullable = false)
     private boolean enabled = false;
@@ -37,15 +37,15 @@ public class MfaSetting extends Audit {
     @Column(length = 255)
     private String email;
 
-    public MfaSetting() {}
+    public MfaSettingEntity() {}
 
-    public MfaSetting(User user) {
+    public MfaSettingEntity(UserEntity user) {
         this.user = user;
         this.email = user.getEmail();
     }
 
     public UUID getId() { return id; }
-    public User getUser() { return user; }
+    public UserEntity getUser() { return user; }
     public boolean isEnabled() { return enabled; }
     public MfaMethod getMethod() { return method; }
     public String getEmail() { return email; }
@@ -64,7 +64,7 @@ public class MfaSetting extends Audit {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        MfaSetting that = (MfaSetting) o;
+        MfaSettingEntity that = (MfaSettingEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

@@ -7,7 +7,7 @@ import com.ticks.auth.service.MfaService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class EnableMfaCommand extends CommandExecutor<EnableMfaInput, MfaStatusResponse> {
+public class EnableMfaCommand extends CommandExecutor<EnableMfaInput, MfaStatusResponse> {
 
     private final MfaService mfaService;
 

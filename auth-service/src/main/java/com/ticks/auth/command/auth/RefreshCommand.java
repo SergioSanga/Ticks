@@ -7,7 +7,7 @@ import com.ticks.auth.service.AuthService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class RefreshCommand extends CommandExecutor<RefreshTokenRequest, AuthResponse> {
+public class RefreshCommand extends CommandExecutor<RefreshTokenRequest, AuthResponse> {
 
     private final AuthService authService;
 

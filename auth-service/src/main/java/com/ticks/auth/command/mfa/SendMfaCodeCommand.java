@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public final class SendMfaCodeCommand extends CommandExecutor<MfaSendCodeRequest, MfaSendCodeResponse> {
+public class SendMfaCodeCommand extends CommandExecutor<MfaSendCodeRequest, MfaSendCodeResponse> {
 
     private final MfaService mfaService;
 

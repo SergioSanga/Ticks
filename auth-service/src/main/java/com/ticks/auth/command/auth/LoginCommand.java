@@ -7,7 +7,7 @@ import com.ticks.auth.service.AuthService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class LoginCommand extends CommandExecutor<LoginRequest, AuthResponse> {
+public class LoginCommand extends CommandExecutor<LoginRequest, AuthResponse> {
 
     private final AuthService authService;
 

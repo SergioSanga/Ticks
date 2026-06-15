@@ -6,7 +6,7 @@ import com.ticks.auth.service.UserService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class CheckUsernameCommand extends CommandExecutor<String, UsernameAvailabilityResponse> {
+public class CheckUsernameCommand extends CommandExecutor<String, UsernameAvailabilityResponse> {
 
     private final UserService userService;
 

@@ -3,8 +3,8 @@ package com.ticks.auth.service;
 import com.ticks.auth.config.JwtProperties;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
-import com.ticks.auth.entity.RefreshToken;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.RefreshTokenEntity;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -82,7 +82,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
-        User user = new User(USER_ID, EMAIL, "testuser", null, "Test User", null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
@@ -103,7 +103,7 @@ class AuthServiceTest {
         assertEquals("testuser", response.username());
         assertEquals("Test User", response.name());
 
-        verify(refreshTokenRepository).save(any(RefreshToken.class));
+        verify(refreshTokenRepository).save(any(RefreshTokenEntity.class));
     }
 
     @Test
@@ -135,9 +135,9 @@ class AuthServiceTest {
 
     @Test
     void refresh_success() {
-        User user = new User(USER_ID, EMAIL, "testuser", null, "Test User", null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
-        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
+        RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
@@ -157,12 +157,12 @@ class AuthServiceTest {
         assertEquals("new-refresh", response.refreshToken());
 
         assertTrue(storedToken.isRevoked());
-        verify(refreshTokenRepository, times(2)).save(any(RefreshToken.class));
+        verify(refreshTokenRepository, times(2)).save(any(RefreshTokenEntity.class));
     }
 
     @Test
     void refresh_deletedUser_throwsInvalidToken() {
-        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
+        RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
@@ -182,7 +182,7 @@ class AuthServiceTest {
 
     @Test
     void refresh_revokedToken_throwsInvalidToken() {
-        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
+        RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
         storedToken.revoke();
 
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
@@ -203,7 +203,7 @@ class AuthServiceTest {
 
     @Test
     void logout_success() {
-        RefreshToken storedToken = new RefreshToken(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
+        RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
 
