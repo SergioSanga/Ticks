@@ -1,6 +1,6 @@
 package com.ticks.auth.exception;
 
-public class CommandException extends RuntimeException {
+public class CommandException extends LocalizedException {
 
     public CommandException(String message) {
         super(message);
@@ -12,5 +12,9 @@ public class CommandException extends RuntimeException {
 
     public CommandException(String message, Throwable cause) {
         super(message, cause);
+    }
+
+    public CommandException(String code, Object... args) {
+        super(code, args);
     }
 }

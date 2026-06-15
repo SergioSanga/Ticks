@@ -132,26 +132,26 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(UserNotFoundException.class)
     public ResponseEntity<ApiError> handleUserNotFound(UserNotFoundException ex, HttpServletRequest request) {
-        log.warn("User not found: {}", ex.getMessage(), ex);
-        return buildRaw(HttpStatus.NOT_FOUND, HttpStatus.NOT_FOUND.getReasonPhrase(), ex.getMessage(), request);
+        log.warn("User not found: {}", ex.getCode(), ex);
+        return build(HttpStatus.NOT_FOUND, "error.title.not_found", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(ProcessErrorException.class)
     public ResponseEntity<ApiError> handleProcessError(ProcessErrorException ex, HttpServletRequest request) {
-        log.error("Process error", ex);
-        return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), request);
+        log.warn("Process error: {}", ex.getCode(), ex);
+        return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(CommandException.class)
     public ResponseEntity<ApiError> handleCommandError(CommandException ex, HttpServletRequest request) {
-        log.error("Command error", ex);
-        return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), ex.getMessage(), request);
+        log.warn("Command error: {}", ex.getCode(), ex);
+        return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(ApiExternalException.class)
     public ResponseEntity<ApiError> handleApiExternal(ApiExternalException ex, HttpServletRequest request) {
-        log.error("External API error", ex);
-        return buildRaw(HttpStatus.BAD_GATEWAY, HttpStatus.BAD_GATEWAY.getReasonPhrase(), ex.getMessage(), request);
+        log.error("External API error: {}", ex.getCode(), ex);
+        return build(HttpStatus.BAD_GATEWAY, "error.title.external_api", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
