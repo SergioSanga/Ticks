@@ -4,8 +4,8 @@ import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.model.entity.Channel;
-import com.ticks.message.model.entity.ChannelMember;
+import com.ticks.message.model.entity.ChannelEntity;
+import com.ticks.message.model.entity.ChannelMemberEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -19,9 +19,9 @@ public interface ChannelMapper {
 
     @Mapping(source = "type", target = "visibility")
     @Mapping(target = "favorite", ignore = true)
-    ChannelResponseDto toResponse(Channel channel);
+    ChannelResponseDto toResponse(ChannelEntity channel);
 
-    List<ChannelResponseDto> toResponse(List<Channel> channels);
+    List<ChannelResponseDto> toResponse(List<ChannelEntity> channels);
 
     @Mapping(source = "visibility", target = "type")
     @Mapping(target = "workspaceId", ignore = true)
@@ -33,12 +33,12 @@ public interface ChannelMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    Channel toEntity(ChannelCreateRequestDto request);
+    ChannelEntity toEntity(ChannelCreateRequestDto request);
 
     @Mapping(source = "type", target = "type")
     @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
     @Mapping(target = "favorite", ignore = true)
-    ChannelDto toDto(Channel channel);
+    ChannelDto toDto(ChannelEntity channel);
 
     @Mapping(source = "type", target = "visibility")
     ChannelResponseDto toResponseFromDto(ChannelDto dto);
@@ -52,18 +52,18 @@ public interface ChannelMapper {
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    Channel toEntity(ChannelDto dto);
+    ChannelEntity toEntity(ChannelDto dto);
 
-    default Set<UUID> mapMemberUserIds(Set<ChannelMember> members) {
+    default Set<UUID> mapMemberUserIds(Set<ChannelMemberEntity> members) {
         if (members == null) return Set.of();
         return members.stream()
-                .map(ChannelMember::getUserId)
+                .map(ChannelMemberEntity::getUserId)
                 .collect(Collectors.toSet());
     }
 
-    ChannelMemberResponseDto toMemberResponse(ChannelMember member);
+    ChannelMemberResponseDto toMemberResponse(ChannelMemberEntity member);
 
-    default List<ChannelDto> toDto(List<Channel> channels) {
+    default List<ChannelDto> toDto(List<ChannelEntity> channels) {
         if (channels == null) return List.of();
         return channels.stream().map(this::toDto).toList();
     }

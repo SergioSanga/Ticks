@@ -3,9 +3,9 @@ package com.ticks.message.service;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.model.entity.Channel;
-import com.ticks.message.model.entity.ChannelMember;
-import com.ticks.message.model.entity.Message;
+import com.ticks.message.model.entity.ChannelEntity;
+import com.ticks.message.model.entity.ChannelMemberEntity;
+import com.ticks.message.model.entity.MessageEntity;
 import com.ticks.message.exception.ChannelNotFoundException;
 import com.ticks.message.exception.DuplicateChannelNameException;
 import com.ticks.message.exception.NotChannelMemberException;
@@ -57,7 +57,7 @@ class ChannelServiceImplTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, userId);
 
         ChannelDto expected = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(userId));
@@ -76,7 +76,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PUBLIC, UUID.randomUUID(), LocalDateTime.now(), LocalDateTime.now()
@@ -84,9 +84,9 @@ class ChannelServiceImplTest {
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(auditManager.audit(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(channelRepository.save(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(channelMapper.toResponse(any(Channel.class))).thenReturn(expectedResponse);
+        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelMapper.toResponse(any(ChannelEntity.class))).thenReturn(expectedResponse);
 
         ChannelResponseDto result = service.addChannelMember(workspaceId, channelId, userId);
 
@@ -99,12 +99,12 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, userId);
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(auditManager.audit(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(channelRepository.save(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.removeChannelMember(workspaceId, channelId, userId);
 
@@ -117,7 +117,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
@@ -126,7 +126,7 @@ class ChannelServiceImplTest {
                 .isInstanceOf(NotChannelMemberException.class)
                 .hasMessageContaining("not a member");
 
-        verify(channelRepository, never()).save(any(Channel.class));
+        verify(channelRepository, never()).save(any(ChannelEntity.class));
     }
 
     @Test
@@ -140,10 +140,10 @@ class ChannelServiceImplTest {
                 ChannelTypeEnum.PRIVATE, creatorId, null, null, Set.of(creatorId)
         );
 
-        Channel mappedEntity = new Channel();
+        ChannelEntity mappedEntity = new ChannelEntity();
         mappedEntity.setWorkspaceId(workspaceId);
 
-        Channel savedEntity = new Channel();
+        ChannelEntity savedEntity = new ChannelEntity();
         savedEntity.setId(channelId);
         savedEntity.setWorkspaceId(workspaceId);
         savedEntity.setName("Engineering");
@@ -156,22 +156,22 @@ class ChannelServiceImplTest {
 
         when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(false);
         when(channelMapper.toEntity(inputDto)).thenReturn(mappedEntity);
-        when(auditManager.audit(any(Channel.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(channelRepository.save(any(Channel.class))).thenAnswer(inv -> {
+        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> {
             Channel ch = inv.getArgument(0);
             ch.setId(channelId);
             ch.setCreatedAt(createdAt);
             ch.setUpdatedAt(createdAt);
             return ch;
         });
-        when(channelMapper.toDto(any(Channel.class))).thenReturn(expectedDto);
+        when(channelMapper.toDto(any(ChannelEntity.class))).thenReturn(expectedDto);
 
         ChannelDto result = service.create(inputDto);
 
         assertThat(result).isSameAs(expectedDto);
         verify(channelMapper).toEntity(inputDto);
-        verify(auditManager).audit(any(Channel.class));
-        verify(channelRepository).save(any(Channel.class));
+        verify(auditManager).audit(any(ChannelEntity.class));
+        verify(channelRepository).save(any(ChannelEntity.class));
     }
 
     @Test
@@ -188,8 +188,8 @@ class ChannelServiceImplTest {
                 .isInstanceOf(DuplicateChannelNameException.class)
                 .hasMessageContaining("Channel name already exists");
 
-        verify(channelRepository, never()).save(any(Channel.class));
-        verify(auditManager, never()).audit(any(Channel.class));
+        verify(channelRepository, never()).save(any(ChannelEntity.class));
+        verify(auditManager, never()).audit(any(ChannelEntity.class));
     }
 
     @Test
@@ -197,7 +197,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, userId);
         ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PUBLIC, userId, LocalDateTime.now(), LocalDateTime.now(), Set.of(userId));
 
@@ -228,8 +228,8 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID firstChannelId = UUID.randomUUID();
         UUID secondChannelId = UUID.randomUUID();
-        Channel firstChannel = channelWithMember(workspaceId, firstChannelId, UUID.randomUUID());
-        Channel secondChannel = channelWithMember(workspaceId, secondChannelId, UUID.randomUUID());
+        ChannelEntity firstChannel = channelWithMember(workspaceId, firstChannelId, UUID.randomUUID());
+        ChannelEntity secondChannel = channelWithMember(workspaceId, secondChannelId, UUID.randomUUID());
         ChannelDto firstDto = new ChannelDto(firstChannelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PUBLIC, UUID.randomUUID(), null, null, Set.of());
         ChannelDto secondDto = new ChannelDto(secondChannelId, workspaceId, "Engineering", "Team coordination",
@@ -249,7 +249,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
         channel.setType(ChannelTypeEnum.PUBLIC);
         ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PUBLIC, UUID.randomUUID(), null, null, Set.of());
@@ -268,7 +268,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, userId);
         channel.setType(ChannelTypeEnum.PRIVATE);
         ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PRIVATE, userId, null, null, Set.of(userId));
@@ -288,7 +288,7 @@ class ChannelServiceImplTest {
         UUID channelId = UUID.randomUUID();
         UUID memberId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, memberId);
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, memberId);
         channel.setType(ChannelTypeEnum.PRIVATE);
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
@@ -303,11 +303,11 @@ class ChannelServiceImplTest {
     void getAllVisibleReturnsPublicAndMemberPrivateChannelsAsDtos() {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel publicChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+        ChannelEntity publicChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
         publicChannel.setType(ChannelTypeEnum.PUBLIC);
-        Channel privateChannelForUser = channelWithMember(workspaceId, UUID.randomUUID(), userId);
+        ChannelEntity privateChannelForUser = channelWithMember(workspaceId, UUID.randomUUID(), userId);
         privateChannelForUser.setType(ChannelTypeEnum.PRIVATE);
-        Channel hiddenPrivateChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+        ChannelEntity hiddenPrivateChannel = channelWithMember(workspaceId, UUID.randomUUID(), UUID.randomUUID());
         hiddenPrivateChannel.setType(ChannelTypeEnum.PRIVATE);
 
         ChannelDto publicDto = new ChannelDto(publicChannel.getId(), workspaceId, "Engineering", "Team coordination",
@@ -330,7 +330,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, userId);
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, userId);
         ChannelDto inputDto = new ChannelDto(
                 channelId, workspaceId, "Product", "Product planning",
                 ChannelTypeEnum.PRIVATE, userId, null, null, Set.of(userId)
@@ -374,24 +374,24 @@ class ChannelServiceImplTest {
                 .isInstanceOf(DuplicateChannelNameException.class)
                 .hasMessageContaining("Channel name already exists");
 
-        verify(channelRepository, never()).save(any(Channel.class));
-        verify(auditManager, never()).audit(any(Channel.class));
+        verify(channelRepository, never()).save(any(ChannelEntity.class));
+        verify(auditManager, never()).audit(any(ChannelEntity.class));
     }
 
     @Test
     void deleteSoftDeletesChannelAndMessages() {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
-        Channel channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
-        Message firstMessage = messageInChannel(channel, UUID.randomUUID());
-        Message secondMessage = messageInChannel(channel, UUID.randomUUID());
+        ChannelEntity channel = channelWithMember(workspaceId, channelId, UUID.randomUUID());
+        MessageEntity firstMessage = messageInChannel(channel, UUID.randomUUID());
+        MessageEntity secondMessage = messageInChannel(channel, UUID.randomUUID());
         channel.getMessages().add(firstMessage);
         channel.getMessages().add(secondMessage);
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(auditManager.audit(any(Channel.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(auditManager.audit(any(Message.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(auditManager.audit(any(MessageEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(channelRepository.save(channel)).thenReturn(channel);
 
         service.delete(workspaceId, channelId);
@@ -419,13 +419,13 @@ class ChannelServiceImplTest {
                 .isInstanceOf(ChannelNotFoundException.class)
                 .hasMessageContaining("Channel not found");
 
-        verify(channelRepository, never()).save(any(Channel.class));
-        verify(auditManager, never()).audit(any(Channel.class));
-        verify(auditManager, never()).audit(any(Message.class));
+        verify(channelRepository, never()).save(any(ChannelEntity.class));
+        verify(auditManager, never()).audit(any(ChannelEntity.class));
+        verify(auditManager, never()).audit(any(MessageEntity.class));
     }
 
-    private Channel channelWithMember(UUID workspaceId, UUID channelId, UUID userId) {
-        Channel channel = new Channel();
+    private ChannelEntity channelWithMember(UUID workspaceId, UUID channelId, UUID userId) {
+        ChannelEntity channel = new ChannelEntity();
         channel.setId(channelId);
         channel.setWorkspaceId(workspaceId);
         channel.setName("Engineering");
@@ -433,7 +433,7 @@ class ChannelServiceImplTest {
         channel.setType(ChannelTypeEnum.PUBLIC);
         channel.setCreatedBy(userId);
 
-        ChannelMember member = new ChannelMember();
+        ChannelMemberEntity member = new ChannelMemberEntity();
         member.setChannel(channel);
         member.setUserId(userId);
         channel.getMembers().add(member);
@@ -441,8 +441,8 @@ class ChannelServiceImplTest {
         return channel;
     }
 
-    private Message messageInChannel(Channel channel, UUID userId) {
-        Message message = new Message();
+    private MessageEntity messageInChannel(ChannelEntity channel, UUID userId) {
+        Message message = new MessageEntity();
         message.setChannel(channel);
         message.setUserId(userId);
         message.setContent("Hello");

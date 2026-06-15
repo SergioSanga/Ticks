@@ -10,21 +10,16 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "message_reactions",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_message_user_emoji", columnNames = {"message_id", "user_id", "emoji"})
-    },
-    indexes = {
-        @Index(name = "idx_message_reactions_message", columnList = "message_id")
-    }
-)
-public class MessageReaction extends Audit implements Auditable {
+@Table(name = "message_files", indexes = {
+    @Index(name = "idx_message_files_message", columnList = "message_id"),
+    @Index(name = "idx_message_files_file", columnList = "file_item_id")
+})
+public class MessageFileEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -32,33 +27,34 @@ public class MessageReaction extends Audit implements Auditable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "message_id", nullable = false)
-    private Message message;
+    private MessageEntity message;
 
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "file_item_id", nullable = false)
+    private FileItemEntity fileItem;
 
-    @Column(nullable = false, length = 50)
-    private String emoji;
+    @Column(name = "order_index", nullable = false)
+    private Integer orderIndex = 0;
 
-    public MessageReaction() {}
+    public MessageFileEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public Message getMessage() { return message; }
-    public void setMessage(Message message) { this.message = message; }
+    public MessageEntity getMessage() { return message; }
+    public void setMessage(MessageEntity message) { this.message = message; }
 
-    public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
+    public FileItemEntity getFileItem() { return fileItem; }
+    public void setFileItem(FileItemEntity fileItem) { this.fileItem = fileItem; }
 
-    public String getEmoji() { return emoji; }
-    public void setEmoji(String emoji) { this.emoji = emoji; }
+    public Integer getOrderIndex() { return orderIndex; }
+    public void setOrderIndex(Integer orderIndex) { this.orderIndex = orderIndex; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        MessageReaction that = (MessageReaction) o;
+        MessageFileEntity that = (MessageFileEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

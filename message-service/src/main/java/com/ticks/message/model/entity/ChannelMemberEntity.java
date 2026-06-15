@@ -29,7 +29,7 @@ import java.util.UUID;
         @Index(name = "idx_channel_members_user", columnList = "user_id")
     }
 )
-public class ChannelMember extends Audit implements Auditable {
+public class ChannelMemberEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -37,7 +37,7 @@ public class ChannelMember extends Audit implements Auditable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "channel_id", nullable = false)
-    private Channel channel;
+    private ChannelEntity channel;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -55,7 +55,7 @@ public class ChannelMember extends Audit implements Auditable {
     @Column(nullable = false)
     private ChannelRoleEnum role = ChannelRoleEnum.MEMBER;
 
-    public ChannelMember() {}
+    public ChannelMemberEntity() {}
 
     @Override
     protected void onCreate() {
@@ -66,8 +66,8 @@ public class ChannelMember extends Audit implements Auditable {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public Channel getChannel() { return channel; }
-    public void setChannel(Channel channel) { this.channel = channel; }
+    public ChannelEntity getChannel() { return channel; }
+    public void setChannel(ChannelEntity channel) { this.channel = channel; }
 
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
@@ -87,7 +87,7 @@ public class ChannelMember extends Audit implements Auditable {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        ChannelMember that = (ChannelMember) o;
+        ChannelMemberEntity that = (ChannelMemberEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

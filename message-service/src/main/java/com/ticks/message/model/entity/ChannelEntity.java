@@ -29,7 +29,7 @@ import java.util.UUID;
         @Index(name = "idx_channels_name", columnList = "name")
     }
 )
-public class Channel extends Audit implements Auditable {
+public class ChannelEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -52,12 +52,12 @@ public class Channel extends Audit implements Auditable {
     private UUID createdBy;
 
     @OneToMany(mappedBy = "channel", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<ChannelMember> members = new HashSet<>();
+    private Set<ChannelMemberEntity> members = new HashSet<>();
 
     @OneToMany(mappedBy = "channel", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<Message> messages = new HashSet<>();
+    private Set<MessageEntity> messages = new HashSet<>();
 
-    public Channel() {}
+    public ChannelEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -77,17 +77,17 @@ public class Channel extends Audit implements Auditable {
     public UUID getCreatedBy() { return createdBy; }
     public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
 
-    public Set<ChannelMember> getMembers() { return members; }
-    public void setMembers(Set<ChannelMember> members) { this.members = members; }
+    public Set<ChannelMemberEntity> getMembers() { return members; }
+    public void setMembers(Set<ChannelMemberEntity> members) { this.members = members; }
 
-    public Set<Message> getMessages() { return messages; }
-    public void setMessages(Set<Message> messages) { this.messages = messages; }
+    public Set<MessageEntity> getMessages() { return messages; }
+    public void setMessages(Set<MessageEntity> messages) { this.messages = messages; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Channel channel = (Channel) o;
+        ChannelEntity channel = (ChannelEntity) o;
         return id != null && Objects.equals(id, channel.id);
     }
 

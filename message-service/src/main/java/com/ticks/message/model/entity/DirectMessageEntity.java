@@ -27,7 +27,7 @@ import java.util.UUID;
         @Index(name = "idx_dm_user2", columnList = "user2_id")
     }
 )
-public class DirectMessage extends Audit implements Auditable {
+public class DirectMessageEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -43,9 +43,9 @@ public class DirectMessage extends Audit implements Auditable {
     private UUID user2Id;
 
     @OneToMany(mappedBy = "directMessage", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<DmMessage> messages = new HashSet<>();
+    private Set<DmMessageEntity> messages = new HashSet<>();
 
-    public DirectMessage() {}
+    public DirectMessageEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -59,14 +59,14 @@ public class DirectMessage extends Audit implements Auditable {
     public UUID getUser2Id() { return user2Id; }
     public void setUser2Id(UUID user2Id) { this.user2Id = user2Id; }
 
-    public Set<DmMessage> getMessages() { return messages; }
-    public void setMessages(Set<DmMessage> messages) { this.messages = messages; }
+    public Set<DmMessageEntity> getMessages() { return messages; }
+    public void setMessages(Set<DmMessageEntity> messages) { this.messages = messages; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        DirectMessage that = (DirectMessage) o;
+        DirectMessageEntity that = (DirectMessageEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

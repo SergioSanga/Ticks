@@ -28,7 +28,7 @@ import java.util.UUID;
     @Index(name = "idx_messages_parent", columnList = "parent_id"),
     @Index(name = "idx_messages_created_at", columnList = "created_at")
 })
-public class Message extends Audit implements Auditable {
+public class MessageEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,17 +36,17 @@ public class Message extends Audit implements Auditable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "channel_id", nullable = false)
-    private Channel channel;
+    private ChannelEntity channel;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
-    private Message parent;
+    private MessageEntity parent;
 
     @OneToMany(mappedBy = "parent")
-    private Set<Message> replies = new HashSet<>();
+    private Set<MessageEntity> replies = new HashSet<>();
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
@@ -65,27 +65,27 @@ public class Message extends Audit implements Auditable {
     private Boolean contentDeleted = false;
 
     @OneToMany(mappedBy = "message", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<MessageReaction> reactions = new HashSet<>();
+    private Set<MessageReactionEntity> reactions = new HashSet<>();
 
     @OneToMany(mappedBy = "message", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<MessageFile> files = new HashSet<>();
+    private Set<MessageFileEntity> files = new HashSet<>();
 
-    public Message() {}
+    public MessageEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public Channel getChannel() { return channel; }
-    public void setChannel(Channel channel) { this.channel = channel; }
+    public ChannelEntity getChannel() { return channel; }
+    public void setChannel(ChannelEntity channel) { this.channel = channel; }
 
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
 
-    public Message getParent() { return parent; }
-    public void setParent(Message parent) { this.parent = parent; }
+    public MessageEntity getParent() { return parent; }
+    public void setParent(MessageEntity parent) { this.parent = parent; }
 
-    public Set<Message> getReplies() { return replies; }
-    public void setReplies(Set<Message> replies) { this.replies = replies; }
+    public Set<MessageEntity> getReplies() { return replies; }
+    public void setReplies(Set<MessageEntity> replies) { this.replies = replies; }
 
     public String getContent() { return content; }
     public void setContent(String content) { this.content = content; }
@@ -102,17 +102,17 @@ public class Message extends Audit implements Auditable {
     public Boolean getContentDeleted() { return contentDeleted; }
     public void setContentDeleted(Boolean contentDeleted) { this.contentDeleted = contentDeleted; }
 
-    public Set<MessageReaction> getReactions() { return reactions; }
-    public void setReactions(Set<MessageReaction> reactions) { this.reactions = reactions; }
+    public Set<MessageReactionEntity> getReactions() { return reactions; }
+    public void setReactions(Set<MessageReactionEntity> reactions) { this.reactions = reactions; }
 
-    public Set<MessageFile> getFiles() { return files; }
-    public void setFiles(Set<MessageFile> files) { this.files = files; }
+    public Set<MessageFileEntity> getFiles() { return files; }
+    public void setFiles(Set<MessageFileEntity> files) { this.files = files; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Message message = (Message) o;
+        MessageEntity message = (MessageEntity) o;
         return id != null && Objects.equals(id, message.id);
     }
 

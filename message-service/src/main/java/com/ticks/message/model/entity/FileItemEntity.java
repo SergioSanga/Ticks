@@ -26,7 +26,7 @@ import java.util.UUID;
     @Index(name = "idx_file_items_parent", columnList = "parent_id"),
     @Index(name = "idx_file_items_created_by", columnList = "created_by")
 })
-public class FileItem extends Audit implements Auditable {
+public class FileItemEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -37,10 +37,10 @@ public class FileItem extends Audit implements Auditable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
-    private FileItem parent;
+    private FileItemEntity parent;
 
     @OneToMany(mappedBy = "parent")
-    private Set<FileItem> children = new HashSet<>();
+    private Set<FileItemEntity> children = new HashSet<>();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -82,7 +82,7 @@ public class FileItem extends Audit implements Auditable {
     @Column(length = 50)
     private String icon;
 
-    public FileItem() {}
+    public FileItemEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -90,11 +90,11 @@ public class FileItem extends Audit implements Auditable {
     public UUID getWorkspaceId() { return workspaceId; }
     public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
 
-    public FileItem getParent() { return parent; }
-    public void setParent(FileItem parent) { this.parent = parent; }
+    public FileItemEntity getParent() { return parent; }
+    public void setParent(FileItemEntity parent) { this.parent = parent; }
 
-    public Set<FileItem> getChildren() { return children; }
-    public void setChildren(Set<FileItem> children) { this.children = children; }
+    public Set<FileItemEntity> getChildren() { return children; }
+    public void setChildren(Set<FileItemEntity> children) { this.children = children; }
 
     public FileTypeEnum getType() { return type; }
     public void setType(FileTypeEnum type) { this.type = type; }
@@ -139,7 +139,7 @@ public class FileItem extends Audit implements Auditable {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        FileItem fileItem = (FileItem) o;
+        FileItemEntity fileItem = (FileItemEntity) o;
         return id != null && Objects.equals(id, fileItem.id);
     }
 

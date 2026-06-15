@@ -23,7 +23,7 @@ import java.util.UUID;
     @Index(name = "idx_dm_messages_sender", columnList = "sender_id"),
     @Index(name = "idx_dm_messages_created_at", columnList = "created_at")
 })
-public class DmMessage extends Audit implements Auditable {
+public class DmMessageEntity extends Audit implements Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -31,7 +31,7 @@ public class DmMessage extends Audit implements Auditable {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "dm_id", nullable = false)
-    private DirectMessage directMessage;
+    private DirectMessageEntity directMessage;
 
     @Column(name = "sender_id", nullable = false)
     private UUID senderId;
@@ -46,13 +46,13 @@ public class DmMessage extends Audit implements Auditable {
     @Column(nullable = false)
     private Boolean edited = false;
 
-    public DmMessage() {}
+    public DmMessageEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public DirectMessage getDirectMessage() { return directMessage; }
-    public void setDirectMessage(DirectMessage directMessage) { this.directMessage = directMessage; }
+    public DirectMessageEntity getDirectMessage() { return directMessage; }
+    public void setDirectMessage(DirectMessageEntity directMessage) { this.directMessage = directMessage; }
 
     public UUID getSenderId() { return senderId; }
     public void setSenderId(UUID senderId) { this.senderId = senderId; }
@@ -70,7 +70,7 @@ public class DmMessage extends Audit implements Auditable {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        DmMessage that = (DmMessage) o;
+        DmMessageEntity that = (DmMessageEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 
