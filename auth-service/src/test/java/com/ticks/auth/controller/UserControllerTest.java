@@ -125,7 +125,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"taken\"}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Conflict"));
+                .andExpect(jsonPath("$.code").value("error.duplicate.username"));
     }
 
     @Test
@@ -195,7 +195,7 @@ class UserControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"currentPassword\":\"wrongPass\",\"newPassword\":\"newPass456\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("Invalid password"))
+                .andExpect(jsonPath("$.code").value("error.password.incorrect"))
                 .andExpect(jsonPath("$.message").value("Current password is incorrect"));
     }
 

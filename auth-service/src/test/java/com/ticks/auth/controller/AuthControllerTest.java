@@ -89,7 +89,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"wrong@test.com\",\"password\":\"wrong\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.error").value("Authentication failed"));
+                .andExpect(jsonPath("$.code").value("AUTH_FAILED"));
     }
 
     @Test
@@ -126,7 +126,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"expired-token\"}"))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.error").value("Invalid token"))
+                .andExpect(jsonPath("$.code").value("error.token.expired"))
                 .andExpect(jsonPath("$.message").value("Refresh token has expired"));
     }
 
@@ -181,7 +181,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"john_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"John Doe\"}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.code").value("error.duplicate.username"))
                 .andExpect(jsonPath("$.message").value("Username already exists: john_doe"));
     }
 
@@ -193,7 +193,7 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"jane_doe\",\"email\":\"john@test.com\",\"password\":\"12345678\",\"name\":\"Jane Doe\"}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Conflict"))
+                .andExpect(jsonPath("$.code").value("error.duplicate.email"))
                 .andExpect(jsonPath("$.message").value("Email already exists: john@test.com"));
     }
 
