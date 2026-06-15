@@ -28,6 +28,7 @@ import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.command.input.UpdateMemberRoleInput;
 import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
+import com.ticks.message.constants.SecurityConstants;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
@@ -119,7 +120,7 @@ public class ChannelController {
     })
     public ResponseEntity<List<ChannelResponseDto>> getAll(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId) {
         return ResponseEntity.ok(getAllChannelsCommand.execute(new GetAllChannelsInput(workspaceId, userId)));
@@ -134,7 +135,7 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> get(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
@@ -151,7 +152,7 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> create(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID creatorId,
             @Valid @RequestBody ChannelCreateRequestDto request) {
@@ -170,11 +171,11 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> update(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelUpdateRequestDto request) {
@@ -192,11 +193,11 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> patch(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelPatchRequestDto request) {
@@ -214,11 +215,11 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> updateVisibility(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelVisibilityRequestDto request) {
@@ -234,11 +235,11 @@ public class ChannelController {
     })
     public ResponseEntity<Void> delete(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = false)
-            @RequestHeader(value = "X-Workspace-Role", required = false) String workspaceRole,
+            @RequestHeader(value = SecurityConstants.WORKSPACE_ROLE_HEADER, required = false) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
         deleteChannelCommand.execute(new DeleteChannelInput(workspaceId, channelId, userId, workspaceRole));
@@ -255,11 +256,11 @@ public class ChannelController {
     })
     public ResponseEntity<InviteChannelMembersResponseDto> inviteMembers(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader("X-Workspace-Role") String workspaceRole,
+            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody InviteUsersToChannelRequestDto request) {
@@ -278,7 +279,7 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> favorite(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
@@ -296,7 +297,7 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> unfavorite(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
@@ -314,7 +315,7 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelMemberResponseDto> updateMemberRole(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
@@ -335,7 +336,7 @@ public class ChannelController {
     })
     public ResponseEntity<List<ChannelMemberResponseDto>> getMembers(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
@@ -354,7 +355,7 @@ public class ChannelController {
     })
     public ResponseEntity<ChannelResponseDto> join(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
@@ -371,7 +372,7 @@ public class ChannelController {
     })
     public ResponseEntity<Void> leave(
             @Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
-            @RequestHeader("X-Workspace-Id") UUID workspaceId,
+            @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
