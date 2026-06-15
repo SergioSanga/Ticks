@@ -1,6 +1,6 @@
 package com.ticks.auth.security;
 
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.repository.UserRepository;
 
@@ -54,7 +54,7 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private SimpleGrantedAuthority createRoleAuthority(User user) {
+    private SimpleGrantedAuthority createRoleAuthority(UserEntity user) {
         String roleName = user.getRoleName();
 
         WorkspaceRole role = Arrays.stream(WorkspaceRole.values())

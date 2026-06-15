@@ -7,7 +7,7 @@ import com.ticks.auth.command.user.GetCurrentUserCommand;
 import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.exception.InvalidPasswordException;
@@ -65,7 +65,7 @@ class UserControllerTest {
     }
 
     private void authenticateAs(UUID userId) {
-        User user = new User(userId, null, null, null, null, null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, null, null, null, null, UserEntity.UserStatus.OFFLINE);
         var auth = new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList());
         SecurityContextHolder.getContext().setAuthentication(auth);
     }

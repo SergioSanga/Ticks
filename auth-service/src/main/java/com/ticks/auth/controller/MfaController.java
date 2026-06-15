@@ -13,7 +13,7 @@ import com.ticks.auth.dto.request.MfaVerifyRequest;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -67,19 +67,19 @@ public class MfaController {
     }
 
     @GetMapping(ApiRoutes.STATUS)
-    public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal User user) {
+    public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal UserEntity user) {
         return ResponseEntity.ok(getMfaStatusCommand.execute(user.getId()));
     }
 
     @PostMapping(ApiRoutes.ENABLE)
     public ResponseEntity<MfaStatusResponse> enable(
-            @AuthenticationPrincipal User user,
+            @AuthenticationPrincipal UserEntity user,
             @Valid @RequestBody MfaEnableRequest request) {
         return ResponseEntity.ok(enableMfaCommand.execute(new EnableMfaInput(user.getId(), user.getEmail(), request.email())));
     }
 
     @PostMapping(ApiRoutes.DISABLE)
-    public ResponseEntity<Void> disable(@AuthenticationPrincipal User user) {
+    public ResponseEntity<Void> disable(@AuthenticationPrincipal UserEntity user) {
         disableMfaCommand.execute(user.getId());
         return ResponseEntity.noContent().build();
     }

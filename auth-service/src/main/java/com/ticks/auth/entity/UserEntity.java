@@ -21,7 +21,7 @@ import java.util.UUID;
 @Table(name = "users", indexes = {
     @Index(name = "idx_users_status", columnList = "status")
 })
-public class User extends Audit {
+public class UserEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -49,9 +49,9 @@ public class User extends Audit {
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.OFFLINE;
 
-    public User() {}
+    public UserEntity() {}
 
-    public User(UUID id, String email, String username, String passwordHash, String name,
+    public UserEntity(UUID id, String email, String username, String passwordHash, String name,
                 String avatarUrl, UserStatus status) {
         this.id = id;
         this.email = email;
@@ -82,7 +82,7 @@ public class User extends Audit {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        User user = (User) o;
+        UserEntity user = (UserEntity) o;
         return id != null && Objects.equals(id, user.id);
     }
 

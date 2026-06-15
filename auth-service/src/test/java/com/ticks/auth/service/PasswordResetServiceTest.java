@@ -1,7 +1,7 @@
 package com.ticks.auth.service;
 
 import com.ticks.auth.dto.response.ResetChallengeResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.impl.PasswordResetServiceImpl;
@@ -35,7 +35,7 @@ class PasswordResetServiceTest {
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private PasswordResetService service;
 
-    private User user;
+    private UserEntity user;
     private static final UUID USER_ID = UUID.randomUUID();
     private static final String EMAIL = "test@example.com";
 
@@ -43,7 +43,7 @@ class PasswordResetServiceTest {
     void setUp() {
         service = new PasswordResetServiceImpl(
                 userRepository, emailService, passwordEncoder, 6, 10, 3);
-        user = new User(USER_ID, EMAIL, "testuser", "hash", "Test", null, User.UserStatus.OFFLINE);
+        user = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test", null, UserEntity.UserStatus.OFFLINE);
     }
 
     @Test

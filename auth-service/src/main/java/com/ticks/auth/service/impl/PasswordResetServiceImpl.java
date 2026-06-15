@@ -1,7 +1,7 @@
 package com.ticks.auth.service.impl;
 
 import com.ticks.auth.dto.response.ResetChallengeResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.EmailService;
@@ -54,7 +54,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     public ResetChallengeResponse createChallenge(String email) {
-        User user = userRepository.findByEmail(email).orElse(null);
+        UserEntity user =userRepository.findByEmail(email).orElse(null);
         if (user == null) {
             return new ResetChallengeResponse(null);
         }
@@ -116,7 +116,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new InvalidTokenException("error.reset.code_expired");
         }
 
-        User user = userRepository.findByEmail(challenge.email)
+        UserEntity user =userRepository.findByEmail(challenge.email)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
         user.changePassword(passwordEncoder.encode(newPassword));

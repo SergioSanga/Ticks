@@ -13,7 +13,7 @@ import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.MessageResponse;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -62,20 +62,20 @@ public class UserController {
     }
 
     @GetMapping(ApiRoutes.ME)
-    public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
+    public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal UserEntity user) {
         return ResponseEntity.ok(getCurrentUserCommand.execute(user.getId()));
     }
 
     @PatchMapping(ApiRoutes.ME_USERNAME)
     public ResponseEntity<UserResponse> updateUsername(
-            @AuthenticationPrincipal User user,
+            @AuthenticationPrincipal UserEntity user,
             @Valid @RequestBody UpdateUsernameRequest request) {
         return ResponseEntity.ok(updateUsernameCommand.execute(new UpdateUsernameInput(user.getId(), request)));
     }
 
     @PatchMapping(ApiRoutes.ME_PASSWORD)
     public ResponseEntity<MessageResponse> changePassword(
-            @AuthenticationPrincipal User user,
+            @AuthenticationPrincipal UserEntity user,
             @Valid @RequestBody ChangePasswordRequest request) {
         changePasswordCommand.execute(new ChangePasswordInput(user.getId(), request));
         String message = messageSource.getMessage("success.password_updated", null,
@@ -84,7 +84,7 @@ public class UserController {
     }
 
     @DeleteMapping(ApiRoutes.ME)
-    public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal User user) {
+    public ResponseEntity<Void> deleteUser(@AuthenticationPrincipal UserEntity user) {
         deleteUserCommand.execute(user.getId());
         return ResponseEntity.noContent().build();
     }

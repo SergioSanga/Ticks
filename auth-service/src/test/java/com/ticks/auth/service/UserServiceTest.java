@@ -5,7 +5,7 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.mapper.UserMapper;
@@ -78,14 +78,14 @@ class UserServiceTest {
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
 
-        User savedUser = new User(userId, "john@test.com", "john_doe", null, "John Doe", null, User.UserStatus.OFFLINE);
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
+        UserEntity savedUser = new UserEntity(userId, "john@test.com", "john_doe", null, "John Doe", null, UserEntity.UserStatus.OFFLINE);
+        when(userRepository.save(any(UserEntity.class))).thenReturn(savedUser);
 
         UserResponse expectedResponse = new UserResponse(
                 userId, "john_doe", "john@test.com", "John Doe",
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
-        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+        when(userMapper.toResponse(any(UserEntity.class))).thenReturn(expectedResponse);
 
         UserResponse response = userService.createUser(request);
 
@@ -104,7 +104,7 @@ class UserServiceTest {
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
         assertTrue(ex.getArgs()[0].equals("john_doe"));
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
@@ -117,7 +117,7 @@ class UserServiceTest {
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
         assertTrue(ex.getArgs()[0].equals("john@test.com"));
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
@@ -127,17 +127,17 @@ class UserServiceTest {
         String newUsername = "new_user";
         UpdateUsernameRequest request = new UpdateUsernameRequest(newUsername);
 
-        User existingUser = new User(userId, "user@test.com", oldUsername, null, "Test User", null, User.UserStatus.OFFLINE);
+        UserEntity existingUser = new UserEntity(userId, "user@test.com", oldUsername, null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.existsByUsernameIgnoreCase(newUsername)).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenReturn(existingUser);
+        when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
 
         UserResponse expectedResponse = new UserResponse(
                 userId, newUsername, "user@test.com", "Test User",
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
-        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+        when(userMapper.toResponse(any(UserEntity.class))).thenReturn(expectedResponse);
 
         UserResponse response = userService.updateUsername(userId, request);
 
@@ -156,7 +156,7 @@ class UserServiceTest {
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> userService.updateUsername(userId, request));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
@@ -164,7 +164,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         UpdateUsernameRequest request = new UpdateUsernameRequest("taken_user");
 
-        User existingUser = new User(userId, "user@test.com", "current_user", null, null, null, User.UserStatus.OFFLINE);
+        UserEntity existingUser = new UserEntity(userId, "user@test.com", "current_user", null, null, null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.existsByUsernameIgnoreCase("taken_user")).thenReturn(true);
@@ -172,7 +172,7 @@ class UserServiceTest {
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.updateUsername(userId, request));
         assertTrue(ex.getArgs()[0].equals("taken_user"));
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).save(any(UserEntity.class));
     }
 
     @Test
@@ -181,16 +181,16 @@ class UserServiceTest {
         String username = "same_user";
         UpdateUsernameRequest request = new UpdateUsernameRequest(username);
 
-        User existingUser = new User(userId, "user@test.com", username, null, "Test User", null, User.UserStatus.OFFLINE);
+        UserEntity existingUser = new UserEntity(userId, "user@test.com", username, null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
-        when(userRepository.save(any(User.class))).thenReturn(existingUser);
+        when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
 
         UserResponse expectedResponse = new UserResponse(
                 userId, username, "user@test.com", "Test User",
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
-        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+        when(userMapper.toResponse(any(UserEntity.class))).thenReturn(expectedResponse);
 
         UserResponse response = userService.updateUsername(userId, request);
 
@@ -203,7 +203,7 @@ class UserServiceTest {
     void softDeleteUser_success() {
         UUID userId = UUID.randomUUID();
 
-        User user = new User(userId, null, "testuser", null, null, null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, "testuser", null, null, null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
@@ -248,13 +248,13 @@ class UserServiceTest {
         when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
 
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UserResponse expectedResponse = new UserResponse(
                 UUID.randomUUID(), "john_doe", "john@test.com", "John Doe",
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
-        when(userMapper.toResponse(any(User.class))).thenReturn(expectedResponse);
+        when(userMapper.toResponse(any(UserEntity.class))).thenReturn(expectedResponse);
 
         userService.createUser(request);
 
@@ -273,7 +273,7 @@ class UserServiceTest {
         String newPassword = "newPass456";
         ChangePasswordRequest request = new ChangePasswordRequest(currentPassword, newPassword);
 
-        User user = new User(userId, null, null, passwordEncoder.encode(currentPassword), null, null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode(currentPassword), null, null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
@@ -288,7 +288,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         ChangePasswordRequest request = new ChangePasswordRequest("wrongPassword", "newPass456");
 
-        User user = new User(userId, null, null, passwordEncoder.encode("correctPassword"), null, null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode("correctPassword"), null, null, UserEntity.UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
