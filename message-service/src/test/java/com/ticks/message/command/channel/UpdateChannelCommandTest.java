@@ -61,6 +61,7 @@ class UpdateChannelCommandTest {
                 ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
+        when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
         when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);

@@ -158,7 +158,7 @@ class ChannelServiceImplTest {
         when(channelMapper.toEntity(inputDto)).thenReturn(mappedEntity);
         when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> {
-            Channel ch = inv.getArgument(0);
+            ChannelEntity ch = inv.getArgument(0);
             ch.setId(channelId);
             ch.setCreatedAt(createdAt);
             ch.setUpdatedAt(createdAt);
@@ -442,7 +442,7 @@ class ChannelServiceImplTest {
     }
 
     private MessageEntity messageInChannel(ChannelEntity channel, UUID userId) {
-        Message message = new MessageEntity();
+        MessageEntity message = new MessageEntity();
         message.setChannel(channel);
         message.setUserId(userId);
         message.setContent("Hello");

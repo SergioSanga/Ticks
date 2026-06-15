@@ -62,6 +62,7 @@ class PatchChannelCommandTest {
         );
         ChannelPatchRequestDto request = new ChannelPatchRequestDto("  Product  ", null, null);
 
+        when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
         when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);
@@ -87,6 +88,7 @@ class PatchChannelCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelPatchRequestDto request = new ChannelPatchRequestDto(null, null, null);
 
+        when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request)))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("At least one field must be provided");
