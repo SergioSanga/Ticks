@@ -1,5 +1,6 @@
 package com.ticks.auth.security;
 
+import com.ticks.auth.dto.transfer.AuthenticatedUser;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.repository.UserRepository;
@@ -41,9 +42,10 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
                 UUID userId = UUID.fromString(userIdHeader);
                 userRepository.findById(userId).ifPresent(user -> {
                     if (!user.isDeleted()) {
+                        AuthenticatedUser principal = new AuthenticatedUser(user.getId(), user.getEmail());
                         UsernamePasswordAuthenticationToken authentication =
                                 new UsernamePasswordAuthenticationToken(
-                                        user, null, List.of(createRoleAuthority(user)));
+                                        principal, null, List.of(createRoleAuthority(user)));
                         SecurityContextHolder.getContext().setAuthentication(authentication);
                     }
                 });

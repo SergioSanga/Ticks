@@ -6,7 +6,7 @@ import com.ticks.auth.service.UserService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class ChangePasswordCommand extends CommandExecutor<ChangePasswordInput, Void> {
+public class ChangePasswordCommand extends CommandExecutor<ChangePasswordInput, Void> {
 
     private final UserService userService;
 

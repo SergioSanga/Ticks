@@ -7,7 +7,7 @@ import com.ticks.auth.service.UserService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class UpdateUsernameCommand extends CommandExecutor<UpdateUsernameInput, UserResponse> {
+public class UpdateUsernameCommand extends CommandExecutor<UpdateUsernameInput, UserResponse> {
 
     private final UserService userService;
 

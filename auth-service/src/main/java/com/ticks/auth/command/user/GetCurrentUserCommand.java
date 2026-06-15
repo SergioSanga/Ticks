@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public final class GetCurrentUserCommand extends CommandExecutor<UUID, UserResponse> {
+public class GetCurrentUserCommand extends CommandExecutor<UUID, UserResponse> {
 
     private final UserService userService;
 
