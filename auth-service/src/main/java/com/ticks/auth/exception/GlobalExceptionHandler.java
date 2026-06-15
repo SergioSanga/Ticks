@@ -130,9 +130,9 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", "error.param.missing", new Object[]{ex.getParameterName()}, request);
     }
 
-    @ExceptionHandler(UserNotFoundException.class)
-    public ResponseEntity<ApiError> handleUserNotFound(UserNotFoundException ex, HttpServletRequest request) {
-        log.warn("User not found: {}", ex.getCode(), ex);
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFound(NotFoundException ex, HttpServletRequest request) {
+        log.warn("Not found: {}", ex.getCode(), ex);
         return build(HttpStatus.NOT_FOUND, "error.title.not_found", ex.getCode(), ex.getArgs(), request);
     }
 
