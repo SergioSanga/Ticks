@@ -7,7 +7,7 @@ import com.ticks.auth.service.UserService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class RegisterCommand extends CommandExecutor<RegisterRequest, UserResponse> {
+public class RegisterCommand extends CommandExecutor<RegisterRequest, UserResponse> {
 
     private final UserService userService;
 

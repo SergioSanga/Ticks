@@ -3,8 +3,8 @@ package com.ticks.auth.service.impl;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
-import com.ticks.auth.entity.MfaSetting;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.MfaSettingEntity;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.MfaException;
 import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaSettingRepository;
@@ -68,14 +68,14 @@ public class MfaServiceImpl implements MfaService {
     @Transactional
     @Override
     public MfaStatusResponse enableMfa(UUID userId, String userEmail, String emailOverride) {
-        MfaSetting setting = mfaSettingRepository.findByUserId(userId)
+        MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .orElseGet(() -> {
-                    User user = userRepository.findById(userId)
+                    UserEntity user =userRepository.findById(userId)
                             .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
-                    return new MfaSetting(user);
+                    return new MfaSettingEntity(user);
                 });
 
-        setting.enable(MfaSetting.MfaMethod.EMAIL, resolveEmail(userEmail, emailOverride));
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, resolveEmail(userEmail, emailOverride));
 
         mfaSettingRepository.save(setting);
         log.info("MFA enabled for user {}", userId);
@@ -97,18 +97,18 @@ public class MfaServiceImpl implements MfaService {
     @Override
     public MfaStatusResponse getStatus(UUID userId) {
         return mfaSettingRepository.findByUserId(userId)
-                .filter(MfaSetting::isEnabled)
+                .filter(MfaSettingEntity::isEnabled)
                 .map(mapper::toStatusResponse)
                 .orElseGet(mapper::disabledResponse);
     }
 
     @Override
     public MfaSendCodeResponse sendCode(UUID userId) {
-        User user = userRepository.findById(userId)
+        UserEntity user =userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
-        MfaSetting setting = mfaSettingRepository.findByUserId(userId)
-                .filter(MfaSetting::isEnabled)
+        MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
+                .filter(MfaSettingEntity::isEnabled)
                 .orElseThrow(() -> new MfaException("error.mfa.not_enabled"));
 
         String challengeToken = UUID.randomUUID().toString();

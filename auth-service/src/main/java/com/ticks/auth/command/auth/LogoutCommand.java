@@ -6,7 +6,7 @@ import com.ticks.auth.service.AuthService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class LogoutCommand extends CommandExecutor<LogoutRequest, Void> {
+public class LogoutCommand extends CommandExecutor<LogoutRequest, Void> {
 
     private final AuthService authService;
 

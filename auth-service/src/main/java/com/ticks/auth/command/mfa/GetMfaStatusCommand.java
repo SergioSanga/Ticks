@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import java.util.UUID;
 
 @Service
-public final class GetMfaStatusCommand extends CommandExecutor<UUID, MfaStatusResponse> {
+public class GetMfaStatusCommand extends CommandExecutor<UUID, MfaStatusResponse> {
 
     private final MfaService mfaService;
 

@@ -7,7 +7,7 @@ import com.ticks.auth.service.PasswordResetService;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class ForgotPasswordCommand extends CommandExecutor<ForgotPasswordRequest, ResetChallengeResponse> {
+public class ForgotPasswordCommand extends CommandExecutor<ForgotPasswordRequest, ResetChallengeResponse> {
 
     private final PasswordResetService passwordResetService;
 

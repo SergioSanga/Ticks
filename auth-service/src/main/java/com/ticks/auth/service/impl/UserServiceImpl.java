@@ -5,7 +5,7 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
@@ -39,7 +39,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UserResponse getUserById(UUID userId) {
-        User user = userRepository.findById(userId)
+        UserEntity user =userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
@@ -62,8 +62,8 @@ public class UserServiceImpl implements UserService {
             throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
-        User user = new User(null, request.email(), request.username(),
-                passwordEncoder.encode(request.password()), request.name(), null, User.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(null, request.email(), request.username(),
+                passwordEncoder.encode(request.password()), request.name(), null, UserEntity.UserStatus.OFFLINE);
         user.assignRole(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);
@@ -73,7 +73,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
-        User user = userRepository.findById(userId)
+        UserEntity user =userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
@@ -89,7 +89,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void softDeleteUser(UUID id) {
-        User user = userRepository.findById(id)
+        UserEntity user =userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         user.delete();
@@ -101,7 +101,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        User user = userRepository.findById(userId)
+        UserEntity user =userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {

@@ -3,8 +3,8 @@ package com.ticks.auth.service;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
-import com.ticks.auth.entity.MfaSetting;
-import com.ticks.auth.entity.User;
+import com.ticks.auth.entity.MfaSettingEntity;
+import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.MfaException;
 import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaSettingRepository;
@@ -42,7 +42,7 @@ class MfaServiceTest {
     private MfaService mfaService;
 
     private UUID userId;
-    private User user;
+    private UserEntity user;
 
     @BeforeEach
     void setUp() {
@@ -51,13 +51,13 @@ class MfaServiceTest {
                 6, 5, 3
         );
         userId = UUID.randomUUID();
-        user = new User(userId, "test@example.com", "testuser", "hash", "Test", null, User.UserStatus.ONLINE);
+        user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserEntity.UserStatus.ONLINE);
     }
 
     @Test
     void sendCodeSucceeds() {
-        MfaSetting setting = new MfaSetting(user);
-        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -87,8 +87,8 @@ class MfaServiceTest {
 
     @Test
     void verifyCodeFailsWithWrongCode() {
-        MfaSetting setting = new MfaSetting(user);
-        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -102,8 +102,8 @@ class MfaServiceTest {
 
     @Test
     void verifyCodeExceedsMaxAttempts() {
-        MfaSetting setting = new MfaSetting(user);
-        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
@@ -126,13 +126,13 @@ class MfaServiceTest {
 
     @Test
     void enableMfaSucceeds() {
-        MfaSetting setting = new MfaSetting(user);
+        MfaSettingEntity setting = new MfaSettingEntity(user);
         MfaStatusResponse expectedResponse = new MfaStatusResponse(true, "EMAIL", "test@test.com");
 
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(mfaSettingRepository.save(any(MfaSetting.class))).thenReturn(setting);
-        when(mapper.toStatusResponse(any(MfaSetting.class))).thenReturn(expectedResponse);
+        when(mfaSettingRepository.save(any(MfaSettingEntity.class))).thenReturn(setting);
+        when(mapper.toStatusResponse(any(MfaSettingEntity.class))).thenReturn(expectedResponse);
 
         MfaStatusResponse response = mfaService.enableMfa(userId, "test@example.com", "test@test.com");
 
@@ -143,8 +143,8 @@ class MfaServiceTest {
 
     @Test
     void disableMfaSucceeds() {
-        MfaSetting setting = new MfaSetting(user);
-        setting.enable(MfaSetting.MfaMethod.EMAIL, "test@example.com");
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
 
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
 

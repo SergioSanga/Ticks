@@ -1,13 +1,13 @@
 package com.ticks.auth.repository;
 
-import com.ticks.auth.entity.PasswordResetToken;
+import com.ticks.auth.entity.PasswordResetTokenEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetToken, UUID> {
+public interface PasswordResetTokenRepository extends JpaRepository<PasswordResetTokenEntity, UUID> {
 
-    Optional<PasswordResetToken> findByToken(String token);
+    Optional<PasswordResetTokenEntity> findByToken(String token);
 }
