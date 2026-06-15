@@ -1,4 +1,4 @@
-package com.ticks.message.entity;
+package com.ticks.message.model.entity;
 
 import com.ticks.message.constants.ChannelTypeEnum;
 import jakarta.persistence.CascadeType;

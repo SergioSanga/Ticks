@@ -1,6 +1,6 @@
-package com.ticks.message.repository;
+package com.ticks.message.model.repository;
 
-import com.ticks.message.entity.Channel;
+import com.ticks.message.model.entity.Channel;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

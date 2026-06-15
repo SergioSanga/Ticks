@@ -1,6 +1,6 @@
-package com.ticks.message.repository;
+package com.ticks.message.model.repository;
 
-import com.ticks.message.entity.Auditable;
+import com.ticks.message.model.entity.Auditable;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;

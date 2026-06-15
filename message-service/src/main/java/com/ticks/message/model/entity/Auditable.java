@@ -1,4 +1,4 @@
-package com.ticks.message.entity;
+package com.ticks.message.model.entity;
 
 import java.time.LocalDateTime;
 
