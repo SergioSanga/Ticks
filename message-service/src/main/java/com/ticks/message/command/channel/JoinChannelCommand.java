@@ -8,6 +8,7 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.AlreadyChannelMemberException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -17,18 +18,21 @@ public final class JoinChannelCommand extends CommandExecutor<JoinChannelInput, 
 
     private final ChannelService channelService;
 
-    public JoinChannelCommand(ChannelService channelService) {
+    private final MessageManager messageManager;
+
+    public JoinChannelCommand(ChannelService channelService, MessageManager messageManager) {
         this.channelService = channelService;
+        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(JoinChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
         if (dto.type() != ChannelTypeEnum.PUBLIC) {
-            throw new ForbiddenChannelOperationException("Only public channels can be joined directly");
+            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.publicOnly"));
         }
         if (dto.memberUserIds().contains(input.userId())) {
-            throw new AlreadyChannelMemberException("User is already a member of this channel");
+            throw new AlreadyChannelMemberException(messageManager.getMessage("error.channel.alreadyMember"));
         }
         log.info("User {} joining channel {}", input.userId(), input.channelId());
     }

@@ -1,6 +1,7 @@
 package com.ticks.message.exception;
 
 import com.ticks.message.dto.response.ApiError;
+import com.ticks.message.util.function.MessageManager;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,12 +21,18 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    private final MessageManager messageManager;
+
+    public GlobalExceptionHandler(MessageManager messageManager) {
+        this.messageManager = messageManager;
+    }
+
     @ExceptionHandler(DuplicateChannelNameException.class)
     public ResponseEntity<ApiError> handleDuplicateChannelName(DuplicateChannelNameException ex, HttpServletRequest request) {
         log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.CONFLICT.value(),
-                "A channel with the same name already exists.",
+                messageManager.getMessage("error.summary.conflict"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -42,7 +49,7 @@ public class GlobalExceptionHandler {
         log.warn("Forbidden request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.FORBIDDEN.value(),
-                "You are not allowed to perform this operation on the channel.",
+                messageManager.getMessage("error.summary.forbidden"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -59,7 +66,7 @@ public class GlobalExceptionHandler {
         log.warn("Channel not found on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.NOT_FOUND.value(),
-                "The requested channel does not exist.",
+                messageManager.getMessage("error.summary.notFound"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -75,7 +82,7 @@ public class GlobalExceptionHandler {
         log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.CONFLICT.value(),
-                "User is already a member of this channel.",
+                messageManager.getMessage("error.summary.alreadyMember"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -91,7 +98,7 @@ public class GlobalExceptionHandler {
         log.warn("Not found on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.NOT_FOUND.value(),
-                "User is not a member of this channel.",
+                messageManager.getMessage("error.summary.notMember"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -123,7 +130,7 @@ public class GlobalExceptionHandler {
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                "Cannot leave the channel.",
+                messageManager.getMessage("error.summary.cannotLeave"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -157,7 +164,7 @@ public class GlobalExceptionHandler {
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                "Invalid Request Parameters",
+                messageManager.getMessage("error.summary.invalidParams"),
                 ex.getMessage(),
                 request.getRequestURI()
         );

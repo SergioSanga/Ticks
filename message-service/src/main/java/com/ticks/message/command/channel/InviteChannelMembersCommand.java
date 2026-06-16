@@ -8,6 +8,7 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -21,16 +22,18 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
+    private final MessageManager messageManager;
 
-    public InviteChannelMembersCommand(ChannelService channelService, ChannelMapper channelMapper) {
+    public InviteChannelMembersCommand(ChannelService channelService, ChannelMapper channelMapper, MessageManager messageManager) {
         this.channelService = channelService;
         this.channelMapper = channelMapper;
+        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(InviteChannelMembersInput input) {
         if (input.request().memberIds() == null || input.request().memberIds().isEmpty()) {
-            throw new IllegalArgumentException("At least one member must be specified");
+            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.atLeastOneMember"));
         }
         log.info("Inviting {} users to channel {} in workspace {}", input.request().memberIds().size(), input.channelId(), input.workspaceId());
     }
@@ -40,11 +43,11 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
         ChannelDto channel = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
 
         if (channel.type() == ChannelTypeEnum.PRIVATE && !channelService.canEditWorkspace(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException("Only workspace admins can invite users to private channels");
+            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.privateInvite.forbidden"));
         }
 
         if (!channel.memberUserIds().contains(input.userId())) {
-            throw new ForbiddenChannelOperationException("You must be a channel member to invite others");
+            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.memberInvite.forbidden"));
         }
 
 

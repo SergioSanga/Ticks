@@ -7,6 +7,7 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -16,16 +17,18 @@ public final class UpdateChannelVisibilityCommand extends CommandExecutor<Update
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
+    private final MessageManager messageManager;
 
-    public UpdateChannelVisibilityCommand(ChannelService channelService, ChannelMapper channelMapper) {
+    public UpdateChannelVisibilityCommand(ChannelService channelService, ChannelMapper channelMapper, MessageManager messageManager) {
         this.channelService = channelService;
         this.channelMapper = channelMapper;
+        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(UpdateChannelVisibilityInput input) {
         if (!channelService.canEditWorkspace(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
+            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.edit.forbidden"));
         }
         log.info("Updating visibility for channel {} in workspace {}", input.channelId(), input.workspaceId());
     }

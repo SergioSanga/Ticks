@@ -7,6 +7,7 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.ForbiddenChannelOperationException;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -16,18 +17,21 @@ public final class DeleteChannelCommand extends CommandExecutor<DeleteChannelInp
 
     private final ChannelService channelService;
 
-    public DeleteChannelCommand(ChannelService channelService) {
+    private final MessageManager messageManager;
+
+    public DeleteChannelCommand(ChannelService channelService, MessageManager messageManager) {
         this.channelService = channelService;
+        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(DeleteChannelInput input) {
         if (!channelService.canEditWorkspace(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
+            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.delete.forbidden"));
         }
         ChannelDto dto = channelService.get(input.workspaceId(), input.channelId());
         if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
-            throw new CannotLeaveDefaultChannelException("Cannot delete the default channel");
+            throw new CannotLeaveDefaultChannelException(messageManager.getMessage("error.channel.cannotDeleteDefault"));
         }
         log.info("Deleting channel {} in workspace {}", input.channelId(), input.workspaceId());
     }

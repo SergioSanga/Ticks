@@ -9,6 +9,7 @@ import com.ticks.message.exception.CannotLeaveChannelException;
 import com.ticks.message.exception.CannotLeaveDefaultChannelException;
 import com.ticks.message.exception.NotChannelMemberException;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -20,18 +21,21 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
 
     private final ChannelService channelService;
 
-    public LeaveChannelCommand(ChannelService channelService) {
+    private final MessageManager messageManager;
+
+    public LeaveChannelCommand(ChannelService channelService, MessageManager messageManager) {
         this.channelService = channelService;
+        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(LeaveChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
         if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
-            throw new CannotLeaveDefaultChannelException("Cannot leave the default channel");
+            throw new CannotLeaveDefaultChannelException(messageManager.getMessage("error.channel.cannotLeaveDefault"));
         }
         if (!dto.memberUserIds().contains(input.userId())) {
-            throw new NotChannelMemberException("User is not a member of this channel");
+            throw new NotChannelMemberException(messageManager.getMessage("error.channel.notMember"));
         }
         log.info("User {} leaving channel {} in workspace {}", input.userId(), input.channelId(), input.workspaceId());
     }
@@ -45,7 +49,7 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
                 UUID newOwnerId = input.request() != null ? input.request().newOwnerId() : null;
                 if (newOwnerId == null) {
                     throw new CannotLeaveChannelException(
-                            "Cannot leave the channel. You are the only owner. Transfer ownership to another member first.");
+                            messageManager.getMessage("error.channel.cannotLeave.onlyOwner"));
                 }
                 channelService.updateMemberRole(input.workspaceId(), input.channelId(), newOwnerId, ChannelRoleEnum.OWNER);
             }
