@@ -5,6 +5,7 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
@@ -23,6 +24,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,22 +55,22 @@ class UserServiceTest {
 
     @Test
     void isUsernameAvailable_returnsTrue_whenNotTaken() {
-        when(userRepository.existsByUsernameIgnoreCase("new_user")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("new_user")).thenReturn(false);
 
         UsernameAvailabilityResponse response = userService.isUsernameAvailable("new_user");
 
         assertTrue(response.available());
-        verify(userRepository).existsByUsernameIgnoreCase("new_user");
+        verify(userRepository).existsByUsernameIgnoreCaseAndDeletedFalse("new_user");
     }
 
     @Test
     void isUsernameAvailable_returnsFalse_whenTaken() {
-        when(userRepository.existsByUsernameIgnoreCase("taken_user")).thenReturn(true);
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("taken_user")).thenReturn(true);
 
         UsernameAvailabilityResponse response = userService.isUsernameAvailable("taken_user");
 
         assertFalse(response.available());
-        verify(userRepository).existsByUsernameIgnoreCase("taken_user");
+        verify(userRepository).existsByUsernameIgnoreCaseAndDeletedFalse("taken_user");
     }
 
     @Test
@@ -76,8 +78,8 @@ class UserServiceTest {
         RegisterRequest request = new RegisterRequest("john_doe", "john@test.com", "password123", "John Doe");
         UUID userId = UUID.randomUUID();
 
-        when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
-        when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("john_doe")).thenReturn(false);
+        when(userRepository.existsByEmailAndDeletedFalse("john@test.com")).thenReturn(false);
 
         UserEntity savedUser = new UserEntity(userId, "john@test.com", "john_doe", null, "John Doe", null, UserEntity.UserStatus.OFFLINE);
         when(userRepository.save(any(UserEntity.class))).thenReturn(savedUser);
@@ -100,7 +102,7 @@ class UserServiceTest {
     void createUserThrowsWhenUsernameExists() {
         RegisterRequest request = new RegisterRequest("john_doe", "john@test.com", "password123", "John Doe");
 
-        when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(true);
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("john_doe")).thenReturn(true);
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
@@ -112,8 +114,8 @@ class UserServiceTest {
     void createUserThrowsWhenEmailExists() {
         RegisterRequest request = new RegisterRequest("jane_doe", "john@test.com", "password123", "Jane Doe");
 
-        when(userRepository.existsByUsernameIgnoreCase("jane_doe")).thenReturn(false);
-        when(userRepository.existsByEmail("john@test.com")).thenReturn(true);
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("jane_doe")).thenReturn(false);
+        when(userRepository.existsByEmailAndDeletedFalse("john@test.com")).thenReturn(true);
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.createUser(request));
@@ -130,8 +132,8 @@ class UserServiceTest {
 
         UserEntity existingUser = new UserEntity(userId, "user@test.com", oldUsername, null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
-        when(userRepository.existsByUsernameIgnoreCase(newUsername)).thenReturn(false);
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.of(existingUser));
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(newUsername)).thenReturn(false);
         when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
 
         UserResponse expectedResponse = new UserResponse(
@@ -152,7 +154,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         UpdateUsernameRequest request = new UpdateUsernameRequest("new_user");
 
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.empty());
 
         NotFoundException ex = assertThrows(NotFoundException.class,
                 () -> userService.updateUsername(userId, request));
@@ -167,8 +169,8 @@ class UserServiceTest {
 
         UserEntity existingUser = new UserEntity(userId, "user@test.com", "current_user", null, null, null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
-        when(userRepository.existsByUsernameIgnoreCase("taken_user")).thenReturn(true);
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.of(existingUser));
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("taken_user")).thenReturn(true);
 
         DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
                 () -> userService.updateUsername(userId, request));
@@ -184,7 +186,7 @@ class UserServiceTest {
 
         UserEntity existingUser = new UserEntity(userId, "user@test.com", username, null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
 
         UserResponse expectedResponse = new UserResponse(
@@ -197,7 +199,7 @@ class UserServiceTest {
 
         assertNotNull(response);
         assertEquals(username, response.username());
-        verify(userRepository, never()).existsByUsernameIgnoreCase(anyString());
+        verify(userRepository, never()).existsByUsernameIgnoreCaseAndDeletedFalse(anyString());
     }
 
     @Test
@@ -206,48 +208,49 @@ class UserServiceTest {
 
         UserEntity user = new UserEntity(userId, null, "testuser", null, null, null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.of(user));
+        when(refreshTokenRepository.findByUserIdAndRevokedFalse(userId)).thenReturn(Collections.emptyList());
 
         userService.softDeleteUser(userId);
 
         assertTrue(user.isDeleted());
         assertNotNull(user.getDeletedAt());
         verify(userRepository).save(user);
-        verify(refreshTokenRepository).revokeAllByUserId(userId);
+        verify(refreshTokenRepository).findByUserIdAndRevokedFalse(userId);
     }
 
     @Test
     void softDeleteUser_throws404_whenNotFound() {
         UUID userId = UUID.randomUUID();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.empty());
 
         NotFoundException ex = assertThrows(NotFoundException.class,
                 () -> userService.softDeleteUser(userId));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
-        verify(refreshTokenRepository, never()).revokeAllByUserId(any());
+        verify(refreshTokenRepository, never()).findByUserIdAndRevokedFalse(any());
     }
 
     @Test
     void softDeleteUser_throws404_whenAlreadyDeleted() {
         UUID userId = UUID.randomUUID();
 
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.empty());
 
         NotFoundException ex = assertThrows(NotFoundException.class,
                 () -> userService.softDeleteUser(userId));
         assertTrue(ex.getMessage().contains("error.user.not_found"));
         verify(userRepository, never()).save(any());
-        verify(refreshTokenRepository, never()).revokeAllByUserId(any());
+        verify(refreshTokenRepository, never()).findByUserIdAndRevokedFalse(any());
     }
 
     @Test
     void createUserEncodesPassword() {
         RegisterRequest request = new RegisterRequest("john_doe", "john@test.com", "password123", "John Doe");
 
-        when(userRepository.existsByUsernameIgnoreCase("john_doe")).thenReturn(false);
-        when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
+        when(userRepository.existsByUsernameIgnoreCaseAndDeletedFalse("john_doe")).thenReturn(false);
+        when(userRepository.existsByEmailAndDeletedFalse("john@test.com")).thenReturn(false);
 
         when(userRepository.save(any(UserEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -276,7 +279,7 @@ class UserServiceTest {
 
         UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode(currentPassword), null, null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.of(user));
 
         userService.changePassword(userId, request);
 
@@ -291,7 +294,7 @@ class UserServiceTest {
 
         UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode("correctPassword"), null, null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.of(user));
 
         InvalidPasswordException ex = assertThrows(InvalidPasswordException.class,
                 () -> userService.changePassword(userId, request));
@@ -304,7 +307,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         ChangePasswordRequest request = new ChangePasswordRequest("oldPass123", "newPass456");
 
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndDeletedFalse(userId)).thenReturn(Optional.empty());
 
         NotFoundException ex = assertThrows(NotFoundException.class,
                 () -> userService.changePassword(userId, request));

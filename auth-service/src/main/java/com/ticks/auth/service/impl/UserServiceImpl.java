@@ -5,6 +5,7 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
@@ -19,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -40,7 +42,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UserResponse getUserById(UUID userId) {
-        UserEntity user =userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
@@ -48,18 +50,18 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UsernameAvailabilityResponse isUsernameAvailable(String username) {
-        boolean exists = userRepository.existsByUsernameIgnoreCase(username);
+        boolean exists = userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(username);
         return new UsernameAvailabilityResponse(!exists);
     }
 
     @Transactional
     @Override
     public UserResponse createUser(RegisterRequest request) {
-        if (userRepository.existsByUsernameIgnoreCase(request.username())) {
+        if (userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(request.username())) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
-        if (userRepository.existsByEmail(request.email())) {
+        if (userRepository.existsByEmailAndDeletedFalse(request.email())) {
             throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
@@ -74,11 +76,11 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
-        UserEntity user =userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
-                && userRepository.existsByUsernameIgnoreCase(request.username())) {
+                && userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(request.username())) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
@@ -90,19 +92,21 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void softDeleteUser(UUID id) {
-        UserEntity user =userRepository.findById(id)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         user.delete();
         userRepository.save(user);
 
-        refreshTokenRepository.revokeAllByUserId(id);
+        List<RefreshTokenEntity> tokens = refreshTokenRepository.findByUserIdAndRevokedFalse(id);
+        tokens.forEach(RefreshTokenEntity::revoke);
+        refreshTokenRepository.saveAll(tokens);
     }
 
     @Transactional
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        UserEntity user =userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {

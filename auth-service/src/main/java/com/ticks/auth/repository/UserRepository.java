@@ -13,14 +13,16 @@ import java.util.UUID;
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
 
-    Optional<UserEntity> findByEmail(String email);
+    Optional<UserEntity> findByEmailAndDeletedFalse(String email);
 
-    Optional<UserEntity> findByUsername(String username);
+    Optional<UserEntity> findByUsernameAndDeletedFalse(String username);
 
-    boolean existsByEmail(String email);
+    Optional<UserEntity> findByIdAndDeletedFalse(UUID id);
 
-    boolean existsByUsername(String username);
+    boolean existsByEmailAndDeletedFalse(String email);
 
-    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserEntity u WHERE LOWER(u.username) = LOWER(:username)")
-    boolean existsByUsernameIgnoreCase(@Param("username") String username);
+    boolean existsByUsernameAndDeletedFalse(String username);
+
+    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserEntity u WHERE LOWER(u.username) = LOWER(:username) AND u.deleted = false")
+    boolean existsByUsernameIgnoreCaseAndDeletedFalse(@Param("username") String username);
 }
