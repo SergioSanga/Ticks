@@ -5,7 +5,7 @@ import com.ticks.message.command.input.InviteChannelMembersInput;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import com.ticks.message.util.function.MessageManager;
@@ -33,7 +33,7 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
     @Override
     protected void preExecute(InviteChannelMembersInput input) {
         if (input.request().memberIds() == null || input.request().memberIds().isEmpty()) {
-            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.atLeastOneMember"));
+            throw new ForbiddenException(messageManager.getMessage("error.channel.atLeastOneMember"));
         }
         log.info("Inviting {} users to channel {} in workspace {}", input.request().memberIds().size(), input.channelId(), input.workspaceId());
     }
@@ -43,11 +43,11 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
         ChannelDto channel = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
 
         if (channel.type() == ChannelTypeEnum.PRIVATE && !channelService.canEditWorkspace(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.privateInvite.forbidden"));
+            throw new ForbiddenException(messageManager.getMessage("error.channel.privateInvite.forbidden"));
         }
 
         if (!channel.memberUserIds().contains(input.userId())) {
-            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.memberInvite.forbidden"));
+            throw new ForbiddenException(messageManager.getMessage("error.channel.memberInvite.forbidden"));
         }
 
 

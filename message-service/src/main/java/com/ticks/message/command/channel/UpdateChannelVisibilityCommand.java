@@ -4,7 +4,7 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.UpdateChannelVisibilityInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import com.ticks.message.util.function.MessageManager;
@@ -28,7 +28,7 @@ public final class UpdateChannelVisibilityCommand extends CommandExecutor<Update
     @Override
     protected void preExecute(UpdateChannelVisibilityInput input) {
         if (!channelService.canEditWorkspace(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.edit.forbidden"));
+            throw new ForbiddenException(messageManager.getMessage("error.channel.edit.forbidden"));
         }
         log.info("Updating visibility for channel {} in workspace {}", input.channelId(), input.workspaceId());
     }

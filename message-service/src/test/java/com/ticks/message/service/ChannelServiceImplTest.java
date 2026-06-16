@@ -6,13 +6,13 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.model.entity.ChannelEntity;
 import com.ticks.message.model.entity.ChannelMemberEntity;
 import com.ticks.message.model.entity.MessageEntity;
-import com.ticks.message.exception.ChannelNotFoundException;
-import com.ticks.message.exception.DuplicateChannelNameException;
-import com.ticks.message.exception.NotChannelMemberException;
+import com.ticks.message.exception.ConflictException;
+import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.model.repository.AuditManager;
 import com.ticks.message.model.repository.ChannelRepository;
 import com.ticks.message.service.impl.ChannelServiceImpl;
+import com.ticks.message.util.function.MessageManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +28,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,11 +46,15 @@ class ChannelServiceImplTest {
     @Mock
     private AuditManager auditManager;
 
+    @Mock
+    private MessageManager messageManager;
+
     private ChannelServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ChannelServiceImpl(channelRepository, channelMapper, auditManager);
+        service = new ChannelServiceImpl(channelRepository, channelMapper, auditManager, messageManager);
+        lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -123,8 +129,8 @@ class ChannelServiceImplTest {
                 .thenReturn(Optional.of(channel));
 
         assertThatThrownBy(() -> service.removeChannelMember(workspaceId, channelId, userId))
-                .isInstanceOf(NotChannelMemberException.class)
-                .hasMessageContaining("not a member");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("error.channel.notMember");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
     }
@@ -185,8 +191,8 @@ class ChannelServiceImplTest {
         when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(inputDto))
-                .isInstanceOf(DuplicateChannelNameException.class)
-                .hasMessageContaining("Channel name already exists");
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("error.channel.nameExists");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
         verify(auditManager, never()).audit(any(ChannelEntity.class));
@@ -219,8 +225,8 @@ class ChannelServiceImplTest {
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.get(workspaceId, channelId))
-                .isInstanceOf(ChannelNotFoundException.class)
-                .hasMessageContaining("Channel not found");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("error.channel.notFound");
     }
 
     @Test
@@ -295,8 +301,8 @@ class ChannelServiceImplTest {
                 .thenReturn(Optional.of(channel));
 
         assertThatThrownBy(() -> service.getVisible(workspaceId, channelId, userId))
-                .isInstanceOf(ChannelNotFoundException.class)
-                .hasMessageContaining("Channel not found");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("error.channel.notFound");
     }
 
     @Test
@@ -371,8 +377,8 @@ class ChannelServiceImplTest {
                 .thenReturn(true);
 
         assertThatThrownBy(() -> service.update(workspaceId, channelId, inputDto))
-                .isInstanceOf(DuplicateChannelNameException.class)
-                .hasMessageContaining("Channel name already exists");
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("error.channel.nameExists");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
         verify(auditManager, never()).audit(any(ChannelEntity.class));
@@ -416,8 +422,8 @@ class ChannelServiceImplTest {
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.delete(workspaceId, channelId))
-                .isInstanceOf(ChannelNotFoundException.class)
-                .hasMessageContaining("Channel not found");
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("error.channel.notFound");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
         verify(auditManager, never()).audit(any(ChannelEntity.class));

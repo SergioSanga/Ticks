@@ -9,9 +9,8 @@ import com.ticks.message.model.entity.ChannelMemberEntity;
 import com.ticks.message.model.entity.MessageEntity;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.constants.WorkspaceRoleEnum;
-import com.ticks.message.exception.ChannelNotFoundException;
-import com.ticks.message.exception.DuplicateChannelNameException;
-import com.ticks.message.exception.NotChannelMemberException;
+import com.ticks.message.exception.ConflictException;
+import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.model.repository.AuditManager;
 import com.ticks.message.model.repository.ChannelRepository;
@@ -54,7 +53,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional(readOnly = true)
     public ChannelDto get(UUID workspaceId, UUID channelId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
         return channelMapper.toDto(channel);
     }
 
@@ -69,13 +68,13 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional(readOnly = true)
     public ChannelDto getVisible(UUID workspaceId, UUID channelId, UUID userId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         if (channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId)) {
             return withFavorite(channelMapper.toDto(channel), channel, userId);
         }
 
-        throw new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound"));
+        throw new NotFoundException(messageManager.getMessage("error.channel.notFound"));
     }
 
     @Override
@@ -96,7 +95,7 @@ public class ChannelServiceImpl implements ChannelService {
 
         if (channelRepository.existsByWorkspaceIdAndName(dto.workspaceId(), channelName)) {
             log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, dto.workspaceId());
-            throw new DuplicateChannelNameException(messageManager.getMessage("error.channel.nameExists"));
+            throw new ConflictException(messageManager.getMessage("error.channel.nameExists"));
         }
 
         ChannelEntity channel = channelMapper.toEntity(dto);
@@ -124,12 +123,12 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional
     public ChannelDto update(UUID workspaceId, UUID channelId, ChannelDto dto) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         String channelName = dto.name().trim();
         if (channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, channelName, channelId)) {
             log.warn("Channel update rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
-            throw new DuplicateChannelNameException(messageManager.getMessage("error.channel.nameExists"));
+            throw new ConflictException(messageManager.getMessage("error.channel.nameExists"));
         }
 
         channel.setName(channelName);
@@ -146,7 +145,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional(readOnly = true)
     public ChannelDto getChannelWithMembersData(UUID workspaceId, UUID channelId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
         return channelMapper.toDto(channel);
     }
 
@@ -154,10 +153,10 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional(readOnly = true)
     public List<ChannelMemberResponseDto> getChannelMembers(UUID workspaceId, UUID channelId, UUID userId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         if (channel.getType() == ChannelTypeEnum.PRIVATE && !isMember(channel, userId)) {
-            throw new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound"));
+            throw new NotFoundException(messageManager.getMessage("error.channel.notFound"));
         }
 
         return channel.getMembers().stream()
@@ -169,7 +168,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional
     public ChannelResponseDto addChannelMember(UUID workspaceId, UUID channelId, UUID userId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         ChannelMemberEntity member =                 new ChannelMemberEntity();
         member.setChannel(channel);
@@ -186,12 +185,12 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional
     public void removeChannelMember(UUID workspaceId, UUID channelId, UUID userId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         ChannelMemberEntity member = channel.getMembers().stream()
                 .filter(m -> m.getUserId().equals(userId))
                 .findFirst()
-                .orElseThrow(() -> new NotChannelMemberException(messageManager.getMessage("error.channel.notMember")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         channel.getMembers().remove(member);
         auditManager.audit(channel);
@@ -204,7 +203,7 @@ public class ChannelServiceImpl implements ChannelService {
                        UUID channelId) {
 
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         channel.setDeleted(true);
         channel.setDeletedAt(LocalDateTime.now());
@@ -224,7 +223,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional(readOnly = true)
     public long countChannelOwners(UUID workspaceId, UUID channelId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         return channel.getMembers().stream()
                 .filter(m -> ChannelRoleEnum.OWNER == m.getRole())
@@ -235,25 +234,25 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional(readOnly = true)
     public ChannelRoleEnum getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         return channel.getMembers().stream()
                 .filter(m -> m.getUserId().equals(userId))
                 .findFirst()
                 .map(ChannelMemberEntity::getRole)
-                .orElseThrow(() -> new NotChannelMemberException(messageManager.getMessage("error.channel.notMember")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
     }
 
     @Override
     @Transactional
     public ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRoleEnum newRole) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         ChannelMemberEntity member = channel.getMembers().stream()
                 .filter(m -> m.getUserId().equals(targetUserId))
                 .findFirst()
-                .orElseThrow(() -> new NotChannelMemberException(messageManager.getMessage("error.channel.notMember")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         member.setRole(newRole);
         auditManager.audit(channel);
@@ -266,12 +265,12 @@ public class ChannelServiceImpl implements ChannelService {
     @Transactional
     public void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite) {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-                .orElseThrow(() -> new ChannelNotFoundException(messageManager.getMessage("error.channel.notFound")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
 
         ChannelMemberEntity member = channel.getMembers().stream()
                 .filter(m -> m.getUserId().equals(userId))
                 .findFirst()
-                .orElseThrow(() -> new NotChannelMemberException(messageManager.getMessage("error.channel.notMember")));
+                .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         member.setFavorite(favorite);
         channelRepository.save(channel);

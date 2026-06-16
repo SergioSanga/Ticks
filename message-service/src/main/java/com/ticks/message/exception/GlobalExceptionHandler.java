@@ -27,8 +27,8 @@ public class GlobalExceptionHandler {
         this.messageManager = messageManager;
     }
 
-    @ExceptionHandler(DuplicateChannelNameException.class)
-    public ResponseEntity<ApiError> handleDuplicateChannelName(DuplicateChannelNameException ex, HttpServletRequest request) {
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiError> handleConflict(ConflictException ex, HttpServletRequest request) {
         log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.CONFLICT.value(),
@@ -40,9 +40,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
-    @ExceptionHandler(ForbiddenChannelOperationException.class)
-    public ResponseEntity<ApiError> handleForbiddenChannelOperation(
-            ForbiddenChannelOperationException ex,
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiError> handleForbidden(
+            ForbiddenException ex,
             HttpServletRequest request
     ) {
 
@@ -57,13 +57,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
-    @ExceptionHandler(ChannelNotFoundException.class)
-    public ResponseEntity<ApiError> handleChannelNotFound(
-            ChannelNotFoundException ex,
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFound(
+            NotFoundException ex,
             HttpServletRequest request
     ) {
 
-        log.warn("Channel not found on {}: {}", request.getRequestURI(), ex.getMessage());
+        log.warn("Not found on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.NOT_FOUND.value(),
                 messageManager.getMessage("error.summary.notFound"),
@@ -74,63 +74,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler(AlreadyChannelMemberException.class)
-    public ResponseEntity<ApiError> handleAlreadyChannelMember(
-            AlreadyChannelMemberException ex,
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> handleBadRequest(
+            BadRequestException ex,
             HttpServletRequest request
     ) {
-        log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
-        ApiError error = new ApiError(
-                HttpStatus.CONFLICT.value(),
-                messageManager.getMessage("error.summary.alreadyMember"),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
 
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
-    }
-
-    @ExceptionHandler(NotChannelMemberException.class)
-    public ResponseEntity<ApiError> handleNotChannelMember(
-            NotChannelMemberException ex,
-            HttpServletRequest request
-    ) {
-        log.warn("Not found on {}: {}", request.getRequestURI(), ex.getMessage());
-        ApiError error = new ApiError(
-                HttpStatus.NOT_FOUND.value(),
-                messageManager.getMessage("error.summary.notMember"),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-
-    @ExceptionHandler(CannotLeaveDefaultChannelException.class)
-    public ResponseEntity<ApiError> handleCannotLeaveDefaultChannel(
-            CannotLeaveDefaultChannelException ex,
-            HttpServletRequest request
-    ) {
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                ex.getMessage(),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.badRequest().body(error);
-    }
-
-    @ExceptionHandler(CannotLeaveChannelException.class)
-    public ResponseEntity<ApiError> handleCannotLeaveChannel(
-            CannotLeaveChannelException ex,
-            HttpServletRequest request
-    ) {
-        log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
-        ApiError error = new ApiError(
-                HttpStatus.BAD_REQUEST.value(),
-                messageManager.getMessage("error.summary.cannotLeave"),
+                messageManager.getMessage("error.summary.invalidParams"),
                 ex.getMessage(),
                 request.getRequestURI()
         );

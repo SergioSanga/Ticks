@@ -5,8 +5,8 @@ import com.ticks.message.command.input.JoinChannelInput;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.exception.AlreadyChannelMemberException;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.exception.ConflictException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
 import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
@@ -29,10 +29,10 @@ public final class JoinChannelCommand extends CommandExecutor<JoinChannelInput, 
     protected void preExecute(JoinChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
         if (dto.type() != ChannelTypeEnum.PUBLIC) {
-            throw new ForbiddenChannelOperationException(messageManager.getMessage("error.channel.publicOnly"));
+            throw new ForbiddenException(messageManager.getMessage("error.channel.publicOnly"));
         }
         if (dto.memberUserIds().contains(input.userId())) {
-            throw new AlreadyChannelMemberException(messageManager.getMessage("error.channel.alreadyMember"));
+            throw new ConflictException(messageManager.getMessage("error.channel.alreadyMember"));
         }
         log.info("User {} joining channel {}", input.userId(), input.channelId());
     }
