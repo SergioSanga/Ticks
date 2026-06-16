@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,32 +28,44 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
     private static final String USER_ROLE_HEADER = SecurityConstants.USER_ROLE_HEADER;
     private static final String USER_PERMISSIONS_HEADER = SecurityConstants.USER_PERMISSIONS_HEADER;
 
+    private final HandlerExceptionResolver handlerExceptionResolver;
+
+    public UserAuthenticationFilter(HandlerExceptionResolver handlerExceptionResolver) {
+        this.handlerExceptionResolver = handlerExceptionResolver;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        authenticateRequest(request);
+        try {
+            authenticateRequest(request);
+        } catch (IllegalArgumentException e) {
+            log.warn("Rejected request with invalid {} header value", USER_ID_HEADER);
+            SecurityContextHolder.clearContext();
+            handlerExceptionResolver.resolveException(request, response, null, e);
+            return;
+        }
+
         filterChain.doFilter(request, response);
     }
 
     private void authenticateRequest(HttpServletRequest request) {
         String userIdHeader = request.getHeader(USER_ID_HEADER);
         if (userIdHeader == null || userIdHeader.isBlank()) {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(null, null, List.of())
+            );
             return;
         }
 
-        try {
-            UsernamePasswordAuthenticationToken authentication =
-                    buildAuthentication(userIdHeader, request);
+        UsernamePasswordAuthenticationToken authentication =
+                buildAuthentication(userIdHeader, request);
 
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            log.debug("Authenticated request for user {}", authentication.getPrincipal());
-        } catch (IllegalArgumentException ignored) {
-            log.warn("Rejected request with invalid {} header value", USER_ID_HEADER);
-            SecurityContextHolder.clearContext();
-        }
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        log.debug("Authenticated request for user {}", authentication.getPrincipal());
     }
 
     private UsernamePasswordAuthenticationToken buildAuthentication(
