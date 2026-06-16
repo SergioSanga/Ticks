@@ -9,6 +9,7 @@ import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
+import com.ticks.auth.exception.UserNotFoundException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -40,7 +41,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse getUserById(UUID userId) {
         UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
+                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
 
@@ -74,7 +75,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
         UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
+                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
                 && userRepository.existsByUsernameIgnoreCase(request.username())) {
@@ -90,7 +91,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public void softDeleteUser(UUID id) {
         UserEntity user =userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
+                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
 
         user.delete();
         userRepository.save(user);
@@ -102,7 +103,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
         UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("error.user.not_found"));
+                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new InvalidPasswordException("error.password.incorrect");
