@@ -50,14 +50,14 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UsernameAvailabilityResponse isUsernameAvailable(String username) {
-        boolean exists = userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(username);
+        boolean exists = !userRepository.findByUsernameIgnoreCaseAndDeletedFalse(username).isEmpty();
         return new UsernameAvailabilityResponse(!exists);
     }
 
     @Transactional
     @Override
     public UserResponse createUser(RegisterRequest request) {
-        if (userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(request.username())) {
+        if (!userRepository.findByUsernameIgnoreCaseAndDeletedFalse(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
@@ -80,7 +80,7 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
-                && userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(request.username())) {
+                && !userRepository.findByUsernameIgnoreCaseAndDeletedFalse(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
