@@ -15,7 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.web.server.ResponseStatusException;
+import com.ticks.message.exception.BadRequestException;
 
 import java.time.LocalDateTime;
 import java.util.Set;
@@ -96,7 +96,7 @@ class PatchChannelCommandTest {
 
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request)))
-                .isInstanceOf(ResponseStatusException.class)
+                .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("error.channel.atLeastOneField");
 
         verify(channelService, never()).get(any(), any());

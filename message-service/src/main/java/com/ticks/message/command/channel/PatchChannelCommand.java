@@ -5,14 +5,13 @@ import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
+import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Slf4j
@@ -34,7 +33,7 @@ public final class PatchChannelCommand extends CommandExecutor<PatchChannelInput
             throw new ForbiddenException(messageManager.getMessage("error.channel.edit.forbidden"));
         }
         if (!hasPatchFields(input.request())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, messageManager.getMessage("error.channel.atLeastOneField"));
+            throw new BadRequestException(messageManager.getMessage("error.channel.atLeastOneField"));
         }
         log.info("Patching channel {} in workspace {}", input.channelId(), input.workspaceId());
     }
