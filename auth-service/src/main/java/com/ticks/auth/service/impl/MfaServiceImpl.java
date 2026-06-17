@@ -6,7 +6,7 @@ import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.entity.MfaSettingEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.MfaException;
-import com.ticks.auth.exception.UserNotFoundException;
+import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -72,7 +72,7 @@ public class MfaServiceImpl implements MfaService {
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .orElseGet(() -> {
                     UserEntity user =userRepository.findById(userId)
-                            .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
+                            .orElseThrow(() -> new NotFoundException("error.user.not_found"));
                     return new MfaSettingEntity(user);
                 });
 
@@ -106,7 +106,7 @@ public class MfaServiceImpl implements MfaService {
     @Override
     public MfaSendCodeResponse sendCode(UUID userId) {
         UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .filter(MfaSettingEntity::isEnabled)

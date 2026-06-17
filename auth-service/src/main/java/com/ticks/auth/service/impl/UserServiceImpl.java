@@ -5,11 +5,12 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
-import com.ticks.auth.exception.UserNotFoundException;
+import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -19,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -40,22 +42,22 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UserResponse getUserById(UUID userId) {
-        UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
 
     @Transactional(readOnly = true)
     @Override
     public UsernameAvailabilityResponse isUsernameAvailable(String username) {
-        boolean exists = userRepository.existsByUsernameIgnoreCase(username);
+        boolean exists = !userRepository.findByUsernameIgnoreCase(username).isEmpty();
         return new UsernameAvailabilityResponse(!exists);
     }
 
     @Transactional
     @Override
     public UserResponse createUser(RegisterRequest request) {
-        if (userRepository.existsByUsernameIgnoreCase(request.username())) {
+        if (!userRepository.findByUsernameIgnoreCase(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
@@ -74,11 +76,11 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
-        UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
-                && userRepository.existsByUsernameIgnoreCase(request.username())) {
+                && !userRepository.findByUsernameIgnoreCase(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
@@ -90,20 +92,22 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void softDeleteUser(UUID id) {
-        UserEntity user =userRepository.findById(id)
-                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         user.delete();
         userRepository.save(user);
 
-        refreshTokenRepository.revokeAllByUserId(id);
+        List<RefreshTokenEntity> tokens = refreshTokenRepository.findByUserIdAndRevokedFalse(id);
+        tokens.forEach(RefreshTokenEntity::revoke);
+        refreshTokenRepository.saveAll(tokens);
     }
 
     @Transactional
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        UserEntity user =userRepository.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException("error.user.not_found"));
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new InvalidPasswordException("error.password.incorrect");
