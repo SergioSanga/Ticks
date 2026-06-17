@@ -63,7 +63,7 @@ public class AuthServiceImpl implements AuthService {
 
         UUID userId = UUID.fromString(authentication.getName());
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new BadCredentialsException("User not found"));
+                .orElseThrow(() -> new BadCredentialsException("error.auth.invalid_credentials"));
 
         String accessToken = jwtService.generateAccessToken(userId, resolveRole(user));
         String refreshToken = jwtService.generateRefreshToken(userId);
