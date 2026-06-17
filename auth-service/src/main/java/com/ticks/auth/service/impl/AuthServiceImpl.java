@@ -62,7 +62,7 @@ public class AuthServiceImpl implements AuthService {
         );
 
         UUID userId = UUID.fromString(authentication.getName());
-        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("User not found"));
 
         String accessToken = jwtService.generateAccessToken(userId, resolveRole(user));
@@ -104,7 +104,7 @@ public class AuthServiceImpl implements AuthService {
         storedToken.revoke();
         refreshTokenRepository.save(storedToken);
 
-        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
         String newAccessToken = jwtService.generateAccessToken(userId, resolveRole(user));

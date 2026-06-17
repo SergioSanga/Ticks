@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UserResponse getUserById(UUID userId) {
-        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
@@ -50,18 +50,18 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UsernameAvailabilityResponse isUsernameAvailable(String username) {
-        boolean exists = !userRepository.findByUsernameIgnoreCaseAndDeletedFalse(username).isEmpty();
+        boolean exists = !userRepository.findByUsernameIgnoreCase(username).isEmpty();
         return new UsernameAvailabilityResponse(!exists);
     }
 
     @Transactional
     @Override
     public UserResponse createUser(RegisterRequest request) {
-        if (!userRepository.findByUsernameIgnoreCaseAndDeletedFalse(request.username()).isEmpty()) {
+        if (!userRepository.findByUsernameIgnoreCase(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
-        if (userRepository.existsByEmailAndDeletedFalse(request.email())) {
+        if (userRepository.existsByEmail(request.email())) {
             throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
@@ -76,11 +76,11 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
-        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
-                && !userRepository.findByUsernameIgnoreCaseAndDeletedFalse(request.username()).isEmpty()) {
+                && !userRepository.findByUsernameIgnoreCase(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
@@ -92,7 +92,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void softDeleteUser(UUID id) {
-        UserEntity user = userRepository.findByIdAndDeletedFalse(id)
+        UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         user.delete();
@@ -106,7 +106,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {

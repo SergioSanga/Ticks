@@ -54,7 +54,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     @Override
     public ResetChallengeResponse createChallenge(String email) {
-        UserEntity user =userRepository.findByEmailAndDeletedFalse(email).orElse(null);
+        UserEntity user =userRepository.findByEmail(email).orElse(null);
         if (user == null) {
             return new ResetChallengeResponse(null);
         }
@@ -116,7 +116,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new InvalidTokenException("error.reset.code_expired");
         }
 
-        UserEntity user =userRepository.findByEmailAndDeletedFalse(challenge.email)
+        UserEntity user =userRepository.findByEmail(challenge.email)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
         user.changePassword(passwordEncoder.encode(newPassword));
