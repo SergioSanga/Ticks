@@ -3,6 +3,7 @@ package com.ticks.message.config;
 import com.ticks.message.security.CustomAccessDeniedHandler;
 import com.ticks.message.security.CustomAuthenticationEntryPoint;
 import com.ticks.message.security.UserAuthenticationFilter;
+import com.ticks.message.websocket.constants.ApiRoutes;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -40,7 +41,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/", "/index.html", "/ws-test.html").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers("/ws/messages/**").permitAll()
+                        .requestMatchers(ApiRoutes.WS_MESSAGES + "/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .anyRequest().authenticated()
                 )

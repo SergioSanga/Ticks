@@ -1,5 +1,6 @@
 package com.ticks.message.websocket.controller;
 
+import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -20,8 +21,8 @@ public class WebSocketTestController {
         this.webSocketTestService = webSocketTestService;
     }
 
-    @MessageMapping("/ws/test")
-    @SendToUser("/queue/ws/test")
+    @MessageMapping(ApiRoutes.WS_TEST)
+    @SendToUser(ApiRoutes.WS_TEST_REPLY)
     public RealtimeEvent<TestConnectionResponse> testConnection(
             @Payload(required = false) TestConnectionRequest request,
             Principal principal

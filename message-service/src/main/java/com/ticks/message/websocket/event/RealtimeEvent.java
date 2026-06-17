@@ -1,18 +1,18 @@
 package com.ticks.message.websocket.event;
 
-import com.ticks.message.websocket.enums.RealtimeEventType;
+import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 
 import java.time.Instant;
 
 public record RealtimeEvent<T>(
-        RealtimeEventType type,
+        RealtimeEventTypeEnum type,
         String workspaceId,
         String channelId,
         T payload,
         Instant occurredAt
 ) {
 
-    public static <T> RealtimeEvent<T> now(RealtimeEventType type, String workspaceId, String channelId, T payload) {
+    public static <T> RealtimeEvent<T> now(RealtimeEventTypeEnum type, String workspaceId, String channelId, T payload) {
         return new RealtimeEvent<>(type, workspaceId, channelId, payload, Instant.now());
     }
 }

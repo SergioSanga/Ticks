@@ -2,7 +2,7 @@ package com.ticks.message.websocket.service;
 
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
-import com.ticks.message.websocket.enums.RealtimeEventType;
+import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +30,6 @@ public class WebSocketTestService {
                 clientId
         );
 
-        return RealtimeEvent.now(RealtimeEventType.CONNECTION_TESTED, null, null, response);
+        return RealtimeEvent.now(RealtimeEventTypeEnum.CONNECTION_TESTED, null, null, response);
     }
 }
