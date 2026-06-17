@@ -42,7 +42,7 @@ public class UserServiceImpl implements UserService {
     @Transactional(readOnly = true)
     @Override
     public UserResponse getUserById(UUID userId) {
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
         return userMapper.toResponse(user);
     }
@@ -76,7 +76,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserResponse updateUsername(UUID userId, UpdateUsernameRequest request) {
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!user.getUsername().equalsIgnoreCase(request.username())
@@ -92,7 +92,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void softDeleteUser(UUID id) {
-        UserEntity user = userRepository.findById(id)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         user.delete();
@@ -106,7 +106,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public void changePassword(UUID userId, ChangePasswordRequest request) {
-        UserEntity user = userRepository.findById(userId)
+        UserEntity user = userRepository.findByIdAndDeletedFalse(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {

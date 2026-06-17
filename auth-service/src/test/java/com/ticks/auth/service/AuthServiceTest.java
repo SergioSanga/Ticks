@@ -84,7 +84,7 @@ class AuthServiceTest {
 
         UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserEntity.UserStatus.OFFLINE);
 
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdAndDeletedFalse(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
@@ -116,7 +116,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndDeletedFalse(USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(BadCredentialsException.class, () -> authService.login(request));
         verify(refreshTokenRepository, never()).save(any());
@@ -142,7 +142,7 @@ class AuthServiceTest {
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdAndDeletedFalse(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn("new-access");
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
@@ -167,7 +167,7 @@ class AuthServiceTest {
         when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
+        when(userRepository.findByIdAndDeletedFalse(USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(InvalidTokenException.class, () -> authService.refresh(REFRESH_TOKEN));
     }
