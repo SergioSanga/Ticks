@@ -48,7 +48,7 @@ class PasswordResetServiceTest {
 
     @Test
     void createChallenge_shouldReturnChallengeToken_whenUserExists() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);
 
@@ -58,7 +58,7 @@ class PasswordResetServiceTest {
 
     @Test
     void createChallenge_shouldReturnNull_whenUserDoesNotExist() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);
 
@@ -68,7 +68,7 @@ class PasswordResetServiceTest {
 
     @Test
     void createChallenge_shouldReturnNull_whenUserIsDeleted() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.empty());
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);
 
@@ -78,7 +78,7 @@ class PasswordResetServiceTest {
 
     @Test
     void verifyCode_shouldSucceed_whenCodeIsValid() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
 
         service.verifyCode(challenge.challengeToken(), extractCode());
@@ -95,7 +95,7 @@ class PasswordResetServiceTest {
 
     @Test
     void verifyCode_shouldThrow_whenCodeIsInvalid() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
 
         assertThatThrownBy(() -> service.verifyCode(challenge.challengeToken(), "000000"))
@@ -105,7 +105,7 @@ class PasswordResetServiceTest {
 
     @Test
     void verifyCode_shouldThrow_whenMaxAttemptsExceeded() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
         String token = challenge.challengeToken();
 
@@ -119,7 +119,7 @@ class PasswordResetServiceTest {
 
     @Test
     void resetPassword_shouldUpdatePassword_whenChallengeIsValid() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
         String newPassword = "newSecurePass123";
         service.verifyCode(challenge.challengeToken(), extractCode());
@@ -139,7 +139,7 @@ class PasswordResetServiceTest {
 
     @Test
     void resetPassword_shouldThrow_whenCodeNotVerified() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL)).thenReturn(Optional.of(user));
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);
 
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
@@ -149,7 +149,7 @@ class PasswordResetServiceTest {
 
     @Test
     void resetPassword_shouldThrow_whenUserIsDeleted() {
-        when(userRepository.findByEmailAndDeletedFalse(EMAIL))
+        when(userRepository.findByEmail(EMAIL))
                 .thenReturn(Optional.of(user))
                 .thenReturn(Optional.empty());
         ResetChallengeResponse challenge = service.createChallenge(EMAIL);

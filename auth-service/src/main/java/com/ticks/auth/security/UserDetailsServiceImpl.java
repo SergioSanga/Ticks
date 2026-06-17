@@ -28,9 +28,9 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     @Override
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
-        Optional<UserEntity> userOpt = userRepository.findByEmailAndDeletedFalse(login);
+        Optional<UserEntity> userOpt = userRepository.findByEmail(login);
         if (userOpt.isEmpty()) {
-            userOpt = userRepository.findByUsernameAndDeletedFalse(login);
+            userOpt = userRepository.findByUsername(login);
         }
 
         UserEntity user = userOpt.orElseThrow(() -> new UsernameNotFoundException("error.user.not_found"));
