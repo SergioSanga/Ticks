@@ -51,27 +51,27 @@ public class WorkspaceMember {
 
     public WorkspaceMember() {}
 
+    public WorkspaceMember(Workspace workspace, UUID userId, String roleName) {
+        this.workspace = workspace;
+        this.userId = userId;
+        this.roleName = roleName;
+    }
+
     @PrePersist
     protected void onCreate() {
         joinedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Workspace getWorkspace() { return workspace; }
-    public void setWorkspace(Workspace workspace) { this.workspace = workspace; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
     public String getRoleName() { return roleName; }
-    public void setRoleName(String roleName) { this.roleName = roleName; }
-
     public Boolean getIsActive() { return isActive; }
-    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
-
     public LocalDateTime getJoinedAt() { return joinedAt; }
+
+    public void assignRole(String roleName) { this.roleName = roleName; }
+    public void deactivate() { this.isActive = false; }
+    public void activate() { this.isActive = true; }
 
     @Override
     public boolean equals(Object o) {

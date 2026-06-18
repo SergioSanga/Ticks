@@ -9,7 +9,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import lombok.Setter;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -31,23 +30,18 @@ public class Workspace extends Audit {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Setter
     @Column(nullable = false, length = 100)
     private String name;
 
-    @Setter
     @Column(nullable = false, unique = true, length = 100)
     private String slug;
 
-    @Setter
     @Column(length = 500)
     private String icon;
 
-    @Setter
     @Column(name = "invite_code", unique = true, length = 20)
     private String inviteCode;
 
-    @Setter
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
@@ -76,6 +70,10 @@ public class Workspace extends Audit {
     public void updateSlug(String slug) { this.slug = slug; }
     public void updateIcon(String icon) { this.icon = icon; }
     public void updateInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
+    public void updateCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
+
+    public void addMember(WorkspaceMember member) { this.members.add(member); }
+    public void removeMember(WorkspaceMember member) { this.members.remove(member); }
 
     @Override
     public boolean equals(Object o) {

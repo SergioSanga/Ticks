@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,18 +42,11 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             );
         }
 
-        Workspace workspace = new Workspace();
-        workspace.setName(dto.getName());
-        workspace.setIcon(dto.getIcon());
-        workspace.setSlug(slug);
-        workspace.setInviteCode(generateUniqueInviteCode());
-        workspace.setCreatedBy(userId);
+        String inviteCode = generateUniqueInviteCode();
+        Workspace workspace = new Workspace(dto.getName(), slug, dto.getIcon(), inviteCode, userId);
 
-        WorkspaceMember owner = new WorkspaceMember();
-        owner.setWorkspace(workspace);
-        owner.setUserId(userId);
-        owner.setRoleName(WorkspaceRole.OWNER.name());
-        workspace.getMembers().add(owner);
+        WorkspaceMember owner = new WorkspaceMember(workspace, userId, WorkspaceRole.OWNER.name());
+        workspace.addMember(owner);
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
     }
@@ -110,12 +102,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                         "You already have a workspace with the name: " + dto.getName()
                 );
             }
-            workspace.setName(dto.getName());
-            workspace.setSlug(nuevoSlug);
+            workspace.updateName(dto.getName());
+            workspace.updateSlug(nuevoSlug);
         }
 
         if (dto.getIcon() != null) {
-            workspace.setIcon(dto.getIcon());
+            workspace.updateIcon(dto.getIcon());
         }
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
@@ -135,7 +127,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             );
         }
 
-        workspace.setDeletedAt(LocalDateTime.now());
+        workspace.delete();
         workspaceRepository.save(workspace);
     }
 
