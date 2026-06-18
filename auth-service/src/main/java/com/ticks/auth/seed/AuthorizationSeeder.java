@@ -1,8 +1,8 @@
 package com.ticks.auth.seed;
 
-import com.ticks.auth.entity.Permission;
-import com.ticks.auth.entity.Role;
-import com.ticks.auth.entity.RolePermission;
+import com.ticks.auth.entity.PermissionEntity;
+import com.ticks.auth.entity.RoleEntity;
+import com.ticks.auth.entity.RolePermissionEntity;
 import com.ticks.auth.enums.WorkspacePermission;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.repository.PermissionRepository;
@@ -50,11 +50,11 @@ public class AuthorizationSeeder implements CommandLineRunner {
         int updated = 0;
 
         for (WorkspacePermission permissionName : WorkspacePermission.values()) {
-            Permission permission = permissionRepository.findByNameIgnoreCase(permissionName.name())
+            PermissionEntity permission = permissionRepository.findByNameIgnoreCase(permissionName.name())
                     .or(() -> permissionRepository.findByNameIgnoreCase(permissionName.getValue()))
                     .orElseGet(() -> {
                         log.debug("Creating permission {}", permissionName.getValue());
-                        return new Permission();
+                        return new PermissionEntity();
                     });
 
             boolean isNew = permission.getId() == null;
@@ -78,10 +78,10 @@ public class AuthorizationSeeder implements CommandLineRunner {
         int updated = 0;
 
         for (WorkspaceRole roleName : WorkspaceRole.values()) {
-            Role role = roleRepository.findByNameIgnoreCase(roleName.name())
+            RoleEntity role = roleRepository.findByNameIgnoreCase(roleName.name())
                     .orElseGet(() -> {
                         log.debug("Creating role {}", roleName.name());
-                        return new Role();
+                        return new RoleEntity();
                     });
 
             boolean isNew = role.getId() == null;
@@ -104,15 +104,15 @@ public class AuthorizationSeeder implements CommandLineRunner {
         int created = 0;
 
         for (WorkspaceRole roleName : WorkspaceRole.values()) {
-            Role role = roleRepository.findByNameIgnoreCase(roleName.name())
+            RoleEntity role = roleRepository.findByNameIgnoreCase(roleName.name())
                     .orElseThrow(() -> new IllegalStateException("Role is not seeded: " + roleName));
 
             for (WorkspacePermission permissionName : WorkspacePermission.defaultsFor(roleName)) {
-                Permission permission = permissionRepository.findByNameIgnoreCase(permissionName.getValue())
+                PermissionEntity permission = permissionRepository.findByNameIgnoreCase(permissionName.getValue())
                         .orElseThrow(() -> new IllegalStateException("Permission is not seeded: " + permissionName));
 
                 if (!rolePermissionRepository.existsByRoleAndPermission(role, permission)) {
-                    rolePermissionRepository.save(new RolePermission(role, permission));
+                    rolePermissionRepository.save(new RolePermissionEntity(role, permission));
                     created++;
                     log.debug("Linked role {} to permission {}", roleName.name(), permissionName.getValue());
                 }

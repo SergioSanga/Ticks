@@ -1,15 +1,15 @@
 package com.ticks.auth.repository;
 
-import com.ticks.auth.entity.Permission;
-import com.ticks.auth.entity.Role;
-import com.ticks.auth.entity.RolePermission;
+import com.ticks.auth.entity.PermissionEntity;
+import com.ticks.auth.entity.RoleEntity;
+import com.ticks.auth.entity.RolePermissionEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.UUID;
 
 @Repository
-public interface RolePermissionRepository extends JpaRepository<RolePermission, UUID> {
+public interface RolePermissionRepository extends JpaRepository<RolePermissionEntity, UUID> {
 
-    boolean existsByRoleAndPermission(Role role, Permission permission);
+    boolean existsByRoleAndPermission(RoleEntity role, PermissionEntity permission);
 }

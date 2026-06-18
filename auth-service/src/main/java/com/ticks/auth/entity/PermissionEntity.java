@@ -19,7 +19,7 @@ import java.util.UUID;
         @Index(name = "idx_permissions_name", columnList = "name"),
         @Index(name = "idx_permissions_category", columnList = "category")
 })
-public class Permission extends Audit {
+public class PermissionEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,11 +35,11 @@ public class Permission extends Audit {
     private String category;
 
     @OneToMany(mappedBy = "permission")
-    private Set<RolePermission> rolePermissions = new HashSet<>();
+    private Set<RolePermissionEntity> rolePermissions = new HashSet<>();
 
-    public Permission() {}
+    public PermissionEntity() {}
 
-    public Permission(UUID id, String name, String description, String category) {
+    public PermissionEntity(UUID id, String name, String description, String category) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -58,14 +58,14 @@ public class Permission extends Audit {
     public String getCategory() { return category; }
     public void setCategory(String category) { this.category = category; }
 
-    public Set<RolePermission> getRolePermissions() { return rolePermissions; }
-    public void setRolePermissions(Set<RolePermission> rolePermissions) { this.rolePermissions = rolePermissions; }
+    public Set<RolePermissionEntity> getRolePermissions() { return rolePermissions; }
+    public void setRolePermissions(Set<RolePermissionEntity> rolePermissions) { this.rolePermissions = rolePermissions; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Permission that = (Permission) o;
+        PermissionEntity that = (PermissionEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 
