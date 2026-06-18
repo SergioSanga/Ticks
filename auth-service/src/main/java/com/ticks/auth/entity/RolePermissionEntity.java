@@ -1,4 +1,4 @@
-package com.ticks.workspace.entity;
+package com.ticks.auth.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -24,7 +24,7 @@ import java.util.UUID;
                 @Index(name = "idx_role_permissions_permission", columnList = "permission_id")
         }
 )
-public class RolePermission extends Audit {
+public class RolePermissionEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -32,15 +32,15 @@ public class RolePermission extends Audit {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)
-    private Role role;
+    private RoleEntity role;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "permission_id", nullable = false)
-    private Permission permission;
+    private PermissionEntity permission;
 
-    public RolePermission() {}
+    public RolePermissionEntity() {}
 
-    public RolePermission(Role role, Permission permission) {
+    public RolePermissionEntity(RoleEntity role, PermissionEntity permission) {
         this.role = role;
         this.permission = permission;
     }
@@ -48,17 +48,17 @@ public class RolePermission extends Audit {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public Role getRole() { return role; }
-    public void setRole(Role role) { this.role = role; }
+    public RoleEntity getRole() { return role; }
+    public void setRole(RoleEntity role) { this.role = role; }
 
-    public Permission getPermission() { return permission; }
-    public void setPermission(Permission permission) { this.permission = permission; }
+    public PermissionEntity getPermission() { return permission; }
+    public void setPermission(PermissionEntity permission) { this.permission = permission; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        RolePermission that = (RolePermission) o;
+        RolePermissionEntity that = (RolePermissionEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

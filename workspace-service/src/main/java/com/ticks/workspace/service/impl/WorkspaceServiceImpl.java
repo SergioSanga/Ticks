@@ -3,7 +3,6 @@ package com.ticks.workspace.service.impl;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
-import com.ticks.workspace.entity.Role;
 import com.ticks.workspace.entity.Workspace;
 import com.ticks.workspace.entity.WorkspaceMember;
 import com.ticks.workspace.enums.WorkspaceRole;
@@ -11,14 +10,12 @@ import com.ticks.workspace.exception.UnauthorizedWorkspaceException;
 import com.ticks.workspace.exception.WorkspaceAlreadyExistsException;
 import com.ticks.workspace.exception.WorkspaceNotFoundException;
 import com.ticks.workspace.mapper.WorkspaceMapper;
-import com.ticks.workspace.repository.RoleRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
 import com.ticks.workspace.service.WorkspaceService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,14 +23,11 @@ import java.util.UUID;
 public class WorkspaceServiceImpl implements WorkspaceService {
 
     private final WorkspaceRepository workspaceRepository;
-    private final RoleRepository roleRepository;
     private final WorkspaceMapper workspaceMapper;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
-                                RoleRepository roleRepository,
                                 WorkspaceMapper workspaceMapper) {
         this.workspaceRepository = workspaceRepository;
-        this.roleRepository = roleRepository;
         this.workspaceMapper = workspaceMapper;
     }
 
@@ -48,21 +42,11 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             );
         }
 
-        Workspace workspace = new Workspace();
-        workspace.setName(dto.getName());
-        workspace.setIcon(dto.getIcon());
-        workspace.setSlug(slug);
-        workspace.setInviteCode(generateUniqueInviteCode());
-        workspace.setCreatedBy(userId);
+        String inviteCode = generateUniqueInviteCode();
+        Workspace workspace = new Workspace(dto.getName(), slug, dto.getIcon(), inviteCode, userId);
 
-        Role ownerRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.OWNER.name())
-                .orElseThrow(() -> new IllegalStateException("Default workspace role OWNER is not seeded"));
-
-        WorkspaceMember owner = new WorkspaceMember();
-        owner.setWorkspace(workspace);
-        owner.setUserId(userId);
-        owner.setRole(ownerRole);
-        workspace.getMembers().add(owner);
+        WorkspaceMember owner = new WorkspaceMember(workspace, userId, WorkspaceRole.OWNER.name());
+        workspace.addMember(owner);
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
     }
@@ -118,12 +102,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                         "You already have a workspace with the name: " + dto.getName()
                 );
             }
-            workspace.setName(dto.getName());
-            workspace.setSlug(nuevoSlug);
+            workspace.updateName(dto.getName());
+            workspace.updateSlug(nuevoSlug);
         }
 
         if (dto.getIcon() != null) {
-            workspace.setIcon(dto.getIcon());
+            workspace.updateIcon(dto.getIcon());
         }
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
@@ -143,7 +127,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             );
         }
 
-        workspace.setDeletedAt(LocalDateTime.now());
+        workspace.delete();
         workspaceRepository.save(workspace);
     }
 

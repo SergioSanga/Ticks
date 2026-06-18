@@ -45,20 +45,19 @@ public class TaskAssignee {
 
     public TaskAssignee() {}
 
+    public TaskAssignee(Task task, UUID userId) {
+        this.task = task;
+        this.userId = userId;
+    }
+
     @PrePersist
     protected void onCreate() {
         assignedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Task getTask() { return task; }
-    public void setTask(Task task) { this.task = task; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
     public LocalDateTime getAssignedAt() { return assignedAt; }
 
     @Override

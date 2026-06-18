@@ -1,4 +1,4 @@
-package com.ticks.workspace.entity;
+package com.ticks.auth.entity;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @Table(name = "roles", indexes = {
         @Index(name = "idx_roles_name", columnList = "name")
 })
-public class Role extends Audit {
+public class RoleEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,11 +35,11 @@ public class Role extends Audit {
     private Boolean isDefault = false;
 
     @OneToMany(mappedBy = "role", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<RolePermission> rolePermissions = new HashSet<>();
+    private Set<RolePermissionEntity> rolePermissions = new HashSet<>();
 
-    public Role() {}
+    public RoleEntity() {}
 
-    public Role(UUID id, String name, String description, Boolean isDefault) {
+    public RoleEntity(UUID id, String name, String description, Boolean isDefault) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -58,14 +58,14 @@ public class Role extends Audit {
     public Boolean getIsDefault() { return isDefault; }
     public void setIsDefault(Boolean isDefault) { this.isDefault = isDefault; }
 
-    public Set<RolePermission> getRolePermissions() { return rolePermissions; }
-    public void setRolePermissions(Set<RolePermission> rolePermissions) { this.rolePermissions = rolePermissions; }
+    public Set<RolePermissionEntity> getRolePermissions() { return rolePermissions; }
+    public void setRolePermissions(Set<RolePermissionEntity> rolePermissions) { this.rolePermissions = rolePermissions; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Role role = (Role) o;
+        RoleEntity role = (RoleEntity) o;
         return id != null && Objects.equals(id, role.id);
     }
 

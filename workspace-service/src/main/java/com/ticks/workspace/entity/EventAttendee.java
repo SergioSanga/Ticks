@@ -55,6 +55,11 @@ public class EventAttendee {
 
     public EventAttendee() {}
 
+    public EventAttendee(CalendarEvent event, UUID userId) {
+        this.event = event;
+        this.userId = userId;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -67,19 +72,13 @@ public class EventAttendee {
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public CalendarEvent getEvent() { return event; }
-    public void setEvent(CalendarEvent event) { this.event = event; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
     public AttendeeStatus getStatus() { return status; }
-    public void setStatus(AttendeeStatus status) { this.status = status; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+
+    public void changeStatus(AttendeeStatus status) { this.status = status; }
 
     @Override
     public boolean equals(Object o) {
