@@ -1,4 +1,4 @@
-package com.ticks.workspace.entity;
+package com.ticks.auth.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

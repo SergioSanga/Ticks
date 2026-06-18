@@ -1,6 +1,6 @@
-package com.ticks.workspace.repository;
+package com.ticks.auth.repository;
 
-import com.ticks.workspace.entity.Role;
+import com.ticks.auth.entity.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
