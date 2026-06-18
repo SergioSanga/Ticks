@@ -44,6 +44,10 @@ spring:
     time-zone: UTC
     default-property-inclusion: non_null
 
+  messages:
+    basename: messages
+    encoding: UTF-8
+
 application:
   security:
     jwt:

@@ -1,40 +1,53 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.PatchChannelInput;
 import com.ticks.message.dto.request.ChannelPatchRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.enums.WorkspaceRole;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.exception.BadRequestException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
-import org.springframework.http.HttpStatus;
+import com.ticks.message.util.function.MessageManager;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
-public final class PatchChannelCommand extends AbstractCommand<PatchChannelInput, ChannelResponseDto> {
+@Slf4j
+public final class PatchChannelCommand extends CommandExecutor<PatchChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
+    private final MessageManager messageManager;
 
-    public PatchChannelCommand(ChannelService channelService, ChannelMapper channelMapper) {
+    public PatchChannelCommand(ChannelService channelService, ChannelMapper channelMapper, MessageManager messageManager) {
         this.channelService = channelService;
         this.channelMapper = channelMapper;
+        this.messageManager = messageManager;
+    }
+
+    @Override
+    protected void preExecute(PatchChannelInput input) {
+        if (!channelService.canEditWorkspace(input.workspaceRole())) {
+            throw new ForbiddenException(messageManager.getMessage("error.channel.edit.forbidden"));
+        }
+        if (!hasPatchFields(input.request())) {
+            throw new BadRequestException(messageManager.getMessage("error.channel.atLeastOneField"));
+        }
+        log.info("Patching channel {} in workspace {}", input.channelId(), input.workspaceId());
     }
 
     @Override
     protected ChannelResponseDto onExecute(PatchChannelInput input) {
-        if (!canEdit(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException("User does not have permission to edit this channel");
-        }
-        if (!hasPatchFields(input.request())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field must be provided");
-        }
         return channelMapper.toResponseFromDto(
                 channelService.update(input.workspaceId(), input.channelId(), applyPatch(input))
         );
+    }
+
+    @Override
+    protected void postExecute(ChannelResponseDto output) {
+        log.info("Channel {} patched", output.id());
     }
 
     private ChannelDto applyPatch(PatchChannelInput input) {
@@ -56,13 +69,5 @@ public final class PatchChannelCommand extends AbstractCommand<PatchChannelInput
 
     private boolean hasPatchFields(ChannelPatchRequestDto patch) {
         return patch.name() != null || patch.description() != null || patch.visibility() != null;
-    }
-
-    private boolean canEdit(String workspaceRole) {
-        if (workspaceRole == null || workspaceRole.isBlank()) {
-            return false;
-        }
-        WorkspaceRole role = WorkspaceRole.valueOf(workspaceRole.trim().toUpperCase());
-        return role == WorkspaceRole.OWNER || role == WorkspaceRole.ADMIN;
     }
 }

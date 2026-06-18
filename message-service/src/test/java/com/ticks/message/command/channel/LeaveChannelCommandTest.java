@@ -1,15 +1,14 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.LeaveChannelInput;
+import com.ticks.message.constants.ChannelRoleEnum;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.LeaveChannelRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
-import com.ticks.message.enums.ChannelRole;
-import com.ticks.message.exception.CannotLeaveChannelException;
-import com.ticks.message.exception.CannotLeaveDefaultChannelException;
-import com.ticks.message.exception.NotChannelMemberException;
+import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,11 +20,8 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class LeaveChannelCommandTest {
@@ -33,11 +29,15 @@ class LeaveChannelCommandTest {
     @Mock
     private ChannelService channelService;
 
+    @Mock
+    private MessageManager messageManager;
+
     private LeaveChannelCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new LeaveChannelCommand(channelService);
+        command = new LeaveChannelCommand(channelService, messageManager);
+        lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -48,11 +48,11 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
-        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRole.MEMBER);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRoleEnum.MEMBER);
 
         command.execute(new LeaveChannelInput(workspaceId, channelId, userId));
 
@@ -67,14 +67,14 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "general", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
         assertThatThrownBy(() -> command.execute(new LeaveChannelInput(workspaceId, channelId, userId)))
-                .isInstanceOf(CannotLeaveDefaultChannelException.class)
-                .hasMessageContaining("Cannot leave the default channel");
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("error.channel.cannotLeaveDefault");
     }
 
     @Test
@@ -85,14 +85,14 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of()
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of()
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
         assertThatThrownBy(() -> command.execute(new LeaveChannelInput(workspaceId, channelId, userId)))
-                .isInstanceOf(NotChannelMemberException.class)
-                .hasMessageContaining("not a member");
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("error.channel.notMember");
     }
 
     @Test
@@ -103,16 +103,16 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
-        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRole.OWNER);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRoleEnum.OWNER);
         when(channelService.countChannelOwners(workspaceId, channelId)).thenReturn(1L);
 
         assertThatThrownBy(() -> command.execute(new LeaveChannelInput(workspaceId, channelId, userId)))
-                .isInstanceOf(CannotLeaveChannelException.class)
-                .hasMessageContaining("only owner");
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("error.channel.cannotLeave.onlyOwner");
     }
 
     @Test
@@ -124,19 +124,19 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId, newOwnerId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId, newOwnerId)
         );
         LeaveChannelRequestDto request = new LeaveChannelRequestDto(newOwnerId);
-        ChannelMemberResponseDto promoted = new ChannelMemberResponseDto(newOwnerId, ChannelRole.OWNER, null);
+        ChannelMemberResponseDto promoted = new ChannelMemberResponseDto(newOwnerId, ChannelRoleEnum.OWNER, null);
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
-        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRole.OWNER);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRoleEnum.OWNER);
         when(channelService.countChannelOwners(workspaceId, channelId)).thenReturn(1L);
-        when(channelService.updateMemberRole(workspaceId, channelId, newOwnerId, ChannelRole.OWNER)).thenReturn(promoted);
+        when(channelService.updateMemberRole(workspaceId, channelId, newOwnerId, ChannelRoleEnum.OWNER)).thenReturn(promoted);
 
         command.execute(new LeaveChannelInput(workspaceId, channelId, userId, request));
 
-        verify(channelService).updateMemberRole(workspaceId, channelId, newOwnerId, ChannelRole.OWNER);
+        verify(channelService).updateMemberRole(workspaceId, channelId, newOwnerId, ChannelRoleEnum.OWNER);
         verify(channelService).removeChannelMember(workspaceId, channelId, userId);
     }
 
@@ -148,11 +148,11 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
-        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRole.OWNER);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRoleEnum.OWNER);
         when(channelService.countChannelOwners(workspaceId, channelId)).thenReturn(2L);
 
         command.execute(new LeaveChannelInput(workspaceId, channelId, userId));
@@ -169,11 +169,11 @@ class LeaveChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                Channel.ChannelType.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
-        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRole.MEMBER);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, userId)).thenReturn(ChannelRoleEnum.MEMBER);
 
         command.execute(new LeaveChannelInput(workspaceId, channelId, userId));
 

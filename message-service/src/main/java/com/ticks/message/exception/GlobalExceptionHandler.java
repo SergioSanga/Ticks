@@ -1,9 +1,12 @@
 package com.ticks.message.exception;
 
 import com.ticks.message.dto.response.ApiError;
+import com.ticks.message.util.function.MessageManager;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -20,12 +23,18 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(DuplicateChannelNameException.class)
-    public ResponseEntity<ApiError> handleDuplicateChannelName(DuplicateChannelNameException ex, HttpServletRequest request) {
+    private final MessageManager messageManager;
+
+    public GlobalExceptionHandler(MessageManager messageManager) {
+        this.messageManager = messageManager;
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiError> handleConflict(ConflictException ex, HttpServletRequest request) {
         log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.CONFLICT.value(),
-                "A channel with the same name already exists.",
+                messageManager.getMessage("error.summary.conflict"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -33,16 +42,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
-    @ExceptionHandler(ForbiddenChannelOperationException.class)
-    public ResponseEntity<ApiError> handleForbiddenChannelOperation(
-            ForbiddenChannelOperationException ex,
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiError> handleForbidden(
+            ForbiddenException ex,
             HttpServletRequest request
     ) {
 
         log.warn("Forbidden request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.FORBIDDEN.value(),
-                "You are not allowed to perform this operation on the channel.",
+                messageManager.getMessage("error.summary.forbidden"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -50,48 +59,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
-    @ExceptionHandler(ChannelNotFoundException.class)
-    public ResponseEntity<ApiError> handleChannelNotFound(
-            ChannelNotFoundException ex,
+    @ExceptionHandler(NotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFound(
+            NotFoundException ex,
             HttpServletRequest request
     ) {
 
-        log.warn("Channel not found on {}: {}", request.getRequestURI(), ex.getMessage());
-        ApiError error = new ApiError(
-                HttpStatus.NOT_FOUND.value(),
-                "The requested channel does not exist.",
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-
-    @ExceptionHandler(AlreadyChannelMemberException.class)
-    public ResponseEntity<ApiError> handleAlreadyChannelMember(
-            AlreadyChannelMemberException ex,
-            HttpServletRequest request
-    ) {
-        log.warn("Conflict on {}: {}", request.getRequestURI(), ex.getMessage());
-        ApiError error = new ApiError(
-                HttpStatus.CONFLICT.value(),
-                "User is already a member of this channel.",
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
-    }
-
-    @ExceptionHandler(NotChannelMemberException.class)
-    public ResponseEntity<ApiError> handleNotChannelMember(
-            NotChannelMemberException ex,
-            HttpServletRequest request
-    ) {
         log.warn("Not found on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.NOT_FOUND.value(),
-                "User is not a member of this channel.",
+                messageManager.getMessage("error.summary.notFound"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -99,31 +76,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
-    @ExceptionHandler(CannotLeaveDefaultChannelException.class)
-    public ResponseEntity<ApiError> handleCannotLeaveDefaultChannel(
-            CannotLeaveDefaultChannelException ex,
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> handleBadRequest(
+            BadRequestException ex,
             HttpServletRequest request
     ) {
+
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                ex.getMessage(),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity.badRequest().body(error);
-    }
-
-    @ExceptionHandler(CannotLeaveChannelException.class)
-    public ResponseEntity<ApiError> handleCannotLeaveChannel(
-            CannotLeaveChannelException ex,
-            HttpServletRequest request
-    ) {
-        log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
-        ApiError error = new ApiError(
-                HttpStatus.BAD_REQUEST.value(),
-                "Cannot leave the channel.",
+                messageManager.getMessage("error.summary.invalidParams"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
@@ -157,11 +119,50 @@ public class GlobalExceptionHandler {
         log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                "Invalid Request Parameters",
+                messageManager.getMessage("error.summary.invalidParams"),
                 ex.getMessage(),
                 request.getRequestURI()
         );
 
+        return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiError> handleAuthenticationException(
+            AuthenticationException ex, HttpServletRequest request) {
+        log.warn("Authentication failed on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.UNAUTHORIZED.value(),
+                messageManager.getMessage("error.summary.unauthorized"),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDeniedException(
+            AccessDeniedException ex, HttpServletRequest request) {
+        log.warn("Access denied on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.FORBIDDEN.value(),
+                messageManager.getMessage("error.summary.forbidden"),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiError> handleIllegalArgumentException(
+            IllegalArgumentException ex, HttpServletRequest request) {
+        log.warn("Illegal argument on {}: {}", request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                messageManager.getMessage("error.summary.invalidParams"),
+                ex.getMessage(),
+                request.getRequestURI()
+        );
         return ResponseEntity.badRequest().body(error);
     }
 }

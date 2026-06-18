@@ -2,9 +2,6 @@ package com.ticks.message.command;
 
 public abstract class CommandExecutor<I, O> {
 
-    protected CommandExecutor() {
-    }
-
     public O execute(I input) {
         preExecute(input);
         O output = onExecute(input);
@@ -12,9 +9,11 @@ public abstract class CommandExecutor<I, O> {
         return output;
     }
 
-    protected abstract void preExecute(I input);
+    protected void preExecute(I input) {
+    }
 
     protected abstract O onExecute(I input);
 
-    protected abstract void postExecute(O output);
+    protected void postExecute(O output) {
+    }
 }

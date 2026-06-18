@@ -1,9 +1,9 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.SetFavoriteChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,11 +44,11 @@ class SetFavoriteChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto channelDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, now, now, Set.of(), true
+                ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(), true
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, now, now
+                ChannelTypeEnum.PUBLIC, userId, now, now
         );
 
         when(channelService.getVisible(workspaceId, channelId, userId)).thenReturn(channelDto);
@@ -70,11 +70,11 @@ class SetFavoriteChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto channelDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, now, now, Set.of(), false
+                ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(), false
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, now, now
+                ChannelTypeEnum.PUBLIC, userId, now, now
         );
 
         when(channelService.getVisible(workspaceId, channelId, userId)).thenReturn(channelDto);

@@ -2,7 +2,7 @@ package com.ticks.message.websocket.service;
 
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
-import com.ticks.message.websocket.enums.RealtimeEventType;
+import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,7 @@ class WebSocketTestServiceTest {
                 principal
         );
 
-        assertThat(event.type()).isEqualTo(RealtimeEventType.CONNECTION_TESTED);
+        assertThat(event.type()).isEqualTo(RealtimeEventTypeEnum.CONNECTION_TESTED);
         assertThat(event.payload().status()).isEqualTo("connected");
         assertThat(event.payload().userId()).isEqualTo("user-123");
         assertThat(event.payload().clientId()).isEqualTo("client-abc");
