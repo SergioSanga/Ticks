@@ -29,9 +29,8 @@ public class MessageFileEntity extends Audit implements Auditable {
     @JoinColumn(name = "message_id", nullable = false)
     private MessageEntity message;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "file_item_id", nullable = false)
-    private FileItemEntity fileItem;
+    @Column(name = "file_item_id", nullable = false)
+    private UUID fileItemId;
 
     @Column(name = "order_index", nullable = false)
     private Integer orderIndex = 0;
@@ -44,11 +43,8 @@ public class MessageFileEntity extends Audit implements Auditable {
     public MessageEntity getMessage() { return message; }
     public void setMessage(MessageEntity message) { this.message = message; }
 
-    public FileItemEntity getFileItem() { return fileItem; }
-    public void setFileItem(FileItemEntity fileItem) { this.fileItem = fileItem; }
-
-    public Integer getOrderIndex() { return orderIndex; }
-    public void setOrderIndex(Integer orderIndex) { this.orderIndex = orderIndex; }
+    public UUID getFileItemId() { return fileItemId; }
+    public void setFileItemId(UUID fileItemId) { this.fileItemId = fileItemId; }
 
     @Override
     public boolean equals(Object o) {
