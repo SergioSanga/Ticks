@@ -1,13 +1,16 @@
 spring:
   application:
     name: config-server
-  profiles:
-    active: native
   cloud:
     config:
       server:
-        native:
-          search-locations: file:${user.dir}/../config
+        git:
+          uri: https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/config.git
+          default-label: develop
+          search-paths: notification-service
+          username: ${CONFIG_REPO_USERNAME}
+          password: ${CONFIG_REPO_PASSWORD}
+          skip-ssl-validation: true
 
 server:
   port: 8888
