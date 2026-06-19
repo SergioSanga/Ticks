@@ -1,5 +1,7 @@
 package com.ticks.auth.command;
 
+import com.ticks.auth.exception.LocalizedException;
+
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -21,7 +23,7 @@ public class CommandLoggingAspect {
             Object result = joinPoint.proceed();
             log.info("Completed {}", commandName);
             return result;
-        } catch (Exception e) {
+        } catch (LocalizedException e) {
             log.error("Failed {} — {}", commandName, e.getMessage());
             throw e;
         }

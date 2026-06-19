@@ -10,8 +10,16 @@ spring:
       ddl-auto: create-drop
     show-sql: true
 
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration
+
   kafka:
     bootstrap-servers: localhost:9092
+    consumer:
+      group-id: notification-service-test
+    listener:
+      auto-startup: false
 
 eureka:
   client:

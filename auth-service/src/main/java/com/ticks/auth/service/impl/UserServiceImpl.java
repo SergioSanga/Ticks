@@ -7,6 +7,7 @@ import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
+import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
@@ -66,7 +67,7 @@ public class UserServiceImpl implements UserService {
         }
 
         UserEntity user = new UserEntity(null, request.email(), request.username(),
-                passwordEncoder.encode(request.password()), request.name(), null, UserEntity.UserStatus.OFFLINE);
+                passwordEncoder.encode(request.password()), request.name(), null, UserStatus.OFFLINE);
         user.assignRole(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);

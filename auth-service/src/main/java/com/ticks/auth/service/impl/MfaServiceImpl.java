@@ -15,7 +15,7 @@ import com.ticks.auth.service.MfaService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import com.ticks.auth.config.MfaProperties;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,26 +38,20 @@ public class MfaServiceImpl implements MfaService {
 
     private final Map<String, PendingChallenge> challenges = new ConcurrentHashMap<>();
 
-    private final int codeLength;
-    private final int codeExpirationMinutes;
-    private final int maxAttempts;
+    private final MfaProperties properties;
 
     public MfaServiceImpl(
             MfaSettingRepository mfaSettingRepository,
             UserRepository userRepository,
             EmailService emailService,
             MfaMapper mapper,
-            @Value("${application.mfa.code-length}") int codeLength,
-            @Value("${application.mfa.code-expiration-minutes}") int codeExpirationMinutes,
-            @Value("${application.mfa.max-attempts-per-challenge}") int maxAttempts
+            MfaProperties properties
     ) {
         this.mfaSettingRepository = mfaSettingRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.mapper = mapper;
-        this.codeLength = codeLength;
-        this.codeExpirationMinutes = codeExpirationMinutes;
-        this.maxAttempts = maxAttempts;
+        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
@@ -132,12 +126,12 @@ public class MfaServiceImpl implements MfaService {
             return new MfaVerifyResponse(false, null, "error.mfa.no_challenge");
         }
 
-        if (challenge.attempts >= maxAttempts) {
+        if (challenge.attempts >= properties.maxAttemptsPerChallenge()) {
             challenges.remove(challengeToken);
             return new MfaVerifyResponse(false, null, "error.mfa.max_attempts");
         }
 
-        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
+        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(properties.codeExpirationMinutes() * 60L))) {
             challenges.remove(challengeToken);
             return new MfaVerifyResponse(false, null, "error.mfa.code_expired");
         }
@@ -155,8 +149,8 @@ public class MfaServiceImpl implements MfaService {
     }
 
     private String generateCode() {
-        StringBuilder code = new StringBuilder(codeLength);
-        for (int i = 0; i < codeLength; i++) {
+        StringBuilder code = new StringBuilder(properties.codeLength());
+        for (int i = 0; i < properties.codeLength(); i++) {
             code.append(RANDOM.nextInt(10));
         }
         return code.toString();

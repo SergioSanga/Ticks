@@ -5,10 +5,12 @@ import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.entity.MfaSettingEntity;
 import com.ticks.auth.entity.UserEntity;
+import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.MfaException;
 import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.service.impl.MfaServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -48,10 +50,10 @@ class MfaServiceTest {
     void setUp() {
         mfaService = new MfaServiceImpl(
                 mfaSettingRepository, userRepository, emailService, mapper,
-                6, 5, 3
+                new MfaProperties(6, 5, 3, 60)
         );
         userId = UUID.randomUUID();
-        user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserEntity.UserStatus.ONLINE);
+        user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserStatus.ONLINE);
     }
 
     @Test

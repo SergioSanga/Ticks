@@ -5,6 +5,7 @@ import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
+import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -82,7 +83,7 @@ class AuthServiceTest {
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
-        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserEntity.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
@@ -135,7 +136,7 @@ class AuthServiceTest {
 
     @Test
     void refresh_success() {
-        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserEntity.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
 
         RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
