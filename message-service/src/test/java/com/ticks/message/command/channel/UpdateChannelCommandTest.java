@@ -1,13 +1,14 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.UpdateChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.ChannelUpdateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,10 +23,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UpdateChannelCommandTest {
@@ -36,11 +36,15 @@ class UpdateChannelCommandTest {
     @Mock
     private ChannelMapper channelMapper;
 
+    @Mock
+    private MessageManager messageManager;
+
     private UpdateChannelCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new UpdateChannelCommand(channelService, channelMapper);
+        command = new UpdateChannelCommand(channelService, channelMapper, messageManager);
+        lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -51,18 +55,19 @@ class UpdateChannelCommandTest {
         LocalDateTime updatedAt = LocalDateTime.now();
         ChannelDto existingDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PUBLIC, userId, updatedAt, updatedAt, Set.of(userId)
         );
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("  Product  ", "Product planning", Channel.ChannelType.PRIVATE);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("  Product  ", "Product planning", ChannelTypeEnum.PRIVATE);
         ChannelDto updatedDto = new ChannelDto(
                 channelId, workspaceId, "Product", "Product planning",
-                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
+                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt, Set.of(userId)
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Product planning",
-                Channel.ChannelType.PRIVATE, userId, updatedAt, updatedAt
+                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
+        when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
         when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);
@@ -78,7 +83,7 @@ class UpdateChannelCommandTest {
         ChannelDto composed = dtoCaptor.getValue();
         assertThat(composed.name()).isEqualTo("Product");
         assertThat(composed.description()).isEqualTo("Product planning");
-        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PRIVATE);
+        assertThat(composed.type()).isEqualTo(ChannelTypeEnum.PRIVATE);
     }
 
     @Test
@@ -86,11 +91,11 @@ class UpdateChannelCommandTest {
         UUID workspaceId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", Channel.ChannelType.PUBLIC);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", ChannelTypeEnum.PUBLIC);
 
         assertThatThrownBy(() -> command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "MEMBER", request)))
-                .isInstanceOf(ForbiddenChannelOperationException.class)
-                .hasMessageContaining("permission");
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("error.channel.edit.forbidden");
 
         verify(channelService, never()).get(any(), any());
         verify(channelService, never()).update(any(), any(), any());

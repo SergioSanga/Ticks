@@ -49,6 +49,12 @@ public class TaskComment {
 
     public TaskComment() {}
 
+    public TaskComment(Task task, UUID userId, String content) {
+        this.task = task;
+        this.userId = userId;
+        this.content = content;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -61,22 +67,15 @@ public class TaskComment {
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Task getTask() { return task; }
-    public void setTask(Task task) { this.task = task; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
     public String getContent() { return content; }
-    public void setContent(String content) { this.content = content; }
-
     public Boolean getIsEdited() { return isEdited; }
-    public void setIsEdited(Boolean isEdited) { this.isEdited = isEdited; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+
+    public void updateContent(String content) { this.content = content; }
+    public void markEdited() { this.isEdited = true; }
 
     @Override
     public boolean equals(Object o) {

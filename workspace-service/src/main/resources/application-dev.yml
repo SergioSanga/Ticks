@@ -15,8 +15,3 @@ logging:
   level:
     com.ticks.workspace: DEBUG
     org.hibernate.SQL: DEBUG
-
-workspace:
-  authorization:
-    seed:
-      enabled: ${WORKSPACE_AUTHORIZATION_SEED_ENABLED:true}

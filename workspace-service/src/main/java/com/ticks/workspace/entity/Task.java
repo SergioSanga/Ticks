@@ -86,6 +86,12 @@ public class Task {
 
     public Task() {}
 
+    public Task(Workspace workspace, UUID createdBy, String title) {
+        this.workspace = workspace;
+        this.createdBy = createdBy;
+        this.title = title;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -98,49 +104,37 @@ public class Task {
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Workspace getWorkspace() { return workspace; }
-    public void setWorkspace(Workspace workspace) { this.workspace = workspace; }
-
     public UUID getChannelId() { return channelId; }
-    public void setChannelId(UUID channelId) { this.channelId = channelId; }
-
     public UUID getCreatedBy() { return createdBy; }
-    public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
-
     public UUID getMessageId() { return messageId; }
-    public void setMessageId(UUID messageId) { this.messageId = messageId; }
-
     public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-
     public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
     public TaskStatus getStatus() { return status; }
-    public void setStatus(TaskStatus status) { this.status = status; }
-
     public TaskPriority getPriority() { return priority; }
-    public void setPriority(TaskPriority priority) { this.priority = priority; }
-
     public LocalDate getDueDate() { return dueDate; }
-    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
-
     public LocalDateTime getCompletedAt() { return completedAt; }
-    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
-
     public Set<TaskAssignee> getAssignees() { return assignees; }
-    public void setAssignees(Set<TaskAssignee> assignees) { this.assignees = assignees; }
-
     public Set<TaskLabel> getLabels() { return labels; }
-    public void setLabels(Set<TaskLabel> labels) { this.labels = labels; }
-
     public Set<TaskComment> getComments() { return comments; }
-    public void setComments(Set<TaskComment> comments) { this.comments = comments; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+
+    public void updateTitle(String title) { this.title = title; }
+    public void updateDescription(String description) { this.description = description; }
+    public void updateChannelId(UUID channelId) { this.channelId = channelId; }
+    public void updateMessageId(UUID messageId) { this.messageId = messageId; }
+    public void changeStatus(TaskStatus status) { this.status = status; }
+    public void changePriority(TaskPriority priority) { this.priority = priority; }
+    public void scheduleDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
+    public void markCompleted() { this.completedAt = LocalDateTime.now(); this.status = TaskStatus.DONE; }
+
+    public void addAssignee(TaskAssignee assignee) { this.assignees.add(assignee); }
+    public void removeAssignee(TaskAssignee assignee) { this.assignees.remove(assignee); }
+    public void addLabel(TaskLabel label) { this.labels.add(label); }
+    public void removeLabel(TaskLabel label) { this.labels.remove(label); }
+    public void addComment(TaskComment comment) { this.comments.add(comment); }
+    public void removeComment(TaskComment comment) { this.comments.remove(comment); }
 
     @Override
     public boolean equals(Object o) {

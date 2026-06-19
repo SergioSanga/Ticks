@@ -1,17 +1,19 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.CreateChannelInput;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.Set;
 
 @Service
-public final class CreateChannelCommand extends AbstractCommand<CreateChannelInput, ChannelResponseDto> {
+@Slf4j
+public final class CreateChannelCommand extends CommandExecutor<CreateChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
@@ -22,10 +24,20 @@ public final class CreateChannelCommand extends AbstractCommand<CreateChannelInp
     }
 
     @Override
+    protected void preExecute(CreateChannelInput input) {
+        log.info("Creating channel in workspace {}", input.workspaceId());
+    }
+
+    @Override
     protected ChannelResponseDto onExecute(CreateChannelInput input) {
         return channelMapper.toResponseFromDto(
                 channelService.create(composeChannelDto(input))
         );
+    }
+
+    @Override
+    protected void postExecute(ChannelResponseDto output) {
+        log.info("Created channel {} (id={})", output.name(), output.id());
     }
 
     private ChannelDto composeChannelDto(CreateChannelInput input) {

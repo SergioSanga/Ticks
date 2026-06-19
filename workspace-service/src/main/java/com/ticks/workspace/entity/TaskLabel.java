@@ -41,24 +41,25 @@ public class TaskLabel {
 
     public TaskLabel() {}
 
+    public TaskLabel(Task task, String label, String color) {
+        this.task = task;
+        this.label = label;
+        this.color = color;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Task getTask() { return task; }
-    public void setTask(Task task) { this.task = task; }
-
     public String getLabel() { return label; }
-    public void setLabel(String label) { this.label = label; }
-
     public String getColor() { return color; }
-    public void setColor(String color) { this.color = color; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
+
+    public void updateLabel(String label) { this.label = label; }
+    public void updateColor(String color) { this.color = color; }
 
     @Override
     public boolean equals(Object o) {
