@@ -5,7 +5,8 @@ import com.ticks.auth.service.EmailService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import com.ticks.auth.config.MfaProperties;
+import com.ticks.auth.config.PasswordResetProperties;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -16,17 +17,17 @@ public class EmailServiceImpl implements EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
 
     private final JavaMailSender mailSender;
-    private final int codeExpirationMinutes;
-    private final int resetCodeExpirationMinutes;
+    private final MfaProperties mfaProperties;
+    private final PasswordResetProperties passwordResetProperties;
 
     public EmailServiceImpl(
             JavaMailSender mailSender,
-            @Value("${application.mfa.code-expiration-minutes}") int codeExpirationMinutes,
-            @Value("${application.password-reset.code-expiration-minutes}") int resetCodeExpirationMinutes
+            MfaProperties mfaProperties,
+            PasswordResetProperties passwordResetProperties
     ) {
         this.mailSender = mailSender;
-        this.codeExpirationMinutes = codeExpirationMinutes;
-        this.resetCodeExpirationMinutes = resetCodeExpirationMinutes;
+        this.mfaProperties = mfaProperties;
+        this.passwordResetProperties = passwordResetProperties;
     }
 
     @Override
@@ -36,7 +37,7 @@ public class EmailServiceImpl implements EmailService {
         message.setSubject("Reset your Ticks password");
         message.setText("You have requested to reset your password.\n\n"
                 + "Your verification code is: " + code + "\n\n"
-                + "This code will expire in " + resetCodeExpirationMinutes + " minutes."
+                + "This code will expire in " + passwordResetProperties.codeExpirationMinutes() + " minutes."
                 + "\nIf you did not request this, please ignore this email.");
 
         try {
@@ -54,7 +55,7 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(to);
         message.setSubject("Your Ticks verification code");
         message.setText("Your verification code is: " + code
-                + "\n\nThis code will expire in " + codeExpirationMinutes + " minutes."
+                + "\n\nThis code will expire in " + mfaProperties.codeExpirationMinutes() + " minutes."
                 + "\nIf you did not request this code, please ignore this email.");
 
         try {
