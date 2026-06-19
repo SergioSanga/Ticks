@@ -46,6 +46,9 @@ public class MessageFileEntity extends Audit implements Auditable {
     public UUID getFileItemId() { return fileItemId; }
     public void setFileItemId(UUID fileItemId) { this.fileItemId = fileItemId; }
 
+    public Integer getOrderIndex() { return orderIndex; }
+    public void setOrderIndex(Integer orderIndex) { this.orderIndex = orderIndex; }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
