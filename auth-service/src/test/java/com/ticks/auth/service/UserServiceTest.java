@@ -7,6 +7,7 @@ import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
+import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.NotFoundException;
@@ -82,7 +83,7 @@ class UserServiceTest {
         when(userRepository.findByUsernameIgnoreCase("john_doe")).thenReturn(Collections.emptyList());
         when(userRepository.existsByEmail("john@test.com")).thenReturn(false);
 
-        UserEntity savedUser = new UserEntity(userId, "john@test.com", "john_doe", null, "John Doe", null, UserEntity.UserStatus.OFFLINE);
+        UserEntity savedUser = new UserEntity(userId, "john@test.com", "john_doe", null, "John Doe", null, UserStatus.OFFLINE);
         when(userRepository.save(any(UserEntity.class))).thenReturn(savedUser);
 
         UserResponse expectedResponse = new UserResponse(
@@ -131,7 +132,7 @@ class UserServiceTest {
         String newUsername = "new_user";
         UpdateUsernameRequest request = new UpdateUsernameRequest(newUsername);
 
-        UserEntity existingUser = new UserEntity(userId, "user@test.com", oldUsername, null, "Test User", null, UserEntity.UserStatus.OFFLINE);
+        UserEntity existingUser = new UserEntity(userId, "user@test.com", oldUsername, null, "Test User", null, UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.findByUsernameIgnoreCase(newUsername)).thenReturn(Collections.emptyList());
@@ -168,7 +169,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         UpdateUsernameRequest request = new UpdateUsernameRequest("taken_user");
 
-        UserEntity existingUser = new UserEntity(userId, "user@test.com", "current_user", null, null, null, UserEntity.UserStatus.OFFLINE);
+        UserEntity existingUser = new UserEntity(userId, "user@test.com", "current_user", null, null, null, UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.findByUsernameIgnoreCase("taken_user")).thenReturn(List.of(mock(UserEntity.class)));
@@ -185,7 +186,7 @@ class UserServiceTest {
         String username = "same_user";
         UpdateUsernameRequest request = new UpdateUsernameRequest(username);
 
-        UserEntity existingUser = new UserEntity(userId, "user@test.com", username, null, "Test User", null, UserEntity.UserStatus.OFFLINE);
+        UserEntity existingUser = new UserEntity(userId, "user@test.com", username, null, "Test User", null, UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(existingUser));
         when(userRepository.save(any(UserEntity.class))).thenReturn(existingUser);
@@ -207,7 +208,7 @@ class UserServiceTest {
     void softDeleteUser_success() {
         UUID userId = UUID.randomUUID();
 
-        UserEntity user = new UserEntity(userId, null, "testuser", null, null, null, UserEntity.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, "testuser", null, null, null, UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(refreshTokenRepository.findByUserIdAndRevokedFalse(userId)).thenReturn(Collections.emptyList());
@@ -222,19 +223,6 @@ class UserServiceTest {
 
     @Test
     void softDeleteUser_throws404_whenNotFound() {
-        UUID userId = UUID.randomUUID();
-
-        when(userRepository.findById(userId)).thenReturn(Optional.empty());
-
-        NotFoundException ex = assertThrows(NotFoundException.class,
-                () -> userService.softDeleteUser(userId));
-        assertTrue(ex.getMessage().contains("error.user.not_found"));
-        verify(userRepository, never()).save(any());
-        verify(refreshTokenRepository, never()).findByUserIdAndRevokedFalse(any());
-    }
-
-    @Test
-    void softDeleteUser_throws404_whenAlreadyDeleted() {
         UUID userId = UUID.randomUUID();
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
@@ -278,7 +266,7 @@ class UserServiceTest {
         String newPassword = "newPass456";
         ChangePasswordRequest request = new ChangePasswordRequest(currentPassword, newPassword);
 
-        UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode(currentPassword), null, null, UserEntity.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode(currentPassword), null, null, UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
@@ -293,7 +281,7 @@ class UserServiceTest {
         UUID userId = UUID.randomUUID();
         ChangePasswordRequest request = new ChangePasswordRequest("wrongPassword", "newPass456");
 
-        UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode("correctPassword"), null, null, UserEntity.UserStatus.OFFLINE);
+        UserEntity user = new UserEntity(userId, null, null, passwordEncoder.encode("correctPassword"), null, null, UserStatus.OFFLINE);
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
 
