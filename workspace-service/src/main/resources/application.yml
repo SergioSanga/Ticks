@@ -48,6 +48,11 @@ eureka:
     metadata-map:
       zone: zone1
 
+application:
+  authorization:
+    seed:
+      enabled: ${AUTHORIZATION_SEED_ENABLED:true}
+
 feign:
   client:
     config:

@@ -40,8 +40,9 @@ public class WorkspaceMember {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "role_name", nullable = false, length = 50)
-    private String roleName;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "role_id", nullable = false)
+    private RoleEntity role;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
@@ -51,10 +52,10 @@ public class WorkspaceMember {
 
     public WorkspaceMember() {}
 
-    public WorkspaceMember(Workspace workspace, UUID userId, String roleName) {
+    public WorkspaceMember(Workspace workspace, UUID userId, RoleEntity role) {
         this.workspace = workspace;
         this.userId = userId;
-        this.roleName = roleName;
+        this.role = role;
     }
 
     @PrePersist
@@ -65,11 +66,11 @@ public class WorkspaceMember {
     public UUID getId() { return id; }
     public Workspace getWorkspace() { return workspace; }
     public UUID getUserId() { return userId; }
-    public String getRoleName() { return roleName; }
+    public RoleEntity getRole() { return role; }
     public Boolean getIsActive() { return isActive; }
     public LocalDateTime getJoinedAt() { return joinedAt; }
 
-    public void assignRole(String roleName) { this.roleName = roleName; }
+    public void assignRole(RoleEntity role) { this.role = role; }
     public void deactivate() { this.isActive = false; }
     public void activate() { this.isActive = true; }
 

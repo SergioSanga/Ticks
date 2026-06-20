@@ -1,4 +1,4 @@
-package com.ticks.auth.enums;
+package com.ticks.workspace.enums;
 
 import java.util.Set;
 
