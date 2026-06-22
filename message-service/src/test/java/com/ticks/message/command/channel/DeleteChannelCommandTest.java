@@ -47,9 +47,10 @@ class DeleteChannelCommandTest {
         UUID userId = UUID.randomUUID();
 
         ChannelDto dto = new ChannelDto(channelId, workspaceId, "Engineering", null, ChannelTypeEnum.PUBLIC, userId, null, null, Set.of(userId));
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("ADMIN");
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(dto);
-        command.execute(new DeleteChannelInput(workspaceId, channelId, userId, "ADMIN"));
+        command.execute(new DeleteChannelInput(workspaceId, channelId, userId));
 
         verify(channelService).delete(workspaceId, channelId);
     }
@@ -60,7 +61,9 @@ class DeleteChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        assertThatThrownBy(() -> command.execute(new DeleteChannelInput(workspaceId, channelId, userId, "MEMBER")))
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
+
+        assertThatThrownBy(() -> command.execute(new DeleteChannelInput(workspaceId, channelId, userId)))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.channel.delete.forbidden");
 

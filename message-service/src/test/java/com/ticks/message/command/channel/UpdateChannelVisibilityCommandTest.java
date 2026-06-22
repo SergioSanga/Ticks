@@ -67,12 +67,13 @@ class UpdateChannelVisibilityCommandTest {
         );
         ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(ChannelTypeEnum.PRIVATE);
 
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("ADMIN");
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
         when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);
 
-        ChannelResponseDto result = command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, "ADMIN", request));
+        ChannelResponseDto result = command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, request));
 
         assertThat(result).isSameAs(expectedResponse);
 
@@ -92,7 +93,9 @@ class UpdateChannelVisibilityCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(ChannelTypeEnum.PRIVATE);
 
-        assertThatThrownBy(() -> command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, "MEMBER", request)))
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
+
+        assertThatThrownBy(() -> command.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, request)))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.channel.edit.forbidden");
 

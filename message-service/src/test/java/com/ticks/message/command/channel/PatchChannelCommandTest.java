@@ -68,12 +68,13 @@ class PatchChannelCommandTest {
         );
         ChannelPatchRequestDto request = new ChannelPatchRequestDto("  Product  ", null, null);
 
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("ADMIN");
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
         when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);
 
-        ChannelResponseDto result = command.execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request));
+        ChannelResponseDto result = command.execute(new PatchChannelInput(workspaceId, channelId, userId, request));
 
         assertThat(result).isSameAs(expectedResponse);
 
@@ -94,8 +95,9 @@ class PatchChannelCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelPatchRequestDto request = new ChannelPatchRequestDto(null, null, null);
 
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("ADMIN");
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
-        assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request)))
+        assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, request)))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("error.channel.atLeastOneField");
 
@@ -111,7 +113,9 @@ class PatchChannelCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelPatchRequestDto request = new ChannelPatchRequestDto("Product", null, null);
 
-        assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, "MEMBER", request)))
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
+
+        assertThatThrownBy(() -> command.execute(new PatchChannelInput(workspaceId, channelId, userId, request)))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.channel.edit.forbidden");
 

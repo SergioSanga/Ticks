@@ -29,7 +29,8 @@ public final class PatchChannelCommand extends CommandExecutor<PatchChannelInput
 
     @Override
     protected void preExecute(PatchChannelInput input) {
-        if (!channelService.canEditWorkspace(input.workspaceRole())) {
+        String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
+        if (!channelService.canEditWorkspace(workspaceRole)) {
             throw new ForbiddenException(messageManager.getMessage("error.channel.edit.forbidden"));
         }
         if (!hasPatchFields(input.request())) {

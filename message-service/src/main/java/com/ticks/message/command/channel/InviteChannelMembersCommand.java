@@ -42,8 +42,11 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
     protected InviteChannelMembersResponseDto onExecute(InviteChannelMembersInput input) {
         ChannelDto channel = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
 
-        if (channel.type() == ChannelTypeEnum.PRIVATE && !channelService.canEditWorkspace(input.workspaceRole())) {
-            throw new ForbiddenException(messageManager.getMessage("error.channel.privateInvite.forbidden"));
+        if (channel.type() == ChannelTypeEnum.PRIVATE) {
+            String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
+            if (!channelService.canEditWorkspace(workspaceRole)) {
+                throw new ForbiddenException(messageManager.getMessage("error.channel.privateInvite.forbidden"));
+            }
         }
 
         if (!channel.memberUserIds().contains(input.userId())) {

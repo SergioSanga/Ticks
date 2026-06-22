@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 public final class DeleteChannelCommand extends CommandExecutor<DeleteChannelInput, Void> {
 
     private final ChannelService channelService;
-
     private final MessageManager messageManager;
 
     public DeleteChannelCommand(ChannelService channelService, MessageManager messageManager) {
@@ -26,7 +25,8 @@ public final class DeleteChannelCommand extends CommandExecutor<DeleteChannelInp
 
     @Override
     protected void preExecute(DeleteChannelInput input) {
-        if (!channelService.canEditWorkspace(input.workspaceRole())) {
+        String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
+        if (!channelService.canEditWorkspace(workspaceRole)) {
             throw new ForbiddenException(messageManager.getMessage("error.channel.delete.forbidden"));
         }
         ChannelDto dto = channelService.get(input.workspaceId(), input.channelId());
