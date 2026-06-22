@@ -30,7 +30,7 @@ import java.util.UUID;
     @Index(name = "idx_tasks_status", columnList = "status"),
     @Index(name = "idx_tasks_due_date", columnList = "due_date")
 })
-public class Task {
+public class TaskEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -38,7 +38,7 @@ public class Task {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id", nullable = false)
-    private Workspace workspace;
+    private WorkspaceEntity workspace;
 
     @Column(name = "channel_id")
     private UUID channelId;
@@ -70,13 +70,13 @@ public class Task {
     private LocalDateTime completedAt;
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<TaskAssignee> assignees = new HashSet<>();
+    private Set<TaskAssigneeEntity> assignees = new HashSet<>();
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<TaskLabel> labels = new HashSet<>();
+    private Set<TaskLabelEntity> labels = new HashSet<>();
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<TaskComment> comments = new HashSet<>();
+    private Set<TaskCommentEntity> comments = new HashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -84,9 +84,9 @@ public class Task {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public Task() {}
+    public TaskEntity() {}
 
-    public Task(Workspace workspace, UUID createdBy, String title) {
+    public TaskEntity(WorkspaceEntity workspace, UUID createdBy, String title) {
         this.workspace = workspace;
         this.createdBy = createdBy;
         this.title = title;
@@ -104,7 +104,7 @@ public class Task {
     }
 
     public UUID getId() { return id; }
-    public Workspace getWorkspace() { return workspace; }
+    public WorkspaceEntity getWorkspace() { return workspace; }
     public UUID getChannelId() { return channelId; }
     public UUID getCreatedBy() { return createdBy; }
     public UUID getMessageId() { return messageId; }
@@ -114,9 +114,9 @@ public class Task {
     public TaskPriority getPriority() { return priority; }
     public LocalDate getDueDate() { return dueDate; }
     public LocalDateTime getCompletedAt() { return completedAt; }
-    public Set<TaskAssignee> getAssignees() { return assignees; }
-    public Set<TaskLabel> getLabels() { return labels; }
-    public Set<TaskComment> getComments() { return comments; }
+    public Set<TaskAssigneeEntity> getAssignees() { return assignees; }
+    public Set<TaskLabelEntity> getLabels() { return labels; }
+    public Set<TaskCommentEntity> getComments() { return comments; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
@@ -129,18 +129,18 @@ public class Task {
     public void scheduleDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public void markCompleted() { this.completedAt = LocalDateTime.now(); this.status = TaskStatus.DONE; }
 
-    public void addAssignee(TaskAssignee assignee) { this.assignees.add(assignee); }
-    public void removeAssignee(TaskAssignee assignee) { this.assignees.remove(assignee); }
-    public void addLabel(TaskLabel label) { this.labels.add(label); }
-    public void removeLabel(TaskLabel label) { this.labels.remove(label); }
-    public void addComment(TaskComment comment) { this.comments.add(comment); }
-    public void removeComment(TaskComment comment) { this.comments.remove(comment); }
+    public void addAssignee(TaskAssigneeEntity assignee) { this.assignees.add(assignee); }
+    public void removeAssignee(TaskAssigneeEntity assignee) { this.assignees.remove(assignee); }
+    public void addLabel(TaskLabelEntity label) { this.labels.add(label); }
+    public void removeLabel(TaskLabelEntity label) { this.labels.remove(label); }
+    public void addComment(TaskCommentEntity comment) { this.comments.add(comment); }
+    public void removeComment(TaskCommentEntity comment) { this.comments.remove(comment); }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Task task = (Task) o;
+        TaskEntity task = (TaskEntity) o;
         return id != null && Objects.equals(id, task.id);
     }
 

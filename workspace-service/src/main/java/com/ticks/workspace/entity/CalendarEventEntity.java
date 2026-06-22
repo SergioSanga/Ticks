@@ -28,7 +28,7 @@ import java.util.UUID;
     @Index(name = "idx_calendar_events_workspace", columnList = "workspace_id"),
     @Index(name = "idx_calendar_events_start_time", columnList = "start_time")
 })
-public class CalendarEvent {
+public class CalendarEventEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,7 +36,7 @@ public class CalendarEvent {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id", nullable = false)
-    private Workspace workspace;
+    private WorkspaceEntity workspace;
 
     @Column(name = "channel_id")
     private UUID channelId;
@@ -67,7 +67,7 @@ public class CalendarEvent {
     private String location;
 
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<EventAttendee> attendees = new HashSet<>();
+    private Set<EventAttendeeEntity> attendees = new HashSet<>();
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -75,9 +75,9 @@ public class CalendarEvent {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public CalendarEvent() {}
+    public CalendarEventEntity() {}
 
-    public CalendarEvent(Workspace workspace, UUID createdBy, String title,
+    public CalendarEventEntity(WorkspaceEntity workspace, UUID createdBy, String title,
                         LocalDateTime startTime, LocalDateTime endTime) {
         this.workspace = workspace;
         this.createdBy = createdBy;
@@ -98,7 +98,7 @@ public class CalendarEvent {
     }
 
     public UUID getId() { return id; }
-    public Workspace getWorkspace() { return workspace; }
+    public WorkspaceEntity getWorkspace() { return workspace; }
     public UUID getChannelId() { return channelId; }
     public UUID getCreatedBy() { return createdBy; }
     public String getTitle() { return title; }
@@ -108,7 +108,7 @@ public class CalendarEvent {
     public LocalDateTime getEndTime() { return endTime; }
     public String getColor() { return color; }
     public String getLocation() { return location; }
-    public Set<EventAttendee> getAttendees() { return attendees; }
+    public Set<EventAttendeeEntity> getAttendees() { return attendees; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
@@ -123,14 +123,14 @@ public class CalendarEvent {
     public void updateColor(String color) { this.color = color; }
     public void updateLocation(String location) { this.location = location; }
 
-    public void addAttendee(EventAttendee attendee) { this.attendees.add(attendee); }
-    public void removeAttendee(EventAttendee attendee) { this.attendees.remove(attendee); }
+    public void addAttendee(EventAttendeeEntity attendee) { this.attendees.add(attendee); }
+    public void removeAttendee(EventAttendeeEntity attendee) { this.attendees.remove(attendee); }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        CalendarEvent that = (CalendarEvent) o;
+        CalendarEventEntity that = (CalendarEventEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

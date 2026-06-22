@@ -22,7 +22,7 @@ import java.util.UUID;
     @Index(name = "idx_task_comments_task", columnList = "task_id"),
     @Index(name = "idx_task_comments_user", columnList = "user_id")
 })
-public class TaskComment {
+public class TaskCommentEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -30,7 +30,7 @@ public class TaskComment {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "task_id", nullable = false)
-    private Task task;
+    private TaskEntity task;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -47,9 +47,9 @@ public class TaskComment {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public TaskComment() {}
+    public TaskCommentEntity() {}
 
-    public TaskComment(Task task, UUID userId, String content) {
+    public TaskCommentEntity(TaskEntity task, UUID userId, String content) {
         this.task = task;
         this.userId = userId;
         this.content = content;
@@ -67,7 +67,7 @@ public class TaskComment {
     }
 
     public UUID getId() { return id; }
-    public Task getTask() { return task; }
+    public TaskEntity getTask() { return task; }
     public UUID getUserId() { return userId; }
     public String getContent() { return content; }
     public Boolean getIsEdited() { return isEdited; }
@@ -81,7 +81,7 @@ public class TaskComment {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        TaskComment that = (TaskComment) o;
+        TaskCommentEntity that = (TaskCommentEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 
