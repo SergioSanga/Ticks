@@ -11,23 +11,16 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "task_assignees",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_task_user", columnNames = {"task_id", "user_id"})
-    },
-    indexes = {
-        @Index(name = "idx_task_assignees_task", columnList = "task_id"),
-        @Index(name = "idx_task_assignees_user", columnList = "user_id")
-    }
-)
-public class TaskAssignee {
+@Table(name = "task_labels", indexes = {
+    @Index(name = "idx_task_labels_task", columnList = "task_id")
+})
+public class TaskLabelEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,37 +28,45 @@ public class TaskAssignee {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "task_id", nullable = false)
-    private Task task;
+    private TaskEntity task;
 
-    @Column(name = "user_id", nullable = false)
-    private UUID userId;
+    @Column(nullable = false, length = 50)
+    private String label;
 
-    @Column(name = "assigned_at", nullable = false, updatable = false)
-    private LocalDateTime assignedAt;
+    @Column(length = 20)
+    private String color;
 
-    public TaskAssignee() {}
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
 
-    public TaskAssignee(Task task, UUID userId) {
+    public TaskLabelEntity() {}
+
+    public TaskLabelEntity(TaskEntity task, String label, String color) {
         this.task = task;
-        this.userId = userId;
+        this.label = label;
+        this.color = color;
     }
 
     @PrePersist
     protected void onCreate() {
-        assignedAt = LocalDateTime.now();
+        createdAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
-    public Task getTask() { return task; }
-    public UUID getUserId() { return userId; }
-    public LocalDateTime getAssignedAt() { return assignedAt; }
+    public TaskEntity getTask() { return task; }
+    public String getLabel() { return label; }
+    public String getColor() { return color; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+
+    public void updateLabel(String label) { this.label = label; }
+    public void updateColor(String color) { this.color = color; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        TaskAssignee that = (TaskAssignee) o;
-        return id != null && Objects.equals(id, that.id);
+        TaskLabelEntity taskLabel = (TaskLabelEntity) o;
+        return id != null && Objects.equals(id, taskLabel.id);
     }
 
     @Override

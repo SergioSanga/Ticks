@@ -24,7 +24,7 @@ import java.util.UUID;
         @Index(name = "idx_workspaces_slug", columnList = "slug"),
         @Index(name = "idx_workspaces_invite_code", columnList = "invite_code")
 })
-public class Workspace extends Audit {
+public class WorkspaceEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -45,17 +45,21 @@ public class Workspace extends Audit {
     @Column(name = "created_by", nullable = false)
     private UUID createdBy;
 
+    @Column(name = "owner_id", nullable = false)
+    private UUID ownerId;
+
     @OneToMany(mappedBy = "workspace", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<WorkspaceMember> members = new HashSet<>();
+    private Set<WorkspaceMemberEntity> members = new HashSet<>();
 
-    public Workspace() {}
+    protected WorkspaceEntity() {}
 
-    public Workspace(String name, String slug, String icon, String inviteCode, UUID createdBy) {
+    public WorkspaceEntity(String name, String slug, String icon, String inviteCode, UUID createdBy) {
         this.name = name;
         this.slug = slug;
         this.icon = icon;
         this.inviteCode = inviteCode;
         this.createdBy = createdBy;
+        this.ownerId = createdBy;
     }
 
     public UUID getId() { return id; }
@@ -64,22 +68,23 @@ public class Workspace extends Audit {
     public String getIcon() { return icon; }
     public String getInviteCode() { return inviteCode; }
     public UUID getCreatedBy() { return createdBy; }
-    public Set<WorkspaceMember> getMembers() { return members; }
+    public UUID getOwnerId() { return ownerId; }
+    public Set<WorkspaceMemberEntity> getMembers() { return members; }
 
-    public void updateName(String name) { this.name = name; }
-    public void updateSlug(String slug) { this.slug = slug; }
-    public void updateIcon(String icon) { this.icon = icon; }
-    public void updateInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
-    public void updateCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
+    public void rename(String name) { this.name = name; }
+    public void changeSlug(String slug) { this.slug = slug; }
+    public void changeIcon(String icon) { this.icon = icon; }
+    public void changeInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
+    public void transferOwnership(UUID newOwnerId) { this.ownerId = newOwnerId; }
 
-    public void addMember(WorkspaceMember member) { this.members.add(member); }
-    public void removeMember(WorkspaceMember member) { this.members.remove(member); }
+    public void addMember(WorkspaceMemberEntity member) { this.members.add(member); }
+    public void removeMember(WorkspaceMemberEntity member) { this.members.remove(member); }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        Workspace workspace = (Workspace) o;
+        WorkspaceEntity workspace = (WorkspaceEntity) o;
         return id != null && Objects.equals(id, workspace.id);
     }
 
