@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.config.PasswordResetProperties;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -19,26 +21,28 @@ public class EmailServiceImpl implements EmailService {
     private final JavaMailSender mailSender;
     private final MfaProperties mfaProperties;
     private final PasswordResetProperties passwordResetProperties;
+    private final MessageSource messageSource;
 
     public EmailServiceImpl(
             JavaMailSender mailSender,
             MfaProperties mfaProperties,
-            PasswordResetProperties passwordResetProperties
+            PasswordResetProperties passwordResetProperties,
+            MessageSource messageSource
     ) {
         this.mailSender = mailSender;
         this.mfaProperties = mfaProperties;
         this.passwordResetProperties = passwordResetProperties;
+        this.messageSource = messageSource;
     }
 
     @Override
     public void sendPasswordResetEmail(String to, String code) {
+        var locale = LocaleContextHolder.getLocale();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
-        message.setSubject("Reset your Ticks password");
-        message.setText("You have requested to reset your password.\n\n"
-                + "Your verification code is: " + code + "\n\n"
-                + "This code will expire in " + passwordResetProperties.codeExpirationMinutes() + " minutes."
-                + "\nIf you did not request this, please ignore this email.");
+        message.setSubject(messageSource.getMessage("email.reset.subject", null, locale));
+        message.setText(messageSource.getMessage("email.reset.body",
+                new Object[]{code, passwordResetProperties.codeExpirationMinutes()}, locale));
 
         try {
             mailSender.send(message);
@@ -51,12 +55,12 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendMfaCode(String to, String code) {
+        var locale = LocaleContextHolder.getLocale();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
-        message.setSubject("Your Ticks verification code");
-        message.setText("Your verification code is: " + code
-                + "\n\nThis code will expire in " + mfaProperties.codeExpirationMinutes() + " minutes."
-                + "\nIf you did not request this code, please ignore this email.");
+        message.setSubject(messageSource.getMessage("email.mfa.subject", null, locale));
+        message.setText(messageSource.getMessage("email.mfa.body",
+                new Object[]{code, mfaProperties.codeExpirationMinutes()}, locale));
 
         try {
             mailSender.send(message);
