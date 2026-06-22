@@ -2,7 +2,7 @@ package com.ticks.message.websocket.controller;
 
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
-import com.ticks.message.websocket.enums.RealtimeEventType;
+import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.WebSocketTestService;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +34,7 @@ class WebSocketTestControllerTest {
         TestConnectionRequest request = new TestConnectionRequest("client-abc");
         Principal principal = () -> "user-123";
         RealtimeEvent<TestConnectionResponse> serviceEvent = RealtimeEvent.now(
-                RealtimeEventType.CONNECTION_TESTED,
+                RealtimeEventTypeEnum.CONNECTION_TESTED,
                 null,
                 null,
                 new TestConnectionResponse("connected", "user-123", "client-abc")

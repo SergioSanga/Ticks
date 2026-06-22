@@ -70,6 +70,10 @@ public class Workspace extends Audit {
     public void updateSlug(String slug) { this.slug = slug; }
     public void updateIcon(String icon) { this.icon = icon; }
     public void updateInviteCode(String inviteCode) { this.inviteCode = inviteCode; }
+    public void updateCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
+
+    public void addMember(WorkspaceMember member) { this.members.add(member); }
+    public void removeMember(WorkspaceMember member) { this.members.remove(member); }
 
     @Override
     public boolean equals(Object o) {

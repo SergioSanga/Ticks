@@ -2,14 +2,15 @@ package com.ticks.auth.service;
 
 import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.entity.UserEntity;
+import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.config.PasswordResetProperties;
 import com.ticks.auth.service.impl.PasswordResetServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -42,8 +43,9 @@ class PasswordResetServiceTest {
     @BeforeEach
     void setUp() {
         service = new PasswordResetServiceImpl(
-                userRepository, emailService, passwordEncoder, 6, 10, 3);
-        user = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test", null, UserEntity.UserStatus.OFFLINE);
+                userRepository, emailService, passwordEncoder,
+                new PasswordResetProperties(6, 10, 3));
+        user = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test", null, UserStatus.OFFLINE);
     }
 
     @Test
@@ -58,16 +60,6 @@ class PasswordResetServiceTest {
 
     @Test
     void createChallenge_shouldReturnNull_whenUserDoesNotExist() {
-        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
-
-        ResetChallengeResponse response = service.createChallenge(EMAIL);
-
-        assertThat(response.challengeToken()).isNull();
-        verify(emailService, never()).sendPasswordResetEmail(anyString(), anyString());
-    }
-
-    @Test
-    void createChallenge_shouldReturnNull_whenUserIsDeleted() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);

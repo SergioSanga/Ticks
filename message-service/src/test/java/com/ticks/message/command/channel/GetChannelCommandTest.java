@@ -1,9 +1,9 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.GetChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,11 +44,11 @@ class GetChannelCommandTest {
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelDto channelDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt, Set.of()
+                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt, Set.of()
         );
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
+                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.getVisible(workspaceId, channelId, creatorId)).thenReturn(channelDto);

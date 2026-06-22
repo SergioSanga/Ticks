@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -27,48 +28,101 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
     private static final String USER_ROLE_HEADER = SecurityConstants.USER_ROLE_HEADER;
     private static final String USER_PERMISSIONS_HEADER = SecurityConstants.USER_PERMISSIONS_HEADER;
 
+    private final HandlerExceptionResolver handlerExceptionResolver;
+
+    public UserAuthenticationFilter(HandlerExceptionResolver handlerExceptionResolver) {
+        this.handlerExceptionResolver = handlerExceptionResolver;
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
-                                    FilterChain filterChain) throws ServletException, IOException {
-        String userIdHeader = request.getHeader(USER_ID_HEADER);
+                                    FilterChain filterChain)
+            throws ServletException, IOException {
 
-        if (userIdHeader != null && !userIdHeader.isBlank()) {
-            try {
-                UUID userId = UUID.fromString(userIdHeader);
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userId, null, resolveAuthorities(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-                log.debug("Authenticated request for user {}", userId);
-            } catch (IllegalArgumentException ignored) {
-                log.warn("Rejected request with invalid {} header value", USER_ID_HEADER);
-                SecurityContextHolder.clearContext();
-            }
+        try {
+            authenticateRequest(request);
+        } catch (IllegalArgumentException e) {
+            log.warn("Rejected request with invalid {} header value", USER_ID_HEADER);
+            SecurityContextHolder.clearContext();
+            handlerExceptionResolver.resolveException(request, response, null, e);
+            return;
         }
 
         filterChain.doFilter(request, response);
     }
 
+    private void authenticateRequest(HttpServletRequest request) {
+        String userIdHeader = request.getHeader(USER_ID_HEADER);
+        if (userIdHeader == null || userIdHeader.isBlank()) {
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(null, null, List.of())
+            );
+            return;
+        }
+
+        UsernamePasswordAuthenticationToken authentication =
+                buildAuthentication(userIdHeader, request);
+
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        log.debug("Authenticated request for user {}", authentication.getPrincipal());
+    }
+
+    private UsernamePasswordAuthenticationToken buildAuthentication(
+            String userIdHeader,
+            HttpServletRequest request) {
+
+        UUID userId = UUID.fromString(userIdHeader);
+
+        return new UsernamePasswordAuthenticationToken(
+                userId,
+                null,
+                resolveAuthorities(request)
+        );
+    }
+
     private Collection<SimpleGrantedAuthority> resolveAuthorities(HttpServletRequest request) {
         List<SimpleGrantedAuthority> authorities = new ArrayList<>();
 
-        String roleHeader = request.getHeader(USER_ROLE_HEADER);
-        if (roleHeader != null && !roleHeader.isBlank()) {
-            authorities.add(new SimpleGrantedAuthority(
-                    SecurityConstants.ROLE_AUTHORITY_PREFIX + roleHeader.trim().toUpperCase()
-            ));
-        }
-
-        String permissionsHeader = request.getHeader(USER_PERMISSIONS_HEADER);
-        if (permissionsHeader != null && !permissionsHeader.isBlank()) {
-            Stream.of(permissionsHeader.split(","))
-                    .map(String::trim)
-                    .filter(permission -> !permission.isBlank())
-                    .map(permission -> SecurityConstants.PERMISSION_AUTHORITY_PREFIX + permission.toUpperCase())
-                    .map(SimpleGrantedAuthority::new)
-                    .forEach(authorities::add);
-        }
+        addRoleAuthority(request, authorities);
+        addPermissionAuthorities(request, authorities);
 
         return authorities;
+    }
+
+    private void addRoleAuthority(
+            HttpServletRequest request,
+            Collection<SimpleGrantedAuthority> authorities) {
+
+        String roleHeader = request.getHeader(USER_ROLE_HEADER);
+        if (roleHeader == null || roleHeader.isBlank()) {
+            return;
+        }
+
+        authorities.add(
+                new SimpleGrantedAuthority(
+                        SecurityConstants.ROLE_AUTHORITY_PREFIX
+                                + roleHeader.trim().toUpperCase()
+                )
+        );
+    }
+
+    private void addPermissionAuthorities(
+            HttpServletRequest request,
+            Collection<SimpleGrantedAuthority> authorities) {
+
+        String permissionsHeader = request.getHeader(USER_PERMISSIONS_HEADER);
+        if (permissionsHeader == null || permissionsHeader.isBlank()) {
+            return;
+        }
+
+        Stream.of(permissionsHeader.split(","))
+                .map(String::trim)
+                .filter(permission -> !permission.isBlank())
+                .map(permission ->
+                        SecurityConstants.PERMISSION_AUTHORITY_PREFIX
+                                + permission.toUpperCase())
+                .map(SimpleGrantedAuthority::new)
+                .forEach(authorities::add);
     }
 }

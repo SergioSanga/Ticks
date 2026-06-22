@@ -1,2 +1,5 @@
+# Normalize all text files to LF
+* text=auto eol=lf
+
 # Git hooks must use LF line endings
 .githooks/* text eol=lf

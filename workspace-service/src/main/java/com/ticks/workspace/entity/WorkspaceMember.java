@@ -42,7 +42,7 @@ public class WorkspaceMember {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "role_id", nullable = false)
-    private Role role;
+    private RoleEntity role;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
@@ -52,27 +52,27 @@ public class WorkspaceMember {
 
     public WorkspaceMember() {}
 
+    public WorkspaceMember(Workspace workspace, UUID userId, RoleEntity role) {
+        this.workspace = workspace;
+        this.userId = userId;
+        this.role = role;
+    }
+
     @PrePersist
     protected void onCreate() {
         joinedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Workspace getWorkspace() { return workspace; }
-    public void setWorkspace(Workspace workspace) { this.workspace = workspace; }
-
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
-
-    public Role getRole() { return role; }
-    public void setRole(Role role) { this.role = role; }
-
+    public RoleEntity getRole() { return role; }
     public Boolean getIsActive() { return isActive; }
-    public void setIsActive(Boolean isActive) { this.isActive = isActive; }
-
     public LocalDateTime getJoinedAt() { return joinedAt; }
+
+    public void assignRole(RoleEntity role) { this.role = role; }
+    public void deactivate() { this.isActive = false; }
+    public void activate() { this.isActive = true; }
 
     @Override
     public boolean equals(Object o) {

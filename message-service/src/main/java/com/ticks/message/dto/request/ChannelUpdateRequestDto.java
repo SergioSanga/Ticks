@@ -1,6 +1,6 @@
 package com.ticks.message.dto.request;
 
-import com.ticks.message.entity.Channel;
+import com.ticks.message.constants.ChannelTypeEnum;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -19,7 +19,7 @@ public record ChannelUpdateRequestDto(
 
         @Schema(description = "Channel visibility", example = "PRIVATE")
         @NotNull(message = "Channel type is required and must be PUBLIC or PRIVATE")
-        Channel.ChannelType visibility
+        ChannelTypeEnum visibility
 
 ) {
 }

@@ -12,6 +12,8 @@ import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import com.ticks.auth.enums.UserStatus;
+
 import java.util.Objects;
 import java.util.UUID;
 
@@ -89,9 +91,5 @@ public class UserEntity extends Audit {
     @Override
     public int hashCode() {
         return getClass().hashCode();
-    }
-
-    public enum UserStatus {
-        ONLINE, AWAY, OFFLINE
     }
 }

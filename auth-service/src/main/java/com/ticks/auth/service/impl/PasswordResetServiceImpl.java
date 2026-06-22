@@ -9,7 +9,7 @@ import com.ticks.auth.service.PasswordResetService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import com.ticks.auth.config.PasswordResetProperties;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,24 +32,18 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     private final Map<String, PendingReset> challenges = new ConcurrentHashMap<>();
 
-    private final int codeLength;
-    private final int codeExpirationMinutes;
-    private final int maxAttempts;
+    private final PasswordResetProperties properties;
 
     public PasswordResetServiceImpl(
             UserRepository userRepository,
             EmailService emailService,
             PasswordEncoder passwordEncoder,
-            @Value("${application.password-reset.code-length}") int codeLength,
-            @Value("${application.password-reset.code-expiration-minutes}") int codeExpirationMinutes,
-            @Value("${application.password-reset.max-attempts}") int maxAttempts
+            PasswordResetProperties properties
     ) {
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
-        this.codeLength = codeLength;
-        this.codeExpirationMinutes = codeExpirationMinutes;
-        this.maxAttempts = maxAttempts;
+        this.properties = properties;
     }
 
     @Override
@@ -78,12 +72,12 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new InvalidTokenException("error.reset.not_found");
         }
 
-        if (challenge.attempts >= maxAttempts) {
+        if (challenge.attempts >= properties.maxAttempts()) {
             challenges.remove(challengeToken);
             throw new InvalidTokenException("error.reset.max_attempts");
         }
 
-        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
+        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(properties.codeExpirationMinutes() * 60L))) {
             challenges.remove(challengeToken);
             throw new InvalidTokenException("error.reset.code_expired");
         }
@@ -111,7 +105,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             throw new InvalidTokenException("error.reset.not_verified");
         }
 
-        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(codeExpirationMinutes * 60L))) {
+        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(properties.codeExpirationMinutes() * 60L))) {
             challenges.remove(challengeToken);
             throw new InvalidTokenException("error.reset.code_expired");
         }
@@ -127,8 +121,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     }
 
     private String generateCode() {
-        StringBuilder code = new StringBuilder(codeLength);
-        for (int i = 0; i < codeLength; i++) {
+        StringBuilder code = new StringBuilder(properties.codeLength());
+        for (int i = 0; i < properties.codeLength(); i++) {
             code.append(RANDOM.nextInt(10));
         }
         return code.toString();

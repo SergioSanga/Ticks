@@ -1,10 +1,10 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.CreateChannelInput;
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.Channel;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,15 +45,15 @@ class CreateChannelCommandTest {
         UUID creatorId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelCreateRequestDto request = new ChannelCreateRequestDto(
-                "  Engineering  ", "Team coordination", Channel.ChannelType.PUBLIC
+                "  Engineering  ", "Team coordination", ChannelTypeEnum.PUBLIC
         );
         ChannelDto serviceResult = new ChannelDto(
                 UUID.randomUUID(), workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt, Set.of(creatorId)
+                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt, Set.of(creatorId)
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 serviceResult.id(), workspaceId, "Engineering", "Team coordination",
-                Channel.ChannelType.PUBLIC, creatorId, createdAt, createdAt
+                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.create(any(ChannelDto.class))).thenReturn(serviceResult);
@@ -70,7 +70,7 @@ class CreateChannelCommandTest {
         assertThat(composed.workspaceId()).isEqualTo(workspaceId);
         assertThat(composed.name()).isEqualTo("Engineering");
         assertThat(composed.description()).isEqualTo("Team coordination");
-        assertThat(composed.type()).isEqualTo(Channel.ChannelType.PUBLIC);
+        assertThat(composed.type()).isEqualTo(ChannelTypeEnum.PUBLIC);
         assertThat(composed.createdBy()).isEqualTo(creatorId);
         assertThat(composed.memberUserIds()).containsExactly(creatorId);
     }

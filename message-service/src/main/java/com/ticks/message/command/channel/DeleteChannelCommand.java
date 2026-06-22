@@ -1,42 +1,49 @@
 package com.ticks.message.command.channel;
 
-import com.ticks.message.command.AbstractCommand;
+import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.DeleteChannelInput;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.enums.WorkspaceRole;
-import com.ticks.message.exception.CannotLeaveDefaultChannelException;
-import com.ticks.message.exception.ForbiddenChannelOperationException;
+import com.ticks.message.exception.BadRequestException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.util.function.MessageManager;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-public final class DeleteChannelCommand extends AbstractCommand<DeleteChannelInput, Void> {
+@Slf4j
+public final class DeleteChannelCommand extends CommandExecutor<DeleteChannelInput, Void> {
 
     private final ChannelService channelService;
 
-    public DeleteChannelCommand(ChannelService channelService) {
+    private final MessageManager messageManager;
+
+    public DeleteChannelCommand(ChannelService channelService, MessageManager messageManager) {
         this.channelService = channelService;
+        this.messageManager = messageManager;
+    }
+
+    @Override
+    protected void preExecute(DeleteChannelInput input) {
+        if (!channelService.canEditWorkspace(input.workspaceRole())) {
+            throw new ForbiddenException(messageManager.getMessage("error.channel.delete.forbidden"));
+        }
+        ChannelDto dto = channelService.get(input.workspaceId(), input.channelId());
+        if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
+            throw new BadRequestException(messageManager.getMessage("error.channel.cannotDeleteDefault"));
+        }
+        log.info("Deleting channel {} in workspace {}", input.channelId(), input.workspaceId());
     }
 
     @Override
     protected Void onExecute(DeleteChannelInput input) {
-        if (!canEdit(input.workspaceRole())) {
-            throw new ForbiddenChannelOperationException("User does not have permission to delete this channel");
-        }
-        ChannelDto dto = channelService.get(input.workspaceId(), input.channelId());
-        if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
-            throw new CannotLeaveDefaultChannelException("Cannot delete the default channel");
-        }
         channelService.delete(input.workspaceId(), input.channelId());
         return null;
     }
 
-    private boolean canEdit(String workspaceRole) {
-        if (workspaceRole == null || workspaceRole.isBlank()) {
-            return false;
-        }
-        WorkspaceRole role = WorkspaceRole.valueOf(workspaceRole.trim().toUpperCase());
-        return role == WorkspaceRole.OWNER || role == WorkspaceRole.ADMIN;
+    @Override
+    protected void postExecute(Void output) {
+        log.info("Delete completed");
     }
 }

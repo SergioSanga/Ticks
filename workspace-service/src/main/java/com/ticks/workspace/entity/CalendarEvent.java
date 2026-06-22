@@ -77,6 +77,15 @@ public class CalendarEvent {
 
     public CalendarEvent() {}
 
+    public CalendarEvent(Workspace workspace, UUID createdBy, String title,
+                        LocalDateTime startTime, LocalDateTime endTime) {
+        this.workspace = workspace;
+        this.createdBy = createdBy;
+        this.title = title;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -89,43 +98,33 @@ public class CalendarEvent {
     }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-
     public Workspace getWorkspace() { return workspace; }
-    public void setWorkspace(Workspace workspace) { this.workspace = workspace; }
-
     public UUID getChannelId() { return channelId; }
-    public void setChannelId(UUID channelId) { this.channelId = channelId; }
-
     public UUID getCreatedBy() { return createdBy; }
-    public void setCreatedBy(UUID createdBy) { this.createdBy = createdBy; }
-
     public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-
     public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-
     public EventType getEventType() { return eventType; }
-    public void setEventType(EventType eventType) { this.eventType = eventType; }
-
     public LocalDateTime getStartTime() { return startTime; }
-    public void setStartTime(LocalDateTime startTime) { this.startTime = startTime; }
-
     public LocalDateTime getEndTime() { return endTime; }
-    public void setEndTime(LocalDateTime endTime) { this.endTime = endTime; }
-
     public String getColor() { return color; }
-    public void setColor(String color) { this.color = color; }
-
     public String getLocation() { return location; }
-    public void setLocation(String location) { this.location = location; }
-
     public Set<EventAttendee> getAttendees() { return attendees; }
-    public void setAttendees(Set<EventAttendee> attendees) { this.attendees = attendees; }
-
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+
+    public void updateTitle(String title) { this.title = title; }
+    public void updateDescription(String description) { this.description = description; }
+    public void updateChannelId(UUID channelId) { this.channelId = channelId; }
+    public void changeType(EventType eventType) { this.eventType = eventType; }
+    public void reschedule(LocalDateTime startTime, LocalDateTime endTime) {
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+    public void updateColor(String color) { this.color = color; }
+    public void updateLocation(String location) { this.location = location; }
+
+    public void addAttendee(EventAttendee attendee) { this.attendees.add(attendee); }
+    public void removeAttendee(EventAttendee attendee) { this.attendees.remove(attendee); }
 
     @Override
     public boolean equals(Object o) {
