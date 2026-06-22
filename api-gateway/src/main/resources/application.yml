@@ -57,6 +57,7 @@ spring:
             - Path=/api/workspaces/**,/api/tasks/**,/api/events/**
           filters:
             - StripPrefix=1
+            - PrefixPath=/api/v1
             - name: CircuitBreaker
               args:
                 name: workspaceCircuitBreaker
