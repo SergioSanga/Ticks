@@ -1,13 +1,13 @@
-package com.ticks.auth.seed;
+package com.ticks.workspace.seed;
 
-import com.ticks.auth.entity.PermissionEntity;
-import com.ticks.auth.entity.RoleEntity;
-import com.ticks.auth.entity.RolePermissionEntity;
-import com.ticks.auth.enums.WorkspacePermission;
-import com.ticks.auth.enums.WorkspaceRole;
-import com.ticks.auth.repository.PermissionRepository;
-import com.ticks.auth.repository.RolePermissionRepository;
-import com.ticks.auth.repository.RoleRepository;
+import com.ticks.workspace.entity.PermissionEntity;
+import com.ticks.workspace.entity.RoleEntity;
+import com.ticks.workspace.entity.RolePermissionEntity;
+import com.ticks.workspace.enums.WorkspacePermission;
+import com.ticks.workspace.enums.WorkspaceRole;
+import com.ticks.workspace.repository.PermissionRepository;
+import com.ticks.workspace.repository.RolePermissionRepository;
+import com.ticks.workspace.repository.RoleRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

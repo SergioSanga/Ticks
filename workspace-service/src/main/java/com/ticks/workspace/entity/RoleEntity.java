@@ -1,4 +1,4 @@
-package com.ticks.auth.entity;
+package com.ticks.workspace.entity;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;

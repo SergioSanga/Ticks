@@ -1,8 +1,8 @@
-package com.ticks.auth.repository;
+package com.ticks.workspace.repository;
 
-import com.ticks.auth.entity.PermissionEntity;
-import com.ticks.auth.entity.RoleEntity;
-import com.ticks.auth.entity.RolePermissionEntity;
+import com.ticks.workspace.entity.PermissionEntity;
+import com.ticks.workspace.entity.RoleEntity;
+import com.ticks.workspace.entity.RolePermissionEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

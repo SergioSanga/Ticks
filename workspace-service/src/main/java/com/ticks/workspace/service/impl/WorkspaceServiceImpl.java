@@ -3,6 +3,7 @@ package com.ticks.workspace.service.impl;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
+import com.ticks.workspace.entity.RoleEntity;
 import com.ticks.workspace.entity.Workspace;
 import com.ticks.workspace.entity.WorkspaceMember;
 import com.ticks.workspace.enums.WorkspaceRole;
@@ -10,6 +11,7 @@ import com.ticks.workspace.exception.UnauthorizedWorkspaceException;
 import com.ticks.workspace.exception.WorkspaceAlreadyExistsException;
 import com.ticks.workspace.exception.WorkspaceNotFoundException;
 import com.ticks.workspace.mapper.WorkspaceMapper;
+import com.ticks.workspace.repository.RoleRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
 import com.ticks.workspace.service.WorkspaceService;
 import org.springframework.stereotype.Service;
@@ -24,11 +26,14 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMapper workspaceMapper;
+    private final RoleRepository roleRepository;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
-                                WorkspaceMapper workspaceMapper) {
+                                WorkspaceMapper workspaceMapper,
+                                RoleRepository roleRepository) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMapper = workspaceMapper;
+        this.roleRepository = roleRepository;
     }
 
     @Transactional
@@ -45,7 +50,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         String inviteCode = generateUniqueInviteCode();
         Workspace workspace = new Workspace(dto.getName(), slug, dto.getIcon(), inviteCode, userId);
 
-        WorkspaceMember owner = new WorkspaceMember(workspace, userId, WorkspaceRole.OWNER.name());
+        RoleEntity ownerRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.OWNER.name())
+                .orElseThrow(() -> new IllegalStateException("Owner role not seeded"));
+        WorkspaceMember owner = new WorkspaceMember(workspace, userId, ownerRole);
         workspace.addMember(owner);
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
