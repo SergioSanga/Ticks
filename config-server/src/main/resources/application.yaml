@@ -7,7 +7,7 @@ spring:
         git:
           uri: https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/config.git
           default-label: develop
-          search-paths: notification-service
+          search-paths: notification-service,auth-service,message-service,workspace-service
           username: ${CONFIG_REPO_USERNAME}
           password: ${CONFIG_REPO_PASSWORD}
           skip-ssl-validation: true
