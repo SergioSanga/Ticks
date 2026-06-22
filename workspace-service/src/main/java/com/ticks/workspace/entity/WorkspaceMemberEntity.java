@@ -27,7 +27,7 @@ import java.util.UUID;
         @Index(name = "idx_workspace_members_user", columnList = "user_id")
     }
 )
-public class WorkspaceMember {
+public class WorkspaceMemberEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,7 +35,7 @@ public class WorkspaceMember {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "workspace_id", nullable = false)
-    private Workspace workspace;
+    private WorkspaceEntity workspace;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -50,9 +50,9 @@ public class WorkspaceMember {
     @Column(name = "joined_at", nullable = false, updatable = false)
     private LocalDateTime joinedAt;
 
-    public WorkspaceMember() {}
+    public WorkspaceMemberEntity() {}
 
-    public WorkspaceMember(Workspace workspace, UUID userId, RoleEntity role) {
+    public WorkspaceMemberEntity(WorkspaceEntity workspace, UUID userId, RoleEntity role) {
         this.workspace = workspace;
         this.userId = userId;
         this.role = role;
@@ -64,7 +64,7 @@ public class WorkspaceMember {
     }
 
     public UUID getId() { return id; }
-    public Workspace getWorkspace() { return workspace; }
+    public WorkspaceEntity getWorkspace() { return workspace; }
     public UUID getUserId() { return userId; }
     public RoleEntity getRole() { return role; }
     public Boolean getIsActive() { return isActive; }
@@ -78,7 +78,7 @@ public class WorkspaceMember {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        WorkspaceMember that = (WorkspaceMember) o;
+        WorkspaceMemberEntity that = (WorkspaceMemberEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

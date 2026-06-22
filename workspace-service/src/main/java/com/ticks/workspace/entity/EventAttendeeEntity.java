@@ -30,7 +30,7 @@ import java.util.UUID;
         @Index(name = "idx_event_attendees_user", columnList = "user_id")
     }
 )
-public class EventAttendee {
+public class EventAttendeeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -38,7 +38,7 @@ public class EventAttendee {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "event_id", nullable = false)
-    private CalendarEvent event;
+    private CalendarEventEntity event;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -53,9 +53,9 @@ public class EventAttendee {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    public EventAttendee() {}
+    public EventAttendeeEntity() {}
 
-    public EventAttendee(CalendarEvent event, UUID userId) {
+    public EventAttendeeEntity(CalendarEventEntity event, UUID userId) {
         this.event = event;
         this.userId = userId;
     }
@@ -72,7 +72,7 @@ public class EventAttendee {
     }
 
     public UUID getId() { return id; }
-    public CalendarEvent getEvent() { return event; }
+    public CalendarEventEntity getEvent() { return event; }
     public UUID getUserId() { return userId; }
     public AttendeeStatus getStatus() { return status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
@@ -84,7 +84,7 @@ public class EventAttendee {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        EventAttendee that = (EventAttendee) o;
+        EventAttendeeEntity that = (EventAttendeeEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

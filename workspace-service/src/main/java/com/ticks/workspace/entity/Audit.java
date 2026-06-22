@@ -28,14 +28,20 @@ public abstract class Audit {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public boolean isDeleted() { return deleted; }
-    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 
-    public void delete() {
-        this.deleted = true;
-        this.deletedAt = LocalDateTime.now();
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public boolean isDeleted() {
+        return deleted;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
     }
 
     @PreUpdate

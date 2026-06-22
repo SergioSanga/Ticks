@@ -35,6 +35,17 @@ spring:
         order_inserts: true
         order_updates: true
 
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 2
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
 
@@ -52,6 +63,20 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
+  websocket:
+    heartbeat-interval-ms: 10000
+    inbound:
+      core-pool-size: 4
+      max-pool-size: 32
+      queue-capacity: 1000
+    outbound:
+      core-pool-size: 4
+      max-pool-size: 32
+      queue-capacity: 1000
+    transport:
+      max-message-size: 131072
+      send-buffer-size: 524288
+      send-time-limit-ms: 20000
 
 eureka:
   client:
