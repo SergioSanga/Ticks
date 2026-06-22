@@ -3,6 +3,7 @@ package com.ticks.message.service;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
+import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.model.entity.ChannelEntity;
 import com.ticks.message.model.entity.ChannelMemberEntity;
 import com.ticks.message.model.entity.MessageEntity;
@@ -49,11 +50,14 @@ class ChannelServiceImplTest {
     @Mock
     private MessageManager messageManager;
 
+    @Mock
+    private WorkspaceServiceClient workspaceServiceClient;
+
     private ChannelServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ChannelServiceImpl(channelRepository, channelMapper, auditManager, messageManager);
+        service = new ChannelServiceImpl(channelRepository, channelMapper, auditManager, messageManager, workspaceServiceClient);
         lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 

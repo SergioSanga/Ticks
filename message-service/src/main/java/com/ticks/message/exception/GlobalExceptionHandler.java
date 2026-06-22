@@ -1,6 +1,7 @@
 package com.ticks.message.exception;
 
 import com.ticks.message.dto.response.ApiError;
+import com.ticks.message.gateway.workspaceservice.dto.response.FeignErrorResponse;
 import com.ticks.message.util.function.MessageManager;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -164,6 +165,40 @@ public class GlobalExceptionHandler {
                 request.getRequestURI()
         );
         return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(DownstreamServiceException.class)
+    public ResponseEntity<FeignErrorResponse> handleDownstreamService(
+            DownstreamServiceException ex, HttpServletRequest request) {
+
+        log.warn("Downstream {} error on {}: {}",
+                ex.getServiceName(), request.getRequestURI(), ex.getMessage());
+
+        HttpStatus httpStatus = mapDownstreamStatus(ex.getDownstreamStatus());
+
+        FeignErrorResponse response = new FeignErrorResponse(
+                httpStatus.value(),
+                httpStatus.getReasonPhrase(),
+                ex.getMessage(),
+                ex.getServiceName(),
+                ex.getDownstreamStatus(),
+                ex.getDownstreamPath(),
+                request.getRequestURI(),
+                java.time.LocalDateTime.now()
+        );
+
+        return ResponseEntity.status(httpStatus).body(response);
+    }
+
+    private HttpStatus mapDownstreamStatus(int downstreamStatus) {
+        return switch (downstreamStatus) {
+            case 400 -> HttpStatus.BAD_REQUEST;
+            case 401 -> HttpStatus.UNAUTHORIZED;
+            case 403 -> HttpStatus.FORBIDDEN;
+            case 404 -> HttpStatus.NOT_FOUND;
+            case 409 -> HttpStatus.CONFLICT;
+            default -> HttpStatus.BAD_GATEWAY;
+        };
     }
 
     @ExceptionHandler(Exception.class)

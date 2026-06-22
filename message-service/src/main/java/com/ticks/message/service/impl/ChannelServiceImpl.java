@@ -4,6 +4,7 @@ import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
+import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.model.entity.ChannelEntity;
 import com.ticks.message.model.entity.ChannelMemberEntity;
 import com.ticks.message.model.entity.MessageEntity;
@@ -38,15 +39,19 @@ public class ChannelServiceImpl implements ChannelService {
 
     private final MessageManager messageManager;
 
+    private final WorkspaceServiceClient workspaceServiceClient;
+
     public ChannelServiceImpl(ChannelRepository channelRepository,
                               ChannelMapper channelMapper,
                               AuditManager auditManager,
-                              MessageManager messageManager) {
+                              MessageManager messageManager,
+                              WorkspaceServiceClient workspaceServiceClient) {
 
         this.channelRepository = channelRepository;
         this.channelMapper = channelMapper;
         this.auditManager = auditManager;
         this.messageManager = messageManager;
+        this.workspaceServiceClient = workspaceServiceClient;
     }
 
     @Override
@@ -283,6 +288,11 @@ public class ChannelServiceImpl implements ChannelService {
         }
         WorkspaceRoleEnum role = WorkspaceRoleEnum.valueOf(workspaceRole.trim().toUpperCase());
         return role == WorkspaceRoleEnum.OWNER || role == WorkspaceRoleEnum.ADMIN;
+    }
+
+    @Override
+    public String getWorkspaceMemberRole(UUID workspaceId, UUID userId) {
+        return workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
     }
 
     private boolean isMember(ChannelEntity channel, UUID userId) {

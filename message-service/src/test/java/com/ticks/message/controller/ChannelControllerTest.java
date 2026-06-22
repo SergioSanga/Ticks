@@ -166,11 +166,11 @@ class ChannelControllerTest {
 
         when(updateChannelCommand.execute(any())).thenReturn(commandResponse);
 
-        ResponseEntity<ChannelResponseDto> response = controller.update(workspaceId, userId, "ADMIN", channelId, request);
+        ResponseEntity<ChannelResponseDto> response = controller.update(workspaceId, userId, channelId, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(commandResponse);
-        verify(updateChannelCommand).execute(new UpdateChannelInput(workspaceId, channelId, userId, "ADMIN", request));
+        verify(updateChannelCommand).execute(new UpdateChannelInput(workspaceId, channelId, userId, request));
     }
 
     @Test
@@ -187,11 +187,11 @@ class ChannelControllerTest {
 
         when(patchChannelCommand.execute(any())).thenReturn(commandResponse);
 
-        ResponseEntity<ChannelResponseDto> response = controller.patch(workspaceId, userId, "ADMIN", channelId, request);
+        ResponseEntity<ChannelResponseDto> response = controller.patch(workspaceId, userId, channelId, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(commandResponse);
-        verify(patchChannelCommand).execute(new PatchChannelInput(workspaceId, channelId, userId, "ADMIN", request));
+        verify(patchChannelCommand).execute(new PatchChannelInput(workspaceId, channelId, userId, request));
     }
 
     @Test
@@ -208,11 +208,11 @@ class ChannelControllerTest {
 
         when(updateChannelVisibilityCommand.execute(any())).thenReturn(commandResponse);
 
-        ResponseEntity<ChannelResponseDto> response = controller.updateVisibility(workspaceId, userId, "ADMIN", channelId, request);
+        ResponseEntity<ChannelResponseDto> response = controller.updateVisibility(workspaceId, userId, channelId, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(commandResponse);
-        verify(updateChannelVisibilityCommand).execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, "ADMIN", request));
+        verify(updateChannelVisibilityCommand).execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, request));
     }
 
     @Test
@@ -221,11 +221,11 @@ class ChannelControllerTest {
         UUID userId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
 
-        ResponseEntity<Void> response = controller.delete(workspaceId, userId, "ADMIN", channelId);
+        ResponseEntity<Void> response = controller.delete(workspaceId, userId, channelId);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         assertThat(response.getBody()).isNull();
-        verify(deleteChannelCommand).execute(new DeleteChannelInput(workspaceId, channelId, userId, "ADMIN"));
+        verify(deleteChannelCommand).execute(new DeleteChannelInput(workspaceId, channelId, userId));
     }
 
     @Test
@@ -244,11 +244,11 @@ class ChannelControllerTest {
 
         when(inviteChannelMembersCommand.execute(any())).thenReturn(commandResponse);
 
-        ResponseEntity<InviteChannelMembersResponseDto> response = controller.inviteMembers(workspaceId, userId, "ADMIN", channelId, request);
+        ResponseEntity<InviteChannelMembersResponseDto> response = controller.inviteMembers(workspaceId, userId, channelId, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isSameAs(commandResponse);
-        verify(inviteChannelMembersCommand).execute(new InviteChannelMembersInput(workspaceId, channelId, userId, "ADMIN", request));
+        verify(inviteChannelMembersCommand).execute(new InviteChannelMembersInput(workspaceId, channelId, userId, request));
     }
 
     @Test

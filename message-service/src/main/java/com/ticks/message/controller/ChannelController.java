@@ -174,12 +174,10 @@ public class ChannelController {
             @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
-            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelUpdateRequestDto request) {
-        return ResponseEntity.ok(updateChannelCommand.execute(new UpdateChannelInput(workspaceId, channelId, userId, workspaceRole, request)));
+        return ResponseEntity.ok(updateChannelCommand.execute(new UpdateChannelInput(workspaceId, channelId, userId, request)));
     }
 
     @PatchMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -196,12 +194,10 @@ public class ChannelController {
             @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
-            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelPatchRequestDto request) {
-        return ResponseEntity.ok(patchChannelCommand.execute(new PatchChannelInput(workspaceId, channelId, userId, workspaceRole, request)));
+        return ResponseEntity.ok(patchChannelCommand.execute(new PatchChannelInput(workspaceId, channelId, userId, request)));
     }
 
     @PatchMapping(ApiRoutes.CHANNEL_VISIBILITY)
@@ -218,12 +214,10 @@ public class ChannelController {
             @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
-            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody ChannelVisibilityRequestDto request) {
-        return ResponseEntity.ok(updateChannelVisibilityCommand.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, workspaceRole, request)));
+        return ResponseEntity.ok(updateChannelVisibilityCommand.execute(new UpdateChannelVisibilityInput(workspaceId, channelId, userId, request)));
     }
 
     @DeleteMapping(ApiRoutes.CHANNEL_BY_ID)
@@ -238,11 +232,9 @@ public class ChannelController {
             @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
-            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = false)
-            @RequestHeader(value = SecurityConstants.WORKSPACE_ROLE_HEADER, required = false) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId) {
-        deleteChannelCommand.execute(new DeleteChannelInput(workspaceId, channelId, userId, workspaceRole));
+        deleteChannelCommand.execute(new DeleteChannelInput(workspaceId, channelId, userId));
         return ResponseEntity.noContent().build();
     }
 
@@ -259,13 +251,11 @@ public class ChannelController {
             @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true)
             @RequestHeader("X-User-Id") UUID userId,
-            @Parameter(in = ParameterIn.HEADER, description = "Workspace role for authorization", required = true)
-            @RequestHeader(SecurityConstants.WORKSPACE_ROLE_HEADER) String workspaceRole,
             @Parameter(in = ParameterIn.PATH, description = "Channel identifier", required = true)
             @PathVariable UUID channelId,
             @Valid @RequestBody InviteUsersToChannelRequestDto request) {
         InviteChannelMembersResponseDto response = inviteChannelMembersCommand.execute(
-                new InviteChannelMembersInput(workspaceId, channelId, userId, workspaceRole, request));
+                new InviteChannelMembersInput(workspaceId, channelId, userId, request));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
