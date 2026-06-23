@@ -1,7 +1,7 @@
 package com.ticks.workspace.controller;
 
 import com.ticks.workspace.dto.response.WorkspaceMemberRoleResponseDto;
-import com.ticks.workspace.entity.Workspace;
+import com.ticks.workspace.entity.WorkspaceEntity;
 import com.ticks.workspace.enums.WorkspaceRole;
 import com.ticks.workspace.exception.NotWorkspaceMemberException;
 import com.ticks.workspace.exception.WorkspaceNotFoundException;
@@ -33,7 +33,7 @@ public class InternalWorkspaceController {
             @PathVariable UUID workspaceId,
             @PathVariable UUID userId) {
 
-        Workspace workspace = workspaceRepository.findActiveById(workspaceId)
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
                 .orElseThrow(() -> new WorkspaceNotFoundException(
                         "Workspace not found with id: " + workspaceId));
 
