@@ -1,4 +1,4 @@
-package com.ticks.message.gateway.workspaceservice.dto.response;
+package com.ticks.message.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

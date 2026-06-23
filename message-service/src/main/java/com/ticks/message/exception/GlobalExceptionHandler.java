@@ -1,7 +1,7 @@
 package com.ticks.message.exception;
 
 import com.ticks.message.dto.response.ApiError;
-import com.ticks.message.gateway.workspaceservice.dto.response.FeignErrorResponse;
+import com.ticks.message.dto.response.FeignErrorResponse;
 import com.ticks.message.util.function.MessageManager;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.HashMap;
@@ -190,6 +191,46 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(httpStatus).body(response);
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ApiError> handleFeignException(
+            FeignException ex, HttpServletRequest request) {
+        log.warn("Downstream service call failed on {}: {}", request.getRequestURI(), ex.getMessage());
+
+        String serviceName = extractServiceName(ex);
+        String message = messageManager.getMessage("error.downstream.unavailable", serviceName);
+
+        ApiError error = new ApiError(
+                HttpStatus.BAD_GATEWAY.value(),
+                messageManager.getMessage("error.summary.badGateway"),
+                message,
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(error);
+    }
+
+    private String extractServiceName(FeignException ex) {
+        String message = ex.getMessage();
+        if (message == null) return "downstream service";
+
+        String[] methods = {"GET", "POST", "PUT", "PATCH", "DELETE"};
+        for (String method : methods) {
+            String marker = method + " http";
+            int idx = message.indexOf(marker);
+            if (idx != -1) {
+                String afterMethod = message.substring(idx + method.length() + 1);
+                int end = afterMethod.indexOf(' ');
+                if (end != -1) afterMethod = afterMethod.substring(0, end);
+                if (afterMethod.contains("://")) {
+                    String host = afterMethod.substring(afterMethod.indexOf("://") + 3);
+                    int pathStart = host.indexOf('/');
+                    if (pathStart != -1) host = host.substring(0, pathStart);
+                    return host;
+                }
+            }
+        }
+        return "downstream service";
     }
 
     private HttpStatus mapDownstreamStatus(int downstreamStatus) {
