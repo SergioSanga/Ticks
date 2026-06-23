@@ -8,6 +8,7 @@ import com.ticks.auth.command.mfa.VerifyMfaCommand;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.exception.GlobalExceptionHandler;
+import com.ticks.auth.i18n.MessageManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -27,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(MfaController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {MfaController.class, GlobalExceptionHandler.class})
+@ContextConfiguration(classes = {MfaController.class, GlobalExceptionHandler.class, MessageManager.class})
 class MfaControllerTest {
 
     @Autowired

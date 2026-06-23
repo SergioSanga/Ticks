@@ -1,12 +1,11 @@
 package com.ticks.auth.exception;
 
 import com.ticks.auth.dto.response.ApiError;
+import com.ticks.auth.i18n.MessageManager;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 
-import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,10 +30,10 @@ import lombok.extern.slf4j.Slf4j;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    private final MessageSource messageSource;
+    private final MessageManager messageManager;
 
-    public GlobalExceptionHandler(MessageSource messageSource) {
-        this.messageSource = messageSource;
+    public GlobalExceptionHandler(MessageManager messageManager) {
+        this.messageManager = messageManager;
     }
 
     @ExceptionHandler(MfaException.class)
@@ -53,9 +52,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         log.warn("Validation error: {}", ex.getMessage(), ex);
         FieldError fieldError = ex.getBindingResult().getFieldErrors().getFirst();
-        String field = fieldError.getField();
-        String errorMessage = fieldError.getDefaultMessage();
-        String message = "Campo: " + field + ", error: " + (errorMessage != null ? errorMessage : "Invalido");
+        String detail = fieldError.getDefaultMessage() != null ? fieldError.getDefaultMessage() : msg("error.validation.invalid", null);
+        String message = msg("error.validation.field", new Object[]{fieldError.getField(), detail});
         return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), message, request);
     }
 
@@ -205,6 +203,6 @@ public class GlobalExceptionHandler {
     }
 
     private String msg(String key, Object[] args) {
-        return messageSource.getMessage(key, args, key, LocaleContextHolder.getLocale());
+        return messageManager.getMessage(key, args);
     }
 }

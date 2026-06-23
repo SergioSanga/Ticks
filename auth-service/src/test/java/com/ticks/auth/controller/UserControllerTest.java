@@ -10,6 +10,7 @@ import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.dto.transfer.AuthenticatedUser;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
+import com.ticks.auth.i18n.MessageManager;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.UserAlreadyDeletedException;
 import org.junit.jupiter.api.AfterEach;
@@ -38,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(UserController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class})
+@ContextConfiguration(classes = {UserController.class, GlobalExceptionHandler.class, MessageManager.class})
 class UserControllerTest {
 
     @Autowired

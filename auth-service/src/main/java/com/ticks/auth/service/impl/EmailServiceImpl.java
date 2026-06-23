@@ -3,12 +3,11 @@ package com.ticks.auth.service.impl;
 import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.config.PasswordResetProperties;
 import com.ticks.auth.exception.EmailException;
+import com.ticks.auth.i18n.MessageManager;
 import com.ticks.auth.service.EmailService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -26,18 +25,18 @@ public class EmailServiceImpl implements EmailService {
     private final JavaMailSender mailSender;
     private final MfaProperties mfaProperties;
     private final PasswordResetProperties passwordResetProperties;
-    private final MessageSource messageSource;
+    private final MessageManager messageManager;
 
     public EmailServiceImpl(
             JavaMailSender mailSender,
             MfaProperties mfaProperties,
             PasswordResetProperties passwordResetProperties,
-            MessageSource messageSource
+            MessageManager messageManager
     ) {
         this.mailSender = mailSender;
         this.mfaProperties = mfaProperties;
         this.passwordResetProperties = passwordResetProperties;
-        this.messageSource = messageSource;
+        this.messageManager = messageManager;
     }
 
     @Override
@@ -63,11 +62,10 @@ public class EmailServiceImpl implements EmailService {
     }
 
     private void sendEmail(String to, String subjectKey, String bodyKey, Object[] bodyArgs) {
-        var locale = LocaleContextHolder.getLocale();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
-        message.setSubject(messageSource.getMessage(subjectKey, null, locale));
-        message.setText(messageSource.getMessage(bodyKey, bodyArgs, locale));
+        message.setSubject(messageManager.getMessage(subjectKey));
+        message.setText(messageManager.getMessage(bodyKey, bodyArgs));
 
         try {
             mailSender.send(message);
