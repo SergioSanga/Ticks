@@ -29,7 +29,7 @@ import java.util.UUID;
         @Index(name = "idx_channels_name", columnList = "name")
     }
 )
-public class ChannelEntity extends Audit implements Auditable {
+public class ChannelEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

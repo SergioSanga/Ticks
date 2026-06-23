@@ -147,7 +147,7 @@ class ChannelControllerTest {
         ResponseEntity<ChannelResponseDto> response = controller.create(workspaceId, creatorId, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
-        assertThat(response.getHeaders().getLocation()).hasToString("/channels/" + channelId);
+        assertThat(response.getHeaders().getLocation()).hasToString("/api/v1/channels/" + channelId);
         assertThat(response.getBody()).isSameAs(commandResponse);
         verify(createChannelCommand).execute(new CreateChannelInput(workspaceId, creatorId, request));
     }

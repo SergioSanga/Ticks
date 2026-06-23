@@ -10,7 +10,6 @@ import com.ticks.message.model.entity.MessageEntity;
 import com.ticks.message.exception.ConflictException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
-import com.ticks.message.model.repository.AuditManager;
 import com.ticks.message.model.repository.ChannelRepository;
 import com.ticks.message.service.impl.ChannelServiceImpl;
 import com.ticks.message.util.function.MessageManager;
@@ -45,9 +44,6 @@ class ChannelServiceImplTest {
     private ChannelMapper channelMapper;
 
     @Mock
-    private AuditManager auditManager;
-
-    @Mock
     private MessageManager messageManager;
 
     @Mock
@@ -57,7 +53,7 @@ class ChannelServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new ChannelServiceImpl(channelRepository, channelMapper, auditManager, messageManager, workspaceServiceClient);
+        service = new ChannelServiceImpl(channelRepository, channelMapper, messageManager, workspaceServiceClient);
         lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
@@ -94,7 +90,6 @@ class ChannelServiceImplTest {
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(channelMapper.toResponse(any(ChannelEntity.class))).thenReturn(expectedResponse);
 
@@ -113,7 +108,6 @@ class ChannelServiceImplTest {
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.removeChannelMember(workspaceId, channelId, userId);
@@ -166,21 +160,13 @@ class ChannelServiceImplTest {
 
         when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(false);
         when(channelMapper.toEntity(inputDto)).thenReturn(mappedEntity);
-        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> {
-            ChannelEntity ch = inv.getArgument(0);
-            ch.setId(channelId);
-            ch.setCreatedAt(createdAt);
-            ch.setUpdatedAt(createdAt);
-            return ch;
-        });
+        when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(channelMapper.toDto(any(ChannelEntity.class))).thenReturn(expectedDto);
 
         ChannelDto result = service.create(inputDto);
 
         assertThat(result).isSameAs(expectedDto);
         verify(channelMapper).toEntity(inputDto);
-        verify(auditManager).audit(any(ChannelEntity.class));
         verify(channelRepository).save(any(ChannelEntity.class));
     }
 
@@ -199,7 +185,6 @@ class ChannelServiceImplTest {
                 .hasMessageContaining("error.channel.nameExists");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
-        verify(auditManager, never()).audit(any(ChannelEntity.class));
     }
 
     @Test
@@ -352,7 +337,6 @@ class ChannelServiceImplTest {
                 .thenReturn(Optional.of(channel));
         when(channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, "Product", channelId))
                 .thenReturn(false);
-        when(auditManager.audit(channel)).thenReturn(channel);
         when(channelRepository.save(channel)).thenReturn(channel);
         when(channelMapper.toDto(channel)).thenReturn(expectedDto);
 
@@ -362,7 +346,6 @@ class ChannelServiceImplTest {
         assertThat(channel.getName()).isEqualTo("Product");
         assertThat(channel.getDescription()).isEqualTo("Product planning");
         assertThat(channel.getType()).isEqualTo(ChannelTypeEnum.PRIVATE);
-        verify(auditManager).audit(channel);
         verify(channelRepository).save(channel);
     }
 
@@ -385,7 +368,6 @@ class ChannelServiceImplTest {
                 .hasMessageContaining("error.channel.nameExists");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
-        verify(auditManager, never()).audit(any(ChannelEntity.class));
     }
 
     @Test
@@ -400,20 +382,15 @@ class ChannelServiceImplTest {
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(auditManager.audit(any(ChannelEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(auditManager.audit(any(MessageEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(channelRepository.save(channel)).thenReturn(channel);
 
         service.delete(workspaceId, channelId);
 
-        assertThat(channel.getDeleted()).isTrue();
+        assertThat(channel.isDeleted()).isTrue();
         assertThat(firstMessage.getContentDeleted()).isTrue();
-        assertThat(firstMessage.getDeleted()).isTrue();
+        assertThat(firstMessage.isDeleted()).isTrue();
         assertThat(secondMessage.getContentDeleted()).isTrue();
-        assertThat(secondMessage.getDeleted()).isTrue();
-        verify(auditManager).audit(channel);
-        verify(auditManager).audit(firstMessage);
-        verify(auditManager).audit(secondMessage);
+        assertThat(secondMessage.isDeleted()).isTrue();
         verify(channelRepository).save(channel);
     }
 
@@ -430,8 +407,6 @@ class ChannelServiceImplTest {
                 .hasMessageContaining("error.channel.notFound");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
-        verify(auditManager, never()).audit(any(ChannelEntity.class));
-        verify(auditManager, never()).audit(any(MessageEntity.class));
     }
 
     private ChannelEntity channelWithMember(UUID workspaceId, UUID channelId, UUID userId) {

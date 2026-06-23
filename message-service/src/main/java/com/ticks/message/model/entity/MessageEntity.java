@@ -28,7 +28,7 @@ import java.util.UUID;
     @Index(name = "idx_messages_parent", columnList = "parent_id"),
     @Index(name = "idx_messages_created_at", columnList = "created_at")
 })
-public class MessageEntity extends Audit implements Auditable {
+public class MessageEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

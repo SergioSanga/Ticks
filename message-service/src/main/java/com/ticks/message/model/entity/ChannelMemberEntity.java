@@ -29,7 +29,7 @@ import java.util.UUID;
         @Index(name = "idx_channel_members_user", columnList = "user_id")
     }
 )
-public class ChannelMemberEntity extends Audit implements Auditable {
+public class ChannelMemberEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -57,9 +57,8 @@ public class ChannelMemberEntity extends Audit implements Auditable {
 
     public ChannelMemberEntity() {}
 
-    @Override
+    @jakarta.persistence.PrePersist
     protected void onCreate() {
-        super.onCreate();
         joinedAt = LocalDateTime.now();
     }
 

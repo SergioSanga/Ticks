@@ -27,7 +27,7 @@ import java.util.UUID;
         @Index(name = "idx_dm_user2", columnList = "user2_id")
     }
 )
-public class DirectMessageEntity extends Audit implements Auditable {
+public class DirectMessageEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

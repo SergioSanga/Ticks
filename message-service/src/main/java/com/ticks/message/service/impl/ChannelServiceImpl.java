@@ -13,7 +13,6 @@ import com.ticks.message.constants.WorkspaceRoleEnum;
 import com.ticks.message.exception.ConflictException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
-import com.ticks.message.model.repository.AuditManager;
 import com.ticks.message.model.repository.ChannelRepository;
 import com.ticks.message.service.ChannelService;
 import com.ticks.message.util.function.MessageManager;
@@ -35,21 +34,17 @@ public class ChannelServiceImpl implements ChannelService {
 
     private final ChannelMapper channelMapper;
 
-    private final AuditManager auditManager;
-
     private final MessageManager messageManager;
 
     private final WorkspaceServiceClient workspaceServiceClient;
 
     public ChannelServiceImpl(ChannelRepository channelRepository,
                               ChannelMapper channelMapper,
-                              AuditManager auditManager,
                               MessageManager messageManager,
                               WorkspaceServiceClient workspaceServiceClient) {
 
         this.channelRepository = channelRepository;
         this.channelMapper = channelMapper;
-        this.auditManager = auditManager;
         this.messageManager = messageManager;
         this.workspaceServiceClient = workspaceServiceClient;
     }
@@ -118,7 +113,6 @@ public class ChannelServiceImpl implements ChannelService {
             }
         }
 
-        auditManager.audit(channel);
         ChannelEntity saved = channelRepository.save(channel);
 
         return channelMapper.toDto(saved);
@@ -140,7 +134,6 @@ public class ChannelServiceImpl implements ChannelService {
         channel.setDescription(dto.description());
         channel.setType(dto.type());
 
-        auditManager.audit(channel);
         ChannelEntity saved = channelRepository.save(channel);
 
         return channelMapper.toDto(saved);
@@ -180,7 +173,6 @@ public class ChannelServiceImpl implements ChannelService {
         member.setUserId(userId);
         channel.getMembers().add(member);
 
-        auditManager.audit(channel);
         channelRepository.save(channel);
 
         return channelMapper.toResponse(channel);
@@ -198,7 +190,6 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         channel.getMembers().remove(member);
-        auditManager.audit(channel);
         channelRepository.save(channel);
     }
 
@@ -212,13 +203,11 @@ public class ChannelServiceImpl implements ChannelService {
 
         channel.setDeleted(true);
         channel.setDeletedAt(LocalDateTime.now());
-        auditManager.audit(channel);
 
         for (MessageEntity message : channel.getMessages()) {
             message.setContentDeleted(true);
             message.setDeleted(true);
             message.setDeletedAt(LocalDateTime.now());
-            auditManager.audit(message);
         }
 
         channelRepository.save(channel);
@@ -260,7 +249,6 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         member.setRole(newRole);
-        auditManager.audit(channel);
         channelRepository.save(channel);
 
         return channelMapper.toMemberResponse(member);
