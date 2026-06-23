@@ -3,6 +3,8 @@ package com.ticks.workspace.exception;
 import com.ticks.workspace.dto.response.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -15,12 +17,18 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    private final MessageSource messageSource;
+
+    public GlobalExceptionHandler(MessageSource messageSource) {
+        this.messageSource = messageSource;
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(
             ResourceNotFoundException ex,
             HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.NOT_FOUND, ex, request);
+        return buildResponse(HttpStatus.NOT_FOUND, "error.title.not_found", ex, request);
     }
 
     @ExceptionHandler(ConflictException.class)
@@ -28,7 +36,7 @@ public class GlobalExceptionHandler {
             ConflictException ex,
             HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.CONFLICT, ex, request);
+        return buildResponse(HttpStatus.CONFLICT, "error.title.conflict", ex, request);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -36,7 +44,7 @@ public class GlobalExceptionHandler {
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
-        return buildResponse(HttpStatus.FORBIDDEN, ex, request);
+        return buildResponse(HttpStatus.FORBIDDEN, "error.title.forbidden", ex, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -51,7 +59,7 @@ public class GlobalExceptionHandler {
 
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                msg("error.title.bad_request", null),
                 message,
                 request.getRequestURI()
         );
@@ -70,8 +78,8 @@ public class GlobalExceptionHandler {
 
         ApiError error = new ApiError(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                HttpStatus.INTERNAL_SERVER_ERROR.getReasonPhrase(),
-                "Internal Server Error",
+                msg("error.title.internal", null),
+                msg("error.internal", null),
                 request.getRequestURI()
         );
 
@@ -80,18 +88,23 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
-    private ResponseEntity<ApiError> buildResponse(HttpStatus status, WorkspaceException ex, HttpServletRequest request) {
-        String message = "[" + ex.getErrorCode() + "] " + ex.getMessage();
+    private ResponseEntity<ApiError> buildResponse(HttpStatus status, String titleKey, WorkspaceException ex, HttpServletRequest request) {
+        String title = msg(titleKey, null);
+        String detail = msg(ex.getErrorCode(), ex.getArgs());
 
         ApiError error = new ApiError(
                 status.value(),
-                status.getReasonPhrase(),
-                message,
+                title,
+                detail,
                 request.getRequestURI()
         );
 
         return ResponseEntity
                 .status(status)
                 .body(error);
+    }
+
+    private String msg(String key, Object[] args) {
+        return messageSource.getMessage(key, args, key, LocaleContextHolder.getLocale());
     }
 }

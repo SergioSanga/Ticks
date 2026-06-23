@@ -14,9 +14,8 @@ import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.dto.transfer.AuthenticatedUser;
+import com.ticks.auth.i18n.MessageManager;
 import jakarta.validation.Valid;
-import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,7 +34,7 @@ public class MfaController {
     private final GetMfaStatusCommand getMfaStatusCommand;
     private final EnableMfaCommand enableMfaCommand;
     private final DisableMfaCommand disableMfaCommand;
-    private final MessageSource messageSource;
+    private final MessageManager messageManager;
 
     public MfaController(
             SendMfaCodeCommand sendMfaCodeCommand,
@@ -43,13 +42,13 @@ public class MfaController {
             GetMfaStatusCommand getMfaStatusCommand,
             EnableMfaCommand enableMfaCommand,
             DisableMfaCommand disableMfaCommand,
-            MessageSource messageSource) {
+            MessageManager messageManager) {
         this.sendMfaCodeCommand = sendMfaCodeCommand;
         this.verifyMfaCommand = verifyMfaCommand;
         this.getMfaStatusCommand = getMfaStatusCommand;
         this.enableMfaCommand = enableMfaCommand;
         this.disableMfaCommand = disableMfaCommand;
-        this.messageSource = messageSource;
+        this.messageManager = messageManager;
     }
 
     @PostMapping(ApiRoutes.SEND_CODE)
@@ -62,7 +61,7 @@ public class MfaController {
         MfaVerifyResponse response = verifyMfaCommand.execute(request);
         HttpStatus status = response.valid() ? HttpStatus.OK : HttpStatus.UNAUTHORIZED;
         String error = response.error() == null ? null
-                : messageSource.getMessage(response.error(), null, response.error(), LocaleContextHolder.getLocale());
+                : messageManager.getMessage(response.error());
         return ResponseEntity.status(status).body(new MfaVerifyResponse(response.valid(), response.userId(), error));
     }
 
