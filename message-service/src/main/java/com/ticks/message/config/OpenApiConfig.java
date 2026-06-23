@@ -1,5 +1,6 @@
 package com.ticks.message.config;
 
+import com.ticks.message.constants.SecurityConstants;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.info.Contact;
@@ -28,7 +29,7 @@ public class OpenApiConfig {
                         .addSecuritySchemes(USER_ID_SECURITY_SCHEME, new SecurityScheme()
                                 .type(SecurityScheme.Type.APIKEY)
                                 .in(SecurityScheme.In.HEADER)
-                                .name("X-User-Id")))
+                                .name(SecurityConstants.USER_ID_HEADER)))
                 .addSecurityItem(new SecurityRequirement().addList(USER_ID_SECURITY_SCHEME));
     }
 }

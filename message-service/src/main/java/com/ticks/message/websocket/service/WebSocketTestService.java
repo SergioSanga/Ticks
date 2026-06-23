@@ -11,6 +11,8 @@ import java.security.Principal;
 @Service
 public class WebSocketTestService {
 
+    private static final String STATUS_CONNECTED = "connected";
+
     public RealtimeEvent<TestConnectionResponse> buildTestConnectionEvent(
             TestConnectionRequest request,
             Principal principal
@@ -25,7 +27,7 @@ public class WebSocketTestService {
         String userId = principal.getName();
 
         TestConnectionResponse response = new TestConnectionResponse(
-                "connected",
+                STATUS_CONNECTED,
                 userId,
                 clientId
         );

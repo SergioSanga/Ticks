@@ -24,6 +24,8 @@ import java.util.Map;
 @Slf4j
 public class GlobalExceptionHandler {
 
+    private static final String LOG_BAD_REQUEST = "Bad request on {}: {}";
+
     private final MessageManager messageManager;
 
     public GlobalExceptionHandler(MessageManager messageManager) {
@@ -83,7 +85,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
 
-        log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
+        log.warn(LOG_BAD_REQUEST, request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
                 messageManager.getMessage("error.summary.invalidParams"),
@@ -117,7 +119,7 @@ public class GlobalExceptionHandler {
             HttpServletRequest request
     ) {
 
-        log.warn("Bad request on {}: {}", request.getRequestURI(), ex.getMessage());
+        log.warn(LOG_BAD_REQUEST, request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
                 messageManager.getMessage("error.summary.invalidParams"),
