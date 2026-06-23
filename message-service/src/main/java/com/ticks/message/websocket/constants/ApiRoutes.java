@@ -18,4 +18,7 @@ public final class ApiRoutes {
     // --- Reply destinations ---
     public static final String WS_ERRORS = QUEUE_DEST + "/errors";
     public static final String WS_TEST_REPLY = QUEUE_DEST + WS_TEST;
+
+    // --- Channel topics ---
+    public static final String TOPIC_CHANNELS = TOPIC_DEST + "/channels/";
 }
