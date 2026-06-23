@@ -43,8 +43,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         if (workspaceRepository.existsBySlugAndCreatedBy(slug, userId)) {
             throw new ConflictException(
-                    "WORKSPACE_ALREADY_EXISTS",
-                    "You already have a workspace with the name: " + dto.name()
+                    "error.workspace.already_exists",
+                    dto.name()
             );
         }
 
@@ -52,7 +52,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         WorkspaceEntity workspace = new WorkspaceEntity(dto.name(), slug, dto.icon(), inviteCode, userId);
 
         RoleEntity ownerRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.OWNER.name())
-                .orElseThrow(() -> new IllegalStateException("Owner role not seeded"));
+                .orElseThrow(() -> new IllegalStateException("error.role.owner_not_seeded"));
         WorkspaceMemberEntity owner = new WorkspaceMemberEntity(workspace, userId, ownerRole);
         workspace.addMember(owner);
 
@@ -73,8 +73,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceResponseDto findById(UUID id, UUID userId) {
         WorkspaceEntity workspace = workspaceRepository.findActiveById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "WORKSPACE_NOT_FOUND",
-                        "Workspace not found"
+                        "error.workspace.not_found"
                 ));
 
         boolean isMember = workspace.getMembers().stream()
@@ -82,8 +81,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         if (!workspace.getCreatedBy().equals(userId) && !isMember) {
             throw new AccessDeniedException(
-                    "WORKSPACE_ACCESS_DENIED",
-                    "You do not have access to this workspace"
+                    "error.workspace.access_denied"
             );
         }
 
@@ -95,14 +93,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public WorkspaceResponseDto update(UUID id, WorkspaceUpdateRequestDto dto, UUID userId) {
         WorkspaceEntity workspace = workspaceRepository.findActiveById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "WORKSPACE_NOT_FOUND",
-                        "Workspace not found"
+                        "error.workspace.not_found"
                 ));
 
         if (!workspace.getCreatedBy().equals(userId)) {
             throw new AccessDeniedException(
-                    "WORKSPACE_ACCESS_DENIED",
-                    "Only the creator can edit this workspace"
+                    "error.workspace.edit_forbidden"
             );
         }
 
@@ -111,8 +107,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             if (!nuevoSlug.equals(workspace.getSlug()) &&
                     workspaceRepository.existsBySlugAndCreatedBy(nuevoSlug, userId)) {
                 throw new ConflictException(
-                        "WORKSPACE_ALREADY_EXISTS",
-                        "You already have a workspace with the name: " + dto.name()
+                        "error.workspace.already_exists",
+                        dto.name()
                 );
             }
             workspace.rename(dto.name());
@@ -131,14 +127,12 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public void delete(UUID id, UUID userId) {
         WorkspaceEntity workspace = workspaceRepository.findActiveById(id)
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "WORKSPACE_NOT_FOUND",
-                        "Workspace not found"
+                        "error.workspace.not_found"
                 ));
 
         if (!workspace.getCreatedBy().equals(userId)) {
             throw new AccessDeniedException(
-                    "WORKSPACE_ACCESS_DENIED",
-                    "Only the creator can delete this workspace"
+                    "error.workspace.delete_forbidden"
             );
         }
 
