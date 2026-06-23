@@ -7,7 +7,6 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.service.ChannelService;
-import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -19,21 +18,18 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
 
     private final ChannelService channelService;
 
-    private final MessageManager messageManager;
-
-    public LeaveChannelCommand(ChannelService channelService, MessageManager messageManager) {
+    public LeaveChannelCommand(ChannelService channelService) {
         this.channelService = channelService;
-        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(LeaveChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
         if (ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(dto.name())) {
-            throw new BadRequestException(messageManager.getMessage("error.channel.cannotLeaveDefault"));
+            throw new BadRequestException("error.channel.cannotLeaveDefault");
         }
         if (!dto.memberUserIds().contains(input.userId())) {
-            throw new BadRequestException(messageManager.getMessage("error.channel.notMember"));
+            throw new BadRequestException("error.channel.notMember");
         }
         log.info("User {} leaving channel {} in workspace {}", input.userId(), input.channelId(), input.workspaceId());
     }
@@ -46,8 +42,7 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
             if (ownerCount <= 1) {
                 UUID newOwnerId = input.request() != null ? input.request().newOwnerId() : null;
                 if (newOwnerId == null) {
-                    throw new BadRequestException(
-                            messageManager.getMessage("error.channel.cannotLeave.onlyOwner"));
+                    throw new BadRequestException("error.channel.cannotLeave.onlyOwner");
                 }
                 channelService.updateMemberRole(input.workspaceId(), input.channelId(), newOwnerId, ChannelRoleEnum.OWNER);
             }

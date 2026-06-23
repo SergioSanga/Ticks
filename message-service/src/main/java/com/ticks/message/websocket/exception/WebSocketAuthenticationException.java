@@ -1,8 +1,14 @@
 package com.ticks.message.websocket.exception;
 
-public class WebSocketAuthenticationException extends RuntimeException {
+import com.ticks.message.exception.LocalizedException;
 
-    public WebSocketAuthenticationException(String message) {
-        super(message);
+public class WebSocketAuthenticationException extends LocalizedException {
+
+    public WebSocketAuthenticationException(String code) {
+        super(code);
+    }
+
+    public WebSocketAuthenticationException(String code, Object... args) {
+        super(code, args);
     }
 }

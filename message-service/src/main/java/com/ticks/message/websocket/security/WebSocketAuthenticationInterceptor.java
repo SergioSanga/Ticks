@@ -1,7 +1,6 @@
 package com.ticks.message.websocket.security;
 
 import com.ticks.message.security.JwtTokenProvider;
-import com.ticks.message.util.function.MessageManager;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.constants.SecurityConstants;
 import com.ticks.message.websocket.exception.WebSocketAuthenticationException;
@@ -24,7 +23,6 @@ import org.springframework.util.StringUtils;
 public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
 
     private final JwtTokenProvider tokenProvider;
-    private final MessageManager messageManager;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -46,16 +44,14 @@ public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
         String token = extractBearerToken(accessor);
         if (!StringUtils.hasText(token) || !tokenProvider.validateToken(token)) {
             log.warn("Rejected websocket CONNECT attempt due to missing or invalid bearer token");
-            throw new WebSocketAuthenticationException(
-                    messageManager.getMessage("error.websocket.auth.missingToken"));
+            throw new WebSocketAuthenticationException("error.websocket.auth.missingToken");
         }
 
         log.debug("Accepted websocket CONNECT attempt");
         String userId = tokenProvider.getUserIdFromToken(token);
         if (userId == null) {
             log.warn("Rejected websocket CONNECT due to missing subject in token");
-            throw new WebSocketAuthenticationException(
-                    messageManager.getMessage("error.websocket.auth.invalidToken"));
+            throw new WebSocketAuthenticationException("error.websocket.auth.invalidToken");
         }
 
         accessor.setUser(new StompPrincipal(userId));
@@ -68,8 +64,7 @@ public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
                 && !destination.startsWith(ApiRoutes.QUEUE_DEST)
                 && !destination.startsWith(ApiRoutes.USER_PREFIX))) {
             log.warn("Rejected SUBSCRIBE to invalid destination: {}", destination);
-            throw new WebSocketBadRequestException(
-                    messageManager.getMessage("error.websocket.subscribe.invalidDestination", destination));
+            throw new WebSocketBadRequestException("error.websocket.subscribe.invalidDestination", destination);
         }
     }
 

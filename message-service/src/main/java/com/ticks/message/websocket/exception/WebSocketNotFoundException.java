@@ -1,8 +1,14 @@
 package com.ticks.message.websocket.exception;
 
-public class WebSocketNotFoundException extends RuntimeException {
+import com.ticks.message.exception.LocalizedException;
 
-    public WebSocketNotFoundException(String message) {
-        super(message);
+public class WebSocketNotFoundException extends LocalizedException {
+
+    public WebSocketNotFoundException(String code) {
+        super(code);
+    }
+
+    public WebSocketNotFoundException(String code, Object... args) {
+        super(code, args);
     }
 }

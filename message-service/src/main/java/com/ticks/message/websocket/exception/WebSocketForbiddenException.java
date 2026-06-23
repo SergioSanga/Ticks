@@ -1,8 +1,14 @@
 package com.ticks.message.websocket.exception;
 
-public class WebSocketForbiddenException extends RuntimeException {
+import com.ticks.message.exception.LocalizedException;
 
-    public WebSocketForbiddenException(String message) {
-        super(message);
+public class WebSocketForbiddenException extends LocalizedException {
+
+    public WebSocketForbiddenException(String code) {
+        super(code);
+    }
+
+    public WebSocketForbiddenException(String code, Object... args) {
+        super(code, args);
     }
 }

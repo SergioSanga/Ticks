@@ -1,8 +1,14 @@
 package com.ticks.message.websocket.exception;
 
-public class WebSocketConflictException extends RuntimeException {
+import com.ticks.message.exception.LocalizedException;
 
-    public WebSocketConflictException(String message) {
-        super(message);
+public class WebSocketConflictException extends LocalizedException {
+
+    public WebSocketConflictException(String code) {
+        super(code);
+    }
+
+    public WebSocketConflictException(String code, Object... args) {
+        super(code, args);
     }
 }
