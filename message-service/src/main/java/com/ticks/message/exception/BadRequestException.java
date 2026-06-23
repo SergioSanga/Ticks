@@ -1,8 +1,12 @@
 package com.ticks.message.exception;
 
-public class BadRequestException extends RuntimeException {
+public class BadRequestException extends LocalizedException {
 
-    public BadRequestException(String message) {
-        super(message);
+    public BadRequestException(String code) {
+        super(code);
+    }
+
+    public BadRequestException(String code, Object... args) {
+        super(code, args);
     }
 }

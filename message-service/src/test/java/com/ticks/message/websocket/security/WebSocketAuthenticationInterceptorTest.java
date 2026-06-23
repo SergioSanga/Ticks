@@ -1,7 +1,6 @@
 package com.ticks.message.websocket.security;
 
 import com.ticks.message.security.JwtTokenProvider;
-import com.ticks.message.util.function.MessageManager;
 import com.ticks.message.websocket.exception.WebSocketAuthenticationException;
 import com.ticks.message.websocket.exception.WebSocketBadRequestException;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,31 +26,24 @@ class WebSocketAuthenticationInterceptorTest {
     @Mock
     private JwtTokenProvider tokenProvider;
 
-    @Mock
-    private MessageManager messageManager;
-
     private WebSocketAuthenticationInterceptor interceptor;
 
     @BeforeEach
     void setUp() {
-        interceptor = new WebSocketAuthenticationInterceptor(tokenProvider, messageManager);
+        interceptor = new WebSocketAuthenticationInterceptor(tokenProvider);
     }
 
     @Test
     void preSendRejectsConnectWithoutBearerToken() {
-        when(messageManager.getMessage("error.websocket.auth.missingToken"))
-                .thenReturn("Valid bearer token is required to connect to the message socket");
         Message<byte[]> message = connectMessage(null);
 
         assertThatThrownBy(() -> interceptor.preSend(message, null))
                 .isInstanceOf(WebSocketAuthenticationException.class)
-                .hasMessageContaining("Valid bearer token");
+                .hasMessageContaining("error.websocket.auth.missingToken");
     }
 
     @Test
     void preSendRejectsConnectWithInvalidBearerToken() {
-        when(messageManager.getMessage("error.websocket.auth.missingToken"))
-                .thenReturn("Valid bearer token is required to connect to the message socket");
         Message<byte[]> message = connectMessage("Bearer invalid-token");
         when(tokenProvider.validateToken("invalid-token")).thenReturn(false);
 
@@ -77,15 +69,13 @@ class WebSocketAuthenticationInterceptorTest {
 
     @Test
     void preSendRejectsConnectWhenUserIdIsNull() {
-        when(messageManager.getMessage("error.websocket.auth.invalidToken"))
-                .thenReturn("Invalid token: missing subject claim");
         Message<byte[]> message = connectMessage("Bearer valid-token");
         when(tokenProvider.validateToken("valid-token")).thenReturn(true);
         when(tokenProvider.getUserIdFromToken("valid-token")).thenReturn(null);
 
         assertThatThrownBy(() -> interceptor.preSend(message, null))
                 .isInstanceOf(WebSocketAuthenticationException.class)
-                .hasMessageContaining("subject");
+                .hasMessageContaining("error.websocket.auth.invalidToken");
 
         verify(tokenProvider).validateToken("valid-token");
         verify(tokenProvider).getUserIdFromToken("valid-token");
@@ -102,13 +92,11 @@ class WebSocketAuthenticationInterceptorTest {
 
     @Test
     void preSendRejectsSubscribeToInvalidDestination() {
-        when(messageManager.getMessage("error.websocket.subscribe.invalidDestination", "unknowm"))
-                .thenReturn("Invalid subscription destination: unknowm");
         Message<byte[]> message = subscribeMessage("unknowm");
 
         assertThatThrownBy(() -> interceptor.preSend(message, null))
                 .isInstanceOf(WebSocketBadRequestException.class)
-                .hasMessage("Invalid subscription destination: unknowm");
+                .hasMessage("error.websocket.subscribe.invalidDestination");
     }
 
     private Message<byte[]> connectMessage(String authorizationHeader) {

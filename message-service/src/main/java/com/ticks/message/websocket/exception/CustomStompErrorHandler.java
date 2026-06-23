@@ -2,7 +2,8 @@ package com.ticks.message.websocket.exception;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticks.message.dto.response.ApiError;
-import com.ticks.message.util.function.MessageManager;
+import com.ticks.message.exception.LocalizedException;
+import com.ticks.message.i18n.MessageManager;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.util.JsonUtils;
 import jakarta.servlet.http.HttpServletResponse;
@@ -63,7 +64,10 @@ public class CustomStompErrorHandler extends StompSubProtocolErrorHandler {
     private ApiError buildApiError(Throwable cause, String path) {
         int status = getHttpStatus(cause);
         String summary = messageManager.getMessage(getSummaryKey(cause));
-        return new ApiError(status, summary, cause.getMessage(), path);
+        String detail = cause instanceof LocalizedException localized
+                ? messageManager.getMessage(localized.getCode(), localized.getArgs())
+                : cause.getMessage();
+        return new ApiError(status, summary, detail, path);
     }
 
     private void sendToUserQueue(ApiError error, Principal principal) {

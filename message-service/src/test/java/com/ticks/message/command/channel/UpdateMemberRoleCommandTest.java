@@ -6,7 +6,6 @@ import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
-import com.ticks.message.util.function.MessageManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,8 +17,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -29,15 +26,11 @@ class UpdateMemberRoleCommandTest {
     @Mock
     private ChannelService channelService;
 
-    @Mock
-    private MessageManager messageManager;
-
     private UpdateMemberRoleCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new UpdateMemberRoleCommand(channelService, messageManager);
-        lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        command = new UpdateMemberRoleCommand(channelService);
     }
 
     @Test

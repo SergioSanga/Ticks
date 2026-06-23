@@ -1,7 +1,7 @@
 package com.ticks.message.websocket.exception;
 
 import com.ticks.message.dto.response.ApiError;
-import com.ticks.message.util.function.MessageManager;
+import com.ticks.message.i18n.MessageManager;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -32,7 +32,7 @@ public class GlobalWebsocketExceptionHandler {
         ApiError error = new ApiError(
                 HttpServletResponse.SC_CONFLICT,
                 messageManager.getMessage("error.summary.conflict"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 ApiRoutes.WS
         );
         messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
@@ -44,7 +44,7 @@ public class GlobalWebsocketExceptionHandler {
         ApiError error = new ApiError(
                 HttpServletResponse.SC_FORBIDDEN,
                 messageManager.getMessage("error.summary.forbidden"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 ApiRoutes.WS
         );
         messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
@@ -56,7 +56,7 @@ public class GlobalWebsocketExceptionHandler {
         ApiError error = new ApiError(
                 HttpServletResponse.SC_NOT_FOUND,
                 messageManager.getMessage("error.summary.notFound"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 ApiRoutes.WS
         );
         messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
@@ -68,7 +68,7 @@ public class GlobalWebsocketExceptionHandler {
         ApiError error = new ApiError(
                 HttpServletResponse.SC_BAD_REQUEST,
                 messageManager.getMessage("error.summary.invalidParams"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 ApiRoutes.WS
         );
         messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
@@ -81,7 +81,7 @@ public class GlobalWebsocketExceptionHandler {
         ApiError error = new ApiError(
                 HttpServletResponse.SC_UNAUTHORIZED,
                 messageManager.getMessage("error.summary.unauthorized"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 ApiRoutes.WS
         );
         messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);

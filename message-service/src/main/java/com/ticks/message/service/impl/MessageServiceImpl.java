@@ -1,7 +1,6 @@
 package com.ticks.message.service.impl;
 
 import com.ticks.message.service.MessageService;
-import com.ticks.message.util.function.MessageManager;
 
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
@@ -29,16 +28,13 @@ public class MessageServiceImpl implements MessageService {
 	private final ChannelRepository channelRepository;
 	private final MessageRepository messageRepository;
 	private final MessageMapper messageMapper;
-    private final MessageManager messageManager;
 
 	public MessageServiceImpl(ChannelRepository channelRepository,
                               MessageRepository messageRepository,
-                              MessageMapper messageMapper,
-                              MessageManager messageManager) {
+                              MessageMapper messageMapper) {
         this.channelRepository = channelRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
-        this.messageManager = messageManager;
     }
 
 	@Override
@@ -50,10 +46,10 @@ public class MessageServiceImpl implements MessageService {
 		CreateMessageRequestDto request) {
 
 			ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-				.orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
-			
+				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+
 			if (!isMember(channel, userId)) {
-				throw new ForbiddenException(messageManager.getMessage("error.channel.notMember"));
+				throw new ForbiddenException("error.channel.notMember");
 			}
 
 			MessageEntity message = new MessageEntity();
@@ -64,7 +60,7 @@ public class MessageServiceImpl implements MessageService {
 
 			if (request.parentId() != null) {
 				MessageEntity parent = messageRepository.findById(request.parentId())
-						.orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.message.parentNotFound")));
+						.orElseThrow(() -> new NotFoundException("error.message.parentNotFound"));
 				message.setParent(parent);
         	}
 
@@ -78,10 +74,10 @@ public class MessageServiceImpl implements MessageService {
 	@Transactional(readOnly = true)
 	public List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId) {
 		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
-			.orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
+			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
 		if (!isMember(channel, userId)) {
-			throw new ForbiddenException(messageManager.getMessage("error.channel.notMember"));
+			throw new ForbiddenException("error.channel.notMember");
 		}
 
 		return messageRepository.findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(channelId)

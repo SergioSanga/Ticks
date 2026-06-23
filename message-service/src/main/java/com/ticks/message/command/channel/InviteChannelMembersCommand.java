@@ -8,7 +8,6 @@ import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
-import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -22,18 +21,16 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
-    private final MessageManager messageManager;
 
-    public InviteChannelMembersCommand(ChannelService channelService, ChannelMapper channelMapper, MessageManager messageManager) {
+    public InviteChannelMembersCommand(ChannelService channelService, ChannelMapper channelMapper) {
         this.channelService = channelService;
         this.channelMapper = channelMapper;
-        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(InviteChannelMembersInput input) {
         if (input.request().memberIds() == null || input.request().memberIds().isEmpty()) {
-            throw new ForbiddenException(messageManager.getMessage("error.channel.atLeastOneMember"));
+            throw new ForbiddenException("error.channel.atLeastOneMember");
         }
         log.info("Inviting {} users to channel {} in workspace {}", input.request().memberIds().size(), input.channelId(), input.workspaceId());
     }
@@ -45,12 +42,12 @@ public final class InviteChannelMembersCommand extends CommandExecutor<InviteCha
         if (channel.type() == ChannelTypeEnum.PRIVATE) {
             String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
             if (!channelService.canEditWorkspace(workspaceRole)) {
-                throw new ForbiddenException(messageManager.getMessage("error.channel.privateInvite.forbidden"));
+                throw new ForbiddenException("error.channel.privateInvite.forbidden");
             }
         }
 
         if (!channel.memberUserIds().contains(input.userId())) {
-            throw new ForbiddenException(messageManager.getMessage("error.channel.memberInvite.forbidden"));
+            throw new ForbiddenException("error.channel.memberInvite.forbidden");
         }
 
 

@@ -9,7 +9,6 @@ import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
-import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -19,22 +18,20 @@ public final class PatchChannelCommand extends CommandExecutor<PatchChannelInput
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
-    private final MessageManager messageManager;
 
-    public PatchChannelCommand(ChannelService channelService, ChannelMapper channelMapper, MessageManager messageManager) {
+    public PatchChannelCommand(ChannelService channelService, ChannelMapper channelMapper) {
         this.channelService = channelService;
         this.channelMapper = channelMapper;
-        this.messageManager = messageManager;
     }
 
     @Override
     protected void preExecute(PatchChannelInput input) {
         String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
         if (!channelService.canEditWorkspace(workspaceRole)) {
-            throw new ForbiddenException(messageManager.getMessage("error.channel.edit.forbidden"));
+            throw new ForbiddenException("error.channel.edit.forbidden");
         }
         if (!hasPatchFields(input.request())) {
-            throw new BadRequestException(messageManager.getMessage("error.channel.atLeastOneField"));
+            throw new BadRequestException("error.channel.atLeastOneField");
         }
         log.info("Patching channel {} in workspace {}", input.channelId(), input.workspaceId());
     }

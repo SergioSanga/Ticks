@@ -1,8 +1,14 @@
 package com.ticks.message.websocket.exception;
 
-public class WebSocketBadRequestException extends RuntimeException {
+import com.ticks.message.exception.LocalizedException;
 
-    public WebSocketBadRequestException(String message) {
-        super(message);
+public class WebSocketBadRequestException extends LocalizedException {
+
+    public WebSocketBadRequestException(String code) {
+        super(code);
+    }
+
+    public WebSocketBadRequestException(String code, Object... args) {
+        super(code, args);
     }
 }

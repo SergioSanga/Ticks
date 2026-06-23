@@ -2,7 +2,7 @@ package com.ticks.message.exception;
 
 import com.ticks.message.dto.response.ApiError;
 import com.ticks.message.dto.response.FeignErrorResponse;
-import com.ticks.message.util.function.MessageManager;
+import com.ticks.message.i18n.MessageManager;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
         ApiError error = new ApiError(
                 HttpStatus.CONFLICT.value(),
                 messageManager.getMessage("error.summary.conflict"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 request.getRequestURI()
         );
 
@@ -53,7 +53,7 @@ public class GlobalExceptionHandler {
         ApiError error = new ApiError(
                 HttpStatus.FORBIDDEN.value(),
                 messageManager.getMessage("error.summary.forbidden"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 request.getRequestURI()
         );
 
@@ -70,7 +70,7 @@ public class GlobalExceptionHandler {
         ApiError error = new ApiError(
                 HttpStatus.NOT_FOUND.value(),
                 messageManager.getMessage("error.summary.notFound"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 request.getRequestURI()
         );
 
@@ -87,7 +87,7 @@ public class GlobalExceptionHandler {
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
                 messageManager.getMessage("error.summary.invalidParams"),
-                ex.getMessage(),
+                messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 request.getRequestURI()
         );
 

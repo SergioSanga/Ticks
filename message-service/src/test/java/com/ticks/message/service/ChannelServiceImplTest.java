@@ -12,7 +12,6 @@ import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.ChannelRepository;
 import com.ticks.message.service.impl.ChannelServiceImpl;
-import com.ticks.message.util.function.MessageManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,8 +27,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -44,17 +41,13 @@ class ChannelServiceImplTest {
     private ChannelMapper channelMapper;
 
     @Mock
-    private MessageManager messageManager;
-
-    @Mock
     private WorkspaceServiceClient workspaceServiceClient;
 
     private ChannelServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ChannelServiceImpl(channelRepository, channelMapper, messageManager, workspaceServiceClient);
-        lenient().when(messageManager.getMessage(anyString())).thenAnswer(invocation -> invocation.getArgument(0));
+        service = new ChannelServiceImpl(channelRepository, channelMapper, workspaceServiceClient);
     }
 
     @Test
