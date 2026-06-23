@@ -1,8 +1,8 @@
 package com.ticks.workspace.exception;
 
-public class ConflictException extends WorkspaceException {
+public class ConflictException extends LocalizedException {
 
-    public ConflictException(String errorCode, Object... args) {
-        super(errorCode, args);
+    public ConflictException(String code, Object... args) {
+        super(code, args);
     }
 }

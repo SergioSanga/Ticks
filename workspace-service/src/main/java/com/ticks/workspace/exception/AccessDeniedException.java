@@ -1,8 +1,8 @@
 package com.ticks.workspace.exception;
 
-public class AccessDeniedException extends WorkspaceException {
+public class AccessDeniedException extends LocalizedException {
 
-    public AccessDeniedException(String errorCode, Object... args) {
-        super(errorCode, args);
+    public AccessDeniedException(String code, Object... args) {
+        super(code, args);
     }
 }
