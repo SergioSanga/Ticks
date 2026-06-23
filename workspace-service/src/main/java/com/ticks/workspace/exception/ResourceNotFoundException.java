@@ -1,8 +1,8 @@
 package com.ticks.workspace.exception;
 
-public class ResourceNotFoundException extends WorkspaceException {
+public class ResourceNotFoundException extends LocalizedException {
 
-    public ResourceNotFoundException(String errorCode, Object... args) {
-        super(errorCode, args);
+    public ResourceNotFoundException(String code, Object... args) {
+        super(code, args);
     }
 }
