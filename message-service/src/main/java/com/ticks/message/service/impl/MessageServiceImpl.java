@@ -16,11 +16,10 @@ import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.mapper.MessageMapper;
-import com.ticks.message.model.entity.ChannelEntity;
-import com.ticks.message.model.entity.MessageEntity;
-import com.ticks.message.model.repository.AuditManager;
-import com.ticks.message.model.repository.ChannelRepository;
-import com.ticks.message.model.repository.MessageRepository;
+import com.ticks.message.entity.ChannelEntity;
+import com.ticks.message.entity.MessageEntity;
+import com.ticks.message.repository.ChannelRepository;
+import com.ticks.message.repository.MessageRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -30,18 +29,15 @@ public class MessageServiceImpl implements MessageService {
 	private final ChannelRepository channelRepository;
 	private final MessageRepository messageRepository;
 	private final MessageMapper messageMapper;
-	private final AuditManager auditManager;
     private final MessageManager messageManager;
 
 	public MessageServiceImpl(ChannelRepository channelRepository,
                               MessageRepository messageRepository,
                               MessageMapper messageMapper,
-                              AuditManager auditManager,
                               MessageManager messageManager) {
         this.channelRepository = channelRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
-        this.auditManager = auditManager;
         this.messageManager = messageManager;
     }
 
@@ -72,7 +68,6 @@ public class MessageServiceImpl implements MessageService {
 				message.setParent(parent);
         	}
 
-			auditManager.audit(message);
         	MessageEntity saved = messageRepository.save(message);
 
 			log.info("User {} created message {} in channel {}", userId, saved.getId(), channelId);

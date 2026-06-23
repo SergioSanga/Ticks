@@ -1,5 +1,6 @@
 package com.ticks.gateway.config;
 
+import com.ticks.gateway.constants.ApiRoutes;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.util.AntPathMatcher;
 
@@ -10,10 +11,10 @@ public final class SecurityRoutes {
     private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     private static final List<String> PUBLIC_ENDPOINTS = List.of(
-            "/api/auth/**",
-            "/api/users/check-username",
-            "/actuator/health",
-            "/actuator/info"
+            ApiRoutes.PUBLIC_AUTH,
+            ApiRoutes.PUBLIC_USER_CHECK,
+            ApiRoutes.PUBLIC_ACTUATOR_HEALTH,
+            ApiRoutes.PUBLIC_ACTUATOR_INFO
     );
 
     private SecurityRoutes() {

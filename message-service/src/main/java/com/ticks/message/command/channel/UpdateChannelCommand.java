@@ -27,7 +27,8 @@ public final class UpdateChannelCommand extends CommandExecutor<UpdateChannelInp
 
     @Override
     protected void preExecute(UpdateChannelInput input) {
-        if (!channelService.canEditWorkspace(input.workspaceRole())) {
+        String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
+        if (!channelService.canEditWorkspace(workspaceRole)) {
             throw new ForbiddenException(messageManager.getMessage("error.channel.edit.forbidden"));
         }
         log.info("Updating channel {} in workspace {}", input.channelId(), input.workspaceId());

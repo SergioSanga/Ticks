@@ -4,16 +4,16 @@ import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.model.entity.ChannelEntity;
-import com.ticks.message.model.entity.ChannelMemberEntity;
-import com.ticks.message.model.entity.MessageEntity;
+import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
+import com.ticks.message.entity.ChannelEntity;
+import com.ticks.message.entity.ChannelMemberEntity;
+import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.constants.WorkspaceRoleEnum;
 import com.ticks.message.exception.ConflictException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
-import com.ticks.message.model.repository.AuditManager;
-import com.ticks.message.model.repository.ChannelRepository;
+import com.ticks.message.repository.ChannelRepository;
 import com.ticks.message.service.ChannelService;
 import com.ticks.message.util.function.MessageManager;
 import lombok.extern.slf4j.Slf4j;
@@ -34,19 +34,19 @@ public class ChannelServiceImpl implements ChannelService {
 
     private final ChannelMapper channelMapper;
 
-    private final AuditManager auditManager;
-
     private final MessageManager messageManager;
+
+    private final WorkspaceServiceClient workspaceServiceClient;
 
     public ChannelServiceImpl(ChannelRepository channelRepository,
                               ChannelMapper channelMapper,
-                              AuditManager auditManager,
-                              MessageManager messageManager) {
+                              MessageManager messageManager,
+                              WorkspaceServiceClient workspaceServiceClient) {
 
         this.channelRepository = channelRepository;
         this.channelMapper = channelMapper;
-        this.auditManager = auditManager;
         this.messageManager = messageManager;
+        this.workspaceServiceClient = workspaceServiceClient;
     }
 
     @Override
@@ -113,7 +113,6 @@ public class ChannelServiceImpl implements ChannelService {
             }
         }
 
-        auditManager.audit(channel);
         ChannelEntity saved = channelRepository.save(channel);
 
         return channelMapper.toDto(saved);
@@ -135,7 +134,6 @@ public class ChannelServiceImpl implements ChannelService {
         channel.setDescription(dto.description());
         channel.setType(dto.type());
 
-        auditManager.audit(channel);
         ChannelEntity saved = channelRepository.save(channel);
 
         return channelMapper.toDto(saved);
@@ -175,7 +173,6 @@ public class ChannelServiceImpl implements ChannelService {
         member.setUserId(userId);
         channel.getMembers().add(member);
 
-        auditManager.audit(channel);
         channelRepository.save(channel);
 
         return channelMapper.toResponse(channel);
@@ -193,7 +190,6 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         channel.getMembers().remove(member);
-        auditManager.audit(channel);
         channelRepository.save(channel);
     }
 
@@ -207,13 +203,11 @@ public class ChannelServiceImpl implements ChannelService {
 
         channel.setDeleted(true);
         channel.setDeletedAt(LocalDateTime.now());
-        auditManager.audit(channel);
 
         for (MessageEntity message : channel.getMessages()) {
             message.setContentDeleted(true);
             message.setDeleted(true);
             message.setDeletedAt(LocalDateTime.now());
-            auditManager.audit(message);
         }
 
         channelRepository.save(channel);
@@ -255,7 +249,6 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notMember")));
 
         member.setRole(newRole);
-        auditManager.audit(channel);
         channelRepository.save(channel);
 
         return channelMapper.toMemberResponse(member);
@@ -283,6 +276,11 @@ public class ChannelServiceImpl implements ChannelService {
         }
         WorkspaceRoleEnum role = WorkspaceRoleEnum.valueOf(workspaceRole.trim().toUpperCase());
         return role == WorkspaceRoleEnum.OWNER || role == WorkspaceRoleEnum.ADMIN;
+    }
+
+    @Override
+    public String getWorkspaceMemberRole(UUID workspaceId, UUID userId) {
+        return workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
     }
 
     private boolean isMember(ChannelEntity channel, UUID userId) {

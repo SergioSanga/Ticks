@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 public record ChannelVisibilityRequestDto(
 
         @Schema(description = "Channel visibility", example = "PRIVATE")
-        @NotNull(message = "Channel visibility is required and must be PUBLIC or PRIVATE")
+        @NotNull(message = "{validation.channel.visibility.required}")
         ChannelTypeEnum visibility
 
 ) {

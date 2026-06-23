@@ -67,12 +67,13 @@ class UpdateChannelCommandTest {
                 ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("ADMIN");
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(existingDto);
         when(channelService.update(eq(workspaceId), eq(channelId), any(ChannelDto.class))).thenReturn(updatedDto);
         when(channelMapper.toResponseFromDto(updatedDto)).thenReturn(expectedResponse);
 
-        ChannelResponseDto result = command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "ADMIN", request));
+        ChannelResponseDto result = command.execute(new UpdateChannelInput(workspaceId, channelId, userId, request));
 
         assertThat(result).isSameAs(expectedResponse);
 
@@ -93,7 +94,9 @@ class UpdateChannelCommandTest {
         UUID userId = UUID.randomUUID();
         ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", ChannelTypeEnum.PUBLIC);
 
-        assertThatThrownBy(() -> command.execute(new UpdateChannelInput(workspaceId, channelId, userId, "MEMBER", request)))
+        when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
+
+        assertThatThrownBy(() -> command.execute(new UpdateChannelInput(workspaceId, channelId, userId, request)))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.channel.edit.forbidden");
 

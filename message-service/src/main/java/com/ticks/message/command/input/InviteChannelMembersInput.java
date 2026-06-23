@@ -8,7 +8,6 @@ public record InviteChannelMembersInput(
         UUID workspaceId,
         UUID channelId,
         UUID userId,
-        String workspaceRole,
         InviteUsersToChannelRequestDto request
 ) {
 }

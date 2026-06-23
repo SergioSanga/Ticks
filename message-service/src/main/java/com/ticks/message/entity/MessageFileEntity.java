@@ -1,4 +1,4 @@
-package com.ticks.message.model.entity;
+package com.ticks.message.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +19,7 @@ import java.util.UUID;
     @Index(name = "idx_message_files_message", columnList = "message_id"),
     @Index(name = "idx_message_files_file", columnList = "file_item_id")
 })
-public class MessageFileEntity extends Audit implements Auditable {
+public class MessageFileEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

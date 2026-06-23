@@ -184,4 +184,13 @@ public interface ChannelService {
      * @return true if the role is OWNER or ADMIN, false otherwise
      */
     boolean canEditWorkspace(String workspaceRole);
+
+    /**
+     * Fetches the workspace-level role for a user via workspace-service.
+     *
+     * @param workspaceId the workspace UUID
+     * @param userId      the user UUID
+     * @return the workspace role string (OWNER, ADMIN, MEMBER, GUEST)
+     */
+    String getWorkspaceMemberRole(UUID workspaceId, UUID userId);
 }

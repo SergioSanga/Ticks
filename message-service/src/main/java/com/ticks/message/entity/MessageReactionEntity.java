@@ -1,4 +1,4 @@
-package com.ticks.message.model.entity;
+package com.ticks.message.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -24,7 +24,7 @@ import java.util.UUID;
         @Index(name = "idx_message_reactions_message", columnList = "message_id")
     }
 )
-public class MessageReactionEntity extends Audit implements Auditable {
+public class MessageReactionEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

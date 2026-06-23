@@ -1,4 +1,4 @@
-package com.ticks.message.model.entity;
+package com.ticks.message.entity;
 
 import com.ticks.message.constants.MessageTypeEnum;
 import jakarta.persistence.Column;
@@ -23,7 +23,7 @@ import java.util.UUID;
     @Index(name = "idx_dm_messages_sender", columnList = "sender_id"),
     @Index(name = "idx_dm_messages_created_at", columnList = "created_at")
 })
-public class DmMessageEntity extends Audit implements Auditable {
+public class DmMessageEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

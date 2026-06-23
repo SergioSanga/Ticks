@@ -7,11 +7,11 @@ import jakarta.validation.constraints.Size;
 public record ChannelPatchRequestDto(
 
         @Schema(description = "Channel name", example = "engineering")
-        @Size(min = 3, max = 100, message = "Channel name must be between 3 and 100 characters")
+        @Size(min = 3, max = 100, message = "{validation.channel.name.size}")
         String name,
 
         @Schema(description = "Optional channel description", example = "Team coordination and planning")
-        @Size(max = 500, message = "Description must be 500 characters or fewer")
+        @Size(max = 500, message = "{validation.channel.description.size}")
         String description,
 
         @Schema(description = "Channel visibility", example = "PRIVATE")
