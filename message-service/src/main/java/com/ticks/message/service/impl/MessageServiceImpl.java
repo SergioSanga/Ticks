@@ -7,6 +7,7 @@ import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -76,6 +77,22 @@ public class MessageServiceImpl implements MessageService {
 
 			log.info("User {} created message {} in channel {}", userId, saved.getId(), channelId);
         	return messageMapper.toResponse(saved);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId) {
+		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+			.orElseThrow(() -> new NotFoundException(messageManager.getMessage("error.channel.notFound")));
+
+		if (!isMember(channel, userId)) {
+			throw new ForbiddenException(messageManager.getMessage("error.channel.notMember"));
+		}
+
+		return messageRepository.findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(channelId)
+			.stream()
+			.map(messageMapper::toResponse)
+			.toList();
 	}
 
 	private boolean isMember(ChannelEntity channel, UUID userId) {
