@@ -94,22 +94,4 @@ public class GlobalExceptionHandler {
                 .status(status)
                 .body(error);
     }
-
-    @ExceptionHandler(NotWorkspaceMemberException.class)
-    public ResponseEntity<ApiError> handleNotMember(
-            NotWorkspaceMemberException ex,
-            HttpServletRequest request
-    ) {
-
-        ApiError error = new ApiError(
-                HttpStatus.FORBIDDEN.value(),
-                HttpStatus.FORBIDDEN.getReasonPhrase(),
-                ex.getMessage(),
-                request.getRequestURI()
-        );
-
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(error);
-    }
 }

@@ -4,7 +4,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import com.ticks.message.dto.response.MessageResponseDto;
-import com.ticks.message.model.entity.MessageEntity;
+import com.ticks.message.entity.MessageEntity;
 
 @Mapper(componentModel = "spring")
 public interface MessageMapper {

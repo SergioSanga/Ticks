@@ -4,8 +4,8 @@ import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.model.entity.ChannelEntity;
-import com.ticks.message.model.entity.ChannelMemberEntity;
+import com.ticks.message.entity.ChannelEntity;
+import com.ticks.message.entity.ChannelMemberEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
