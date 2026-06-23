@@ -4,12 +4,12 @@ import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import com.ticks.workspace.entity.RoleEntity;
-import com.ticks.workspace.entity.Workspace;
-import com.ticks.workspace.entity.WorkspaceMember;
+import com.ticks.workspace.entity.WorkspaceEntity;
+import com.ticks.workspace.entity.WorkspaceMemberEntity;
 import com.ticks.workspace.enums.WorkspaceRole;
-import com.ticks.workspace.exception.UnauthorizedWorkspaceException;
-import com.ticks.workspace.exception.WorkspaceAlreadyExistsException;
-import com.ticks.workspace.exception.WorkspaceNotFoundException;
+import com.ticks.workspace.exception.AccessDeniedException;
+import com.ticks.workspace.exception.ConflictException;
+import com.ticks.workspace.exception.ResourceNotFoundException;
 import com.ticks.workspace.mapper.WorkspaceMapper;
 import com.ticks.workspace.repository.RoleRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
@@ -39,20 +39,21 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     @Transactional
     @Override
     public WorkspaceResponseDto create(WorkspaceRequestDto dto, UUID userId) {
-        String slug = generateSlug(dto.getName());
+        String slug = generateSlug(dto.name());
 
         if (workspaceRepository.existsBySlugAndCreatedBy(slug, userId)) {
-            throw new WorkspaceAlreadyExistsException(
-                    "You already have a workspace with the name: " + dto.getName()
+            throw new ConflictException(
+                    "WORKSPACE_ALREADY_EXISTS",
+                    "You already have a workspace with the name: " + dto.name()
             );
         }
 
         String inviteCode = generateUniqueInviteCode();
-        Workspace workspace = new Workspace(dto.getName(), slug, dto.getIcon(), inviteCode, userId);
+        WorkspaceEntity workspace = new WorkspaceEntity(dto.name(), slug, dto.icon(), inviteCode, userId);
 
         RoleEntity ownerRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.OWNER.name())
                 .orElseThrow(() -> new IllegalStateException("Owner role not seeded"));
-        WorkspaceMember owner = new WorkspaceMember(workspace, userId, ownerRole);
+        WorkspaceMemberEntity owner = new WorkspaceMemberEntity(workspace, userId, ownerRole);
         workspace.addMember(owner);
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
@@ -70,8 +71,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     @Transactional(readOnly = true)
     @Override
     public WorkspaceResponseDto findById(UUID id, UUID userId) {
-        Workspace workspace = workspaceRepository.findActiveById(id)
-                .orElseThrow(() -> new WorkspaceNotFoundException(
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "WORKSPACE_NOT_FOUND",
                         "Workspace not found"
                 ));
 
@@ -79,7 +81,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 .anyMatch(m -> m.getUserId().equals(userId) && m.getIsActive());
 
         if (!workspace.getCreatedBy().equals(userId) && !isMember) {
-            throw new UnauthorizedWorkspaceException(
+            throw new AccessDeniedException(
+                    "WORKSPACE_ACCESS_DENIED",
                     "You do not have access to this workspace"
             );
         }
@@ -90,31 +93,34 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     @Transactional
     @Override
     public WorkspaceResponseDto update(UUID id, WorkspaceUpdateRequestDto dto, UUID userId) {
-        Workspace workspace = workspaceRepository.findActiveById(id)
-                .orElseThrow(() -> new WorkspaceNotFoundException(
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "WORKSPACE_NOT_FOUND",
                         "Workspace not found"
                 ));
 
         if (!workspace.getCreatedBy().equals(userId)) {
-            throw new UnauthorizedWorkspaceException(
+            throw new AccessDeniedException(
+                    "WORKSPACE_ACCESS_DENIED",
                     "Only the creator can edit this workspace"
             );
         }
 
-        if (dto.getName() != null && !dto.getName().isBlank()) {
-            String nuevoSlug = generateSlug(dto.getName());
+        if (dto.name() != null && !dto.name().isBlank()) {
+            String nuevoSlug = generateSlug(dto.name());
             if (!nuevoSlug.equals(workspace.getSlug()) &&
                     workspaceRepository.existsBySlugAndCreatedBy(nuevoSlug, userId)) {
-                throw new WorkspaceAlreadyExistsException(
-                        "You already have a workspace with the name: " + dto.getName()
+                throw new ConflictException(
+                        "WORKSPACE_ALREADY_EXISTS",
+                        "You already have a workspace with the name: " + dto.name()
                 );
             }
-            workspace.updateName(dto.getName());
-            workspace.updateSlug(nuevoSlug);
+            workspace.rename(dto.name());
+            workspace.changeSlug(nuevoSlug);
         }
 
-        if (dto.getIcon() != null) {
-            workspace.updateIcon(dto.getIcon());
+        if (dto.icon() != null) {
+            workspace.changeIcon(dto.icon());
         }
 
         return workspaceMapper.toResponse(workspaceRepository.save(workspace));
@@ -123,14 +129,16 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     @Transactional
     @Override
     public void delete(UUID id, UUID userId) {
-        Workspace workspace = workspaceRepository.findActiveById(id)
-                .orElseThrow(() -> new WorkspaceNotFoundException(
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "WORKSPACE_NOT_FOUND",
                         "Workspace not found"
                 ));
 
         if (!workspace.getCreatedBy().equals(userId)) {
-            throw new UnauthorizedWorkspaceException(
-                    "Only the creator can edit this workspace"
+            throw new AccessDeniedException(
+                    "WORKSPACE_ACCESS_DENIED",
+                    "Only the creator can delete this workspace"
             );
         }
 

@@ -10,6 +10,7 @@ public record WorkspaceResponseDto(
         String icon,
         String inviteCode,
         UUID createdBy,
+        UUID ownerId,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}
