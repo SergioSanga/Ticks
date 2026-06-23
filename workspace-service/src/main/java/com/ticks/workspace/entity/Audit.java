@@ -44,6 +44,11 @@ public abstract class Audit {
         return deletedAt;
     }
 
+    public void delete() {
+        this.deleted = true;
+        this.deletedAt = LocalDateTime.now();
+    }
+
     @PreUpdate
     protected void onUpdate() {
         if (deleted && deletedAt == null) {

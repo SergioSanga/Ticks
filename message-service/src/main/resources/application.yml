@@ -17,6 +17,9 @@ spring:
             read-timeout: 5000
             logger-level: BASIC
 
+  config:
+    import: optional:configserver:http://localhost:8888
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ticks_messages}
     username: ${DB_USERNAME:postgres}
@@ -58,7 +61,6 @@ spring:
   messages:
     basename: messages
     encoding: UTF-8
-    fallback-to-system-locale: false
 
 application:
   security:
