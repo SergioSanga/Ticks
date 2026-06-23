@@ -18,9 +18,6 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.HashMap;
-import java.util.Map;
-
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
@@ -98,16 +95,20 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationErrors(MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
-
-        ex.getBindingResult().getAllErrors().forEach(objectError -> {
-            String fieldName = ((FieldError) objectError).getField();
-            String errorMessage = objectError.getDefaultMessage();
-            errors.put(fieldName, errorMessage);
-        });
-        log.warn("Validation failed with {} field error(s)", errors.size());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+    public ResponseEntity<ApiError> handleValidationErrors(
+            MethodArgumentNotValidException ex, HttpServletRequest request) {
+        FieldError fieldError = ex.getBindingResult().getFieldErrors().getFirst();
+        String field = fieldError.getField();
+        String errorMessage = fieldError.getDefaultMessage();
+        String message = messageManager.getMessage("validation.error.pattern", field, errorMessage);
+        log.warn("Validation failed on {}: {}", request.getRequestURI(), message);
+        ApiError error = new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                messageManager.getMessage("error.summary.invalidParams"),
+                message,
+                request.getRequestURI()
+        );
+        return ResponseEntity.badRequest().body(error);
     }
 
     @ExceptionHandler({

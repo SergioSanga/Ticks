@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public record InviteUsersToChannelRequestDto(
         @Schema(description = "List of user identifiers to invite to the channel")
-        @NotNull(message = "Member IDs list is required")
+        @NotNull(message = "{validation.channel.memberIds.required}")
         List<@NotNull UUID> memberIds
 ) {
 }
