@@ -14,11 +14,10 @@ import com.ticks.auth.dto.response.MessageResponse;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.dto.transfer.AuthenticatedUser;
+import com.ticks.auth.i18n.MessageManager;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import org.springframework.context.MessageSource;
-import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,7 +37,7 @@ public class UserController {
     private final UpdateUsernameCommand updateUsernameCommand;
     private final ChangePasswordCommand changePasswordCommand;
     private final DeleteUserCommand deleteUserCommand;
-    private final MessageSource messageSource;
+    private final MessageManager messageManager;
 
     public UserController(
             CheckUsernameCommand checkUsernameCommand,
@@ -46,13 +45,13 @@ public class UserController {
             UpdateUsernameCommand updateUsernameCommand,
             ChangePasswordCommand changePasswordCommand,
             DeleteUserCommand deleteUserCommand,
-            MessageSource messageSource) {
+            MessageManager messageManager) {
         this.checkUsernameCommand = checkUsernameCommand;
         this.getCurrentUserCommand = getCurrentUserCommand;
         this.updateUsernameCommand = updateUsernameCommand;
         this.changePasswordCommand = changePasswordCommand;
         this.deleteUserCommand = deleteUserCommand;
-        this.messageSource = messageSource;
+        this.messageManager = messageManager;
     }
 
     @GetMapping(ApiRoutes.CHECK_USERNAME)
@@ -78,8 +77,7 @@ public class UserController {
             @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody ChangePasswordRequest request) {
         changePasswordCommand.execute(new ChangePasswordInput(user.id(), request));
-        String message = messageSource.getMessage("success.password_updated", null,
-                LocaleContextHolder.getLocale());
+        String message = messageManager.getMessage("success.password_updated");
         return ResponseEntity.ok(new MessageResponse(message));
     }
 
