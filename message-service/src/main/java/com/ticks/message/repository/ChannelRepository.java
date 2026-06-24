@@ -11,9 +11,9 @@ import java.util.UUID;
 @Repository
 public interface ChannelRepository extends JpaRepository<ChannelEntity, UUID> {
 
-    boolean existsByWorkspaceIdAndName(UUID workspaceId, String name);
+    boolean existsByWorkspaceIdAndNameAndDeletedFalse(UUID workspaceId, String name);
 
-    boolean existsByWorkspaceIdAndNameAndIdNot(UUID workspaceId, String name, UUID id);
+    boolean existsByWorkspaceIdAndNameAndDeletedFalseAndIdNot(UUID workspaceId, String name, UUID id);
 
     Optional<ChannelEntity> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 
