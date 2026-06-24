@@ -9,11 +9,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,7 +25,7 @@ import java.util.UUID;
         @Index(name = "idx_workspace_members_user", columnList = "user_id")
     }
 )
-public class WorkspaceMemberEntity {
+public class WorkspaceMemberEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -47,9 +45,6 @@ public class WorkspaceMemberEntity {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
-    @Column(name = "joined_at", nullable = false, updatable = false)
-    private LocalDateTime joinedAt;
-
     public WorkspaceMemberEntity() {}
 
     public WorkspaceMemberEntity(WorkspaceEntity workspace, UUID userId, RoleEntity role) {
@@ -58,17 +53,11 @@ public class WorkspaceMemberEntity {
         this.role = role;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        joinedAt = LocalDateTime.now();
-    }
-
     public UUID getId() { return id; }
     public WorkspaceEntity getWorkspace() { return workspace; }
     public UUID getUserId() { return userId; }
     public RoleEntity getRole() { return role; }
     public Boolean getIsActive() { return isActive; }
-    public LocalDateTime getJoinedAt() { return joinedAt; }
 
     public void assignRole(RoleEntity role) { this.role = role; }
     public void deactivate() { this.isActive = false; }

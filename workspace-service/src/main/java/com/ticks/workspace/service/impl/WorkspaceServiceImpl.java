@@ -3,6 +3,7 @@ package com.ticks.workspace.service.impl;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
+import com.ticks.workspace.dto.response.WorkspaceMemberResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import com.ticks.workspace.entity.RoleEntity;
 import com.ticks.workspace.entity.WorkspaceEntity;
@@ -212,6 +213,46 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         workspaceRepository.save(workspace);
 
         return newCode;
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<WorkspaceMemberResponseDto> findMembers(UUID workspaceId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
+
+        getRoleInWorkspace(workspace, userId);
+
+        return workspaceMemberRepository.findActiveMembersByWorkspaceId(workspaceId)
+                .stream()
+                .map(m -> new WorkspaceMemberResponseDto(
+                        m.getId(),
+                        m.getUserId(),
+                        m.getRole().getName(),
+                        m.getCreatedAt(),
+                        m.getIsActive()
+                ))
+                .toList();
+    }
+
+    @Transactional
+    @Override
+    public void removeMember(UUID workspaceId, UUID targetUserId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
+
+        getRoleInWorkspace(workspace, userId);
+
+        if (workspace.getOwnerId().equals(targetUserId)) {
+            throw new ConflictException("error.workspace.cannot_remove_owner");
+        }
+
+        WorkspaceMemberEntity member = workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspaceId, targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.member_not_found"));
+
+        member.deactivate();
+        workspace.getMembers().remove(member);
+        workspaceMemberRepository.save(member);
     }
 
     private String generateSlug(String name) {
