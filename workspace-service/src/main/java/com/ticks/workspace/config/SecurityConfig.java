@@ -38,6 +38,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/api/internal/**").permitAll()
+                        .requestMatchers("/api/v1/workspaces/invite/**").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
