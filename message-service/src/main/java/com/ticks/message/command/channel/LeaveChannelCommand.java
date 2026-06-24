@@ -6,6 +6,7 @@ import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.exception.BadRequestException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput
             throw new BadRequestException("error.channel.cannotLeaveDefault");
         }
         if (!dto.memberUserIds().contains(input.userId())) {
-            throw new BadRequestException("error.channel.notMember");
+            throw new ForbiddenException("error.channel.notMember");
         }
         log.info("User {} leaving channel {} in workspace {}", input.userId(), input.channelId(), input.workspaceId());
     }
