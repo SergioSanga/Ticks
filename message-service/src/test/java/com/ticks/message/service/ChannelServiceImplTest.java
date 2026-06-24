@@ -9,6 +9,7 @@ import com.ticks.message.entity.ChannelMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.exception.ConflictException;
 import com.ticks.message.exception.DownstreamServiceException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.ChannelRepository;
@@ -284,8 +285,8 @@ class ChannelServiceImplTest {
                 .thenReturn(Optional.of(channel));
 
         assertThatThrownBy(() -> service.getVisible(workspaceId, channelId, userId))
-                .isInstanceOf(NotFoundException.class)
-                .hasMessageContaining("error.channel.notFound");
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("error.channel.notMember");
     }
 
     @Test

@@ -11,6 +11,7 @@ import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.constants.WorkspaceRoleEnum;
 import com.ticks.message.exception.ConflictException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.ChannelRepository;
@@ -66,11 +67,8 @@ public class ChannelServiceImpl implements ChannelService {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-        if (channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId)) {
-            return withFavorite(channelMapper.toDto(channel), channel, userId);
-        }
-
-        throw new NotFoundException("error.channel.notFound");
+        ensureVisibleFor(channel, userId);
+        return withFavorite(channelMapper.toDto(channel), channel, userId);
     }
 
     @Override
@@ -152,9 +150,7 @@ public class ChannelServiceImpl implements ChannelService {
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-        if (channel.getType() == ChannelTypeEnum.PRIVATE && !isMember(channel, userId)) {
-            throw new NotFoundException("error.channel.notFound");
-        }
+        ensureVisibleFor(channel, userId);
 
         return channel.getMembers().stream()
                 .map(channelMapper::toMemberResponse)
@@ -292,6 +288,15 @@ public class ChannelServiceImpl implements ChannelService {
         return channel.getMembers()
                 .stream()
                 .anyMatch(member -> userId.equals(member.getUserId()));
+    }
+
+    private void ensureVisibleFor(ChannelEntity channel, UUID userId) {
+        if (channel.getType() == ChannelTypeEnum.PUBLIC) {
+            return;
+        }
+        if (!isMember(channel, userId)) {
+            throw new ForbiddenException("error.channel.notMember");
+        }
     }
 
     private ChannelDto withFavorite(ChannelDto dto, ChannelEntity channel, UUID userId) {

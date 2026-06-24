@@ -1,5 +1,6 @@
 package com.ticks.message.service.impl;
 
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.service.MessageService;
 
 import com.ticks.message.exception.ForbiddenException;
@@ -54,9 +55,7 @@ public class MessageServiceImpl implements MessageService {
 			ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-			if (!isMember(channel, userId)) {
-				throw new ForbiddenException("error.channel.notMember");
-			}
+			ensureVisibleFor(channel, userId);
 
 			MessageEntity message = new MessageEntity();
 			message.setChannel(channel);
@@ -84,9 +83,7 @@ public class MessageServiceImpl implements MessageService {
 		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
 			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-		if (!isMember(channel, userId)) {
-			throw new ForbiddenException("error.channel.notMember");
-		}
+		ensureVisibleFor(channel, userId);
 
 		return messageRepository.findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(channelId)
 			.stream()
@@ -101,5 +98,14 @@ public class MessageServiceImpl implements MessageService {
 	private boolean isMember(ChannelEntity channel, UUID userId) {
         return channel.getMembers().stream()
                 .anyMatch(member -> userId.equals(member.getUserId()));
+    }
+
+    private void ensureVisibleFor(ChannelEntity channel, UUID userId) {
+        if (channel.getType() == ChannelTypeEnum.PUBLIC) {
+            return;
+        }
+        if (!isMember(channel, userId)) {
+            throw new ForbiddenException("error.channel.notMember");
+        }
     }
 }
