@@ -62,6 +62,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public ChannelDto getVisible(UUID workspaceId, UUID channelId, UUID userId) {
+        ensureWorkspaceMember(workspaceId, userId);
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
@@ -75,6 +76,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public List<ChannelDto> getAllVisible(UUID workspaceId, UUID userId) {
+        ensureWorkspaceMember(workspaceId, userId);
         return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId)
                 .stream()
                 .filter(channel -> channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId))
@@ -86,9 +88,10 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional
     public ChannelDto create(ChannelDto dto) {
+        ensureWorkspaceMember(dto.workspaceId(), dto.createdBy());
         String channelName = dto.name().trim();
 
-        if (channelRepository.existsByWorkspaceIdAndName(dto.workspaceId(), channelName)) {
+        if (channelRepository.existsByWorkspaceIdAndNameAndDeletedFalse(dto.workspaceId(), channelName)) {
             log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, dto.workspaceId());
             throw new ConflictException("error.channel.nameExists");
         }
@@ -120,7 +123,7 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
         String channelName = dto.name().trim();
-        if (channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, channelName, channelId)) {
+        if (channelRepository.existsByWorkspaceIdAndNameAndDeletedFalseAndIdNot(workspaceId, channelName, channelId)) {
             log.warn("Channel update rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new ConflictException("error.channel.nameExists");
         }
@@ -145,6 +148,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public List<ChannelMemberResponseDto> getChannelMembers(UUID workspaceId, UUID channelId, UUID userId) {
+        ensureWorkspaceMember(workspaceId, userId);
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
@@ -252,6 +256,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional
     public void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite) {
+        ensureWorkspaceMember(workspaceId, userId);
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
@@ -276,6 +281,11 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     public String getWorkspaceMemberRole(UUID workspaceId, UUID userId) {
         return workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
+    }
+
+    @Override
+    public void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
+        workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
     }
 
     private boolean isMember(ChannelEntity channel, UUID userId) {

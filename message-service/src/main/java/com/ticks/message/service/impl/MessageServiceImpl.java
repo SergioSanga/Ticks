@@ -4,6 +4,7 @@ import com.ticks.message.service.MessageService;
 
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
+import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -28,13 +29,16 @@ public class MessageServiceImpl implements MessageService {
 	private final ChannelRepository channelRepository;
 	private final MessageRepository messageRepository;
 	private final MessageMapper messageMapper;
+	private final WorkspaceServiceClient workspaceServiceClient;
 
 	public MessageServiceImpl(ChannelRepository channelRepository,
                               MessageRepository messageRepository,
-                              MessageMapper messageMapper) {
+                              MessageMapper messageMapper,
+                              WorkspaceServiceClient workspaceServiceClient) {
         this.channelRepository = channelRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
+        this.workspaceServiceClient = workspaceServiceClient;
     }
 
 	@Override
@@ -44,6 +48,8 @@ public class MessageServiceImpl implements MessageService {
 		UUID channelId, 
 		UUID userId, 
 		CreateMessageRequestDto request) {
+
+			ensureWorkspaceMember(workspaceId, userId);
 
 			ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
@@ -73,6 +79,8 @@ public class MessageServiceImpl implements MessageService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId) {
+		ensureWorkspaceMember(workspaceId, userId);
+
 		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
 			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
@@ -84,6 +92,10 @@ public class MessageServiceImpl implements MessageService {
 			.stream()
 			.map(messageMapper::toResponse)
 			.toList();
+	}
+
+	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
+		workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
 	}
 
 	private boolean isMember(ChannelEntity channel, UUID userId) {

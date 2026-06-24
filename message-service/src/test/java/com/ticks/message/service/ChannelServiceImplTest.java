@@ -8,6 +8,7 @@ import com.ticks.message.entity.ChannelEntity;
 import com.ticks.message.entity.ChannelMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.exception.ConflictException;
+import com.ticks.message.exception.DownstreamServiceException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.ChannelRepository;
@@ -151,7 +152,7 @@ class ChannelServiceImplTest {
         ChannelDto expectedDto = new ChannelDto(channelId, workspaceId, "Engineering", "Team coordination",
                 ChannelTypeEnum.PRIVATE, creatorId, createdAt, createdAt, Set.of(creatorId));
 
-        when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(false);
+        when(channelRepository.existsByWorkspaceIdAndNameAndDeletedFalse(workspaceId, "Engineering")).thenReturn(false);
         when(channelMapper.toEntity(inputDto)).thenReturn(mappedEntity);
         when(channelRepository.save(any(ChannelEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(channelMapper.toDto(any(ChannelEntity.class))).thenReturn(expectedDto);
@@ -171,7 +172,7 @@ class ChannelServiceImplTest {
                 ChannelTypeEnum.PUBLIC, UUID.randomUUID(), null, null, Set.of()
         );
 
-        when(channelRepository.existsByWorkspaceIdAndName(workspaceId, "Engineering")).thenReturn(true);
+        when(channelRepository.existsByWorkspaceIdAndNameAndDeletedFalse(workspaceId, "Engineering")).thenReturn(true);
 
         assertThatThrownBy(() -> service.create(inputDto))
                 .isInstanceOf(ConflictException.class)
@@ -328,7 +329,7 @@ class ChannelServiceImplTest {
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channel));
-        when(channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, "Product", channelId))
+        when(channelRepository.existsByWorkspaceIdAndNameAndDeletedFalseAndIdNot(workspaceId, "Product", channelId))
                 .thenReturn(false);
         when(channelRepository.save(channel)).thenReturn(channel);
         when(channelMapper.toDto(channel)).thenReturn(expectedDto);
@@ -353,7 +354,7 @@ class ChannelServiceImplTest {
 
         when(channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId))
                 .thenReturn(Optional.of(channelWithMember(workspaceId, channelId, UUID.randomUUID())));
-        when(channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, "Product", channelId))
+        when(channelRepository.existsByWorkspaceIdAndNameAndDeletedFalseAndIdNot(workspaceId, "Product", channelId))
                 .thenReturn(true);
 
         assertThatThrownBy(() -> service.update(workspaceId, channelId, inputDto))
@@ -400,6 +401,30 @@ class ChannelServiceImplTest {
                 .hasMessageContaining("error.channel.notFound");
 
         verify(channelRepository, never()).save(any(ChannelEntity.class));
+    }
+
+    @Test
+    void ensureWorkspaceMemberSucceedsWhenUserIsMember() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+
+        when(workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
+
+        service.ensureWorkspaceMember(workspaceId, userId);
+        verify(workspaceServiceClient).getWorkspaceMemberRole(workspaceId, userId);
+    }
+
+    @Test
+    void ensureWorkspaceMemberThrowsDownstreamErrorForNonMember() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+
+        var downstreamError = new DownstreamServiceException("workspace-service", 403, "Forbidden", "/path");
+        when(workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId)).thenThrow(downstreamError);
+
+        assertThatThrownBy(() -> service.ensureWorkspaceMember(workspaceId, userId))
+                .isInstanceOf(DownstreamServiceException.class)
+                .hasMessageContaining("Forbidden");
     }
 
     private ChannelEntity channelWithMember(UUID workspaceId, UUID channelId, UUID userId) {
