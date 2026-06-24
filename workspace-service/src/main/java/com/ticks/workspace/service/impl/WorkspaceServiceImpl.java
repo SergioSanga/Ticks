@@ -2,6 +2,7 @@ package com.ticks.workspace.service.impl;
 
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
+import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import com.ticks.workspace.entity.RoleEntity;
 import com.ticks.workspace.entity.WorkspaceEntity;
@@ -12,6 +13,7 @@ import com.ticks.workspace.exception.ConflictException;
 import com.ticks.workspace.exception.ResourceNotFoundException;
 import com.ticks.workspace.mapper.WorkspaceMapper;
 import com.ticks.workspace.repository.RoleRepository;
+import com.ticks.workspace.repository.WorkspaceMemberRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
 import com.ticks.workspace.service.WorkspaceService;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -27,13 +30,16 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMapper workspaceMapper;
     private final RoleRepository roleRepository;
+    private final WorkspaceMemberRepository workspaceMemberRepository;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
                                 WorkspaceMapper workspaceMapper,
-                                RoleRepository roleRepository) {
+                                RoleRepository roleRepository,
+                                WorkspaceMemberRepository workspaceMemberRepository) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMapper = workspaceMapper;
         this.roleRepository = roleRepository;
+        this.workspaceMemberRepository = workspaceMemberRepository;
     }
 
     @Transactional
@@ -56,7 +62,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         WorkspaceMemberEntity owner = new WorkspaceMemberEntity(workspace, userId, ownerRole);
         workspace.addMember(owner);
 
-        return workspaceMapper.toResponse(workspaceRepository.save(workspace));
+        WorkspaceEntity saved = workspaceRepository.save(workspace);
+        int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
+        return workspaceMapper.toResponse(saved, memberCount);
     }
 
     @Transactional(readOnly = true)
@@ -64,7 +72,10 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     public List<WorkspaceResponseDto> findAllByUser(UUID userId) {
         return workspaceRepository.findAllActiveByUser(userId)
                 .stream()
-                .map(workspaceMapper::toResponse)
+                .map(w -> {
+                    int count = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(w.getId());
+                    return workspaceMapper.toResponse(w, count);
+                })
                 .toList();
     }
 
@@ -76,16 +87,10 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                         "error.workspace.not_found"
                 ));
 
-        boolean isMember = workspace.getMembers().stream()
-                .anyMatch(m -> m.getUserId().equals(userId) && m.getIsActive());
+        getRoleInWorkspace(workspace, userId);
 
-        if (!workspace.getCreatedBy().equals(userId) && !isMember) {
-            throw new AccessDeniedException(
-                    "error.workspace.access_denied"
-            );
-        }
-
-        return workspaceMapper.toResponse(workspace);
+        int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(workspace.getId());
+        return workspaceMapper.toResponse(workspace, memberCount);
     }
 
     @Transactional
@@ -119,7 +124,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
             workspace.changeIcon(dto.icon());
         }
 
-        return workspaceMapper.toResponse(workspaceRepository.save(workspace));
+        WorkspaceEntity saved = workspaceRepository.save(workspace);
+        int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
+        return workspaceMapper.toResponse(saved, memberCount);
     }
 
     @Transactional
@@ -138,6 +145,73 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         workspace.delete();
         workspaceRepository.save(workspace);
+    }
+
+    private WorkspaceRole getRoleInWorkspace(WorkspaceEntity workspace, UUID userId) {
+        if (workspace.getOwnerId().equals(userId)) {
+            return WorkspaceRole.OWNER;
+        }
+        return workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspace.getId(), userId)
+                .map(m -> WorkspaceRole.valueOf(m.getRole().getName()))
+                .orElseThrow(() -> new AccessDeniedException("error.workspace.access_denied"));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public WorkspaceInviteResponseDto findByInviteCode(String code) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveByInviteCode(code)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.invite_not_found"));
+
+        int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(workspace.getId());
+
+        return new WorkspaceInviteResponseDto(
+                workspace.getId(),
+                workspace.getName(),
+                workspace.getIcon(),
+                memberCount
+        );
+    }
+
+    @Transactional
+    @Override
+    public WorkspaceResponseDto joinWorkspace(String code, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveByInviteCode(code)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.invite_not_found"));
+
+        if (workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspace.getId(), userId).isPresent()) {
+            throw new ConflictException("error.workspace.already_member");
+        }
+
+        Optional<WorkspaceMemberEntity> existingInactive = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspace.getId(), userId)
+                .filter(m -> !m.getIsActive());
+
+        if (existingInactive.isPresent()) {
+            existingInactive.get().activate();
+        } else {
+            RoleEntity memberRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.MEMBER.name())
+                    .orElseThrow(() -> new IllegalStateException("error.role.member_not_seeded"));
+            WorkspaceMemberEntity member = new WorkspaceMemberEntity(workspace, userId, memberRole);
+            workspace.addMember(member);
+        }
+
+        WorkspaceEntity saved = workspaceRepository.save(workspace);
+        int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
+        return workspaceMapper.toResponse(saved, memberCount);
+    }
+
+    @Transactional
+    @Override
+    public String regenerateInviteCode(UUID workspaceId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
+
+        getRoleInWorkspace(workspace, userId);
+
+        String newCode = generateUniqueInviteCode();
+        workspace.changeInviteCode(newCode);
+        workspaceRepository.save(workspace);
+
+        return newCode;
     }
 
     private String generateSlug(String name) {

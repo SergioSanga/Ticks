@@ -20,22 +20,30 @@ public interface WorkspaceRepository extends JpaRepository<WorkspaceEntity, UUID
     boolean existsBySlugAndCreatedBy(String slug, UUID createdBy);
 
     @Query("""
-        SELECT DISTINCT w FROM WorkspaceEntity w
-        LEFT JOIN FETCH w.members m
+        SELECT w FROM WorkspaceEntity w
         WHERE w.deleted = false
           AND (
               w.createdBy = :userId
-              OR (m.userId = :userId AND m.isActive = true)
+              OR EXISTS (
+                  SELECT 1 FROM WorkspaceMemberEntity m
+                  WHERE m.workspace = w AND m.userId = :userId AND m.isActive = true
+              )
           )
         ORDER BY w.createdAt DESC
         """)
     List<WorkspaceEntity> findAllActiveByUser(@Param("userId") UUID userId);
 
     @Query("""
-    SELECT DISTINCT w FROM WorkspaceEntity w
-    LEFT JOIN FETCH w.members m
+    SELECT w FROM WorkspaceEntity w
     WHERE w.id = :id
       AND w.deleted = false
     """)
     Optional<WorkspaceEntity> findActiveById(@Param("id") UUID id);
+
+    @Query("""
+        SELECT w FROM WorkspaceEntity w
+        WHERE w.inviteCode = :code
+          AND w.deleted = false
+        """)
+    Optional<WorkspaceEntity> findActiveByInviteCode(@Param("code") String code);
 }

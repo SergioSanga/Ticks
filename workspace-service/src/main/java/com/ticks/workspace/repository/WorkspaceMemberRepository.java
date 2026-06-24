@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface WorkspaceMemberRepository extends JpaRepository<WorkspaceMemberEntity, UUID> {
 
     Optional<WorkspaceMemberEntity> findByWorkspaceIdAndUserIdAndIsActiveTrue(UUID workspaceId, UUID userId);
+    Optional<WorkspaceMemberEntity> findByWorkspaceIdAndUserId(UUID workspaceId, UUID userId);
+    long countByWorkspaceIdAndIsActiveTrue(UUID workspaceId);
 }
