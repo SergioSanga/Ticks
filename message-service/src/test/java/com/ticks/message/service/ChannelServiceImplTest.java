@@ -1,6 +1,7 @@
 package com.ticks.message.service;
 
 import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.WorkspaceRoleEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
@@ -409,7 +410,7 @@ class ChannelServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        when(workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
+        when(workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId)).thenReturn(WorkspaceRoleEnum.MEMBER.name());
 
         service.ensureWorkspaceMember(workspaceId, userId);
         verify(workspaceServiceClient).getWorkspaceMemberRole(workspaceId, userId);

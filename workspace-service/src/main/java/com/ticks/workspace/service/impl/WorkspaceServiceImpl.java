@@ -4,6 +4,7 @@ import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceMemberResponseDto;
+import com.ticks.workspace.dto.response.WorkspaceMemberRoleResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import com.ticks.workspace.entity.RoleEntity;
 import com.ticks.workspace.entity.WorkspaceEntity;
@@ -155,6 +156,21 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         return workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspace.getId(), userId)
                 .map(m -> WorkspaceRole.valueOf(m.getRole().getName()))
                 .orElseThrow(() -> new AccessDeniedException("error.workspace.access_denied"));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public WorkspaceMemberRoleResponseDto getMemberRole(UUID workspaceId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found", workspaceId));
+
+        if (workspace.getOwnerId().equals(userId)) {
+            return new WorkspaceMemberRoleResponseDto(WorkspaceRole.OWNER.name());
+        }
+
+        return workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspaceId, userId)
+                .map(member -> new WorkspaceMemberRoleResponseDto(member.getRole().getName()))
+                .orElseThrow(() -> new AccessDeniedException("error.workspace.access_denied", workspaceId));
     }
 
     @Transactional(readOnly = true)
