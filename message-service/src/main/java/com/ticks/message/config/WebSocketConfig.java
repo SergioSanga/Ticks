@@ -3,6 +3,7 @@ package com.ticks.message.config;
 import com.ticks.message.config.properties.WebSocketProperties;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.exception.CustomStompErrorHandler;
+import com.ticks.message.websocket.security.JwtHandshakeHandler;
 import com.ticks.message.websocket.security.WebSocketAuthenticationInterceptor;
 import lombok.RequiredArgsConstructor;
 
@@ -25,12 +26,14 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final WebSocketAuthenticationInterceptor authenticationInterceptor;
     private final CustomStompErrorHandler customStompErrorHandler;
+    private final JwtHandshakeHandler jwtHandshakeHandler;
     private final WebSocketProperties properties;
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint(ApiRoutes.WS_MESSAGES)
-                .setAllowedOriginPatterns("*");
+                .setAllowedOriginPatterns("*")
+                .setHandshakeHandler(jwtHandshakeHandler);
         registry.setErrorHandler(customStompErrorHandler);
     }
 

@@ -7,7 +7,7 @@ import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.WebSocketTestService;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.messaging.simp.annotation.SendToUser;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
@@ -16,17 +16,25 @@ import java.security.Principal;
 public class WebSocketTestController {
 
     private final WebSocketTestService webSocketTestService;
+    private final SimpMessagingTemplate messagingTemplate;
 
-    public WebSocketTestController(WebSocketTestService webSocketTestService) {
+    public WebSocketTestController(WebSocketTestService webSocketTestService,
+                                   SimpMessagingTemplate messagingTemplate) {
         this.webSocketTestService = webSocketTestService;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @MessageMapping(ApiRoutes.WS_TEST)
-    @SendToUser(ApiRoutes.WS_TEST_REPLY)
-    public RealtimeEvent<TestConnectionResponse> testConnection(
+    public void testConnection(
             @Payload(required = false) TestConnectionRequest request,
             Principal principal
     ) {
-        return webSocketTestService.buildTestConnectionEvent(request, principal);
+        RealtimeEvent<TestConnectionResponse> event = webSocketTestService
+                .buildTestConnectionEvent(request, principal);
+        messagingTemplate.convertAndSendToUser(
+                principal.getName(),
+                ApiRoutes.WS_TEST_REPLY,
+                event
+        );
     }
 }

@@ -1,5 +1,6 @@
 package com.ticks.message.websocket.controller;
 
+import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
@@ -8,12 +9,17 @@ import com.ticks.message.websocket.service.WebSocketTestService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.security.Principal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -22,15 +28,21 @@ class WebSocketTestControllerTest {
     @Mock
     private WebSocketTestService webSocketTestService;
 
+    @Mock
+    private SimpMessagingTemplate messagingTemplate;
+
+    @Captor
+    private ArgumentCaptor<RealtimeEvent<TestConnectionResponse>> eventCaptor;
+
     private WebSocketTestController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new WebSocketTestController(webSocketTestService);
+        controller = new WebSocketTestController(webSocketTestService, messagingTemplate);
     }
 
     @Test
-    void testConnectionReturnsServiceResponseForCurrentUser() {
+    void testConnectionSendsResponseViaMessagingTemplate() {
         TestConnectionRequest request = new TestConnectionRequest("client-abc");
         Principal principal = () -> "user-123";
         RealtimeEvent<TestConnectionResponse> serviceEvent = RealtimeEvent.now(
@@ -45,11 +57,13 @@ class WebSocketTestControllerTest {
                 principal
         )).thenReturn(serviceEvent);
 
-        RealtimeEvent<TestConnectionResponse> event = controller.testConnection(
-                request,
-                principal
-        );
+        controller.testConnection(request, principal);
 
-        assertThat(event).isSameAs(serviceEvent);
+        verify(messagingTemplate).convertAndSendToUser(
+                eq("user-123"),
+                eq(ApiRoutes.WS_TEST_REPLY),
+                eventCaptor.capture()
+        );
+        assertThat(eventCaptor.getValue()).isSameAs(serviceEvent);
     }
 }
