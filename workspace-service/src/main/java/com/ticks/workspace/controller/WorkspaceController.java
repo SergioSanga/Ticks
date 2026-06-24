@@ -1,18 +1,25 @@
 package com.ticks.workspace.controller;
 
+import com.ticks.workspace.command.input.CreateWorkspaceInput;
+import com.ticks.workspace.command.input.DeleteWorkspaceInput;
+import com.ticks.workspace.command.input.FindByInviteCodeInput;
+import com.ticks.workspace.command.input.FindWorkspaceByIdInput;
+import com.ticks.workspace.command.input.JoinWorkspaceInput;
+import com.ticks.workspace.command.input.RegenerateInviteCodeInput;
+import com.ticks.workspace.command.input.UpdateWorkspaceInput;
 import com.ticks.workspace.command.workspace.CreateWorkspaceCommand;
 import com.ticks.workspace.command.workspace.DeleteWorkspaceCommand;
 import com.ticks.workspace.command.workspace.FindAllWorkspacesCommand;
+import com.ticks.workspace.command.workspace.FindByInviteCodeCommand;
 import com.ticks.workspace.command.workspace.FindWorkspaceByIdCommand;
+import com.ticks.workspace.command.workspace.JoinWorkspaceCommand;
+import com.ticks.workspace.command.workspace.RegenerateInviteCodeCommand;
 import com.ticks.workspace.command.workspace.UpdateWorkspaceCommand;
-import com.ticks.workspace.command.input.CreateWorkspaceInput;
-import com.ticks.workspace.command.input.DeleteWorkspaceInput;
-import com.ticks.workspace.command.input.FindWorkspaceByIdInput;
-import com.ticks.workspace.command.input.UpdateWorkspaceInput;
 import com.ticks.workspace.constants.ApiRoutes;
 import com.ticks.workspace.constants.SecurityConstants;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
+import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -29,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -40,18 +48,27 @@ public class WorkspaceController {
     private final FindWorkspaceByIdCommand findWorkspaceByIdCommand;
     private final UpdateWorkspaceCommand updateWorkspaceCommand;
     private final DeleteWorkspaceCommand deleteWorkspaceCommand;
+    private final FindByInviteCodeCommand findByInviteCodeCommand;
+    private final JoinWorkspaceCommand joinWorkspaceCommand;
+    private final RegenerateInviteCodeCommand regenerateInviteCodeCommand;
 
     public WorkspaceController(
             CreateWorkspaceCommand createWorkspaceCommand,
             FindAllWorkspacesCommand findAllWorkspacesCommand,
             FindWorkspaceByIdCommand findWorkspaceByIdCommand,
             UpdateWorkspaceCommand updateWorkspaceCommand,
-            DeleteWorkspaceCommand deleteWorkspaceCommand) {
+            DeleteWorkspaceCommand deleteWorkspaceCommand,
+            FindByInviteCodeCommand findByInviteCodeCommand,
+            JoinWorkspaceCommand joinWorkspaceCommand,
+            RegenerateInviteCodeCommand regenerateInviteCodeCommand) {
         this.createWorkspaceCommand = createWorkspaceCommand;
         this.findAllWorkspacesCommand = findAllWorkspacesCommand;
         this.findWorkspaceByIdCommand = findWorkspaceByIdCommand;
         this.updateWorkspaceCommand = updateWorkspaceCommand;
         this.deleteWorkspaceCommand = deleteWorkspaceCommand;
+        this.findByInviteCodeCommand = findByInviteCodeCommand;
+        this.joinWorkspaceCommand = joinWorkspaceCommand;
+        this.regenerateInviteCodeCommand = regenerateInviteCodeCommand;
     }
 
     @PostMapping
@@ -94,5 +111,30 @@ public class WorkspaceController {
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
         deleteWorkspaceCommand.execute(new DeleteWorkspaceInput(id, userId));
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(ApiRoutes.WORKSPACE_INVITE)
+    public ResponseEntity<WorkspaceInviteResponseDto> findByInviteCode(
+            @PathVariable String code) {
+        WorkspaceInviteResponseDto response = findByInviteCodeCommand.execute(new FindByInviteCodeInput(code));
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping(ApiRoutes.WORKSPACE_JOIN)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<WorkspaceResponseDto> join(
+            @PathVariable String code,
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
+        WorkspaceResponseDto response = joinWorkspaceCommand.execute(new JoinWorkspaceInput(code, userId));
+        return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @PatchMapping(ApiRoutes.WORKSPACE_INVITE_CODE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Map<String, String>> regenerateInviteCode(
+            @PathVariable UUID workspaceId,
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
+        String newCode = regenerateInviteCodeCommand.execute(new RegenerateInviteCodeInput(workspaceId, userId));
+        return ResponseEntity.ok(Map.of("inviteCode", newCode));
     }
 }

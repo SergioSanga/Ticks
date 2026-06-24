@@ -7,4 +7,7 @@ public final class ApiRoutes {
     public static final String API_V1 = "/api/v1";
     public static final String WORKSPACES = API_V1 + "/workspaces";
     public static final String WORKSPACE_BY_ID = "/{id}";
+    public static final String WORKSPACE_INVITE = "/invite/{code}";
+    public static final String WORKSPACE_JOIN = "/join/{code}";
+    public static final String WORKSPACE_INVITE_CODE = "/{workspaceId}/invite-code";
 }

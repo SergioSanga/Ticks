@@ -11,6 +11,7 @@ public record WorkspaceResponseDto(
         String inviteCode,
         UUID createdBy,
         UUID ownerId,
+        int memberCount,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {}
