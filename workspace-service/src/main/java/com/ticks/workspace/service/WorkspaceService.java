@@ -3,6 +3,7 @@ package com.ticks.workspace.service;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
+import com.ticks.workspace.dto.response.WorkspaceMemberResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 
 import java.util.List;
@@ -19,4 +20,7 @@ public interface WorkspaceService {
     WorkspaceInviteResponseDto findByInviteCode(String code);
     WorkspaceResponseDto joinWorkspace(String code, UUID userId);
     String regenerateInviteCode(UUID workspaceId, UUID userId);
+
+    List<WorkspaceMemberResponseDto> findMembers(UUID workspaceId, UUID userId);
+    void removeMember(UUID workspaceId, UUID targetUserId, UUID userId);
 }

@@ -10,4 +10,6 @@ public final class ApiRoutes {
     public static final String WORKSPACE_INVITE = "/invite/{code}";
     public static final String WORKSPACE_JOIN = "/join/{code}";
     public static final String WORKSPACE_INVITE_CODE = "/{workspaceId}/invite-code";
+    public static final String WORKSPACE_MEMBERS = "/{id}/members";
+    public static final String WORKSPACE_MEMBER_BY_ID = "/{id}/members/{userId}";
 }

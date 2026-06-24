@@ -5,7 +5,9 @@ import com.ticks.workspace.command.input.DeleteWorkspaceInput;
 import com.ticks.workspace.command.input.FindByInviteCodeInput;
 import com.ticks.workspace.command.input.FindWorkspaceByIdInput;
 import com.ticks.workspace.command.input.JoinWorkspaceInput;
+import com.ticks.workspace.command.input.ListWorkspaceMembersInput;
 import com.ticks.workspace.command.input.RegenerateInviteCodeInput;
+import com.ticks.workspace.command.input.RemoveMemberInput;
 import com.ticks.workspace.command.input.UpdateWorkspaceInput;
 import com.ticks.workspace.command.workspace.CreateWorkspaceCommand;
 import com.ticks.workspace.command.workspace.DeleteWorkspaceCommand;
@@ -13,13 +15,16 @@ import com.ticks.workspace.command.workspace.FindAllWorkspacesCommand;
 import com.ticks.workspace.command.workspace.FindByInviteCodeCommand;
 import com.ticks.workspace.command.workspace.FindWorkspaceByIdCommand;
 import com.ticks.workspace.command.workspace.JoinWorkspaceCommand;
+import com.ticks.workspace.command.workspace.ListWorkspaceMembersCommand;
 import com.ticks.workspace.command.workspace.RegenerateInviteCodeCommand;
+import com.ticks.workspace.command.workspace.RemoveMemberCommand;
 import com.ticks.workspace.command.workspace.UpdateWorkspaceCommand;
 import com.ticks.workspace.constants.ApiRoutes;
 import com.ticks.workspace.constants.SecurityConstants;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
+import com.ticks.workspace.dto.response.WorkspaceMemberResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -51,6 +56,8 @@ public class WorkspaceController {
     private final FindByInviteCodeCommand findByInviteCodeCommand;
     private final JoinWorkspaceCommand joinWorkspaceCommand;
     private final RegenerateInviteCodeCommand regenerateInviteCodeCommand;
+    private final ListWorkspaceMembersCommand listWorkspaceMembersCommand;
+    private final RemoveMemberCommand removeMemberCommand;
 
     public WorkspaceController(
             CreateWorkspaceCommand createWorkspaceCommand,
@@ -60,7 +67,9 @@ public class WorkspaceController {
             DeleteWorkspaceCommand deleteWorkspaceCommand,
             FindByInviteCodeCommand findByInviteCodeCommand,
             JoinWorkspaceCommand joinWorkspaceCommand,
-            RegenerateInviteCodeCommand regenerateInviteCodeCommand) {
+            RegenerateInviteCodeCommand regenerateInviteCodeCommand,
+            ListWorkspaceMembersCommand listWorkspaceMembersCommand,
+            RemoveMemberCommand removeMemberCommand) {
         this.createWorkspaceCommand = createWorkspaceCommand;
         this.findAllWorkspacesCommand = findAllWorkspacesCommand;
         this.findWorkspaceByIdCommand = findWorkspaceByIdCommand;
@@ -69,6 +78,8 @@ public class WorkspaceController {
         this.findByInviteCodeCommand = findByInviteCodeCommand;
         this.joinWorkspaceCommand = joinWorkspaceCommand;
         this.regenerateInviteCodeCommand = regenerateInviteCodeCommand;
+        this.listWorkspaceMembersCommand = listWorkspaceMembersCommand;
+        this.removeMemberCommand = removeMemberCommand;
     }
 
     @PostMapping
@@ -136,5 +147,23 @@ public class WorkspaceController {
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
         String newCode = regenerateInviteCodeCommand.execute(new RegenerateInviteCodeInput(workspaceId, userId));
         return ResponseEntity.ok(Map.of("inviteCode", newCode));
+    }
+
+    @GetMapping(ApiRoutes.WORKSPACE_MEMBERS)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<WorkspaceMemberResponseDto>> listMembers(
+            @PathVariable UUID id,
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
+        return ResponseEntity.ok(listWorkspaceMembersCommand.execute(new ListWorkspaceMembersInput(id, userId)));
+    }
+
+    @DeleteMapping(ApiRoutes.WORKSPACE_MEMBER_BY_ID)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> removeMember(
+            @PathVariable UUID id,
+            @PathVariable UUID userId,
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID currentUserId) {
+        removeMemberCommand.execute(new RemoveMemberInput(id, userId, currentUserId));
+        return ResponseEntity.noContent().build();
     }
 }
