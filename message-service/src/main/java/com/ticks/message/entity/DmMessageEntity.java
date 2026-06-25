@@ -13,11 +13,15 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.Objects;
 import java.util.UUID;
 
 @Entity
+@SQLDelete(sql = "UPDATE dm_messages SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Table(name = "dm_messages", indexes = {
     @Index(name = "idx_dm_messages_dm", columnList = "dm_id"),
     @Index(name = "idx_dm_messages_sender", columnList = "sender_id"),
@@ -49,7 +53,6 @@ public class DmMessageEntity extends Audit {
     public DmMessageEntity() {}
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public DirectMessageEntity getDirectMessage() { return directMessage; }
     public void setDirectMessage(DirectMessageEntity directMessage) { this.directMessage = directMessage; }

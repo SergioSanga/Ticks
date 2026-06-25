@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class JoinChannelCommand extends CommandExecutor<JoinChannelInput, ChannelResponseDto> {
+public class JoinChannelCommand extends CommandExecutor<JoinChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
 

@@ -11,7 +11,7 @@ import java.util.List;
 
 @Service
 @Slf4j
-public final class GetChannelMessagesCommand extends CommandExecutor<GetChannelMessagesInput, List<MessageResponseDto>> {
+public class GetChannelMessagesCommand extends CommandExecutor<GetChannelMessagesInput, List<MessageResponseDto>> {
 
     private final MessageService messageService;
 

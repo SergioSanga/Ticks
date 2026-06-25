@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class GetChannelCommand extends CommandExecutor<GetChannelInput, ChannelResponseDto> {
+public class GetChannelCommand extends CommandExecutor<GetChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

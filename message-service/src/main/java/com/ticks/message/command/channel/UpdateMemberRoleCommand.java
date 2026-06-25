@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class UpdateMemberRoleCommand extends CommandExecutor<UpdateMemberRoleInput, ChannelMemberResponseDto> {
+public class UpdateMemberRoleCommand extends CommandExecutor<UpdateMemberRoleInput, ChannelMemberResponseDto> {
 
     private final ChannelService channelService;
 

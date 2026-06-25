@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class SetFavoriteChannelCommand extends CommandExecutor<SetFavoriteChannelInput, ChannelResponseDto> {
+public class SetFavoriteChannelCommand extends CommandExecutor<SetFavoriteChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class DeleteChannelCommand extends CommandExecutor<DeleteChannelInput, Void> {
+public class DeleteChannelCommand extends CommandExecutor<DeleteChannelInput, Void> {
 
     private final ChannelService channelService;
 
