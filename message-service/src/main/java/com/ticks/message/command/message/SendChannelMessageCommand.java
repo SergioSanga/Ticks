@@ -15,7 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j
-public final class SendChannelMessageCommand extends CommandExecutor<SendChannelMessageInput, MessageResponseDto> {
+public class SendChannelMessageCommand extends CommandExecutor<SendChannelMessageInput, MessageResponseDto> {
 	
 	private final MessageService messageService;
 	private final RealtimeEventPublisher realtimeEventPublisher;

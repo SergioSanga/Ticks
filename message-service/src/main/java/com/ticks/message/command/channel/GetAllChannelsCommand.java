@@ -12,7 +12,7 @@ import java.util.List;
 
 @Service
 @Slf4j
-public final class GetAllChannelsCommand extends CommandExecutor<GetAllChannelsInput, List<ChannelResponseDto>> {
+public class GetAllChannelsCommand extends CommandExecutor<GetAllChannelsInput, List<ChannelResponseDto>> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
