@@ -250,12 +250,13 @@ services:
       DB_HOST: message-db
       DB_PORT: 5432
       DB_NAME: ticks_messages
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
     depends_on:
       message-db:
         condition: service_healthy
@@ -280,8 +281,8 @@ services:
       DB_HOST: workspace-db
       DB_PORT: 5432
       DB_NAME: ticks_workspaces
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     depends_on:
@@ -306,8 +307,8 @@ services:
       DB_HOST: notification-db
       DB_PORT: 5432
       DB_NAME: ticks_notifications
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     depends_on:
