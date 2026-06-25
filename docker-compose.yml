@@ -237,12 +237,6 @@ services:
         condition: service_healthy
     networks:
       - ticks-network
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8081/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
 
   message-service:
     build:
@@ -273,12 +267,6 @@ services:
         condition: service_healthy
     networks:
       - ticks-network
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8082/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
 
   workspace-service:
     build:
@@ -305,12 +293,6 @@ services:
         condition: service_healthy
     networks:
       - ticks-network
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8083/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
 
   notification-service:
     build:
@@ -337,12 +319,6 @@ services:
         condition: service_healthy
     networks:
       - ticks-network
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8084/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
 
 networks:
   ticks-network:
