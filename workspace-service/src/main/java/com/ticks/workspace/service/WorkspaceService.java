@@ -4,6 +4,7 @@ import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceMemberResponseDto;
+import com.ticks.workspace.dto.response.WorkspaceMemberRoleResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 
 import java.util.List;
@@ -23,4 +24,6 @@ public interface WorkspaceService {
 
     List<WorkspaceMemberResponseDto> findMembers(UUID workspaceId, UUID userId);
     void removeMember(UUID workspaceId, UUID targetUserId, UUID userId);
+
+    WorkspaceMemberRoleResponseDto getMemberRole(UUID workspaceId, UUID userId);
 }

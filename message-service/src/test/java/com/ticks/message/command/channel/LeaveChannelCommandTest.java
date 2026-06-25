@@ -7,6 +7,7 @@ import com.ticks.message.dto.request.LeaveChannelRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.BadRequestException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -85,7 +86,7 @@ class LeaveChannelCommandTest {
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
 
         assertThatThrownBy(() -> command.execute(new LeaveChannelInput(workspaceId, channelId, userId)))
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.channel.notMember");
     }
 

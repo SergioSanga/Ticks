@@ -11,6 +11,7 @@ import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.constants.ChannelRoleEnum;
 import com.ticks.message.constants.WorkspaceRoleEnum;
 import com.ticks.message.exception.ConflictException;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.repository.ChannelRepository;
@@ -62,19 +63,18 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public ChannelDto getVisible(UUID workspaceId, UUID channelId, UUID userId) {
+        ensureWorkspaceMember(workspaceId, userId);
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-        if (channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId)) {
-            return withFavorite(channelMapper.toDto(channel), channel, userId);
-        }
-
-        throw new NotFoundException("error.channel.notFound");
+        ensureVisibleFor(channel, userId);
+        return withFavorite(channelMapper.toDto(channel), channel, userId);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ChannelDto> getAllVisible(UUID workspaceId, UUID userId) {
+        ensureWorkspaceMember(workspaceId, userId);
         return channelRepository.findAllByWorkspaceIdAndDeletedFalse(workspaceId)
                 .stream()
                 .filter(channel -> channel.getType() == ChannelTypeEnum.PUBLIC || isMember(channel, userId))
@@ -86,9 +86,10 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional
     public ChannelDto create(ChannelDto dto) {
+        ensureWorkspaceMember(dto.workspaceId(), dto.createdBy());
         String channelName = dto.name().trim();
 
-        if (channelRepository.existsByWorkspaceIdAndName(dto.workspaceId(), channelName)) {
+        if (channelRepository.existsByWorkspaceIdAndNameAndDeletedFalse(dto.workspaceId(), channelName)) {
             log.warn("Channel creation rejected because name '{}' already exists in workspace {}", channelName, dto.workspaceId());
             throw new ConflictException("error.channel.nameExists");
         }
@@ -120,7 +121,7 @@ public class ChannelServiceImpl implements ChannelService {
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
         String channelName = dto.name().trim();
-        if (channelRepository.existsByWorkspaceIdAndNameAndIdNot(workspaceId, channelName, channelId)) {
+        if (channelRepository.existsByWorkspaceIdAndNameAndDeletedFalseAndIdNot(workspaceId, channelName, channelId)) {
             log.warn("Channel update rejected because name '{}' already exists in workspace {}", channelName, workspaceId);
             throw new ConflictException("error.channel.nameExists");
         }
@@ -145,12 +146,11 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional(readOnly = true)
     public List<ChannelMemberResponseDto> getChannelMembers(UUID workspaceId, UUID channelId, UUID userId) {
+        ensureWorkspaceMember(workspaceId, userId);
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-        if (channel.getType() == ChannelTypeEnum.PRIVATE && !isMember(channel, userId)) {
-            throw new NotFoundException("error.channel.notFound");
-        }
+        ensureVisibleFor(channel, userId);
 
         return channel.getMembers().stream()
                 .map(channelMapper::toMemberResponse)
@@ -252,6 +252,7 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     @Transactional
     public void setFavorite(UUID workspaceId, UUID channelId, UUID userId, boolean favorite) {
+        ensureWorkspaceMember(workspaceId, userId);
         ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
@@ -278,10 +279,24 @@ public class ChannelServiceImpl implements ChannelService {
         return workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
     }
 
+    @Override
+    public void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
+        workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
+    }
+
     private boolean isMember(ChannelEntity channel, UUID userId) {
         return channel.getMembers()
                 .stream()
                 .anyMatch(member -> userId.equals(member.getUserId()));
+    }
+
+    private void ensureVisibleFor(ChannelEntity channel, UUID userId) {
+        if (channel.getType() == ChannelTypeEnum.PUBLIC) {
+            return;
+        }
+        if (!isMember(channel, userId)) {
+            throw new ForbiddenException("error.channel.notMember");
+        }
     }
 
     private ChannelDto withFavorite(ChannelDto dto, ChannelEntity channel, UUID userId) {

@@ -193,4 +193,15 @@ public interface ChannelService {
      * @return the workspace role string (OWNER, ADMIN, MEMBER, GUEST)
      */
     String getWorkspaceMemberRole(UUID workspaceId, UUID userId);
+
+    /**
+     * Verifies that the user is a member of the workspace. Throws
+     * {@link com.ticks.message.exception.ForbiddenException} if not.
+     *
+     * @param workspaceId the workspace UUID
+     * @param userId      the user UUID
+     * @throws com.ticks.message.exception.ForbiddenException if the user is
+     *                                                         not a workspace member
+     */
+    void ensureWorkspaceMember(UUID workspaceId, UUID userId);
 }

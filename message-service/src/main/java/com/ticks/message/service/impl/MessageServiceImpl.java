@@ -1,9 +1,11 @@
 package com.ticks.message.service.impl;
 
+import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.service.MessageService;
 
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
+import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -28,13 +30,16 @@ public class MessageServiceImpl implements MessageService {
 	private final ChannelRepository channelRepository;
 	private final MessageRepository messageRepository;
 	private final MessageMapper messageMapper;
+	private final WorkspaceServiceClient workspaceServiceClient;
 
 	public MessageServiceImpl(ChannelRepository channelRepository,
                               MessageRepository messageRepository,
-                              MessageMapper messageMapper) {
+                              MessageMapper messageMapper,
+                              WorkspaceServiceClient workspaceServiceClient) {
         this.channelRepository = channelRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
+        this.workspaceServiceClient = workspaceServiceClient;
     }
 
 	@Override
@@ -45,12 +50,12 @@ public class MessageServiceImpl implements MessageService {
 		UUID userId, 
 		CreateMessageRequestDto request) {
 
+			ensureWorkspaceMember(workspaceId, userId);
+
 			ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-			if (!isMember(channel, userId)) {
-				throw new ForbiddenException("error.channel.notMember");
-			}
+			ensureVisibleFor(channel, userId);
 
 			MessageEntity message = new MessageEntity();
 			message.setChannel(channel);
@@ -73,12 +78,12 @@ public class MessageServiceImpl implements MessageService {
 	@Override
 	@Transactional(readOnly = true)
 	public List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId) {
+		ensureWorkspaceMember(workspaceId, userId);
+
 		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
 			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
-		if (!isMember(channel, userId)) {
-			throw new ForbiddenException("error.channel.notMember");
-		}
+		ensureVisibleFor(channel, userId);
 
 		return messageRepository.findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(channelId)
 			.stream()
@@ -86,8 +91,21 @@ public class MessageServiceImpl implements MessageService {
 			.toList();
 	}
 
+	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
+		workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
+	}
+
 	private boolean isMember(ChannelEntity channel, UUID userId) {
         return channel.getMembers().stream()
                 .anyMatch(member -> userId.equals(member.getUserId()));
+    }
+
+    private void ensureVisibleFor(ChannelEntity channel, UUID userId) {
+        if (channel.getType() == ChannelTypeEnum.PUBLIC) {
+            return;
+        }
+        if (!isMember(channel, userId)) {
+            throw new ForbiddenException("error.channel.notMember");
+        }
     }
 }
