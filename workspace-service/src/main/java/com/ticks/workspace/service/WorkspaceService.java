@@ -26,4 +26,7 @@ public interface WorkspaceService {
     void removeMember(UUID workspaceId, UUID targetUserId, UUID userId);
 
     WorkspaceMemberRoleResponseDto getMemberRole(UUID workspaceId, UUID userId);
+    WorkspaceMemberRoleResponseDto updateMemberRole(UUID workspaceId, UUID targetUserId, String newRole, UUID userId);
+
+    void reactivateMember(UUID workspaceId, UUID targetUserId, UUID userId);
 }

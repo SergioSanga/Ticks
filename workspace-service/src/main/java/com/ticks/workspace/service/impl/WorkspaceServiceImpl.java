@@ -149,6 +149,13 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         workspaceRepository.save(workspace);
     }
 
+    private void requireMinimumRole(WorkspaceEntity workspace, UUID userId, WorkspaceRole minimum) {
+        WorkspaceRole userRole = getRoleInWorkspace(workspace, userId);
+        if (userRole.ordinal() > minimum.ordinal()) {
+            throw new AccessDeniedException("error.workspace.insufficient_role", minimum.name());
+        }
+    }
+
     private WorkspaceRole getRoleInWorkspace(WorkspaceEntity workspace, UUID userId) {
         if (workspace.getOwnerId().equals(userId)) {
             return WorkspaceRole.OWNER;
@@ -203,13 +210,13 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 .filter(m -> !m.getIsActive());
 
         if (existingInactive.isPresent()) {
-            existingInactive.get().activate();
-        } else {
-            RoleEntity memberRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.MEMBER.name())
-                    .orElseThrow(() -> new IllegalStateException("error.role.member_not_seeded"));
-            WorkspaceMemberEntity member = new WorkspaceMemberEntity(workspace, userId, memberRole);
-            workspace.addMember(member);
+            throw new ConflictException("error.workspace.member_was_removed");
         }
+
+        RoleEntity memberRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.MEMBER.name())
+                .orElseThrow(() -> new IllegalStateException("error.role.member_not_seeded"));
+        WorkspaceMemberEntity member = new WorkspaceMemberEntity(workspace, userId, memberRole);
+        workspace.addMember(member);
 
         WorkspaceEntity saved = workspaceRepository.save(workspace);
         int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
@@ -222,7 +229,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
 
-        getRoleInWorkspace(workspace, userId);
+        requireMinimumRole(workspace, userId, WorkspaceRole.ADMIN);
 
         String newCode = generateUniqueInviteCode();
         workspace.changeInviteCode(newCode);
@@ -257,7 +264,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
                 .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
 
-        getRoleInWorkspace(workspace, userId);
+        requireMinimumRole(workspace, userId, WorkspaceRole.ADMIN);
 
         if (workspace.getOwnerId().equals(targetUserId)) {
             throw new ConflictException("error.workspace.cannot_remove_owner");
@@ -267,7 +274,54 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 .orElseThrow(() -> new ResourceNotFoundException("error.workspace.member_not_found"));
 
         member.deactivate();
-        workspace.getMembers().remove(member);
+        workspaceMemberRepository.save(member);
+    }
+
+    @Transactional
+    @Override
+    public WorkspaceMemberRoleResponseDto updateMemberRole(UUID workspaceId, UUID targetUserId, String newRole, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
+
+        requireMinimumRole(workspace, userId, WorkspaceRole.ADMIN);
+
+        if (workspace.getOwnerId().equals(targetUserId)) {
+            throw new ConflictException("error.workspace.cannot_modify_owner");
+        }
+
+        WorkspaceMemberEntity member = workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspaceId, targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.member_not_found"));
+
+        RoleEntity role = roleRepository.findByNameIgnoreCase(newRole)
+                .orElseThrow(() -> new ResourceNotFoundException("error.role.not_found", newRole));
+
+        member.assignRole(role);
+        workspaceMemberRepository.save(member);
+
+        return new WorkspaceMemberRoleResponseDto(role.getName());
+    }
+
+    @Transactional
+    @Override
+    public void reactivateMember(UUID workspaceId, UUID targetUserId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.not_found"));
+
+        requireMinimumRole(workspace, userId, WorkspaceRole.ADMIN);
+
+        WorkspaceMemberEntity member = workspaceMemberRepository.findByWorkspaceIdAndUserId(workspaceId, targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("error.workspace.member_not_found"));
+
+        if (member.getIsActive()) {
+            throw new ConflictException("error.workspace.already_member");
+        }
+
+        RoleEntity memberRole = roleRepository.findByNameIgnoreCase(WorkspaceRole.MEMBER.name())
+                .orElseThrow(() -> new IllegalStateException("error.role.member_not_seeded"));
+
+        member.activate();
+        member.assignRole(memberRole);
+        workspace.addMember(member);
         workspaceMemberRepository.save(member);
     }
 
