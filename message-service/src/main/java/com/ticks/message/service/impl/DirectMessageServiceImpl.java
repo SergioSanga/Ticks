@@ -77,8 +77,8 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 
 	@Override
 	@Transactional
-	public DmMessageResponseDto sendMessage(UUID workspaceId, UUID dmId, UUID senderId, CreateDmMessageRequestDto request) {
-		DirectMessageEntity dm = getParticipantConversation(workspaceId, dmId, senderId);
+	public DmMessageResponseDto sendMessage(UUID dmId, UUID senderId, CreateDmMessageRequestDto request) {
+		DirectMessageEntity dm = getParticipantConversation(dmId, senderId);
 
 		DmMessageEntity message = new DmMessageEntity();
 		message.setDirectMessage(dm);
@@ -97,8 +97,8 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<DmMessageResponseDto> getMessages(UUID workspaceId, UUID dmId, UUID requesterId) {
-		getParticipantConversation(workspaceId, dmId, requesterId);
+	public List<DmMessageResponseDto> getMessages(UUID dmId, UUID requesterId) {
+		getParticipantConversation(dmId, requesterId);
 
 		return dmMessageRepository
 			.findByDirectMessage_IdAndDeletedFalseOrderByCreatedAtAsc(dmId)
@@ -107,13 +107,9 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 			.toList();
 	}
 
-	private DirectMessageEntity getParticipantConversation(UUID workspaceId, UUID dmId, UUID userId) {
+	private DirectMessageEntity getParticipantConversation(UUID dmId, UUID userId) {
 		DirectMessageEntity dm = directMessageRepository.findById(dmId)
 			.orElseThrow(() -> new NotFoundException("error.dm.notFound"));
-
-		if (!dm.getWorkspaceId().equals(workspaceId)) {
-			throw new NotFoundException("error.dm.notFound");
-		}
 
 		if (!isParticipant(dm, userId)) {
 			throw new ForbiddenException("error.dm.notParticipant");

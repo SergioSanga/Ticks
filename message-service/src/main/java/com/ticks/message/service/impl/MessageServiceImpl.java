@@ -45,16 +45,14 @@ public class MessageServiceImpl implements MessageService {
 	@Override
 	@Transactional
 	public MessageResponseDto createChannelMessage(
-		UUID workspaceId, 
-		UUID channelId, 
-		UUID userId, 
+		UUID channelId,
+		UUID userId,
 		CreateMessageRequestDto request) {
 
-			ensureWorkspaceMember(workspaceId, userId);
-
-			ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+			ChannelEntity channel = channelRepository.findById(channelId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
+			ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 			ensureVisibleFor(channel, userId);
 
 			MessageEntity message = new MessageEntity();
@@ -77,12 +75,11 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId) {
-		ensureWorkspaceMember(workspaceId, userId);
-
-		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+	public List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId) {
+		ChannelEntity channel = channelRepository.findById(channelId)
 			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
+		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
 
 		return messageRepository.findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(channelId)

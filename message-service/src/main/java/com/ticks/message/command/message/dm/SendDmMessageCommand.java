@@ -28,10 +28,10 @@ public class SendDmMessageCommand extends CommandExecutor<SendDmMessageInput, Dm
 	@Override
 	protected DmMessageResponseDto onExecute(SendDmMessageInput input) {
 		DmMessageResponseDto response= directMessageService.sendMessage(
-			input.workspaceId(), input.dmId(), input.senderId(), input.request()
+			input.dmId(), input.senderId(), input.request()
 		);
 
-		RealtimeEvent<Object> event = RealtimeEvent.now(RealtimeEventTypeEnum.DM_MESSAGE_CREATED, input.workspaceId().toString(), input.dmId().toString(), response);
+		RealtimeEvent<Object> event = RealtimeEvent.now(RealtimeEventTypeEnum.DM_MESSAGE_CREATED, response.workspaceId().toString(), input.dmId().toString(), response);
 
 		realtimeEventPublisher.publishToUser(input.senderId().toString(), ApiRoutes.QUEUE_DM, event);
 		realtimeEventPublisher.publishToUser(response.recipientId().toString(), ApiRoutes.QUEUE_DM, event);
