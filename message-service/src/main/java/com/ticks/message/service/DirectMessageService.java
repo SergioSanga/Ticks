@@ -21,14 +21,12 @@ public interface DirectMessageService {
 	);
 
 	DmMessageResponseDto sendMessage(
-		UUID workspaceId, 
 		UUID dmId,
 		UUID senderId,
 		CreateDmMessageRequestDto request
 	);
 
 	List<DmMessageResponseDto> getMessages(
-		UUID workspaceId,
 		UUID dmId,
 		UUID requesterId
 	);

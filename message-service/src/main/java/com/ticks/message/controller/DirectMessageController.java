@@ -72,24 +72,22 @@ public class DirectMessageController {
 
 	@PostMapping(ApiRoutes.DM_MESSAGES)
 	public ResponseEntity<DmMessageResponseDto> sendMessage(
-		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
 		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
 		@PathVariable UUID dmId,
 		@Valid @RequestBody CreateDmMessageRequestDto request
 	) {
 		DmMessageResponseDto response = sendDmMessageCommand.
-			execute(new SendDmMessageInput(workspaceId, dmId, userId, request));
+			execute(new SendDmMessageInput(dmId, userId, request));
 
 		return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
 	@GetMapping(ApiRoutes.DM_MESSAGES)
 	public ResponseEntity<List<DmMessageResponseDto>> listMessages(
-		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
 		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
 		@PathVariable UUID dmId
 	) {
 		return ResponseEntity.ok(getDmMessagesCommand.
-			execute(new GetDmMessagesInput(workspaceId, dmId, userId)));
+			execute(new GetDmMessagesInput(dmId, userId)));
 	}
 }

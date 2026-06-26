@@ -9,6 +9,7 @@ import com.ticks.message.entity.MessageEntity;
 @Mapper(componentModel = "spring")
 public interface MessageMapper {
 	@Mapping(source = "channel.id", target = "channelId")
+	@Mapping(source = "channel.workspaceId", target = "workspaceId")
 	@Mapping(source = "parent.id", target = "parentId")
 	MessageResponseDto toResponse(MessageEntity entity);
 }

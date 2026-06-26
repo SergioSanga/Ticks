@@ -21,6 +21,6 @@ public class GetChannelMessagesCommand extends CommandExecutor<GetChannelMessage
 
     @Override
     protected List<MessageResponseDto> onExecute(GetChannelMessagesInput input) {
-        return messageService.getChannelMessages(input.workspaceId(), input.channelId(), input.userId());
+        return messageService.getChannelMessages(input.channelId(), input.userId());
     }
 }

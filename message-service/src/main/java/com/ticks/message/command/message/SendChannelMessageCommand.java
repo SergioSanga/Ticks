@@ -32,10 +32,10 @@ public class SendChannelMessageCommand extends CommandExecutor<SendChannelMessag
 
 	@Override
 	protected MessageResponseDto onExecute(SendChannelMessageInput input) {
-		MessageResponseDto response = messageService.createChannelMessage(input.workspaceId(),input.channelId(), input.userId(), input.request());
+		MessageResponseDto response = messageService.createChannelMessage(input.channelId(), input.userId(), input.request());
 		RealtimeEvent<Object> event = RealtimeEvent.now(
 			RealtimeEventTypeEnum.MESSAGE_CREATED,
-			input.workspaceId().toString(),
+			response.workspaceId().toString(),
 			input.channelId().toString(),
 			response
 		);

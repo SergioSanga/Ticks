@@ -8,6 +8,7 @@ import com.ticks.message.constants.MessageTypeEnum;
 public record DmMessageResponseDto(
 	UUID id,
 	UUID dmId,
+	UUID workspaceId,
 	UUID senderId,
 	UUID recipientId,
 	String content,

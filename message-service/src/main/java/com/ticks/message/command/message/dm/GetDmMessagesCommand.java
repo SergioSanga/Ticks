@@ -23,6 +23,6 @@ public class GetDmMessagesCommand extends CommandExecutor<GetDmMessagesInput, Li
 
 	@Override
 	protected List<DmMessageResponseDto> onExecute(GetDmMessagesInput input) {
-		return directMessageService.getMessages(input.workspaceId(), input.dmId(), input.requestId());
+		return directMessageService.getMessages(input.dmId(), input.requestId());
 	}
 }

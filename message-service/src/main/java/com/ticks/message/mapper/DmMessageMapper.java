@@ -13,6 +13,7 @@ import com.ticks.message.entity.DmMessageEntity;
 public interface DmMessageMapper {
 
 	@Mapping(source = "directMessage.id", target = "dmId")
+	@Mapping(source = "directMessage.workspaceId", target = "workspaceId")
 	@Mapping(target = "recipientId", expression = "java(resolveRecipient(entity))")
 	DmMessageResponseDto toResponse(DmMessageEntity entity);
 
