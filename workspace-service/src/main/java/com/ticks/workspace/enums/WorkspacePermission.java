@@ -38,16 +38,6 @@ public enum WorkspacePermission {
     NOTIFICATION_READ("notification:read", "notification", "Read notifications"),
     NOTIFICATION_UPDATE("notification:update", "notification", "Update notification preferences");
 
-    private static final Set<WorkspacePermission> GUEST_PERMISSIONS = Set.of(
-            WORKSPACE_READ,
-            MEMBER_READ,
-            CHANNEL_READ,
-            MESSAGE_READ,
-            TASK_READ,
-            CALENDAR_READ,
-            NOTIFICATION_READ
-    );
-
     private static final Set<WorkspacePermission> MEMBER_PERMISSIONS = Set.of(
             WORKSPACE_CREATE,
             WORKSPACE_READ,
@@ -123,7 +113,6 @@ public enum WorkspacePermission {
             case OWNER -> Set.of(values());
             case ADMIN -> ADMIN_PERMISSIONS;
             case MEMBER -> MEMBER_PERMISSIONS;
-            case GUEST -> GUEST_PERMISSIONS;
         };
     }
 }
