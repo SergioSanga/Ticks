@@ -18,6 +18,6 @@ public class GetUserNotificationsCommand extends CommandExecutor<GetUserNotifica
 
     @Override
     protected Page<NotificationResponseDto> onExecute(GetUserNotificationsInput input) {
-        return notificationService.findAllByUser(input.userId(), input.pageable());
+        return notificationService.findAllByUser(input.userId(), input.pageable(), input.unread());
     }
 }

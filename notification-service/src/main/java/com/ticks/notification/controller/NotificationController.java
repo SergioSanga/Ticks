@@ -29,6 +29,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,6 +42,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -111,7 +114,7 @@ public class NotificationController {
 
     @GetMapping
     @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Get user notifications", description = "Fetches all notifications for the authenticated user, with pagination.")
+    @Operation(summary = "Get user notifications", description = "Fetches notifications for the authenticated user, with pagination and optional unread filter.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Notifications found"),
             @ApiResponse(responseCode = "401", description = "Unauthorized")
@@ -120,8 +123,11 @@ public class NotificationController {
             @Parameter(in = ParameterIn.HEADER, description = "Authenticated user identifier", required = true, hidden = true)
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
             @Parameter(in = ParameterIn.QUERY, description = "Pagination parameters")
-            Pageable pageable) {
-        return ResponseEntity.ok(getUserNotificationsCommand.execute(new GetUserNotificationsInput(userId, pageable)));
+            @PageableDefault(sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @Parameter(in = ParameterIn.QUERY, description = "Filter by unread status")
+            @RequestParam(required = false) Boolean unread) {
+        return ResponseEntity.ok(getUserNotificationsCommand.execute(
+                new GetUserNotificationsInput(userId, pageable, unread)));
     }
 
     @PatchMapping(ApiRoutes.NOTIFICATION_MARK_READ)

@@ -33,9 +33,10 @@ public interface NotificationService {
      *
      * @param userId   the user's UUID
      * @param pageable pagination parameters
+     * @param unread   optional — when true, only unread notifications
      * @return a page of notifications
      */
-    Page<NotificationResponseDto> findAllByUser(UUID userId, Pageable pageable);
+    Page<NotificationResponseDto> findAllByUser(UUID userId, Pageable pageable, Boolean unread);
 
     /**
      * Marks a single notification as read.

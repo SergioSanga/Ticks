@@ -3,6 +3,7 @@ package com.ticks.notification.service.impl;
 import com.ticks.notification.dto.request.NotificationCreateRequestDto;
 import com.ticks.notification.dto.response.NotificationResponseDto;
 import com.ticks.notification.entity.NotificationEntity;
+import com.ticks.notification.exception.ForbiddenException;
 import com.ticks.notification.exception.NotFoundException;
 import com.ticks.notification.mapper.NotificationMapper;
 import com.ticks.notification.repository.NotificationRepository;
@@ -46,29 +47,33 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public NotificationResponseDto findById(UUID id, UUID userId) {
-        NotificationEntity notification = notificationRepository.findActiveById(id)
+        NotificationEntity notification = notificationRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("error.notification.not_found"));
 
         if (!notification.getUserId().equals(userId)) {
-            throw new NotFoundException("error.notification.not_found");
+            throw new ForbiddenException("error.notification.not_authorized");
         }
 
         return notificationMapper.toResponse(notification);
     }
 
     @Override
-    public Page<NotificationResponseDto> findAllByUser(UUID userId, Pageable pageable) {
+    public Page<NotificationResponseDto> findAllByUser(UUID userId, Pageable pageable, Boolean unread) {
+        if (Boolean.TRUE.equals(unread)) {
+            return notificationRepository.findByUserIdAndDeletedFalseAndReadFalse(userId, pageable)
+                    .map(notificationMapper::toResponse);
+        }
         return notificationRepository.findByUserIdAndDeletedFalse(userId, pageable)
                 .map(notificationMapper::toResponse);
     }
 
     @Override
     public NotificationResponseDto markAsRead(UUID id, UUID userId) {
-        NotificationEntity notification = notificationRepository.findActiveById(id)
+        NotificationEntity notification = notificationRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("error.notification.not_found"));
 
         if (!notification.getUserId().equals(userId)) {
-            throw new NotFoundException("error.notification.not_found");
+            throw new ForbiddenException("error.notification.not_authorized");
         }
 
         notification.setRead(true);
@@ -92,11 +97,11 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public void delete(UUID id, UUID userId) {
-        NotificationEntity notification = notificationRepository.findActiveById(id)
+        NotificationEntity notification = notificationRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new NotFoundException("error.notification.not_found"));
 
         if (!notification.getUserId().equals(userId)) {
-            throw new NotFoundException("error.notification.not_found");
+            throw new ForbiddenException("error.notification.not_authorized");
         }
 
         notification.setDeleted(true);
@@ -107,6 +112,6 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public long getUnreadCount(UUID userId) {
-        return notificationRepository.countActiveUnreadByUserId(userId);
+        return notificationRepository.countByUserIdAndReadFalseAndDeletedFalse(userId);
     }
 }
