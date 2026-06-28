@@ -1,50 +1,37 @@
 package com.ticks.notification.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-@Entity
-@Table(name = "do_not_disturb", indexes = {
-    @Index(name = "idx_dnd_user", columnList = "user_id"),
-    @Index(name = "idx_dnd_workspace", columnList = "workspace_id")
-})
-public class DoNotDisturb extends Audit {
+@Document(collection = "do_not_disturb")
+public class DoNotDisturbEntity extends Audit {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
+    @Indexed
     private UUID userId;
 
-    @Column(name = "workspace_id")
+    @Indexed
     private UUID workspaceId;
 
-    @Column(nullable = false)
     private Boolean enabled = false;
 
-    @Column(name = "start_time")
     private LocalTime startTime;
 
-    @Column(name = "end_time")
     private LocalTime endTime;
 
-    @Column(name = "days_of_week", length = 20)
-    private String daysOfWeek;
+    private List<String> daysOfWeek;
 
-    @Column(length = 50)
     private String timezone;
 
-    public DoNotDisturb() {}
+    public DoNotDisturbEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -64,8 +51,8 @@ public class DoNotDisturb extends Audit {
     public LocalTime getEndTime() { return endTime; }
     public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
 
-    public String getDaysOfWeek() { return daysOfWeek; }
-    public void setDaysOfWeek(String daysOfWeek) { this.daysOfWeek = daysOfWeek; }
+    public List<String> getDaysOfWeek() { return daysOfWeek; }
+    public void setDaysOfWeek(List<String> daysOfWeek) { this.daysOfWeek = daysOfWeek; }
 
     public String getTimezone() { return timezone; }
     public void setTimezone(String timezone) { this.timezone = timezone; }
@@ -74,7 +61,7 @@ public class DoNotDisturb extends Audit {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        DoNotDisturb that = (DoNotDisturb) o;
+        DoNotDisturbEntity that = (DoNotDisturbEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 
