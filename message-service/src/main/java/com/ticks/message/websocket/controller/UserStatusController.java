@@ -25,7 +25,7 @@ public class UserStatusController {
             @Payload(required = false) StatusRequest request,
             Principal principal
     ) {
-        if (request == null || request.status() == null) {
+        if (request == null || !request.isValid()) {
             return;
         }
 
