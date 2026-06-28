@@ -16,5 +16,7 @@ public final class ApiRoutes {
     public static final String CHANNEL_FAVORITE = "/{channelId}/favorite";
     public static final String CHANNEL_MESSAGES = CHANNELS + "/{channelId}/messages";
 
+    public static final String STATUS = API_V1 + "/status";
+
     public static final String DEFAULT_CHANNEL_NAME = "general";
 }

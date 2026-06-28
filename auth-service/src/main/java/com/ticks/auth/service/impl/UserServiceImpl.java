@@ -117,4 +117,15 @@ public class UserServiceImpl implements UserService {
         user.changePassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
     }
+
+    @Transactional
+    @Override
+    public UserResponse updateStatus(UUID userId, UserStatus status) {
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
+
+        user.updateStatus(status);
+        user = userRepository.save(user);
+        return userMapper.toResponse(user);
+    }
 }
