@@ -25,16 +25,28 @@ public class NotificationKeywordEntity extends Audit {
 
     private Boolean active = true;
 
-    public NotificationKeywordEntity() {}
+    protected NotificationKeywordEntity() {}
+
+    public NotificationKeywordEntity(
+            UUID id,
+            UUID userId,
+            UUID workspaceId,
+            String keyword,
+            Boolean caseSensitive
+    ) {
+        this.id = id;
+        this.userId = userId;
+        this.workspaceId = workspaceId;
+        this.keyword = keyword;
+        this.caseSensitive = caseSensitive;
+        this.active = true;
+    }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
 
     public UUID getWorkspaceId() { return workspaceId; }
-    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
 
     public String getKeyword() { return keyword; }
     public void setKeyword(String keyword) { this.keyword = keyword; }

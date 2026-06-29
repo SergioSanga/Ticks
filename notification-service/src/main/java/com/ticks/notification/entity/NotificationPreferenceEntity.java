@@ -39,16 +39,19 @@ public class NotificationPreferenceEntity extends Audit {
 
     private NotificationScheduleEnum notificationSchedule = NotificationScheduleEnum.ALL_TIME;
 
-    public NotificationPreferenceEntity() {}
+    protected NotificationPreferenceEntity() {}
+
+    public NotificationPreferenceEntity(UUID id, UUID userId, UUID workspaceId) {
+        this.id = id;
+        this.userId = userId;
+        this.workspaceId = workspaceId;
+    }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
 
     public UUID getWorkspaceId() { return workspaceId; }
-    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
 
     public Boolean getEmailNotifications() { return emailNotifications; }
     public void setEmailNotifications(Boolean emailNotifications) { this.emailNotifications = emailNotifications; }
