@@ -19,16 +19,19 @@ public class MutedThreadEntity extends Audit {
     @Indexed
     private UUID messageId;
 
-    public MutedThreadEntity() {}
+    protected MutedThreadEntity() {}
+
+    public MutedThreadEntity(UUID id, UUID userId, UUID messageId) {
+        this.id = id;
+        this.userId = userId;
+        this.messageId = messageId;
+    }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
 
     public UUID getMessageId() { return messageId; }
-    public void setMessageId(UUID messageId) { this.messageId = messageId; }
 
     @Override
     public boolean equals(Object o) {

@@ -59,17 +59,7 @@ class NotificationServiceImplTest {
         notificationId = UUID.randomUUID();
         workspaceId = UUID.randomUUID();
 
-        entity = new NotificationEntity();
-        entity.setId(notificationId);
-        entity.setUserId(userId);
-        entity.setWorkspaceId(workspaceId);
-        entity.setType(NotificationTypeEnum.MESSAGE);
-        entity.setTitle("Test Title");
-        entity.setMessage("Test Message");
-        entity.setLinkType(LinkTypeEnum.CHANNEL);
-        entity.setLinkId(UUID.randomUUID());
-        entity.setRead(false);
-        entity.setCreatedAt(LocalDateTime.now());
+        entity = buildNotification(notificationId, userId, false);
 
         responseDto = new NotificationResponseDto(
                 notificationId, userId, workspaceId,
@@ -197,15 +187,9 @@ class NotificationServiceImplTest {
 
     @Test
     void markAllAsRead_marksAllUnreadAsRead() {
-        NotificationEntity readEntity = new NotificationEntity();
-        readEntity.setId(UUID.randomUUID());
-        readEntity.setUserId(userId);
-        readEntity.setRead(true);
+        NotificationEntity readEntity = buildNotification(UUID.randomUUID(), userId, true);
 
-        NotificationEntity unreadEntity = new NotificationEntity();
-        unreadEntity.setId(UUID.randomUUID());
-        unreadEntity.setUserId(userId);
-        unreadEntity.setRead(false);
+        NotificationEntity unreadEntity = buildNotification(UUID.randomUUID(), userId, false);
 
         when(notificationRepository.findByUserIdAndDeletedFalse(userId, Pageable.unpaged()))
                 .thenReturn(new PageImpl<>(List.of(readEntity, unreadEntity)));
@@ -257,5 +241,22 @@ class NotificationServiceImplTest {
 
         assertThat(count).isEqualTo(3);
         verify(notificationRepository).countByUserIdAndReadFalseAndDeletedFalse(userId);
+    }
+
+    private NotificationEntity buildNotification(UUID id, UUID userId, boolean read) {
+        NotificationEntity notification = new NotificationEntity(
+                id,
+                userId,
+                workspaceId,
+                NotificationTypeEnum.MESSAGE,
+                "Test Title",
+                "Test Message",
+                LinkTypeEnum.CHANNEL,
+                UUID.randomUUID()
+        );
+        if (read) {
+            notification.markAsRead(LocalDateTime.now());
+        }
+        return notification;
     }
 }
