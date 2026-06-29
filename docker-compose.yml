@@ -57,20 +57,16 @@ services:
       retries: 5
 
   notification-db:
-    image: postgres:16-alpine
+    image: mongo:7
     container_name: notification-database
-    environment:
-      POSTGRES_DB: ticks_notifications
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
     ports:
-      - "5436:5432"
+      - "5436:27017"
     volumes:
-      - notification-db-data:/var/lib/postgresql/data
+      - notification-db-data:/data/db
     networks:
       - ticks-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -322,10 +318,8 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_HOST: notification-db
-      DB_PORT: 5432
+      DB_PORT: 27017
       DB_NAME: ticks_notifications
-      DB_USERNAME: postgres
-      DB_PASSWORD: postgres
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
     depends_on:

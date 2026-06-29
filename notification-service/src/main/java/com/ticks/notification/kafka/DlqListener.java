@@ -1,6 +1,6 @@
 package com.ticks.notification.kafka;
 
-import com.ticks.notification.constant.KafkaTopics;
+import com.ticks.notification.constants.KafkaTopics;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
