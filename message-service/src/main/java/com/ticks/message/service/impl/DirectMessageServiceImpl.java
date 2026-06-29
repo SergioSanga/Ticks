@@ -3,7 +3,6 @@ package com.ticks.message.service.impl;
 import java.util.List;
 import java.util.UUID;
 
-import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
 import com.ticks.message.dto.response.DirectMessageResponseDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
@@ -80,11 +79,9 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 	public DmMessageResponseDto sendMessage(UUID dmId, UUID senderId, CreateDmMessageRequestDto request) {
 		DirectMessageEntity dm = getParticipantConversation(dmId, senderId);
 
-		DmMessageEntity message = new DmMessageEntity();
+		DmMessageEntity message = dmMessageMapper.toEntity(request);
 		message.setDirectMessage(dm);
 		message.setSenderId(senderId);
-		message.setContent(request.content().trim());
-		message.setMessageType(request.messageType() != null ? request.messageType() : MessageTypeEnum.TEXT);
 
 		DmMessageEntity saved = dmMessageRepository.save(message);
 
@@ -101,7 +98,7 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 		getParticipantConversation(dmId, requesterId);
 
 		return dmMessageRepository
-			.findByDirectMessage_IdAndDeletedFalseOrderByCreatedAtAsc(dmId)
+			.findByDirectMessage_IdOrderByCreatedAtAsc(dmId)
 			.stream()
 			.map(dmMessageMapper::toResponse)
 			.toList();

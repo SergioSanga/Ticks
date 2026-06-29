@@ -1,44 +1,28 @@
 package com.ticks.notification.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
-@Entity
-@Table(name = "muted_channels",
-    uniqueConstraints = {
-        @UniqueConstraint(name = "uk_muted_channel_user", columnNames = {"user_id", "channel_id"})
-    },
-    indexes = {
-        @Index(name = "idx_muted_channels_user", columnList = "user_id"),
-        @Index(name = "idx_muted_channels_channel", columnList = "channel_id")
-    }
-)
-public class MutedChannel extends Audit {
+@Document(collection = "muted_channels")
+public class MutedChannelEntity extends Audit {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "user_id", nullable = false)
+    @Indexed
     private UUID userId;
 
-    @Column(name = "channel_id", nullable = false)
+    @Indexed
     private UUID channelId;
 
-    @Column(name = "muted_until")
     private LocalDateTime mutedUntil;
 
-    public MutedChannel() {}
+    public MutedChannelEntity() {}
 
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
@@ -56,7 +40,7 @@ public class MutedChannel extends Audit {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        MutedChannel that = (MutedChannel) o;
+        MutedChannelEntity that = (MutedChannelEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

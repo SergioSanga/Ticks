@@ -9,5 +9,5 @@ import com.ticks.message.entity.DmMessageEntity;
 
 public interface DmMessageRepository extends JpaRepository<DmMessageEntity, UUID>{
 
-	List<DmMessageEntity> findByDirectMessage_IdAndDeletedFalseOrderByCreatedAtAsc(UUID dmId);
+	List<DmMessageEntity> findByDirectMessage_IdOrderByCreatedAtAsc(UUID dmId);
 }

@@ -18,9 +18,9 @@ public final class ApiRoutes {
     public static final String CHANNEL_MESSAGES = CHANNELS + "/{channelId}/messages";
     
     //direct messages
-    public static final String DIRECT_MESSAGES = API_V1 + "/dm";
-    public static final String DM_OPEN = "/{targetUserId}";
-    public static final String DM_MESSAGES = "/{dmId}/messages";
+    public static final String DIRECT_MESSAGES = API_V1 + "/workspaces/{workspaceId}/dm";
+    public static final String DM_OPEN = API_V1 + "/workspaces/{workspaceId}/dm/{targetUserId}";
+    public static final String DM_MESSAGES = API_V1 + "/dm/{dmId}/messages";
 
     public static final String DEFAULT_CHANNEL_NAME = "general";
 }
