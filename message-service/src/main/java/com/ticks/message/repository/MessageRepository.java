@@ -9,5 +9,5 @@ import com.ticks.message.entity.MessageEntity;
 
 public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
-	List<MessageEntity> findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(UUID channelId);
+	List<MessageEntity> findByChannel_IdOrderByCreatedAtAsc(UUID channelId);
 }
