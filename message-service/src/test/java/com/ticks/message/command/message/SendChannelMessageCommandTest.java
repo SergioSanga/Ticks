@@ -4,6 +4,7 @@ import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -32,11 +33,14 @@ class SendChannelMessageCommandTest {
     @Mock
     private RealtimeEventPublisher realtimeEventPublisher;
 
+    @Mock
+    private MessageEventPublisher messageEventPublisher;
+
     private SendChannelMessageCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new SendChannelMessageCommand(messageService, realtimeEventPublisher);
+        command = new SendChannelMessageCommand(messageService, realtimeEventPublisher, messageEventPublisher);
     }
 
     @Test
