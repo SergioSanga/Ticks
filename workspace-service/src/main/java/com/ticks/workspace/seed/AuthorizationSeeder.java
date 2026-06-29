@@ -127,7 +127,6 @@ public class AuthorizationSeeder implements CommandLineRunner {
             case OWNER -> "Workspace owner with full administrative and billing-level access";
             case ADMIN -> "Workspace administrator with management permissions";
             case MEMBER -> "Default role for regular workspace members";
-            case GUEST -> "Limited read-only workspace access";
         };
     }
 }

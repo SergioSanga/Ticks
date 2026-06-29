@@ -6,8 +6,10 @@ import com.ticks.workspace.command.input.FindByInviteCodeInput;
 import com.ticks.workspace.command.input.FindWorkspaceByIdInput;
 import com.ticks.workspace.command.input.JoinWorkspaceInput;
 import com.ticks.workspace.command.input.ListWorkspaceMembersInput;
+import com.ticks.workspace.command.input.ReactivateMemberInput;
 import com.ticks.workspace.command.input.RegenerateInviteCodeInput;
 import com.ticks.workspace.command.input.RemoveMemberInput;
+import com.ticks.workspace.command.input.UpdateMemberRoleInput;
 import com.ticks.workspace.command.input.UpdateWorkspaceInput;
 import com.ticks.workspace.command.workspace.CreateWorkspaceCommand;
 import com.ticks.workspace.command.workspace.DeleteWorkspaceCommand;
@@ -16,15 +18,19 @@ import com.ticks.workspace.command.workspace.FindByInviteCodeCommand;
 import com.ticks.workspace.command.workspace.FindWorkspaceByIdCommand;
 import com.ticks.workspace.command.workspace.JoinWorkspaceCommand;
 import com.ticks.workspace.command.workspace.ListWorkspaceMembersCommand;
+import com.ticks.workspace.command.workspace.ReactivateMemberCommand;
 import com.ticks.workspace.command.workspace.RegenerateInviteCodeCommand;
 import com.ticks.workspace.command.workspace.RemoveMemberCommand;
+import com.ticks.workspace.command.workspace.UpdateMemberRoleCommand;
 import com.ticks.workspace.command.workspace.UpdateWorkspaceCommand;
 import com.ticks.workspace.constants.ApiRoutes;
 import com.ticks.workspace.constants.SecurityConstants;
+import com.ticks.workspace.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceMemberResponseDto;
+import com.ticks.workspace.dto.response.WorkspaceMemberRoleResponseDto;
 import com.ticks.workspace.dto.response.WorkspaceResponseDto;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -58,6 +64,8 @@ public class WorkspaceController {
     private final RegenerateInviteCodeCommand regenerateInviteCodeCommand;
     private final ListWorkspaceMembersCommand listWorkspaceMembersCommand;
     private final RemoveMemberCommand removeMemberCommand;
+    private final UpdateMemberRoleCommand updateMemberRoleCommand;
+    private final ReactivateMemberCommand reactivateMemberCommand;
 
     public WorkspaceController(
             CreateWorkspaceCommand createWorkspaceCommand,
@@ -69,7 +77,9 @@ public class WorkspaceController {
             JoinWorkspaceCommand joinWorkspaceCommand,
             RegenerateInviteCodeCommand regenerateInviteCodeCommand,
             ListWorkspaceMembersCommand listWorkspaceMembersCommand,
-            RemoveMemberCommand removeMemberCommand) {
+            RemoveMemberCommand removeMemberCommand,
+            UpdateMemberRoleCommand updateMemberRoleCommand,
+            ReactivateMemberCommand reactivateMemberCommand) {
         this.createWorkspaceCommand = createWorkspaceCommand;
         this.findAllWorkspacesCommand = findAllWorkspacesCommand;
         this.findWorkspaceByIdCommand = findWorkspaceByIdCommand;
@@ -80,6 +90,8 @@ public class WorkspaceController {
         this.regenerateInviteCodeCommand = regenerateInviteCodeCommand;
         this.listWorkspaceMembersCommand = listWorkspaceMembersCommand;
         this.removeMemberCommand = removeMemberCommand;
+        this.updateMemberRoleCommand = updateMemberRoleCommand;
+        this.reactivateMemberCommand = reactivateMemberCommand;
     }
 
     @PostMapping
@@ -165,5 +177,27 @@ public class WorkspaceController {
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID currentUserId) {
         removeMemberCommand.execute(new RemoveMemberInput(id, userId, currentUserId));
         return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping(ApiRoutes.WORKSPACE_MEMBER_ROLE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<WorkspaceMemberRoleResponseDto> updateMemberRole(
+            @PathVariable UUID id,
+            @PathVariable UUID userId,
+            @Valid @RequestBody UpdateMemberRoleRequestDto request,
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID currentUserId) {
+        WorkspaceMemberRoleResponseDto response = updateMemberRoleCommand.execute(
+                new UpdateMemberRoleInput(id, userId, request.role(), currentUserId));
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping(ApiRoutes.WORKSPACE_MEMBER_REACTIVATE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> reactivateMember(
+            @PathVariable UUID id,
+            @PathVariable UUID userId,
+            @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID currentUserId) {
+        reactivateMemberCommand.execute(new ReactivateMemberInput(id, userId, currentUserId));
+        return ResponseEntity.ok().build();
     }
 }
