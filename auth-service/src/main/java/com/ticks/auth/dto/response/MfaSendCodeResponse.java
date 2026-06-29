@@ -1,3 +1,8 @@
 package com.ticks.auth.dto.response;
 
-public record MfaSendCodeResponse(String challengeToken) {}
+import io.swagger.v3.oas.annotations.media.Schema;
+
+public record MfaSendCodeResponse(
+    @Schema(description = "Challenge token for MFA verification")
+    String challengeToken
+) {}

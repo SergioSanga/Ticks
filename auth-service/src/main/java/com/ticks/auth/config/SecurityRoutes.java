@@ -6,7 +6,12 @@ public final class SecurityRoutes {
             "/auth/**",
             "/users/check-username",
             "/actuator/health",
-            "/actuator/info"
+            "/actuator/info",
+            "/api-docs",
+            "/api-docs/**",
+            "/v3/api-docs/**",
+            "/swagger-ui.html",
+            "/swagger-ui/**"
     };
 
     private SecurityRoutes() {

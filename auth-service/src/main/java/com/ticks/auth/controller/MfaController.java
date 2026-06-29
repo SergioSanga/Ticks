@@ -6,6 +6,7 @@ import com.ticks.auth.command.mfa.EnableMfaCommand;
 import com.ticks.auth.command.mfa.GetMfaStatusCommand;
 import com.ticks.auth.command.mfa.SendMfaCodeCommand;
 import com.ticks.auth.command.mfa.VerifyMfaCommand;
+import com.ticks.auth.config.OpenApiConfig;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.MfaEnableRequest;
 import com.ticks.auth.dto.request.MfaSendCodeRequest;
@@ -15,6 +16,12 @@ import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.dto.transfer.AuthenticatedUser;
 import com.ticks.auth.i18n.MessageManager;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(ApiRoutes.MFA)
+@Tag(name = "MFA", description = "Multi-factor authentication endpoints")
 public class MfaController {
 
     private final SendMfaCodeCommand sendMfaCodeCommand;
@@ -52,11 +60,20 @@ public class MfaController {
     }
 
     @PostMapping(ApiRoutes.SEND_CODE)
+    @Operation(summary = "Send MFA code to email")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Code sent successfully")
+    })
     public ResponseEntity<MfaSendCodeResponse> sendCode(@Valid @RequestBody MfaSendCodeRequest request) {
         return ResponseEntity.ok(sendMfaCodeCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.VERIFY)
+    @Operation(summary = "Verify MFA code")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Code verified successfully"),
+        @ApiResponse(responseCode = "401", description = "Invalid or expired code")
+    })
     public ResponseEntity<MfaVerifyResponse> verify(@Valid @RequestBody MfaVerifyRequest request) {
         MfaVerifyResponse response = verifyMfaCommand.execute(request);
         HttpStatus status = response.valid() ? HttpStatus.OK : HttpStatus.UNAUTHORIZED;
@@ -66,19 +83,37 @@ public class MfaController {
     }
 
     @GetMapping(ApiRoutes.STATUS)
-    public ResponseEntity<MfaStatusResponse> status(@AuthenticationPrincipal AuthenticatedUser user) {
+    @Operation(summary = "Get MFA enabled status")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "MFA status returned")
+    })
+    public ResponseEntity<MfaStatusResponse> status(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
         return ResponseEntity.ok(getMfaStatusCommand.execute(user.id()));
     }
 
     @PostMapping(ApiRoutes.ENABLE)
+    @Operation(summary = "Enable MFA for the authenticated user")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "MFA enabled successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request")
+    })
     public ResponseEntity<MfaStatusResponse> enable(
-            @AuthenticationPrincipal AuthenticatedUser user,
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user,
             @Valid @RequestBody MfaEnableRequest request) {
         return ResponseEntity.ok(enableMfaCommand.execute(new EnableMfaInput(user.id(), user.email(), request.email())));
     }
 
     @PostMapping(ApiRoutes.DISABLE)
-    public ResponseEntity<Void> disable(@AuthenticationPrincipal AuthenticatedUser user) {
+    @Operation(summary = "Disable MFA for the authenticated user")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "MFA disabled successfully")
+    })
+    public ResponseEntity<Void> disable(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user) {
         disableMfaCommand.execute(user.id());
         return ResponseEntity.noContent().build();
     }
