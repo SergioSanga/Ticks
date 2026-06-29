@@ -94,6 +94,12 @@ eureka:
     metadata-map:
       zone: zone1
 
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
 management:
   endpoints:
     web:

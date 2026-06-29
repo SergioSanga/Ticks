@@ -1,22 +1,42 @@
 package com.ticks.message.dto.response;
 
+import com.ticks.message.constants.MessageTypeEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.ticks.message.constants.MessageTypeEnum;
-
 public record MessageResponseDto(
-	UUID id,
-	UUID channelId,
-	UUID workspaceId,
-	UUID userId,
-	UUID parentId,
-	String content,
-	MessageTypeEnum messageType,
-	Boolean edited,
-	Boolean pinned,
-	LocalDateTime createdAt,
-	LocalDateTime updatedAt
-) {
+    @Schema(description = "Message ID")
+    UUID id,
 
-}
+    @Schema(description = "Channel ID")
+    UUID channelId,
+
+    @Schema(description = "Workspace ID")
+    UUID workspaceId,
+
+    @Schema(description = "Sender user ID")
+    UUID userId,
+
+    @Schema(description = "Parent message ID (for replies)")
+    UUID parentId,
+
+    @Schema(description = "Message content")
+    String content,
+
+    @Schema(description = "Message type", example = "TEXT")
+    MessageTypeEnum messageType,
+
+    @Schema(description = "Whether the message has been edited")
+    Boolean edited,
+
+    @Schema(description = "Whether the message is pinned")
+    Boolean pinned,
+
+    @Schema(description = "Creation timestamp")
+    LocalDateTime createdAt,
+
+    @Schema(description = "Last update timestamp")
+    LocalDateTime updatedAt
+) {}

@@ -1,20 +1,21 @@
 package com.ticks.message.dto.request;
 
-import java.util.UUID;
-
 import com.ticks.message.constants.MessageTypeEnum;
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.util.UUID;
+
 public record CreateMessageRequestDto(
-	@NotBlank
-	@Size(max = 4000)
-	String content,
+    @Schema(description = "Message content", example = "Hello everyone!")
+    @NotBlank
+    @Size(max = 4000)
+    String content,
 
-	MessageTypeEnum messageType,
+    @Schema(description = "Message type", example = "TEXT")
+    MessageTypeEnum messageType,
 
-	UUID parentId
-) {
-
-}
+    @Schema(description = "Parent message ID (for replies)")
+    UUID parentId
+) {}
