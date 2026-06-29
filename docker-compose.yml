@@ -56,6 +56,45 @@ services:
       timeout: 5s
       retries: 5
 
+  minio:
+    image: minio/minio:latest
+    container_name: minio-storage
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - ticks-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  file-db:
+    image: postgres:16-alpine
+    container_name: file-database
+    environment:
+      POSTGRES_DB: ticks_files
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5437:5432"
+    volumes:
+      - file-db-data:/var/lib/postgresql/data
+    networks:
+      - ticks-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   notification-db:
     image: mongo:7
     container_name: notification-database
@@ -323,6 +362,8 @@ volumes:
   auth-db-data:
   message-db-data:
   workspace-db-data:
+  file-db-data:
+  minio-data:
   notification-db-data:
   redis-data:
   zookeeper-data:
