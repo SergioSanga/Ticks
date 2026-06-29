@@ -1,5 +1,6 @@
 package com.ticks.message.websocket.event;
 
+import com.ticks.message.enums.UserStatus;
 import com.ticks.message.websocket.security.StompPrincipal;
 import com.ticks.message.websocket.service.UserStatusService;
 import org.slf4j.Logger;
@@ -33,7 +34,7 @@ public class SessionEventListener {
         if (accessor.getUser() instanceof StompPrincipal principal) {
             UUID userId = UUID.fromString(principal.getName());
             sessionUsers.put(sessionId, userId);
-            userStatusService.updateStatus(userId, "ONLINE");
+            userStatusService.updateStatus(userId, UserStatus.ONLINE);
             log.debug("User {} connected (session: {})", userId, sessionId);
         }
     }

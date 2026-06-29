@@ -1,5 +1,6 @@
 package com.ticks.message.websocket.service;
 
+import com.ticks.message.enums.UserStatus;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -21,18 +22,18 @@ public class UserStatusService {
         this.realtimeEventPublisher = realtimeEventPublisher;
     }
 
-    public void updateStatus(UUID userId, String status) {
-        userStatuses.put(userId, status);
-        broadcastStatusChange(userId, status, RealtimeEventTypeEnum.USER_STATUS_CHANGED);
+    public void updateStatus(UUID userId, UserStatus status) {
+        userStatuses.put(userId, status.name());
+        broadcastStatusChange(userId, status.name(), RealtimeEventTypeEnum.USER_STATUS_CHANGED);
     }
 
     public void removeUser(UUID userId) {
         userStatuses.remove(userId);
-        broadcastStatusChange(userId, "OFFLINE", RealtimeEventTypeEnum.USER_OFFLINE);
+        broadcastStatusChange(userId, UserStatus.OFFLINE.name(), RealtimeEventTypeEnum.USER_OFFLINE);
     }
 
     public String getStatus(UUID userId) {
-        return userStatuses.getOrDefault(userId, "OFFLINE");
+        return userStatuses.getOrDefault(userId, UserStatus.OFFLINE.name());
     }
 
     public Map<UUID, String> getStatuses(Set<UUID> userIds) {

@@ -1,5 +1,6 @@
 package com.ticks.message.websocket.controller;
 
+import com.ticks.message.enums.UserStatus;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.dto.request.StatusRequest;
 import com.ticks.message.websocket.security.StompPrincipal;
@@ -30,6 +31,6 @@ public class UserStatusController {
         }
 
         UUID userId = UUID.fromString(principal.getName());
-        userStatusService.updateStatus(userId, request.status());
+        userStatusService.updateStatus(userId, UserStatus.valueOf(request.status()));
     }
 }
