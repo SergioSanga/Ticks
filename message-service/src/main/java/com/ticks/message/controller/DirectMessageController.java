@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ticks.message.command.input.GetDirectConversationsInput;
@@ -30,7 +29,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping(ApiRoutes.DIRECT_MESSAGES)
 public class DirectMessageController {
 	private final OpenDirectMessageCommand openDirectMessageCommand;
 	private final SendDmMessageCommand sendDmMessageCommand;
@@ -51,9 +49,9 @@ public class DirectMessageController {
 
 	@PostMapping(ApiRoutes.DM_OPEN)
 	public ResponseEntity<DirectMessageResponseDto> open(
-		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
-		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@PathVariable UUID targetUserId
+		@PathVariable UUID workspaceId,
+		@PathVariable UUID targetUserId,
+		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
 	) {
 		DirectMessageResponseDto response = openDirectMessageCommand
 			.execute(new OpenDirectMessageInput(workspaceId, userId, targetUserId));
@@ -61,9 +59,9 @@ public class DirectMessageController {
 		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
 
-	@GetMapping
+	@GetMapping(ApiRoutes.DIRECT_MESSAGES)
 	public ResponseEntity<List<DirectMessageResponseDto>> listConversations(
-		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
+		@PathVariable UUID workspaceId,
 		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
 	) {
 		return ResponseEntity.ok(getDirectConversationsCommand

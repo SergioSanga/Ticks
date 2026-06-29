@@ -25,7 +25,6 @@ import java.util.stream.Stream;
 public class UserAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String USER_ID_HEADER = SecurityConstants.USER_ID_HEADER;
-    private static final String USER_ROLE_HEADER = SecurityConstants.USER_ROLE_HEADER;
     private static final String USER_PERMISSIONS_HEADER = SecurityConstants.USER_PERMISSIONS_HEADER;
 
     private final HandlerExceptionResolver handlerExceptionResolver;
@@ -89,27 +88,9 @@ public class UserAuthenticationFilter extends OncePerRequestFilter {
     private Collection<SimpleGrantedAuthority> resolveAuthorities(HttpServletRequest request) {
         List<SimpleGrantedAuthority> authorities = new ArrayList<>();
 
-        addRoleAuthority(request, authorities);
         addPermissionAuthorities(request, authorities);
 
         return authorities;
-    }
-
-    private void addRoleAuthority(
-            HttpServletRequest request,
-            Collection<SimpleGrantedAuthority> authorities) {
-
-        String roleHeader = request.getHeader(USER_ROLE_HEADER);
-        if (roleHeader == null || roleHeader.isBlank()) {
-            return;
-        }
-
-        authorities.add(
-                new SimpleGrantedAuthority(
-                        SecurityConstants.ROLE_AUTHORITY_PREFIX
-                                + roleHeader.trim().toUpperCase()
-                )
-        );
     }
 
     private void addPermissionAuthorities(
