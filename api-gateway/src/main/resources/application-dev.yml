@@ -10,7 +10,7 @@ spring:
 application:
   security:
     jwt:
-      secret-key: ${JWT_SECRET_KEY:DEV_ONLY_NOT_FOR_PROD_REPLACE_IN_ENV}
+      secret-key: AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=
 
 logging:
   level:
