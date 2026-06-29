@@ -53,12 +53,8 @@ class NotificationServiceIntegrationTest {
         ownerId = UUID.randomUUID();
         otherId = UUID.randomUUID();
 
-        var entity = new NotificationEntity();
         notificationId = UUID.randomUUID();
-        entity.setId(notificationId);
-        entity.setUserId(ownerId);
-        entity.setTitle("Test Notification");
-        entity.setRead(false);
+        var entity = buildNotification(notificationId, ownerId, "Test Notification", false);
         notificationRepository.save(entity);
     }
 
@@ -92,11 +88,7 @@ class NotificationServiceIntegrationTest {
 
     @Test
     void findAllByUser_withUnreadTrue_returnsOnlyUnread() {
-        var read = new NotificationEntity();
-        read.setId(UUID.randomUUID());
-        read.setUserId(ownerId);
-        read.setTitle("Read notification");
-        read.setRead(true);
+        var read = buildNotification(UUID.randomUUID(), ownerId, "Read notification", true);
         notificationRepository.save(read);
 
         Page<NotificationResponseDto> result = notificationService.findAllByUser(ownerId, Pageable.ofSize(10), true);
@@ -138,5 +130,13 @@ class NotificationServiceIntegrationTest {
         long count = notificationService.getUnreadCount(ownerId);
 
         assertThat(count).isEqualTo(1);
+    }
+
+    private NotificationEntity buildNotification(UUID id, UUID userId, String title, boolean read) {
+        NotificationEntity notification = new NotificationEntity(id, userId, null, null, title, null, null, null);
+        if (read) {
+            notification.markAsRead(LocalDateTime.now());
+        }
+        return notification;
     }
 }

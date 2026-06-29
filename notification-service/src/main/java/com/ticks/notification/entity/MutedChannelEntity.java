@@ -22,16 +22,20 @@ public class MutedChannelEntity extends Audit {
 
     private LocalDateTime mutedUntil;
 
-    public MutedChannelEntity() {}
+    protected MutedChannelEntity() {}
+
+    public MutedChannelEntity(UUID id, UUID userId, UUID channelId, LocalDateTime mutedUntil) {
+        this.id = id;
+        this.userId = userId;
+        this.channelId = channelId;
+        this.mutedUntil = mutedUntil;
+    }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
 
     public UUID getChannelId() { return channelId; }
-    public void setChannelId(UUID channelId) { this.channelId = channelId; }
 
     public LocalDateTime getMutedUntil() { return mutedUntil; }
     public void setMutedUntil(LocalDateTime mutedUntil) { this.mutedUntil = mutedUntil; }

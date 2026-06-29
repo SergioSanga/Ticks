@@ -49,19 +49,11 @@ class NotificationRepositoryIntegrationTest {
         existingId = UUID.randomUUID();
         deletedId = UUID.randomUUID();
 
-        var active = new NotificationEntity();
-        active.setId(existingId);
-        active.setUserId(userIdA);
-        active.setTitle("Active");
-        active.setRead(false);
+        var active = buildNotification(existingId, userIdA, "Active", false);
         repository.save(active);
 
-        var deleted = new NotificationEntity();
-        deleted.setId(deletedId);
-        deleted.setUserId(userIdA);
-        deleted.setTitle("Deleted");
-        deleted.setDeleted(true);
-        deleted.setDeletedAt(LocalDateTime.now());
+        var deleted = buildNotification(deletedId, userIdA, "Deleted", false);
+        deleted.softDelete(LocalDateTime.now());
         repository.save(deleted);
     }
 
@@ -98,11 +90,7 @@ class NotificationRepositoryIntegrationTest {
 
     @Test
     void findByUserIdAndDeletedFalseAndReadFalse_returnsOnlyUnread() {
-        var read = new NotificationEntity();
-        read.setId(UUID.randomUUID());
-        read.setUserId(userIdA);
-        read.setTitle("Read");
-        read.setRead(true);
+        var read = buildNotification(UUID.randomUUID(), userIdA, "Read", true);
         repository.save(read);
 
         Page<NotificationEntity> result = repository.findByUserIdAndDeletedFalseAndReadFalse(userIdA, Pageable.ofSize(10));
@@ -113,15 +101,19 @@ class NotificationRepositoryIntegrationTest {
 
     @Test
     void countByUserIdAndReadFalseAndDeletedFalse_returnsCorrectCount() {
-        var unread = new NotificationEntity();
-        unread.setId(UUID.randomUUID());
-        unread.setUserId(userIdA);
-        unread.setTitle("Unread 2");
-        unread.setRead(false);
+        var unread = buildNotification(UUID.randomUUID(), userIdA, "Unread 2", false);
         repository.save(unread);
 
         long count = repository.countByUserIdAndReadFalseAndDeletedFalse(userIdA);
 
         assertThat(count).isEqualTo(2);
+    }
+
+    private NotificationEntity buildNotification(UUID id, UUID userId, String title, boolean read) {
+        NotificationEntity notification = new NotificationEntity(id, userId, null, null, title, null, null, null);
+        if (read) {
+            notification.markAsRead(LocalDateTime.now());
+        }
+        return notification;
     }
 }

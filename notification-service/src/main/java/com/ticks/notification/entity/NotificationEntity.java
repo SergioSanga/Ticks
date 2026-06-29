@@ -37,37 +37,53 @@ public class NotificationEntity extends Audit {
 
     private LocalDateTime readAt;
 
-    public NotificationEntity() {}
+    protected NotificationEntity() {}
+
+    public NotificationEntity(
+            UUID id,
+            UUID userId,
+            UUID workspaceId,
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId
+    ) {
+        this.id = id;
+        this.userId = userId;
+        this.workspaceId = workspaceId;
+        this.type = type;
+        this.title = title;
+        this.message = message;
+        this.linkType = linkType;
+        this.linkId = linkId;
+        this.read = false;
+    }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
 
     public UUID getWorkspaceId() { return workspaceId; }
-    public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }
 
     public NotificationTypeEnum getType() { return type; }
-    public void setType(NotificationTypeEnum type) { this.type = type; }
 
     public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
 
     public String getMessage() { return message; }
-    public void setMessage(String message) { this.message = message; }
 
     public LinkTypeEnum getLinkType() { return linkType; }
-    public void setLinkType(LinkTypeEnum linkType) { this.linkType = linkType; }
 
     public UUID getLinkId() { return linkId; }
-    public void setLinkId(UUID linkId) { this.linkId = linkId; }
 
     public Boolean getRead() { return read; }
-    public void setRead(Boolean read) { this.read = read; }
 
     public LocalDateTime getReadAt() { return readAt; }
-    public void setReadAt(LocalDateTime readAt) { this.readAt = readAt; }
+
+    public void markAsRead(LocalDateTime readAt) {
+        this.read = true;
+        this.readAt = readAt;
+    }
 
     @Override
     public boolean equals(Object o) {

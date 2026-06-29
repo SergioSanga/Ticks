@@ -30,16 +30,16 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public NotificationResponseDto create(UUID userId, NotificationCreateRequestDto dto) {
-        NotificationEntity notification = new NotificationEntity();
-        notification.setId(UUID.randomUUID());
-        notification.setUserId(userId);
-        notification.setWorkspaceId(dto.workspaceId());
-        notification.setType(dto.type());
-        notification.setTitle(dto.title());
-        notification.setMessage(dto.message());
-        notification.setLinkType(dto.linkType());
-        notification.setLinkId(dto.linkId());
-        notification.setRead(false);
+        NotificationEntity notification = new NotificationEntity(
+                UUID.randomUUID(),
+                userId,
+                dto.workspaceId(),
+                dto.type(),
+                dto.title(),
+                dto.message(),
+                dto.linkType(),
+                dto.linkId()
+        );
 
         NotificationEntity saved = notificationRepository.save(notification);
         return notificationMapper.toResponse(saved);
@@ -76,8 +76,7 @@ public class NotificationServiceImpl implements NotificationService {
             throw new ForbiddenException("error.notification.not_authorized");
         }
 
-        notification.setRead(true);
-        notification.setReadAt(LocalDateTime.now());
+        notification.markAsRead(LocalDateTime.now());
 
         NotificationEntity saved = notificationRepository.save(notification);
         return notificationMapper.toResponse(saved);
@@ -88,8 +87,7 @@ public class NotificationServiceImpl implements NotificationService {
         Page<NotificationEntity> unread = notificationRepository.findByUserIdAndDeletedFalse(userId, Pageable.unpaged());
         for (NotificationEntity notification : unread) {
             if (!notification.getRead()) {
-                notification.setRead(true);
-                notification.setReadAt(LocalDateTime.now());
+                notification.markAsRead(LocalDateTime.now());
                 notificationRepository.save(notification);
             }
         }
@@ -104,8 +102,7 @@ public class NotificationServiceImpl implements NotificationService {
             throw new ForbiddenException("error.notification.not_authorized");
         }
 
-        notification.setDeleted(true);
-        notification.setDeletedAt(LocalDateTime.now());
+        notification.softDelete(LocalDateTime.now());
         notificationRepository.save(notification);
         log.info("Soft-deleted notification {} for user {}", id, userId);
     }
