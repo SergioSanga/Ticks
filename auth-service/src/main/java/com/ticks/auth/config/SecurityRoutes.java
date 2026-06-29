@@ -7,8 +7,6 @@ public final class SecurityRoutes {
             "/users/check-username",
             "/actuator/health",
             "/actuator/info",
-            "/api-docs",
-            "/api-docs/**",
             "/v3/api-docs/**",
             "/swagger-ui.html",
             "/swagger-ui/**"
