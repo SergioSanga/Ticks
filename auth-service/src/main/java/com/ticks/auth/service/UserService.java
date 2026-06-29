@@ -5,6 +5,7 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.enums.UserStatus;
 
 import java.util.UUID;
 
@@ -17,6 +18,8 @@ public interface UserService {
     UserResponse createUser(RegisterRequest request);
 
     UserResponse updateUsername(UUID userId, UpdateUsernameRequest request);
+
+    UserResponse updateStatus(UUID userId, UserStatus status);
 
     void softDeleteUser(UUID id);
 

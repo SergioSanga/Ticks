@@ -1,14 +1,17 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.input.ChangePasswordInput;
+import com.ticks.auth.command.input.UpdateStatusInput;
 import com.ticks.auth.command.input.UpdateUsernameInput;
 import com.ticks.auth.command.user.ChangePasswordCommand;
 import com.ticks.auth.command.user.CheckUsernameCommand;
 import com.ticks.auth.command.user.DeleteUserCommand;
 import com.ticks.auth.command.user.GetCurrentUserCommand;
+import com.ticks.auth.command.user.UpdateStatusCommand;
 import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.ChangePasswordRequest;
+import com.ticks.auth.dto.request.UpdateStatusRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.MessageResponse;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
@@ -35,6 +38,7 @@ public class UserController {
     private final CheckUsernameCommand checkUsernameCommand;
     private final GetCurrentUserCommand getCurrentUserCommand;
     private final UpdateUsernameCommand updateUsernameCommand;
+    private final UpdateStatusCommand updateStatusCommand;
     private final ChangePasswordCommand changePasswordCommand;
     private final DeleteUserCommand deleteUserCommand;
     private final MessageManager messageManager;
@@ -43,12 +47,14 @@ public class UserController {
             CheckUsernameCommand checkUsernameCommand,
             GetCurrentUserCommand getCurrentUserCommand,
             UpdateUsernameCommand updateUsernameCommand,
+            UpdateStatusCommand updateStatusCommand,
             ChangePasswordCommand changePasswordCommand,
             DeleteUserCommand deleteUserCommand,
             MessageManager messageManager) {
         this.checkUsernameCommand = checkUsernameCommand;
         this.getCurrentUserCommand = getCurrentUserCommand;
         this.updateUsernameCommand = updateUsernameCommand;
+        this.updateStatusCommand = updateStatusCommand;
         this.changePasswordCommand = changePasswordCommand;
         this.deleteUserCommand = deleteUserCommand;
         this.messageManager = messageManager;
@@ -79,6 +85,13 @@ public class UserController {
         changePasswordCommand.execute(new ChangePasswordInput(user.id(), request));
         String message = messageManager.getMessage("success.password_updated");
         return ResponseEntity.ok(new MessageResponse(message));
+    }
+
+    @PatchMapping(ApiRoutes.ME_STATUS)
+    public ResponseEntity<UserResponse> updateStatus(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody UpdateStatusRequest request) {
+        return ResponseEntity.ok(updateStatusCommand.execute(new UpdateStatusInput(user.id(), request)));
     }
 
     @DeleteMapping(ApiRoutes.ME)
