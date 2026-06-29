@@ -8,6 +8,7 @@ import com.ticks.message.constants.MessageTypeEnum;
 public record MessageResponseDto(
 	UUID id,
 	UUID channelId,
+	UUID workspaceId,
 	UUID userId,
 	UUID parentId,
 	String content,

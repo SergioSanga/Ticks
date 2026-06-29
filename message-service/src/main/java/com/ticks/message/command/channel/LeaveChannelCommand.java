@@ -15,7 +15,7 @@ import java.util.UUID;
 
 @Service
 @Slf4j
-public final class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput, Void> {
+public class LeaveChannelCommand extends CommandExecutor<LeaveChannelInput, Void> {
 
     private final ChannelService channelService;
 

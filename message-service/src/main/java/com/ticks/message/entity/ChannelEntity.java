@@ -12,6 +12,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -19,6 +21,8 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@SQLDelete(sql = "UPDATE channels SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Table(name = "channels",
     indexes = {
         @Index(name = "idx_channels_workspace", columnList = "workspace_id"),

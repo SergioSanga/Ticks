@@ -41,23 +41,21 @@ public class MessageController {
 
 	@PostMapping
 	public ResponseEntity<MessageResponseDto> send(
-		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
 		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
 		@PathVariable UUID channelId,
 		@Valid @RequestBody CreateMessageRequestDto request
 	) {
 		MessageResponseDto response = sendChannelMessageCommand.execute(
-                new SendChannelMessageInput(workspaceId, channelId, userId, request));
+                new SendChannelMessageInput(channelId, userId, request));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
 	@GetMapping
 	public ResponseEntity<List<MessageResponseDto>> list(
-		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
 		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
 		@PathVariable UUID channelId
 	) {
 		return ResponseEntity.ok(getChannelMessagesCommand.execute(
-                new GetChannelMessagesInput(workspaceId, channelId, userId)));
+                new GetChannelMessagesInput(channelId, userId)));
 	}
 }

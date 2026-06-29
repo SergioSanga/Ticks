@@ -10,6 +10,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -17,6 +19,8 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@SQLDelete(sql = "UPDATE direct_messages SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Table(name = "direct_messages",
     uniqueConstraints = {
         @UniqueConstraint(name = "uk_dm_users_workspace", columnNames = {"workspace_id", "user1_id", "user2_id"})
@@ -48,7 +52,6 @@ public class DirectMessageEntity extends Audit {
     public DirectMessageEntity() {}
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getWorkspaceId() { return workspaceId; }
     public void setWorkspaceId(UUID workspaceId) { this.workspaceId = workspaceId; }

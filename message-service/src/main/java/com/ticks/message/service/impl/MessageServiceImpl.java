@@ -13,7 +13,6 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
-import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.mapper.MessageMapper;
@@ -45,29 +44,25 @@ public class MessageServiceImpl implements MessageService {
 	@Override
 	@Transactional
 	public MessageResponseDto createChannelMessage(
-		UUID workspaceId, 
-		UUID channelId, 
-		UUID userId, 
+		UUID channelId,
+		UUID userId,
 		CreateMessageRequestDto request) {
 
-			ensureWorkspaceMember(workspaceId, userId);
-
-			ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+			ChannelEntity channel = channelRepository.findById(channelId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
+			ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 			ensureVisibleFor(channel, userId);
 
-			MessageEntity message = new MessageEntity();
+			MessageEntity message = messageMapper.toEntity(request);
 			message.setChannel(channel);
 			message.setUserId(userId);
-			message.setContent(request.content().trim());
-			message.setMessageType(request.messageType() != null ? request.messageType() : MessageTypeEnum.TEXT);
 
 			if (request.parentId() != null) {
 				MessageEntity parent = messageRepository.findById(request.parentId())
 						.orElseThrow(() -> new NotFoundException("error.message.parentNotFound"));
 				message.setParent(parent);
-        	}
+			}
 
         	MessageEntity saved = messageRepository.save(message);
 
@@ -77,15 +72,14 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId) {
-		ensureWorkspaceMember(workspaceId, userId);
-
-		ChannelEntity channel = channelRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+	public List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId) {
+		ChannelEntity channel = channelRepository.findById(channelId)
 			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
+		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
 
-		return messageRepository.findByChannel_IdAndDeletedFalseOrderByCreatedAtAsc(channelId)
+		return messageRepository.findByChannel_IdOrderByCreatedAtAsc(channelId)
 			.stream()
 			.map(messageMapper::toResponse)
 			.toList();

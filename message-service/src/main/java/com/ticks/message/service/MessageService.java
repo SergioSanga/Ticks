@@ -8,7 +8,7 @@ import com.ticks.message.dto.response.MessageResponseDto;
 
 public interface MessageService {
 
-	MessageResponseDto createChannelMessage(UUID workspaceId, UUID channelId, UUID userId, CreateMessageRequestDto request);
+	MessageResponseDto createChannelMessage(UUID channelId, UUID userId, CreateMessageRequestDto request);
 
-	List<MessageResponseDto> getChannelMessages(UUID workspaceId, UUID channelId, UUID userId);
+	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId);
 }

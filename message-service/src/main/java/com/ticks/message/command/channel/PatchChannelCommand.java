@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class PatchChannelCommand extends CommandExecutor<PatchChannelInput, ChannelResponseDto> {
+public class PatchChannelCommand extends CommandExecutor<PatchChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

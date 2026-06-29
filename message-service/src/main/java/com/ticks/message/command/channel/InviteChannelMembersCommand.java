@@ -17,7 +17,7 @@ import java.util.UUID;
 
 @Service
 @Slf4j
-public final class InviteChannelMembersCommand extends CommandExecutor<InviteChannelMembersInput, InviteChannelMembersResponseDto> {
+public class InviteChannelMembersCommand extends CommandExecutor<InviteChannelMembersInput, InviteChannelMembersResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

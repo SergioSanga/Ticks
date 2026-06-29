@@ -1,4 +1,4 @@
-package com.ticks.notification.constant;
+package com.ticks.notification.constants;
 
 public final class KafkaTopics {
 
