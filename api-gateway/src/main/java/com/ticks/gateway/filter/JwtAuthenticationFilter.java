@@ -18,7 +18,6 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String USER_ID_HEADER = "X-User-Id";
-    private static final String USER_ROLE_HEADER = "X-User-Role";
 
     private final JwtTokenProvider tokenProvider;
 
@@ -45,15 +44,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         }
 
         String userId = tokenProvider.getUserIdFromToken(token);
-        String role = tokenProvider.getRoleFromToken(token);
-        ServerHttpRequest.Builder requestBuilder = request.mutate()
-                .header(USER_ID_HEADER, userId);
-
-        if (role != null && !role.isBlank()) {
-            requestBuilder.header(USER_ROLE_HEADER, role);
-        }
-
-        ServerHttpRequest modifiedRequest = requestBuilder.build();
+        ServerHttpRequest modifiedRequest = request.mutate()
+                .header(USER_ID_HEADER, userId)
+                .build();
 
         return chain.filter(exchange.mutate().request(modifiedRequest).build());
     }

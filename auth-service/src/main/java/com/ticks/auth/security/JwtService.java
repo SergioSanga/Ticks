@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.Date;
 import java.util.Map;
 import java.util.UUID;
@@ -35,12 +34,8 @@ public class JwtService {
         return buildToken(userId, claims, jwtProperties.accessTokenExpiration());
     }
 
-    public String generateAccessToken(UUID userId, String role) {
-        Map<String, Object> claims = new HashMap<>();
-        if (role != null && !role.isBlank()) {
-            claims.put("role", role.toUpperCase());
-        }
-        return generateAccessToken(userId, claims);
+    public String generateAccessToken(UUID userId) {
+        return generateAccessToken(userId, Map.of());
     }
 
     public String generateRefreshToken(UUID userId) {
@@ -49,11 +44,6 @@ public class JwtService {
 
     public UUID extractUserId(String token) {
         return UUID.fromString(extractClaim(token, Claims::getSubject));
-    }
-
-    public String extractRole(String token) {
-        Object role = extractClaim(token, claims -> claims.get("role"));
-        return role != null ? role.toString() : null;
     }
 
     public boolean isTokenValid(String token) {
