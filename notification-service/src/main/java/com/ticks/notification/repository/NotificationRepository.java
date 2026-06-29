@@ -12,6 +12,10 @@ public interface NotificationRepository extends MongoRepository<NotificationEnti
 
     Optional<NotificationEntity> findByIdAndDeletedFalse(UUID id);
 
+    Optional<NotificationEntity> findBySourceEventId(String sourceEventId);
+
+    boolean existsBySourceEventId(String sourceEventId);
+
     Page<NotificationEntity> findByUserIdAndDeletedFalse(UUID userId, Pageable pageable);
 
     Page<NotificationEntity> findByUserIdAndDeletedFalseAndReadFalse(UUID userId, Pageable pageable);

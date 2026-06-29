@@ -1,0 +1,79 @@
+package com.ticks.notification.kafka;
+
+import com.ticks.notification.command.input.CreateNotificationInput;
+import com.ticks.notification.command.notification.CreateNotificationCommand;
+import com.ticks.notification.dto.request.NotificationCreateRequestDto;
+import com.ticks.notification.exception.NonRetryableException;
+import com.ticks.notification.kafka.event.NotificationEvent;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Slf4j
+@Service
+public class NotificationEventHandler {
+
+    private final CreateNotificationCommand createNotificationCommand;
+    private final NotificationEventMetrics metrics;
+
+    public NotificationEventHandler(CreateNotificationCommand createNotificationCommand, NotificationEventMetrics metrics) {
+        this.createNotificationCommand = createNotificationCommand;
+        this.metrics = metrics;
+    }
+
+    public void handle(NotificationEvent event, String topic, String key) {
+        validate(event, topic, key);
+
+        try {
+            NotificationCreateRequestDto request = new NotificationCreateRequestDto(
+                    event.notificationType(),
+                    event.title(),
+                    event.message(),
+                    event.linkType(),
+                    event.linkId(),
+                    event.workspaceId()
+            );
+
+            createNotificationCommand.execute(new CreateNotificationInput(
+                    event.recipientUserId(),
+                    request,
+                    event.eventId()
+            ));
+
+            metrics.consumed(topic, event.eventType());
+            log.info("Notification event consumed eventId={} eventType={} topic={} key={} correlationId={}",
+                    event.eventId(), event.eventType(), topic, key, event.correlationId());
+        } catch (RuntimeException ex) {
+            metrics.failed(topic, event.eventType());
+            log.error("Notification event failed eventId={} eventType={} topic={} key={} correlationId={} error={}",
+                    event.eventId(), event.eventType(), topic, key, event.correlationId(), ex.getMessage());
+            throw ex;
+        }
+    }
+
+    private void validate(NotificationEvent event, String topic, String key) {
+        if (event == null) {
+            throw new NonRetryableException("Kafka notification event payload is required");
+        }
+        if (isBlank(event.eventId())) {
+            throw new NonRetryableException("Kafka notification eventId is required");
+        }
+        if (isBlank(event.eventType())) {
+            throw new NonRetryableException("Kafka notification eventType is required");
+        }
+        if (event.recipientUserId() == null) {
+            throw new NonRetryableException("Kafka notification recipientUserId is required");
+        }
+        if (event.notificationType() == null) {
+            throw new NonRetryableException("Kafka notification notificationType is required");
+        }
+        if (isBlank(event.title())) {
+            throw new NonRetryableException("Kafka notification title is required");
+        }
+        log.debug("Validated notification event eventId={} eventType={} topic={} key={} correlationId={}",
+                event.eventId(), event.eventType(), topic, key, event.correlationId());
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+}

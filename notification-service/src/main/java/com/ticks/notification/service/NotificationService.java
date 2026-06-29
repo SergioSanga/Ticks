@@ -18,6 +18,8 @@ public interface NotificationService {
      */
     NotificationResponseDto create(UUID userId, NotificationCreateRequestDto dto);
 
+    NotificationResponseDto createFromEvent(UUID userId, String sourceEventId, NotificationCreateRequestDto dto);
+
     /**
      * Finds a notification by its ID, verifying ownership.
      *
