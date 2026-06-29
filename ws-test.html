@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>WebSocket STOMP Test - Ticks</title>
+  <style>
+    body { font-family: monospace; padding: 20px; background: #1e1e1e; color: #d4d4d4; }
+    input, button { font-family: monospace; font-size: 14px; padding: 8px 12px; margin: 4px; }
+    input { width: 500px; background: #2d2d2d; color: #d4d4d4; border: 1px solid #555; }
+    button { cursor: pointer; background: #0e639c; color: #fff; border: none; border-radius: 4px; }
+    button:disabled { background: #555; cursor: not-allowed; }
+    button.danger { background: #c44; }
+    button.success { background: #388a3f; }
+    #log { background: #252526; padding: 10px; height: 350px; overflow-y: scroll; border: 1px solid #555; margin-top: 10px; font-size: 13px; }
+    .msg { padding: 4px 0; border-bottom: 1px solid #333; }
+    .received { color: #6a9955; }
+    .sent { color: #569cd6; }
+    .error { color: #f44747; }
+    .info { color: #dcdcaa; }
+    .null { color: #888; font-style: italic; }
+    lab el { display: inline-block; width: 80px; }
+    .row { margin: 6px 0; }
+    .status { margin-top: 8px; padding: 6px 10px; border-radius: 4px; font-weight: bold; }
+    .status.connected { background: #1e3a1e; color: #6a9955; }
+    .status.disconnected { background: #3a1e1e; color: #f44747; }
+  </style>
+</head>
+<body>
+  <h2>WebSocket STOMP Test - Ticks</h2>
+
+  <div class="row"><label>Token:</label><input type="text" id="token" value="eyJhbGciOiJIUzI1NiJ9.eyJqdGkiOiJlMWE2M2NmOS1hMTQ2LTRkNjMtOTU3NC0xMGY4NmM1ZTgzMWQiLCJzdWIiOiJhMjRkOGQ1OC0xYTZmLTRmMWEtOTAyYS00MGZkYzQyY2YyM2UiLCJpYXQiOjE3ODIyNzY3OTgsImV4cCI6MTc4Mjg4MTU5OH0.I7Y6-x0zAqfMkcLl3_0neNHNPTAIDF94HWNVClvbWGI" style="width:600px"></div>
+  <div class="row"><label>UserId:</label><input type="text" id="userId" value="a24d8d58-1a6f-4f1a-902a-40fdc42cf23e" style="width:300px"></div>
+  <div class="row"><label>ChannelId:</label><input type="text" id="channelId" value="89ce9ffe-b5f5-4f3a-a539-aeef01e5931e" style="width:400px"></div>
+
+  <div style="margin-top:10px">
+    <button id="btnConnect" class="success" onclick="connect()">1. Conectar</button>
+    <button id="btnSubscribe" disabled onclick="subscribe()">2. Suscribir Test</button>
+    <button id="btnSubscribeChannel" disabled onclick="subscribeChannel()">3. Suscribir Canal</button>
+    <button id="btnSend" disabled onclick="sendTest()">4. Enviar Test</button>
+    <button id="btnDisconnect" class="danger" disabled onclick="disconnect()">Desconectar</button>
+    <button onclick="clearLog()">Limpiar Log</button>
+  </div>
+
+  <div id="statusBar" class="status disconnected">⏹ DESCONECTADO</div>
+  <div id="log"></div>
+
+  <script>
+    let ws = null;
+    let stompConnected = false;
+    const logDiv = document.getElementById('log');
+    const statusBar = document.getElementById('statusBar');
+
+    function log(type, text) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + type;
+      div.textContent = '[' + new Date().toLocaleTimeString() + '] ' + text;
+      logDiv.appendChild(div);
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    function setStatus(connected, text) {
+      if (connected) {
+        statusBar.className = 'status connected';
+        statusBar.textContent = '✓ ' + text;
+      } else {
+        statusBar.className = 'status disconnected';
+        statusBar.textContent = '⏹ ' + text;
+      }
+    }
+
+    function getToken() { return document.getElementById('token').value.trim(); }
+    function getUserId() { return document.getElementById('userId').value.trim(); }
+
+    let heartbeatInterval = null;
+
+    function setButtons(phase) {
+      document.getElementById('btnConnect').disabled = phase >= 1;
+      document.getElementById('btnSubscribe').disabled = phase < 2;
+      document.getElementById('btnSubscribeChannel').disabled = phase < 2;
+      document.getElementById('btnSend').disabled = phase < 2;
+      document.getElementById('btnDisconnect').disabled = phase < 1;
+    }
+
+    function startHeartbeat() {
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
+      heartbeatInterval = setInterval(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send('\n');
+        }
+      }, 10000);
+    }
+
+    function stopHeartbeat() {
+      if (heartbeatInterval) {
+        clearInterval(heartbeatInterval);
+        heartbeatInterval = null;
+      }
+    }
+
+    function parseStompFrame(data) {
+      const idx = data.indexOf('\u0000');
+      const raw = idx >= 0 ? data.substring(0, idx) : data;
+      const lines = raw.split('\n');
+      const command = lines[0];
+      const headers = {};
+      let i = 1;
+      while (i < lines.length && lines[i].includes(':')) {
+        const sep = lines[i].indexOf(':');
+        headers[lines[i].substring(0, sep)] = lines[i].substring(sep + 1);
+        i++;
+      }
+      const body = lines.slice(i + 1).join('\n');
+      return { command, headers, body };
+    }
+
+    function connect() {
+      const token = getToken();
+      if (!token) { log('error', '⚠️ Pegá el token primero'); return; }
+
+      setStatus(false, 'Conectando...');
+      log('info', 'Conectando a ws://localhost:8082/ws/messages...');
+
+      const wsUrl = 'ws://localhost:8082/ws/messages?token=' + encodeURIComponent(token);
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = function() {
+        log('received', '✓ WebSocket OPEN');
+        setStatus(false, 'WebSocket conectado, enviando CONNECT STOMP...');
+
+        // Enviar frame CONNECT con el token en el header
+        const connectFrame = 'CONNECT\nAuthorization:Bearer ' + token + '\naccept-version:1.1,1.0\nheart-beat:10000,10000\n\n\u0000';
+        ws.send(connectFrame);
+        log('sent', 'Enviando CONNECT STOMP con Authorization');
+        setButtons(1);
+      };
+
+      ws.onmessage = function(event) {
+        const data = event.data;
+
+        if (data.includes('\u0000')) {
+          const frame = parseStompFrame(data);
+          log('received', '◀ ' + frame.command + ' | ' + JSON.stringify(frame.headers) + ' | body: ' + (frame.body || '(empty)'));
+
+          if (frame.command === 'CONNECTED') {
+            stompConnected = true;
+            setStatus(true, 'STOMP CONECTADO ✓');
+            setButtons(2);
+            startHeartbeat();
+            log('info', '✅ STOMP Connected - version: ' + (frame.headers['version'] || '?'));
+          } else if (frame.command === 'ERROR') {
+            log('error', '❌ STOMP ERROR: ' + (frame.body || frame.headers['message'] || 'unknown'));
+            setStatus(false, 'ERROR: ' + (frame.body || 'STOMP error'));
+          } else if (frame.command === 'MESSAGE') {
+            log('received', '📨 MESSAGE: ' + frame.body);
+          }
+        } else {
+          log('received', '→ ' + data);
+        }
+      };
+
+      ws.onerror = function(err) {
+        log('error', '✗ Error WebSocket');
+      };
+
+      ws.onclose = function(event) {
+        log('error', '✗ DESCONECTADO (código: ' + event.code + ')');
+        stompConnected = false;
+        setStatus(false, 'Desconectado (código: ' + event.code + ')');
+        setButtons(0);
+        ws = null;
+      };
+    }
+
+    function disconnect() {
+      stopHeartbeat();
+      if (ws) {
+        if (stompConnected) {
+          ws.send('DISCONNECT\n\n\u0000');
+        }
+        ws.close();
+      }
+    }
+
+    function subscribe() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        log('error', '⚠️ No estás conectado');
+        return;
+      }
+      if (!stompConnected) {
+        log('error', '⚠️ STOMP no conectado. Esperá el CONNECTED');
+        return;
+      }
+      const userId = getUserId();
+      if (!userId) { log('error', '⚠️ Pegá el userId primero'); return; }
+
+      const frame = 'SUBSCRIBE\nid:sub-1\ndestination:/user/queue/ws/test\n\n\u0000';
+      ws.send(frame);
+      log('sent', '▶ SUBSCRIBE /user/' + userId + '/queue/ws/test');
+    }
+
+    function subscribeChannel() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        log('error', '⚠️ No estás conectado');
+        return;
+      }
+      if (!stompConnected) {
+        log('error', '⚠️ STOMP no conectado. Esperá el CONNECTED');
+        return;
+      }
+      const channelId = document.getElementById('channelId').value.trim();
+      if (!channelId) { log('error', '⚠️ Pegá el channelId primero'); return; }
+
+      const frame = 'SUBSCRIBE\nid:sub-channel\ndestination:/topic/channels/' + channelId + '\n\n\u0000';
+      ws.send(frame);
+      log('sent', '▶ SUBSCRIBE /topic/channels/' + channelId);
+    }
+
+    function sendTest() {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        log('error', '⚠️ No estás conectado');
+        return;
+      }
+      if (!stompConnected) {
+        log('error', '⚠️ STOMP no conectado');
+        return;
+      }
+
+      const frame = 'SEND\ndestination:/app/ws/test\ncontent-type:application/json\n\n{"clientId":"test-1"}\u0000';
+      ws.send(frame);
+      log('sent', '▶ SEND /app/ws/test → {"clientId":"test-1"}');
+    }
+
+    function clearLog() { logDiv.innerHTML = ''; }
+  </script>
+</body>
+</html>

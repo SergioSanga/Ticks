@@ -5,6 +5,7 @@ import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.service.DirectMessageService;
+import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
@@ -32,11 +33,14 @@ class SendDmMessageCommandTest {
     @Mock
     private RealtimeEventPublisher realtimeEventPublisher;
 
+    @Mock
+    private MessageEventPublisher messageEventPublisher;
+
     private SendDmMessageCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new SendDmMessageCommand(directMessageService, realtimeEventPublisher);
+        command = new SendDmMessageCommand(directMessageService, realtimeEventPublisher, messageEventPublisher);
     }
 
     @Test
