@@ -56,6 +56,7 @@ eureka:
 application:
   storage:
     s3:
+      endpoint: ${S3_ENDPOINT:}
       bucket-name: ${S3_BUCKET_NAME:ticks-files}
       region: ${S3_REGION:us-east-1}
       access-key: ${S3_ACCESS_KEY:}
