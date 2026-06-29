@@ -17,6 +17,7 @@ import com.ticks.workspace.mapper.WorkspaceMapper;
 import com.ticks.workspace.repository.RoleRepository;
 import com.ticks.workspace.repository.WorkspaceMemberRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
+import com.ticks.workspace.service.WorkspaceEventPublisher;
 import com.ticks.workspace.service.WorkspaceService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,15 +34,18 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final WorkspaceMapper workspaceMapper;
     private final RoleRepository roleRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
+    private final WorkspaceEventPublisher workspaceEventPublisher;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
                                 WorkspaceMapper workspaceMapper,
                                 RoleRepository roleRepository,
-                                WorkspaceMemberRepository workspaceMemberRepository) {
+                                WorkspaceMemberRepository workspaceMemberRepository,
+                                WorkspaceEventPublisher workspaceEventPublisher) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMapper = workspaceMapper;
         this.roleRepository = roleRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
+        this.workspaceEventPublisher = workspaceEventPublisher;
     }
 
     @Transactional
@@ -66,7 +70,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         WorkspaceEntity saved = workspaceRepository.save(workspace);
         int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
-        return workspaceMapper.toResponse(saved, memberCount);
+        WorkspaceResponseDto response = workspaceMapper.toResponse(saved, memberCount);
+        workspaceEventPublisher.publishMemberJoined(response, userId, userId);
+        return response;
     }
 
     @Transactional(readOnly = true)
@@ -128,7 +134,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         WorkspaceEntity saved = workspaceRepository.save(workspace);
         int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
-        return workspaceMapper.toResponse(saved, memberCount);
+        WorkspaceResponseDto response = workspaceMapper.toResponse(saved, memberCount);
+        workspaceEventPublisher.publishMemberJoined(response, userId, userId);
+        return response;
     }
 
     @Transactional
@@ -269,6 +277,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         member.deactivate();
         workspace.getMembers().remove(member);
         workspaceMemberRepository.save(member);
+        workspaceEventPublisher.publishMemberRemoved(workspaceId, targetUserId, userId);
     }
 
     private String generateSlug(String name) {
