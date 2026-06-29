@@ -13,9 +13,9 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,12 +25,14 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@SQLDelete(sql = "UPDATE tasks SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Table(name = "tasks", indexes = {
     @Index(name = "idx_tasks_workspace", columnList = "workspace_id"),
     @Index(name = "idx_tasks_status", columnList = "status"),
     @Index(name = "idx_tasks_due_date", columnList = "due_date")
 })
-public class TaskEntity {
+public class TaskEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -78,29 +80,12 @@ public class TaskEntity {
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<TaskCommentEntity> comments = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    public TaskEntity() {}
+    protected TaskEntity() {}
 
     public TaskEntity(WorkspaceEntity workspace, UUID createdBy, String title) {
         this.workspace = workspace;
         this.createdBy = createdBy;
         this.title = title;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
@@ -117,8 +102,7 @@ public class TaskEntity {
     public Set<TaskAssigneeEntity> getAssignees() { return assignees; }
     public Set<TaskLabelEntity> getLabels() { return labels; }
     public Set<TaskCommentEntity> getComments() { return comments; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+
 
     public void updateTitle(String title) { this.title = title; }
     public void updateDescription(String description) { this.description = description; }

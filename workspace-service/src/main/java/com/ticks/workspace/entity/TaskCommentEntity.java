@@ -9,11 +9,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -22,7 +19,7 @@ import java.util.UUID;
     @Index(name = "idx_task_comments_task", columnList = "task_id"),
     @Index(name = "idx_task_comments_user", columnList = "user_id")
 })
-public class TaskCommentEntity {
+public class TaskCommentEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -41,13 +38,7 @@ public class TaskCommentEntity {
     @Column(name = "is_edited", nullable = false)
     private Boolean isEdited = false;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    public TaskCommentEntity() {}
+    protected TaskCommentEntity() {}
 
     public TaskCommentEntity(TaskEntity task, UUID userId, String content) {
         this.task = task;
@@ -55,24 +46,12 @@ public class TaskCommentEntity {
         this.content = content;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
-
     public UUID getId() { return id; }
     public TaskEntity getTask() { return task; }
     public UUID getUserId() { return userId; }
     public String getContent() { return content; }
     public Boolean getIsEdited() { return isEdited; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+
 
     public void updateContent(String content) { this.content = content; }
     public void markEdited() { this.isEdited = true; }
