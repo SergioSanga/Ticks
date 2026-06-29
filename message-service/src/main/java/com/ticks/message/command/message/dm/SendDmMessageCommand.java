@@ -7,6 +7,7 @@ import com.ticks.message.command.input.SendDmMessageInput;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.service.DirectMessageService;
+import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
@@ -19,10 +20,13 @@ import lombok.extern.slf4j.Slf4j;
 public class SendDmMessageCommand extends CommandExecutor<SendDmMessageInput, DmMessageResponseDto> {
 	private final DirectMessageService directMessageService;
 	private final RealtimeEventPublisher realtimeEventPublisher;
+	private final MessageEventPublisher messageEventPublisher;
 
-	public SendDmMessageCommand(DirectMessageService directMessageService, RealtimeEventPublisher realtimeEventPublisher) {
+	public SendDmMessageCommand(DirectMessageService directMessageService, RealtimeEventPublisher realtimeEventPublisher,
+								MessageEventPublisher messageEventPublisher) {
 		this.directMessageService = directMessageService;
 		this.realtimeEventPublisher = realtimeEventPublisher;
+		this.messageEventPublisher = messageEventPublisher;
 	}
 
 	@Override
@@ -35,6 +39,7 @@ public class SendDmMessageCommand extends CommandExecutor<SendDmMessageInput, Dm
 
 		realtimeEventPublisher.publishToUser(input.senderId().toString(), ApiRoutes.QUEUE_DM, event);
 		realtimeEventPublisher.publishToUser(response.recipientId().toString(), ApiRoutes.QUEUE_DM, event);
+		messageEventPublisher.publishDirectMessageCreated(response);
 
 		return response;
 	}

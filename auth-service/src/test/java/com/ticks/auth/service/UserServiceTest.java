@@ -46,13 +46,16 @@ class UserServiceTest {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
+    @Mock
+    private UserEventPublisher userEventPublisher;
+
     private PasswordEncoder passwordEncoder;
     private UserService userService;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, refreshTokenRepository);
+        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, refreshTokenRepository, userEventPublisher);
     }
 
     @Test
@@ -98,6 +101,7 @@ class UserServiceTest {
         assertEquals("john_doe", response.username());
         assertEquals("john@test.com", response.email());
         verify(userRepository).save(argThat(user -> "MEMBER".equals(user.getRoleName())));
+        verify(userEventPublisher).publishRegistered(expectedResponse);
     }
 
     @Test
@@ -149,6 +153,7 @@ class UserServiceTest {
         assertNotNull(response);
         assertEquals(newUsername, response.username());
         verify(userRepository).save(argThat(user -> user.getUsername().equals(newUsername)));
+        verify(userEventPublisher).publishUpdated(expectedResponse);
     }
 
     @Test
@@ -219,6 +224,7 @@ class UserServiceTest {
         assertNotNull(user.getDeletedAt());
         verify(userRepository).save(user);
         verify(refreshTokenRepository).findByUserIdAndRevokedFalse(userId);
+        verify(userEventPublisher).publishDeleted(userId);
     }
 
     @Test

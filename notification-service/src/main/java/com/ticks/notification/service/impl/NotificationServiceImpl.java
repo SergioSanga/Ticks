@@ -30,10 +30,22 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     public NotificationResponseDto create(UUID userId, NotificationCreateRequestDto dto) {
+        return createNotification(userId, null, dto);
+    }
+
+    @Override
+    public NotificationResponseDto createFromEvent(UUID userId, String sourceEventId, NotificationCreateRequestDto dto) {
+        return notificationRepository.findBySourceEventId(sourceEventId)
+                .map(notificationMapper::toResponse)
+                .orElseGet(() -> createNotification(userId, sourceEventId, dto));
+    }
+
+    private NotificationResponseDto createNotification(UUID userId, String sourceEventId, NotificationCreateRequestDto dto) {
         NotificationEntity notification = new NotificationEntity(
                 UUID.randomUUID(),
                 userId,
                 dto.workspaceId(),
+                sourceEventId,
                 dto.type(),
                 dto.title(),
                 dto.message(),

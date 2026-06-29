@@ -17,6 +17,9 @@ public class CreateNotificationCommand extends CommandExecutor<CreateNotificatio
 
     @Override
     protected NotificationResponseDto onExecute(CreateNotificationInput input) {
+        if (input.sourceEventId() != null && !input.sourceEventId().isBlank()) {
+            return notificationService.createFromEvent(input.userId(), input.sourceEventId(), input.request());
+        }
         return notificationService.create(input.userId(), input.request());
     }
 }

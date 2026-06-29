@@ -15,6 +15,7 @@ import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.service.UserEventPublisher;
 import com.ticks.auth.service.UserService;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,13 +32,16 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final UserEventPublisher userEventPublisher;
 
     public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                           UserMapper userMapper, RefreshTokenRepository refreshTokenRepository) {
+                           UserMapper userMapper, RefreshTokenRepository refreshTokenRepository,
+                           UserEventPublisher userEventPublisher) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.userEventPublisher = userEventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -71,7 +75,9 @@ public class UserServiceImpl implements UserService {
         user.assignRole(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);
-        return userMapper.toResponse(user);
+        UserResponse response = userMapper.toResponse(user);
+        userEventPublisher.publishRegistered(response);
+        return response;
     }
 
     @Transactional
@@ -87,7 +93,9 @@ public class UserServiceImpl implements UserService {
 
         user.changeUsername(request.username());
         user = userRepository.save(user);
-        return userMapper.toResponse(user);
+        UserResponse response = userMapper.toResponse(user);
+        userEventPublisher.publishUpdated(response);
+        return response;
     }
 
     @Transactional
@@ -102,6 +110,7 @@ public class UserServiceImpl implements UserService {
         List<RefreshTokenEntity> tokens = refreshTokenRepository.findByUserIdAndRevokedFalse(id);
         tokens.forEach(RefreshTokenEntity::revoke);
         refreshTokenRepository.saveAll(tokens);
+        userEventPublisher.publishDeleted(id);
     }
 
     @Transactional

@@ -14,6 +14,12 @@ public class DlqListener {
 
     private static final Logger log = LoggerFactory.getLogger(DlqListener.class);
 
+    private final NotificationEventMetrics metrics;
+
+    public DlqListener(NotificationEventMetrics metrics) {
+        this.metrics = metrics;
+    }
+
     @KafkaListener(
             topics = {
                     KafkaTopics.USER_EVENTS_DLQ,
@@ -35,5 +41,6 @@ public class DlqListener {
                 originalTopic,
                 exceptionMessage,
                 record.value());
+        metrics.sentToDlq(topic);
     }
 }

@@ -22,6 +22,9 @@ public class NotificationEntity extends Audit {
     @Indexed
     private UUID workspaceId;
 
+    @Indexed(unique = true, sparse = true)
+    private String sourceEventId;
+
     private NotificationTypeEnum type;
 
     private String title;
@@ -49,9 +52,24 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
+        this(id, userId, workspaceId, null, type, title, message, linkType, linkId);
+    }
+
+    public NotificationEntity(
+            UUID id,
+            UUID userId,
+            UUID workspaceId,
+            String sourceEventId,
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId
+    ) {
         this.id = id;
         this.userId = userId;
         this.workspaceId = workspaceId;
+        this.sourceEventId = sourceEventId;
         this.type = type;
         this.title = title;
         this.message = message;
@@ -65,6 +83,8 @@ public class NotificationEntity extends Audit {
     public UUID getUserId() { return userId; }
 
     public UUID getWorkspaceId() { return workspaceId; }
+
+    public String getSourceEventId() { return sourceEventId; }
 
     public NotificationTypeEnum getType() { return type; }
 

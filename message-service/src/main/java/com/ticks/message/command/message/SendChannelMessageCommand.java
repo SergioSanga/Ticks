@@ -6,6 +6,7 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.websocket.constants.ApiRoutes;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -19,10 +20,13 @@ public class SendChannelMessageCommand extends CommandExecutor<SendChannelMessag
 	
 	private final MessageService messageService;
 	private final RealtimeEventPublisher realtimeEventPublisher;
+	private final MessageEventPublisher messageEventPublisher;
 
-	public SendChannelMessageCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher) {
+	public SendChannelMessageCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
+									 MessageEventPublisher messageEventPublisher) {
 		this.messageService = messageService;
 		this.realtimeEventPublisher = realtimeEventPublisher;
+		this.messageEventPublisher = messageEventPublisher;
 	}
 
 	@Override
@@ -41,6 +45,7 @@ public class SendChannelMessageCommand extends CommandExecutor<SendChannelMessag
 		);
 
 		realtimeEventPublisher.publishToChannel(ApiRoutes.TOPIC_CHANNELS + input.channelId(), event);
+		messageEventPublisher.publishMentions(response, input.request().content());
 
 		return response;
 	}

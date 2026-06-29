@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -96,6 +97,41 @@ class NotificationServiceImplTest {
         assertThat(saved.getId()).isNotNull();
 
         assertThat(result).isEqualTo(responseDto);
+    }
+
+    @Test
+    void createFromEvent_whenEventAlreadyProcessed_returnsExistingNotification() {
+        String sourceEventId = UUID.randomUUID().toString();
+        when(notificationRepository.findBySourceEventId(sourceEventId)).thenReturn(Optional.of(entity));
+
+        NotificationCreateRequestDto dto = new NotificationCreateRequestDto(
+                NotificationTypeEnum.MESSAGE, "Test Title", "Test Message",
+                LinkTypeEnum.CHANNEL, entity.getLinkId(), workspaceId
+        );
+
+        NotificationResponseDto result = service.createFromEvent(userId, sourceEventId, dto);
+
+        assertThat(result).isEqualTo(responseDto);
+        verify(notificationRepository).findBySourceEventId(sourceEventId);
+        verify(notificationRepository, never()).save(any());
+    }
+
+    @Test
+    void createFromEvent_whenNewEvent_savesSourceEventId() {
+        String sourceEventId = UUID.randomUUID().toString();
+        when(notificationRepository.findBySourceEventId(sourceEventId)).thenReturn(Optional.empty());
+        when(notificationRepository.save(any())).thenReturn(entity);
+
+        NotificationCreateRequestDto dto = new NotificationCreateRequestDto(
+                NotificationTypeEnum.MESSAGE, "Test Title", "Test Message",
+                LinkTypeEnum.CHANNEL, entity.getLinkId(), workspaceId
+        );
+
+        service.createFromEvent(userId, sourceEventId, dto);
+
+        ArgumentCaptor<NotificationEntity> captor = ArgumentCaptor.forClass(NotificationEntity.class);
+        verify(notificationRepository).save(captor.capture());
+        assertThat(captor.getValue().getSourceEventId()).isEqualTo(sourceEventId);
     }
 
     @Test
