@@ -21,9 +21,9 @@ public class GlobalExceptionHandler {
         this.messageManager = messageManager;
     }
 
-    @ExceptionHandler(ResourceNotFoundException.class)
+    @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(
-            ResourceNotFoundException ex,
+            NotFoundException ex,
             HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.NOT_FOUND, "error.title.not_found", ex, request);
@@ -37,12 +37,20 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.CONFLICT, "error.title.conflict", ex, request);
     }
 
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiError> handleAccessDenied(
-            AccessDeniedException ex,
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiError> handleForbidden(
+            ForbiddenException ex,
             HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.FORBIDDEN, "error.title.forbidden", ex, request);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiError> handleBadRequest(
+            BadRequestException ex,
+            HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.BAD_REQUEST, "error.title.bad_request", ex, request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
