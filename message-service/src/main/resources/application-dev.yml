@@ -15,12 +15,6 @@ eureka:
   client:
     enabled: true
 
-springdoc:
-  api-docs:
-    enabled: true
-  swagger-ui:
-    enabled: true
-
 logging:
   level:
     com.ticks.message: DEBUG
