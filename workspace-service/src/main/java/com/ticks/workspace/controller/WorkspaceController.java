@@ -25,6 +25,7 @@ import com.ticks.workspace.command.workspace.UpdateMemberRoleCommand;
 import com.ticks.workspace.command.workspace.UpdateWorkspaceCommand;
 import com.ticks.workspace.constants.ApiRoutes;
 import com.ticks.workspace.constants.SecurityConstants;
+import com.ticks.workspace.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceRequestDto;
 import com.ticks.workspace.dto.request.WorkspaceUpdateRequestDto;
 import com.ticks.workspace.dto.response.WorkspaceInviteResponseDto;
@@ -183,10 +184,10 @@ public class WorkspaceController {
     public ResponseEntity<WorkspaceMemberRoleResponseDto> updateMemberRole(
             @PathVariable UUID id,
             @PathVariable UUID userId,
-            @RequestBody Map<String, String> body,
+            @Valid @RequestBody UpdateMemberRoleRequestDto request,
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID currentUserId) {
         WorkspaceMemberRoleResponseDto response = updateMemberRoleCommand.execute(
-                new UpdateMemberRoleInput(id, userId, body.get("role"), currentUserId));
+                new UpdateMemberRoleInput(id, userId, request.role(), currentUserId));
         return ResponseEntity.ok(response);
     }
 
