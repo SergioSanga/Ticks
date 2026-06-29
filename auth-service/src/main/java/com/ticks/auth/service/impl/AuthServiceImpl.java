@@ -5,7 +5,6 @@ import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
-import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -65,7 +64,7 @@ public class AuthServiceImpl implements AuthService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new BadCredentialsException("error.auth.invalid_credentials"));
 
-        String accessToken = jwtService.generateAccessToken(userId, resolveRole(user));
+        String accessToken = jwtService.generateAccessToken(userId);
         String refreshToken = jwtService.generateRefreshToken(userId);
 
         saveRefreshToken(userId, refreshToken);
@@ -107,7 +106,7 @@ public class AuthServiceImpl implements AuthService {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
-        String newAccessToken = jwtService.generateAccessToken(userId, resolveRole(user));
+        String newAccessToken = jwtService.generateAccessToken(userId);
         String newRefreshToken = jwtService.generateRefreshToken(userId);
 
         saveRefreshToken(userId, newRefreshToken);
@@ -134,12 +133,5 @@ public class AuthServiceImpl implements AuthService {
                 LocalDateTime.now().plus(jwtProperties.refreshTokenExpiration(), ChronoUnit.MILLIS)
         );
         refreshTokenRepository.save(refreshToken);
-    }
-
-    private String resolveRole(UserEntity user) {
-        if (user.getRoleName() != null && !user.getRoleName().isBlank()) {
-            return user.getRoleName();
-        }
-        return WorkspaceRole.MEMBER.name();
     }
 }

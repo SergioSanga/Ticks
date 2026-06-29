@@ -1,69 +1,57 @@
 package com.ticks.notification.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
+import com.ticks.notification.constants.NotificationScheduleEnum;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.Objects;
 import java.util.UUID;
 
-@Entity
-@Table(name = "notification_preferences", indexes = {
-    @Index(name = "idx_notification_preferences_user", columnList = "user_id")
-})
-public class NotificationPreference extends Audit {
+@Document(collection = "notification_preferences")
+public class NotificationPreferenceEntity extends Audit {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "user_id", nullable = false, unique = true)
+    @Indexed
     private UUID userId;
 
-    @Column(name = "email_notifications", nullable = false)
+    private UUID workspaceId;
+
     private Boolean emailNotifications = true;
 
-    @Column(name = "push_notifications", nullable = false)
     private Boolean pushNotifications = true;
 
-    @Column(name = "desktop_notifications", nullable = false)
     private Boolean desktopNotifications = true;
 
-    @Column(name = "sound_enabled", nullable = false)
     private Boolean soundEnabled = true;
 
-    @Column(name = "notify_on_mentions", nullable = false)
     private Boolean notifyOnMentions = true;
 
-    @Column(name = "notify_on_replies", nullable = false)
     private Boolean notifyOnReplies = true;
 
-    @Column(name = "notify_on_dm", nullable = false)
     private Boolean notifyOnDm = true;
 
-    @Column(name = "notify_on_reactions", nullable = false)
     private Boolean notifyOnReactions = false;
 
-    @Column(name = "notify_on_keywords", nullable = false)
     private Boolean notifyOnKeywords = true;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "notification_schedule", nullable = false, length = 20)
-    private NotificationSchedule notificationSchedule = NotificationSchedule.ALL_TIME;
+    private NotificationScheduleEnum notificationSchedule = NotificationScheduleEnum.ALL_TIME;
 
-    public NotificationPreference() {}
+    protected NotificationPreferenceEntity() {}
+
+    public NotificationPreferenceEntity(UUID id, UUID userId, UUID workspaceId) {
+        this.id = id;
+        this.userId = userId;
+        this.workspaceId = workspaceId;
+    }
 
     public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
 
     public UUID getUserId() { return userId; }
-    public void setUserId(UUID userId) { this.userId = userId; }
+
+    public UUID getWorkspaceId() { return workspaceId; }
 
     public Boolean getEmailNotifications() { return emailNotifications; }
     public void setEmailNotifications(Boolean emailNotifications) { this.emailNotifications = emailNotifications; }
@@ -92,14 +80,14 @@ public class NotificationPreference extends Audit {
     public Boolean getNotifyOnKeywords() { return notifyOnKeywords; }
     public void setNotifyOnKeywords(Boolean notifyOnKeywords) { this.notifyOnKeywords = notifyOnKeywords; }
 
-    public NotificationSchedule getNotificationSchedule() { return notificationSchedule; }
-    public void setNotificationSchedule(NotificationSchedule notificationSchedule) { this.notificationSchedule = notificationSchedule; }
+    public NotificationScheduleEnum getNotificationSchedule() { return notificationSchedule; }
+    public void setNotificationSchedule(NotificationScheduleEnum notificationSchedule) { this.notificationSchedule = notificationSchedule; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        NotificationPreference that = (NotificationPreference) o;
+        NotificationPreferenceEntity that = (NotificationPreferenceEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 
@@ -108,7 +96,5 @@ public class NotificationPreference extends Audit {
         return getClass().hashCode();
     }
 
-    public enum NotificationSchedule {
-        ALL_TIME, CUSTOM, DND
-    }
+
 }

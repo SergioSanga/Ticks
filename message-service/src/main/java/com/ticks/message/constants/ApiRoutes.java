@@ -6,6 +6,7 @@ public final class ApiRoutes {
 
     public static final String API_V1 = "/api/v1";
 
+    //chanels
     public static final String CHANNELS = API_V1 + "/channels";
     public static final String CHANNEL_BY_ID = "/{channelId}";
     public static final String CHANNEL_VISIBILITY = "/{channelId}/visibility";
@@ -15,6 +16,11 @@ public final class ApiRoutes {
     public static final String CHANNEL_MEMBER_ROLE = "/{channelId}/members/{targetUserId}/role";
     public static final String CHANNEL_FAVORITE = "/{channelId}/favorite";
     public static final String CHANNEL_MESSAGES = CHANNELS + "/{channelId}/messages";
+    
+    //direct messages
+    public static final String DIRECT_MESSAGES = API_V1 + "/workspaces/{workspaceId}/dm";
+    public static final String DM_OPEN = API_V1 + "/workspaces/{workspaceId}/dm/{targetUserId}";
+    public static final String DM_MESSAGES = API_V1 + "/dm/{dmId}/messages";
 
     public static final String STATUS = API_V1 + "/status";
 

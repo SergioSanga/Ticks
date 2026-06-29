@@ -13,7 +13,7 @@ import java.util.Set;
 
 @Service
 @Slf4j
-public final class CreateChannelCommand extends CommandExecutor<CreateChannelInput, ChannelResponseDto> {
+public class CreateChannelCommand extends CommandExecutor<CreateChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

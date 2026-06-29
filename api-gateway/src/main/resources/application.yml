@@ -71,6 +71,7 @@ spring:
             - Path=/api/notifications/**,/ws/**
           filters:
             - StripPrefix=1
+            - PrefixPath=/api/v1
             - name: CircuitBreaker
               args:
                 name: notificationCircuitBreaker

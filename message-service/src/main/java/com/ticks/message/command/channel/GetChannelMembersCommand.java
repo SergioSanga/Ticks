@@ -11,7 +11,7 @@ import java.util.List;
 
 @Service
 @Slf4j
-public final class GetChannelMembersCommand extends CommandExecutor<GetChannelMembersInput, List<ChannelMemberResponseDto>> {
+public class GetChannelMembersCommand extends CommandExecutor<GetChannelMembersInput, List<ChannelMemberResponseDto>> {
 
     private final ChannelService channelService;
 

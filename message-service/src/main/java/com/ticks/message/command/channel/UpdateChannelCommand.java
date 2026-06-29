@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public final class UpdateChannelCommand extends CommandExecutor<UpdateChannelInput, ChannelResponseDto> {
+public class UpdateChannelCommand extends CommandExecutor<UpdateChannelInput, ChannelResponseDto> {
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;

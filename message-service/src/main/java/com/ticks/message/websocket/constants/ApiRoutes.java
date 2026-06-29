@@ -27,4 +27,7 @@ public final class ApiRoutes {
 
     // --- Channel topics ---
     public static final String TOPIC_CHANNELS = TOPIC_DEST + "/channels/";
+
+    // --- Direct message queues ---
+    public static final String QUEUE_DM = QUEUE_DEST + "/dm";
 }
