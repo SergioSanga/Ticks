@@ -11,12 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -30,7 +27,7 @@ import java.util.UUID;
         @Index(name = "idx_event_attendees_user", columnList = "user_id")
     }
 )
-public class EventAttendeeEntity {
+public class EventAttendeeEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -47,36 +44,18 @@ public class EventAttendeeEntity {
     @Column(nullable = false, length = 20)
     private AttendeeStatus status = AttendeeStatus.PENDING;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    public EventAttendeeEntity() {}
+    protected EventAttendeeEntity() {}
 
     public EventAttendeeEntity(CalendarEventEntity event, UUID userId) {
         this.event = event;
         this.userId = userId;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
-
     public UUID getId() { return id; }
     public CalendarEventEntity getEvent() { return event; }
     public UUID getUserId() { return userId; }
     public AttendeeStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+
 
     public void changeStatus(AttendeeStatus status) { this.status = status; }
 

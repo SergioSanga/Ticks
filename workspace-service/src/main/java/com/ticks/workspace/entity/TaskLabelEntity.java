@@ -9,10 +9,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -20,7 +18,7 @@ import java.util.UUID;
 @Table(name = "task_labels", indexes = {
     @Index(name = "idx_task_labels_task", columnList = "task_id")
 })
-public class TaskLabelEntity {
+public class TaskLabelEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,10 +34,7 @@ public class TaskLabelEntity {
     @Column(length = 20)
     private String color;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    public TaskLabelEntity() {}
+    protected TaskLabelEntity() {}
 
     public TaskLabelEntity(TaskEntity task, String label, String color) {
         this.task = task;
@@ -47,16 +42,11 @@ public class TaskLabelEntity {
         this.color = color;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-    }
-
     public UUID getId() { return id; }
     public TaskEntity getTask() { return task; }
     public String getLabel() { return label; }
     public String getColor() { return color; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
+
 
     public void updateLabel(String label) { this.label = label; }
     public void updateColor(String color) { this.color = color; }
