@@ -22,5 +22,7 @@ public final class ApiRoutes {
     public static final String DM_OPEN = API_V1 + "/workspaces/{workspaceId}/dm/{targetUserId}";
     public static final String DM_MESSAGES = API_V1 + "/dm/{dmId}/messages";
 
+    public static final String PRESENCE = API_V1 + "/status";
+
     public static final String DEFAULT_CHANNEL_NAME = "general";
 }

@@ -9,5 +9,8 @@ public enum RealtimeEventTypeEnum {
     REACTION_REMOVED,
     USER_TYPING,
     USER_STOPPED_TYPING,
+    USER_ONLINE,
+    USER_OFFLINE,
+    USER_STATUS_CHANGED,
     DM_MESSAGE_CREATED
 }

@@ -19,6 +19,12 @@ public final class ApiRoutes {
     public static final String WS_ERRORS = QUEUE_DEST + "/errors";
     public static final String WS_TEST_REPLY = QUEUE_DEST + WS_TEST;
 
+    // --- Status ---
+    public static final String APP_STATUS = APP_PREFIX + "/status";
+
+    // --- Presence topics ---
+    public static final String TOPIC_PRESENCE = TOPIC_DEST + "/presence";
+
     // --- Channel topics ---
     public static final String TOPIC_CHANNELS = TOPIC_DEST + "/channels/";
 
