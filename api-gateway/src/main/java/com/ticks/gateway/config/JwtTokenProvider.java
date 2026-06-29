@@ -46,15 +46,4 @@ public class JwtTokenProvider {
 
         return claims.getSubject();
     }
-
-    public String getRoleFromToken(String token) {
-        Claims claims = Jwts.parser()
-                .verifyWith(secretKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
-
-        Object role = claims.get("role");
-        return role != null ? role.toString() : null;
-    }
 }

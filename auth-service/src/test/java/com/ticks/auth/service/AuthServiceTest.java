@@ -86,7 +86,7 @@ class AuthServiceTest {
         UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn(ACCESS_TOKEN);
+        when(jwtService.generateAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 
@@ -144,7 +144,7 @@ class AuthServiceTest {
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(eq(USER_ID), eq("MEMBER"))).thenReturn("new-access");
+        when(jwtService.generateAccessToken(USER_ID)).thenReturn("new-access");
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
         when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
 

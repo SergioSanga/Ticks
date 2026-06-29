@@ -27,12 +27,11 @@ class JwtServiceTest {
     @Test
     void generateAndExtractAccessToken() {
         UUID userId = UUID.randomUUID();
-        String token = jwtService.generateAccessToken(userId, "ADMIN");
+        String token = jwtService.generateAccessToken(userId);
 
         assertNotNull(token);
         assertEquals(3, token.split("\\.").length);
         assertEquals(userId, jwtService.extractUserId(token));
-        assertEquals("ADMIN", jwtService.extractRole(token));
         assertTrue(jwtService.isTokenValid(token));
     }
 
@@ -56,7 +55,7 @@ class JwtServiceTest {
         JwtService shortService = new JwtService(shortLived);
         shortService.validateConfiguration();
 
-        String token = shortService.generateAccessToken(UUID.randomUUID(), "MEMBER");
+        String token = shortService.generateAccessToken(UUID.randomUUID());
         Thread.sleep(10);
         assertFalse(shortService.isTokenValid(token));
     }
@@ -71,7 +70,7 @@ class JwtServiceTest {
     @Test
     void tamperedTokenThrowsException() {
         UUID userId = UUID.randomUUID();
-        String token = jwtService.generateAccessToken(userId, "MEMBER");
+        String token = jwtService.generateAccessToken(userId);
         String tampered = token.substring(0, token.length() - 5) + "XXXXX";
         assertThrows(Exception.class, () -> jwtService.extractUserId(tampered));
     }
