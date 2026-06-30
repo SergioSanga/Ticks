@@ -32,4 +32,8 @@ public final class ApiRoutes {
     public static final String STATUS = "/status";
     public static final String ENABLE = "/enable";
     public static final String DISABLE = "/disable";
+
+    // Internal
+    public static final String API_INTERNAL = "/api/internal";
+    public static final String USERS_BATCH = "/batch";
 }
