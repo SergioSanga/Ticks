@@ -6,7 +6,7 @@ spring:
     name: file-service
 
   config:
-    import: optional:configserver:http://config-server:8888
+    import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:8888
 
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ticks_files}
