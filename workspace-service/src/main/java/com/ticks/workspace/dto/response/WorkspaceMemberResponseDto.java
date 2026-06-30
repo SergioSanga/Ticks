@@ -12,6 +12,12 @@ public record WorkspaceMemberResponseDto(
     @Schema(description = "User ID")
     UUID userId,
 
+    @Schema(description = "Username")
+    String username,
+
+    @Schema(description = "Display name")
+    String name,
+
     @Schema(description = "Role name", example = "ADMIN")
     String roleName,
 

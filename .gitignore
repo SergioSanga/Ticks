@@ -91,3 +91,4 @@ gradle-app.setting
 ### Crash Reports ###
 hs_err_pid*
 replay_pid*
+ws-test.html

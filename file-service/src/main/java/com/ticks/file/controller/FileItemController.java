@@ -14,6 +14,11 @@ import com.ticks.file.dto.request.CreateFolderRequest;
 import com.ticks.file.dto.request.UpdateFileItemRequest;
 import com.ticks.file.dto.response.FileItemResponse;
 import com.ticks.file.service.FileItemService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +39,7 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping(ApiRoutes.BASE)
+@Tag(name = "Files", description = "File and folder management endpoints")
 public class FileItemController {
 
     private final UploadFileCommand uploadFileCommand;
@@ -58,51 +64,86 @@ public class FileItemController {
     }
 
     @PostMapping(ApiRoutes.UPLOAD)
+    @Operation(summary = "Upload a file", description = "Uploads a file to a workspace")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "File uploaded successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid file or parameters")
+    })
     public ResponseEntity<FileItemResponse> upload(
-            @RequestParam UUID workspaceId,
-            @RequestParam(required = false) UUID parentId,
-            @RequestParam MultipartFile file,
-            @AuthenticationPrincipal UUID userId) {
+            @Parameter(description = "Workspace ID") @RequestParam UUID workspaceId,
+            @Parameter(description = "Parent folder ID (optional)") @RequestParam(required = false) UUID parentId,
+            @Parameter(description = "File to upload") @RequestParam MultipartFile file,
+            @Parameter(hidden = true) @AuthenticationPrincipal UUID userId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(uploadFileCommand.execute(new UploadFileInput(workspaceId, userId, file, parentId)));
     }
 
     @PostMapping(ApiRoutes.FOLDERS)
+    @Operation(summary = "Create a folder", description = "Creates a new folder in a workspace")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Folder created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input")
+    })
     public ResponseEntity<FileItemResponse> createFolder(
-            @RequestParam UUID workspaceId,
+            @Parameter(description = "Workspace ID") @RequestParam UUID workspaceId,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Folder creation data")
             @Valid @RequestBody CreateFolderRequest request,
-            @AuthenticationPrincipal UUID userId) {
+            @Parameter(hidden = true) @AuthenticationPrincipal UUID userId) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(createFolderCommand.execute(new CreateFolderInput(workspaceId, userId, request)));
     }
 
     @GetMapping(ApiRoutes.BY_ID)
-    public ResponseEntity<FileItemResponse> getById(@PathVariable UUID id) {
+    @Operation(summary = "Get file/folder by ID", description = "Returns a file or folder by its ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "File/folder retrieved"),
+        @ApiResponse(responseCode = "404", description = "File/folder not found")
+    })
+    public ResponseEntity<FileItemResponse> getById(
+            @Parameter(description = "File/folder ID") @PathVariable UUID id) {
         return ResponseEntity.ok(getFileItemCommand.execute(id));
     }
 
     @GetMapping(ApiRoutes.BY_WORKSPACE)
-    public ResponseEntity<List<FileItemResponse>> listByWorkspace(@PathVariable UUID workspaceId) {
+    @Operation(summary = "List files by workspace", description = "Returns all files and folders in a workspace")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "Files retrieved successfully"))
+    public ResponseEntity<List<FileItemResponse>> listByWorkspace(
+            @Parameter(description = "Workspace ID") @PathVariable UUID workspaceId) {
         return ResponseEntity.ok(fileItemService.listByWorkspace(workspaceId));
     }
 
     @GetMapping(ApiRoutes.BY_PARENT)
-    public ResponseEntity<List<FileItemResponse>> listByParent(@PathVariable UUID parentId) {
+    @Operation(summary = "List files by parent folder", description = "Returns files and folders inside a parent folder")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "Files retrieved successfully"))
+    public ResponseEntity<List<FileItemResponse>> listByParent(
+            @Parameter(description = "Parent folder ID") @PathVariable UUID parentId) {
         return ResponseEntity.ok(fileItemService.listByParent(parentId));
     }
 
     @PutMapping(ApiRoutes.BY_ID)
+    @Operation(summary = "Update file/folder", description = "Updates a file or folder metadata")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "File/folder updated"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "404", description = "File/folder not found")
+    })
     public ResponseEntity<FileItemResponse> update(
-            @PathVariable UUID id,
+            @Parameter(description = "File/folder ID") @PathVariable UUID id,
+            @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "Update data")
             @Valid @RequestBody UpdateFileItemRequest request,
-            @AuthenticationPrincipal UUID userId) {
+            @Parameter(hidden = true) @AuthenticationPrincipal UUID userId) {
         return ResponseEntity.ok(updateFileItemCommand.execute(new UpdateFileItemInput(id, userId, request)));
     }
 
     @DeleteMapping(ApiRoutes.BY_ID)
+    @Operation(summary = "Soft delete file/folder", description = "Soft deletes a file or folder by ID")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "File/folder deleted"),
+        @ApiResponse(responseCode = "404", description = "File/folder not found")
+    })
     public ResponseEntity<Void> softDelete(
-            @PathVariable UUID id,
-            @AuthenticationPrincipal UUID userId) {
+            @Parameter(description = "File/folder ID") @PathVariable UUID id,
+            @Parameter(hidden = true) @AuthenticationPrincipal UUID userId) {
         deleteFileItemCommand.execute(new DeleteFileItemInput(id, userId));
         return ResponseEntity.noContent().build();
     }

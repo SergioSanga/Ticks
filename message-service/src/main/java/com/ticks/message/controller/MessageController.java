@@ -106,9 +106,11 @@ public class MessageController {
 		@NotBlank @Size(min = 2, message = "{validation.message.search.query_too_short}") @RequestParam String query,
 		@RequestParam(required = false) LocalDate from,
 		@RequestParam(required = false) LocalDate to,
+		@RequestParam(required = false) String author,
 		@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
 	) {
+		UUID authorId = "me".equalsIgnoreCase(author) ? userId : null;
 		return ResponseEntity.ok(searchMessagesCommand.execute(
-			new SearchMessagesInput(channelId, userId, query, from, to, pageable)));
+			new SearchMessagesInput(channelId, userId, query, from, to, authorId, pageable)));
 	}
 }
