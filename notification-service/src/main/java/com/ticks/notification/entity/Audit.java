@@ -8,10 +8,10 @@ import java.time.LocalDateTime;
 public abstract class Audit {
 
     @CreatedDate
-    private LocalDateTime createdAt;
+    private LocalDateTime createdAt = LocalDateTime.now();
 
     @LastModifiedDate
-    private LocalDateTime updatedAt;
+    private LocalDateTime updatedAt = LocalDateTime.now();
 
     private Boolean deleted = false;
 
@@ -19,7 +19,11 @@ public abstract class Audit {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
 
+    protected void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
     public LocalDateTime getUpdatedAt() { return updatedAt; }
+
+    protected void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     public Boolean getDeleted() { return deleted; }
 
