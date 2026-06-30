@@ -7,6 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
@@ -15,7 +16,7 @@ public interface MessageService {
 
 	MessageResponseDto createChannelMessage(UUID channelId, UUID userId, CreateMessageRequestDto request);
 
-	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId);
+	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId, LocalDateTime before, int limit);
 
 	List<MessageResponseDto> getThreadReplies(UUID channelId, UUID messageId, UUID userId);
 

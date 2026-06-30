@@ -14,7 +14,10 @@ import com.ticks.message.entity.MessageEntity;
 
 public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
-	List<MessageEntity> findByChannel_IdOrderByCreatedAtAsc(UUID channelId);
+	List<MessageEntity> findByChannel_IdOrderByCreatedAtDesc(UUID channelId, Pageable pageable);
+
+	List<MessageEntity> findByChannel_IdAndCreatedAtBeforeOrderByCreatedAtDesc(
+		UUID channelId, LocalDateTime before, Pageable pageable);
 
 	List<MessageEntity> findByParent_IdOrderByCreatedAtAsc(UUID parentId);
 

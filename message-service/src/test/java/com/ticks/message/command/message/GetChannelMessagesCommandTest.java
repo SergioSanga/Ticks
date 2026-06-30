@@ -41,11 +41,11 @@ class GetChannelMessagesCommandTest {
                         null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L)
         );
 
-        when(messageService.getChannelMessages(channelId, userId)).thenReturn(expected);
+        when(messageService.getChannelMessages(channelId, userId, null, 50)).thenReturn(expected);
 
-        List<MessageResponseDto> result = command.execute(new GetChannelMessagesInput(channelId, userId));
+        List<MessageResponseDto> result = command.execute(new GetChannelMessagesInput(channelId, userId, null, 50));
 
         assertThat(result).isSameAs(expected);
-        verify(messageService).getChannelMessages(channelId, userId);
+        verify(messageService).getChannelMessages(channelId, userId, null, 50);
     }
 }

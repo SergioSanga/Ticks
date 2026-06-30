@@ -4,6 +4,7 @@ import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.service.MessageService;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
@@ -14,6 +15,7 @@ import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -80,14 +82,19 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId) {
+	public List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId, LocalDateTime before, int limit) {
 		ChannelEntity channel = channelRepository.findById(channelId)
 			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
 		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
 
-		List<MessageEntity> messages = messageRepository.findByChannel_IdOrderByCreatedAtAsc(channelId);
+		Pageable pageable = PageRequest.of(0, limit);
+		List<MessageEntity> messages = before != null
+			? messageRepository.findByChannel_IdAndCreatedAtBeforeOrderByCreatedAtDesc(channelId, before, pageable)
+			: messageRepository.findByChannel_IdOrderByCreatedAtDesc(channelId, pageable);
+		Collections.reverse(messages);
+
 		Map<UUID, Long> replyCounts = replyCountsByParent(messages);
 
 		return messages.stream()
