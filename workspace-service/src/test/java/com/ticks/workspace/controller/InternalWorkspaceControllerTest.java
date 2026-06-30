@@ -4,8 +4,8 @@ import com.ticks.workspace.command.input.GetMemberRoleInput;
 import com.ticks.workspace.command.workspace.GetMemberRoleCommand;
 import com.ticks.workspace.dto.response.WorkspaceMemberRoleResponseDto;
 import com.ticks.workspace.enums.WorkspaceRole;
-import com.ticks.workspace.exception.AccessDeniedException;
-import com.ticks.workspace.exception.ResourceNotFoundException;
+import com.ticks.workspace.exception.ForbiddenException;
+import com.ticks.workspace.exception.NotFoundException;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -68,20 +68,20 @@ class InternalWorkspaceControllerTest {
     @Test
     void getMemberRoleThrows403WhenUserIsNotMember() {
         when(getMemberRoleCommand.execute(any()))
-                .thenThrow(new AccessDeniedException("error.workspace.access_denied"));
+                .thenThrow(new ForbiddenException("error.workspace.access_denied"));
 
         assertThatThrownBy(() -> controller.getMemberRole(UUID.randomUUID(), UUID.randomUUID()))
-                .isInstanceOf(AccessDeniedException.class)
+                .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.workspace.access_denied");
     }
 
     @Test
     void getMemberRoleThrows404WhenWorkspaceNotFound() {
         when(getMemberRoleCommand.execute(any()))
-                .thenThrow(new ResourceNotFoundException("error.workspace.not_found"));
+                .thenThrow(new NotFoundException("error.workspace.not_found"));
 
         assertThatThrownBy(() -> controller.getMemberRole(UUID.randomUUID(), UUID.randomUUID()))
-                .isInstanceOf(ResourceNotFoundException.class)
+                .isInstanceOf(NotFoundException.class)
                 .hasMessageContaining("error.workspace.not_found");
     }
 }
