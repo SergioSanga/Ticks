@@ -342,6 +342,7 @@ services:
       - "8084:8084"
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8084
       DB_HOST: notification-db
       DB_PORT: 27017
       DB_NAME: ticks_notifications
