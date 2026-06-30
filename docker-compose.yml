@@ -223,7 +223,6 @@ services:
       - "8080:8080"
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      CONFIG_SERVER_HOST: config-server
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       REDIS_HOST: redis
       REDIS_PORT: 6379
@@ -254,7 +253,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8081
-      CONFIG_SERVER_HOST: config-server
       DB_HOST: auth-db
       DB_PORT: 5432
       DB_NAME: ticks_auth
@@ -286,7 +284,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8082
-      CONFIG_SERVER_HOST: config-server
       DB_HOST: message-db
       DB_PORT: 5432
       DB_NAME: ticks_messages
@@ -319,7 +316,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8083
-      CONFIG_SERVER_HOST: config-server
       DB_HOST: workspace-db
       DB_PORT: 5432
       DB_NAME: ticks_workspaces
@@ -347,7 +343,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8084
-      CONFIG_SERVER_HOST: config-server
       DB_HOST: notification-db
       DB_PORT: 27017
       DB_NAME: ticks_notifications
@@ -373,7 +368,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: 8085
-      CONFIG_SERVER_HOST: config-server
       DB_HOST: file-db
       DB_PORT: 5432
       DB_NAME: ticks_files
