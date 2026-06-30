@@ -1,5 +1,7 @@
 package com.ticks.workspace.entity;
 
+import com.ticks.workspace.enums.TaskPriority;
+import com.ticks.workspace.enums.TaskStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -131,13 +133,4 @@ public class TaskEntity extends Audit {
     @Override
     public int hashCode() {
         return getClass().hashCode();
-    }
-
-    public enum TaskStatus {
-        TODO, IN_PROGRESS, DONE
-    }
-
-    public enum TaskPriority {
-        LOW, MEDIUM, HIGH
-    }
-}
+    }}
