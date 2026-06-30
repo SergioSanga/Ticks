@@ -28,6 +28,6 @@ public class SearchMessagesCommand extends CommandExecutor<SearchMessagesInput, 
 
     @Override
     protected Page<MessageResponseDto> onExecute(SearchMessagesInput input) {
-        return messageService.searchMessages(input.channelId(), input.userId(), input.query(), input.from(), input.to(), input.pageable());
+        return messageService.searchMessages(input.channelId(), input.userId(), input.query(), input.from(), input.to(), input.authorId(), input.pageable());
     }
 }

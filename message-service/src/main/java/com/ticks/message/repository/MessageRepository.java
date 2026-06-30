@@ -22,6 +22,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		  AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
 		  AND m.createdAt >= :from
 		  AND m.createdAt <= :to
+		  AND (CAST(:authorId AS java.util.UUID) IS NULL OR m.userId = :authorId)
 		ORDER BY
 		  CASE WHEN LOWER(m.content) = LOWER(:query) THEN 0
 		       WHEN LOWER(m.content) LIKE LOWER(CONCAT(:query, '%')) THEN 1
@@ -33,5 +34,6 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		@Param("query") String query,
 		@Param("from") LocalDateTime from,
 		@Param("to") LocalDateTime to,
+		@Param("authorId") UUID authorId,
 		Pageable pageable);
 }

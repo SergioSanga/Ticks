@@ -93,14 +93,14 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, LocalDate from, LocalDate to, Pageable pageable) {
+	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, LocalDate from, LocalDate to, UUID authorId, Pageable pageable) {
 		ChannelEntity channel = channelRepository.findById(channelId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
-		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.MIN;
-		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.MAX;
-		return messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable)
+		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
+		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+		return messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
 				.map(messageMapper::toResponse);
 	}
 
