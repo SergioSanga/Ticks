@@ -13,6 +13,7 @@ import com.ticks.workspace.enums.WorkspaceRole;
 import com.ticks.workspace.exception.ForbiddenException;
 import com.ticks.workspace.exception.ConflictException;
 import com.ticks.workspace.exception.NotFoundException;
+import com.ticks.workspace.gateway.authservice.AuthServiceClient;
 import com.ticks.workspace.mapper.WorkspaceMapper;
 import com.ticks.workspace.repository.RoleRepository;
 import com.ticks.workspace.repository.WorkspaceMemberRepository;
@@ -35,17 +36,20 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final RoleRepository roleRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final WorkspaceEventPublisher workspaceEventPublisher;
+    private final AuthServiceClient authServiceClient;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
                                 WorkspaceMapper workspaceMapper,
                                 RoleRepository roleRepository,
                                 WorkspaceMemberRepository workspaceMemberRepository,
-                                WorkspaceEventPublisher workspaceEventPublisher) {
+                                WorkspaceEventPublisher workspaceEventPublisher,
+                                AuthServiceClient authServiceClient) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMapper = workspaceMapper;
         this.roleRepository = roleRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
         this.workspaceEventPublisher = workspaceEventPublisher;
+        this.authServiceClient = authServiceClient;
     }
 
     @Transactional
@@ -254,15 +258,28 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         getRoleInWorkspace(workspace, userId);
 
-        return workspaceMemberRepository.findActiveMembersByWorkspaceId(workspaceId)
-                .stream()
-                .map(m -> new WorkspaceMemberResponseDto(
-                        m.getId(),
-                        m.getUserId(),
-                        m.getRole().getName(),
-                        m.getCreatedAt(),
-                        m.getIsActive()
-                ))
+        List<WorkspaceMemberEntity> members = workspaceMemberRepository
+                .findActiveMembersByWorkspaceId(workspaceId);
+
+        List<UUID> userIds = members.stream()
+                .map(WorkspaceMemberEntity::getUserId)
+                .toList();
+
+        var userMap = authServiceClient.getUsersBatch(userIds);
+
+        return members.stream()
+                .map(m -> {
+                    var user = userMap.get(m.getUserId());
+                    return new WorkspaceMemberResponseDto(
+                            m.getId(),
+                            m.getUserId(),
+                            user != null ? user.username() : null,
+                            user != null ? user.name() : null,
+                            m.getRole().getName(),
+                            m.getCreatedAt(),
+                            m.getIsActive()
+                    );
+                })
                 .toList();
     }
 
