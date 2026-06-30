@@ -22,9 +22,6 @@ spring:
     time-zone: UTC
     default-property-inclusion: non_null
 
-server:
-  port: 8084
-
 eureka:
   client:
     service-url:
