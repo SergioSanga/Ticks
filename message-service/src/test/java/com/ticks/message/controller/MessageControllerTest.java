@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -97,6 +98,8 @@ class MessageControllerTest {
         UUID workspaceId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
         String query = "hello";
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 12, 31);
         Pageable pageable = PageRequest.of(0, 20);
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
@@ -105,10 +108,32 @@ class MessageControllerTest {
 
         when(searchMessagesCommand.execute(any())).thenReturn(expected);
 
-        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, pageable);
+        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, from, to, pageable);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
-        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, pageable));
+        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, from, to, pageable));
+    }
+
+    @Test
+    void searchWithoutDatesReturnsOkResponse() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        String query = "hello";
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<MessageResponseDto> expected = new PageImpl<>(List.of(
+            new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
+                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
+        ));
+
+        when(searchMessagesCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, null, null, pageable);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, null, null, pageable));
     }
 }

@@ -3,6 +3,7 @@ package com.ticks.message.command.message;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.service.MessageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,11 +15,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -41,6 +44,8 @@ class SearchMessagesCommandTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         String query = "hello";
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 12, 31);
         Pageable pageable = PageRequest.of(0, 20);
         LocalDateTime now = LocalDateTime.now();
 
@@ -49,11 +54,46 @@ class SearchMessagesCommandTest {
                 null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
         ));
 
-        when(messageService.searchMessages(channelId, userId, query, pageable)).thenReturn(expected);
+        when(messageService.searchMessages(channelId, userId, query, from, to, pageable)).thenReturn(expected);
 
-        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, pageable));
+        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, from, to, pageable));
 
         assertThat(result).isSameAs(expected);
-        verify(messageService).searchMessages(channelId, userId, query, pageable);
+        verify(messageService).searchMessages(channelId, userId, query, from, to, pageable);
+    }
+
+    @Test
+    void executeWithoutDateFiltersSearchesAllDates() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        String query = "hello";
+        Pageable pageable = PageRequest.of(0, 20);
+        LocalDateTime now = LocalDateTime.now();
+
+        Page<MessageResponseDto> expected = new PageImpl<>(List.of(
+            new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
+                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
+        ));
+
+        when(messageService.searchMessages(channelId, userId, query, null, null, pageable)).thenReturn(expected);
+
+        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, null, null, pageable));
+
+        assertThat(result).isSameAs(expected);
+    }
+
+    @Test
+    void executeThrowsWhenToIsBeforeFrom() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        LocalDate from = LocalDate.of(2026, 6, 30);
+        LocalDate to = LocalDate.of(2026, 1, 1);
+        Pageable pageable = PageRequest.of(0, 20);
+
+        assertThatThrownBy(() -> command.execute(
+            new SearchMessagesInput(channelId, userId, "hello", from, to, pageable)))
+            .isInstanceOf(BadRequestException.class)
+            .hasMessageContaining("error.message.search.invalid_date_range");
     }
 }
