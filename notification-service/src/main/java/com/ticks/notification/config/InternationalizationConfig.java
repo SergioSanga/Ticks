@@ -1,5 +1,6 @@
-package com.ticks.notification.i18n;
+package com.ticks.notification.config;
 
+import com.ticks.notification.i18n.LocaleContextMessageInterpolator;
 import org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
