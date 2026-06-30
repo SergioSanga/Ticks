@@ -262,7 +262,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageRepository.searchByContent(
-            channelId, "hello", from.atStartOfDay(), to.atTime(23, 59, 59), null, pageable))
+            channelId, "hello", from.atStartOfDay(), to.atTime(23, 59, 59), pageable))
             .thenReturn(new PageImpl<>(List.of(messageEntity)));
         when(messageMapper.toResponse(messageEntity)).thenReturn(dto);
 

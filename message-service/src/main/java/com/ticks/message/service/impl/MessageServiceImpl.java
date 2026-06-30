@@ -100,8 +100,10 @@ public class MessageServiceImpl implements MessageService {
 		ensureVisibleFor(channel, userId);
 		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
 		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
-		return messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
-				.map(messageMapper::toResponse);
+		Page<MessageEntity> page = authorId != null
+			? messageRepository.searchByContentAndAuthor(channelId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
+			: messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable);
+		return page.map(messageMapper::toResponse);
 	}
 
 	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
