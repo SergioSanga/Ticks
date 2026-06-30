@@ -4,6 +4,7 @@ import com.ticks.auth.command.user.ChangePasswordCommand;
 import com.ticks.auth.command.user.CheckUsernameCommand;
 import com.ticks.auth.command.user.DeleteUserCommand;
 import com.ticks.auth.command.user.GetCurrentUserCommand;
+import com.ticks.auth.command.user.UpdateStatusCommand;
 import com.ticks.auth.command.user.UpdateUsernameCommand;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
@@ -59,6 +60,9 @@ class UserControllerTest {
 
     @MockBean
     private DeleteUserCommand deleteUserCommand;
+
+    @MockBean
+    private UpdateStatusCommand updateStatusCommand;
 
     @AfterEach
     void tearDown() {
