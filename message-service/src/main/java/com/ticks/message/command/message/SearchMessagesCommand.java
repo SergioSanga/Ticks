@@ -1,0 +1,25 @@
+package com.ticks.message.command.message;
+
+import com.ticks.message.command.CommandExecutor;
+import com.ticks.message.command.input.SearchMessagesInput;
+import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.service.MessageService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.stereotype.Service;
+
+@Service
+@Slf4j
+public class SearchMessagesCommand extends CommandExecutor<SearchMessagesInput, Page<MessageResponseDto>> {
+
+    private final MessageService messageService;
+
+    public SearchMessagesCommand(MessageService messageService) {
+        this.messageService = messageService;
+    }
+
+    @Override
+    protected Page<MessageResponseDto> onExecute(SearchMessagesInput input) {
+        return messageService.searchMessages(input.channelId(), input.userId(), input.query(), input.pageable());
+    }
+}

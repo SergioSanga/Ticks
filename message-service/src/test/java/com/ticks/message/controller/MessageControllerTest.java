@@ -1,0 +1,114 @@
+package com.ticks.message.controller;
+
+import com.ticks.message.command.input.GetChannelMessagesInput;
+import com.ticks.message.command.input.SearchMessagesInput;
+import com.ticks.message.command.input.SendChannelMessageInput;
+import com.ticks.message.command.message.GetChannelMessagesCommand;
+import com.ticks.message.command.message.SearchMessagesCommand;
+import com.ticks.message.command.message.SendChannelMessageCommand;
+import com.ticks.message.constants.MessageTypeEnum;
+import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.response.MessageResponseDto;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class MessageControllerTest {
+
+    @Mock
+    private SendChannelMessageCommand sendChannelMessageCommand;
+
+    @Mock
+    private GetChannelMessagesCommand getChannelMessagesCommand;
+
+    @Mock
+    private SearchMessagesCommand searchMessagesCommand;
+
+    private MessageController controller;
+
+    @BeforeEach
+    void setUp() {
+        controller = new MessageController(sendChannelMessageCommand, getChannelMessagesCommand, searchMessagesCommand);
+    }
+
+    @Test
+    void sendReturnsCreatedResponse() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null);
+        MessageResponseDto expected = new MessageResponseDto(
+            UUID.randomUUID(), channelId, workspaceId, userId,
+            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now
+        );
+
+        when(sendChannelMessageCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<MessageResponseDto> response = controller.send(userId, channelId, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(sendChannelMessageCommand).execute(new SendChannelMessageInput(channelId, userId, request));
+    }
+
+    @Test
+    void listReturnsOkResponse() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        List<MessageResponseDto> expected = List.of(
+            new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
+                null, "Hello", MessageTypeEnum.TEXT, false, false, now, now)
+        );
+
+        when(getChannelMessagesCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<List<MessageResponseDto>> response = controller.list(userId, channelId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(getChannelMessagesCommand).execute(new GetChannelMessagesInput(channelId, userId));
+    }
+
+    @Test
+    void searchReturnsOkResponseWithPagedResults() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        String query = "hello";
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<MessageResponseDto> expected = new PageImpl<>(List.of(
+            new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
+                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
+        ));
+
+        when(searchMessagesCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, pageable);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, pageable));
+    }
+}
