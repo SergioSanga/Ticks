@@ -24,6 +24,8 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -222,7 +224,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", pageable))
+        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, pageable))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("error.channel.notFound");
     }
@@ -237,7 +239,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
 
-        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", pageable))
+        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, pageable))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.channel.notMember");
     }
@@ -248,6 +250,8 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 12, 31);
         Pageable pageable = PageRequest.of(0, 20);
         ChannelEntity channel = publicChannel(workspaceId, channelId);
         MessageEntity messageEntity = new MessageEntity();
@@ -257,11 +261,12 @@ class MessageServiceImplTest {
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.searchByContent(channelId, "hello", pageable))
+        when(messageRepository.searchByContent(
+            channelId, "hello", from.atStartOfDay(), to.atTime(23, 59, 59), pageable))
             .thenReturn(new PageImpl<>(List.of(messageEntity)));
         when(messageMapper.toResponse(messageEntity)).thenReturn(dto);
 
-        Page<MessageResponseDto> result = service.searchMessages(channelId, userId, "hello", pageable);
+        Page<MessageResponseDto> result = service.searchMessages(channelId, userId, "hello", from, to, pageable);
 
         assertThat(result.getContent()).containsExactly(dto);
         assertThat(result.getTotalElements()).isEqualTo(1);

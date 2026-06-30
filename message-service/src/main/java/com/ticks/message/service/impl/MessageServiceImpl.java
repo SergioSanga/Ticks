@@ -6,6 +6,9 @@ import com.ticks.message.service.MessageService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
@@ -90,12 +93,14 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, Pageable pageable) {
+	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, LocalDate from, LocalDate to, Pageable pageable) {
 		ChannelEntity channel = channelRepository.findById(channelId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
-		return messageRepository.searchByContent(channelId, query.trim(), pageable)
+		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.MIN;
+		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.MAX;
+		return messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable)
 				.map(messageMapper::toResponse);
 	}
 

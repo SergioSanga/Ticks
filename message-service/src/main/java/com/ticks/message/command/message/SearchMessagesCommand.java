@@ -3,6 +3,7 @@ package com.ticks.message.command.message;
 import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.service.MessageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -19,7 +20,14 @@ public class SearchMessagesCommand extends CommandExecutor<SearchMessagesInput, 
     }
 
     @Override
+    protected void preExecute(SearchMessagesInput input) {
+        if (input.from() != null && input.to() != null && input.to().isBefore(input.from())) {
+            throw new BadRequestException("error.message.search.invalid_date_range");
+        }
+    }
+
+    @Override
     protected Page<MessageResponseDto> onExecute(SearchMessagesInput input) {
-        return messageService.searchMessages(input.channelId(), input.userId(), input.query(), input.pageable());
+        return messageService.searchMessages(input.channelId(), input.userId(), input.query(), input.from(), input.to(), input.pageable());
     }
 }

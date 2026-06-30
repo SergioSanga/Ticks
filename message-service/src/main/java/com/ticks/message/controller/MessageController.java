@@ -24,6 +24,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -102,10 +103,12 @@ public class MessageController {
 	public ResponseEntity<Page<MessageResponseDto>> search(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
 		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
-		@NotBlank @Size(min = 2, message = "{validation.message.search.query_too_short}") @RequestParam String q,
+		@NotBlank @Size(min = 2, message = "{validation.message.search.query_too_short}") @RequestParam String query,
+		@RequestParam(required = false) LocalDate from,
+		@RequestParam(required = false) LocalDate to,
 		@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
 	) {
 		return ResponseEntity.ok(searchMessagesCommand.execute(
-			new SearchMessagesInput(channelId, userId, q, pageable)));
+			new SearchMessagesInput(channelId, userId, query, from, to, pageable)));
 	}
 }

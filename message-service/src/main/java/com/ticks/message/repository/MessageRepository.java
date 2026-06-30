@@ -1,5 +1,6 @@
 package com.ticks.message.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,12 +19,19 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 	@Query("""
 		SELECT m FROM MessageEntity m
 		WHERE m.channel.id = :channelId
-		  	AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
+		  AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
+		  AND m.createdAt >= :from
+		  AND m.createdAt <= :to
 		ORDER BY
-			CASE WHEN LOWER(m.content) = LOWER(:query) THEN 0
-				WHEN LOWER(m.content) LIKE LOWER(CONCAT(:query, '%')) THEN 1
-				ELSE 2 END ASC,
-		  	m.createdAt DESC
+		  CASE WHEN LOWER(m.content) = LOWER(:query) THEN 0
+		       WHEN LOWER(m.content) LIKE LOWER(CONCAT(:query, '%')) THEN 1
+		       ELSE 2 END ASC,
+		  m.createdAt DESC
 	""")
-	Page<MessageEntity> searchByContent(@Param("channelId") UUID channelId, @Param("query") String query, Pageable pageable);
+	Page<MessageEntity> searchByContent(
+		@Param("channelId") UUID channelId,
+		@Param("query") String query,
+		@Param("from") LocalDateTime from,
+		@Param("to") LocalDateTime to,
+		Pageable pageable);
 }

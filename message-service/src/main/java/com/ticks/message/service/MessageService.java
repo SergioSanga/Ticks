@@ -6,6 +6,8 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.LocalDate;
+
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 
@@ -15,5 +17,9 @@ public interface MessageService {
 
 	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId);
 
-	Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, Pageable pageable);
+	Page<MessageResponseDto> searchMessages(
+		UUID channelId, UUID userId, 
+		String query, LocalDate from, 
+		LocalDate to, Pageable pageable
+	);
 }
