@@ -103,7 +103,7 @@ class MessageServiceImplTest {
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now
+            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -113,7 +113,7 @@ class MessageServiceImplTest {
 
         MessageResponseDto result = service.createChannelMessage(channelId, userId, request);
 
-        assertThat(result).isSameAs(expected);
+        assertThat(result).isEqualTo(expected);
         assertThat(messageEntity.getChannel()).isSameAs(channel);
         assertThat(messageEntity.getUserId()).isEqualTo(userId);
         verify(messageRepository).save(messageEntity);
@@ -132,7 +132,7 @@ class MessageServiceImplTest {
         MessageEntity parentEntity = new MessageEntity();
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            parentId, "Hello", MessageTypeEnum.TEXT, false, false, now, now
+            parentId, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -143,7 +143,7 @@ class MessageServiceImplTest {
 
         MessageResponseDto result = service.createChannelMessage(channelId, userId, request);
 
-        assertThat(result).isSameAs(expected);
+        assertThat(result).isEqualTo(expected);
         assertThat(messageEntity.getParent()).isSameAs(parentEntity);
     }
 
@@ -204,7 +204,7 @@ class MessageServiceImplTest {
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto dto = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now
+            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -257,7 +257,7 @@ class MessageServiceImplTest {
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto dto = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "hello world", MessageTypeEnum.TEXT, false, false, now, now
+            null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));

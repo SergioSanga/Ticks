@@ -38,7 +38,7 @@ class GetChannelMessagesCommandTest {
         LocalDateTime now = LocalDateTime.now();
         List<MessageResponseDto> expected = List.of(
                 new MessageResponseDto(UUID.randomUUID(), channelId, UUID.randomUUID(), userId,
-                        null, "Hello", MessageTypeEnum.TEXT, false, false, now, now)
+                        null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L)
         );
 
         when(messageService.getChannelMessages(channelId, userId)).thenReturn(expected);

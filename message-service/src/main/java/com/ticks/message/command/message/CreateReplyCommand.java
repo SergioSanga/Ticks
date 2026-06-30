@@ -1,0 +1,64 @@
+package com.ticks.message.command.message;
+
+import com.ticks.message.command.CommandExecutor;
+import com.ticks.message.command.input.CreateReplyInput;
+import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.service.MessageEventPublisher;
+import com.ticks.message.service.MessageService;
+import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
+import com.ticks.message.websocket.event.RealtimeEvent;
+import com.ticks.message.websocket.service.RealtimeEventPublisher;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@Slf4j
+public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, MessageResponseDto> {
+
+    private final MessageService messageService;
+    private final RealtimeEventPublisher realtimeEventPublisher;
+    private final MessageEventPublisher messageEventPublisher;
+
+    public CreateReplyCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
+                              MessageEventPublisher messageEventPublisher) {
+        this.messageService = messageService;
+        this.realtimeEventPublisher = realtimeEventPublisher;
+        this.messageEventPublisher = messageEventPublisher;
+    }
+
+    @Override
+    protected void preExecute(CreateReplyInput input) {
+        log.info("User {} replying to message {} in channel {}", input.userId(), input.messageId(), input.channelId());
+    }
+
+    @Override
+    protected MessageResponseDto onExecute(CreateReplyInput input) {
+        CreateMessageRequestDto requestWithParent = new CreateMessageRequestDto(
+            input.request().content(),
+            input.request().messageType(),
+            input.messageId()
+        );
+        MessageResponseDto response = messageService.createChannelMessage(input.channelId(), input.userId(), requestWithParent);
+        RealtimeEvent<Object> event = RealtimeEvent.now(
+            RealtimeEventTypeEnum.MESSAGE_CREATED,
+            response.workspaceId().toString(),
+            input.channelId().toString(),
+            response
+        );
+        realtimeEventPublisher.publishToChannel(ApiRoutes.TOPIC_CHANNELS + input.channelId(), event);
+        messageEventPublisher.publishMentions(response, input.request().content());
+        List<UUID> threadParticipantIds = messageService.getThreadParticipantIds(input.messageId());
+        messageEventPublisher.publishThreadReply(response, threadParticipantIds);
+        return response;
+    }
+
+    @Override
+    protected void postExecute(MessageResponseDto output) {
+        log.info("Reply {} created in thread {}", output.id(), output.parentId());
+    }
+}

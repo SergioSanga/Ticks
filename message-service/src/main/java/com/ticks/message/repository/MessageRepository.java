@@ -16,6 +16,12 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
 	List<MessageEntity> findByChannel_IdOrderByCreatedAtAsc(UUID channelId);
 
+	List<MessageEntity> findByParent_IdOrderByCreatedAtAsc(UUID parentId);
+
+	List<MessageEntity> findByParent_IdIn(List<UUID> parentIds);
+
+	List<MessageEntity> findByIdOrParent_Id(UUID id, UUID parentId);
+
 	@Query("""
 		SELECT m FROM MessageEntity m
 		WHERE m.channel.id = :channelId

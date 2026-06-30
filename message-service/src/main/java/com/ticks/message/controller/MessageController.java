@@ -1,10 +1,14 @@
 package com.ticks.message.controller;
 
 
+import com.ticks.message.command.input.CreateReplyInput;
 import com.ticks.message.command.input.GetChannelMessagesInput;
+import com.ticks.message.command.input.GetThreadRepliesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendChannelMessageInput;
+import com.ticks.message.command.message.CreateReplyCommand;
 import com.ticks.message.command.message.GetChannelMessagesCommand;
+import com.ticks.message.command.message.GetThreadRepliesCommand;
 import com.ticks.message.command.message.SearchMessagesCommand;
 import com.ticks.message.command.message.SendChannelMessageCommand;
 import com.ticks.message.config.OpenApiConfig;
@@ -54,14 +58,20 @@ public class MessageController {
 	private final SendChannelMessageCommand sendChannelMessageCommand;
 	private final GetChannelMessagesCommand getChannelMessagesCommand;
 	private final SearchMessagesCommand searchMessagesCommand;
+	private final CreateReplyCommand createReplyCommand;
+	private final GetThreadRepliesCommand getThreadRepliesCommand;
 
 	public MessageController(
 		SendChannelMessageCommand sendChannelMessageCommand,
 		GetChannelMessagesCommand getChannelMessagesCommand,
-		SearchMessagesCommand searchMessagesCommand) {
+		SearchMessagesCommand searchMessagesCommand,
+		CreateReplyCommand createReplyCommand,
+		GetThreadRepliesCommand getThreadRepliesCommand) {
 		this.sendChannelMessageCommand = sendChannelMessageCommand;
 		this.getChannelMessagesCommand = getChannelMessagesCommand;
 		this.searchMessagesCommand = searchMessagesCommand;
+		this.createReplyCommand = createReplyCommand;
+		this.getThreadRepliesCommand = getThreadRepliesCommand;
 	}
 
 	@PostMapping
@@ -92,6 +102,38 @@ public class MessageController {
 	) {
 		return ResponseEntity.ok(getChannelMessagesCommand.execute(
                 new GetChannelMessagesInput(channelId, userId)));
+	}
+
+	@GetMapping(ApiRoutes.MESSAGE_REPLIES)
+	@Operation(summary = "Get replies in a thread")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Replies returned successfully"),
+		@ApiResponse(responseCode = "404", description = "Message not found")
+	})
+	public ResponseEntity<List<MessageResponseDto>> replies(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Parent message ID") @PathVariable UUID messageId
+	) {
+		return ResponseEntity.ok(getThreadRepliesCommand.execute(
+			new GetThreadRepliesInput(channelId, messageId, userId)));
+	}
+
+	@PostMapping(ApiRoutes.MESSAGE_REPLIES)
+	@Operation(summary = "Reply to a message in a thread")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Reply created successfully"),
+		@ApiResponse(responseCode = "404", description = "Parent message not found"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this channel")
+	})
+	public ResponseEntity<MessageResponseDto> reply(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Parent message ID") @PathVariable UUID messageId,
+		@Valid @RequestBody CreateMessageRequestDto request
+	) {
+		return ResponseEntity.status(HttpStatus.CREATED).body(
+			createReplyCommand.execute(new CreateReplyInput(channelId, messageId, userId, request)));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGES_SEARCH)

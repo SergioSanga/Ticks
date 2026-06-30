@@ -23,6 +23,7 @@ public final class ApiRoutes {
     public static final String DM_MESSAGES = API_V1 + "/direct-messages/{dmId}/messages";
 
     public static final String MESSAGES_SEARCH = "/search";
+    public static final String MESSAGE_REPLIES = "/{messageId}/replies";
 
     public static final String PRESENCE = API_V1 + "/status";
 

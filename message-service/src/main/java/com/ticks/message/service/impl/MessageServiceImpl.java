@@ -15,7 +15,9 @@ import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
@@ -54,7 +56,7 @@ public class MessageServiceImpl implements MessageService {
 		UUID userId,
 		CreateMessageRequestDto request) {
 
-			ChannelEntity channel = channelRepository.findById(channelId)
+		ChannelEntity channel = channelRepository.findById(channelId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 
 			ensureWorkspaceMember(channel.getWorkspaceId(), userId);
@@ -73,7 +75,7 @@ public class MessageServiceImpl implements MessageService {
         	MessageEntity saved = messageRepository.save(message);
 
 			log.info("User {} created message {} in channel {}", userId, saved.getId(), channelId);
-        	return messageMapper.toResponse(saved);
+        	return withReplyCount(messageMapper.toResponse(saved), 0L);
 	}
 
 	@Override
@@ -85,9 +87,36 @@ public class MessageServiceImpl implements MessageService {
 		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
 
-		return messageRepository.findByChannel_IdOrderByCreatedAtAsc(channelId)
+		List<MessageEntity> messages = messageRepository.findByChannel_IdOrderByCreatedAtAsc(channelId);
+		Map<UUID, Long> replyCounts = replyCountsByParent(messages);
+
+		return messages.stream()
+			.map(message -> withReplyCount(messageMapper.toResponse(message),
+				replyCounts.getOrDefault(message.getId(), 0L)))
+			.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<MessageResponseDto> getThreadReplies(UUID channelId, UUID messageId, UUID userId) {
+		ChannelEntity channel = channelRepository.findById(channelId)
+			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
+		ensureVisibleFor(channel, userId);
+		messageRepository.findById(messageId)
+			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+		return messageRepository.findByParent_IdOrderByCreatedAtAsc(messageId)
 			.stream()
-			.map(messageMapper::toResponse)
+			.map(reply -> withReplyCount(messageMapper.toResponse(reply), 0L))
+			.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<UUID> getThreadParticipantIds(UUID messageId) {
+		return messageRepository.findByIdOrParent_Id(messageId, messageId).stream()
+			.map(MessageEntity::getUserId)
+			.distinct()
 			.toList();
 	}
 
@@ -103,7 +132,26 @@ public class MessageServiceImpl implements MessageService {
 		Page<MessageEntity> page = authorId != null
 			? messageRepository.searchByContentAndAuthor(channelId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
 			: messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable);
-		return page.map(messageMapper::toResponse);
+		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
+	}
+
+	private Map<UUID, Long> replyCountsByParent(List<MessageEntity> messages) {
+		List<UUID> rootIds = messages.stream()
+			.filter(message -> message.getParent() == null)
+			.map(MessageEntity::getId)
+			.toList();
+		if (rootIds.isEmpty()) {
+			return Map.of();
+		}
+		return messageRepository.findByParent_IdIn(rootIds).stream()
+			.collect(Collectors.groupingBy(reply -> reply.getParent().getId(), Collectors.counting()));
+	}
+
+	private MessageResponseDto withReplyCount(MessageResponseDto dto, long replyCount) {
+		return new MessageResponseDto(
+			dto.id(), dto.channelId(), dto.workspaceId(), dto.userId(), dto.parentId(),
+			dto.content(), dto.messageType(), dto.edited(), dto.pinned(),
+			dto.createdAt(), dto.updatedAt(), replyCount);
 	}
 
 	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {

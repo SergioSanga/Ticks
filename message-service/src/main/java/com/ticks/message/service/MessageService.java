@@ -17,6 +17,10 @@ public interface MessageService {
 
 	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId);
 
+	List<MessageResponseDto> getThreadReplies(UUID channelId, UUID messageId, UUID userId);
+
+	List<UUID> getThreadParticipantIds(UUID messageId);
+
 	Page<MessageResponseDto> searchMessages(
 		UUID channelId, UUID userId,
 		String query, LocalDate from,

@@ -52,7 +52,7 @@ class SendChannelMessageCommandTest {
         CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null);
         MessageResponseDto response = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now
+            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
         );
 
         when(messageService.createChannelMessage(channelId, userId, request)).thenReturn(response);
