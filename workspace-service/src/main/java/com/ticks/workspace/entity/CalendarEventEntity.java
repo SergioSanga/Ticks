@@ -13,9 +13,9 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -24,11 +24,13 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@SQLDelete(sql = "UPDATE calendar_events SET deleted = true WHERE id = ?")
+@SQLRestriction("deleted = false")
 @Table(name = "calendar_events", indexes = {
     @Index(name = "idx_calendar_events_workspace", columnList = "workspace_id"),
     @Index(name = "idx_calendar_events_start_time", columnList = "start_time")
 })
-public class CalendarEventEntity {
+public class CalendarEventEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -69,13 +71,7 @@ public class CalendarEventEntity {
     @OneToMany(mappedBy = "event", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<EventAttendeeEntity> attendees = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
-
-    public CalendarEventEntity() {}
+    protected CalendarEventEntity() {}
 
     public CalendarEventEntity(WorkspaceEntity workspace, UUID createdBy, String title,
                         LocalDateTime startTime, LocalDateTime endTime) {
@@ -84,17 +80,6 @@ public class CalendarEventEntity {
         this.title = title;
         this.startTime = startTime;
         this.endTime = endTime;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
     }
 
     public UUID getId() { return id; }
@@ -109,8 +94,7 @@ public class CalendarEventEntity {
     public String getColor() { return color; }
     public String getLocation() { return location; }
     public Set<EventAttendeeEntity> getAttendees() { return attendees; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+
 
     public void updateTitle(String title) { this.title = title; }
     public void updateDescription(String description) { this.description = description; }

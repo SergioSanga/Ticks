@@ -9,11 +9,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
-import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -27,7 +25,7 @@ import java.util.UUID;
         @Index(name = "idx_task_assignees_user", columnList = "user_id")
     }
 )
-public class TaskAssigneeEntity {
+public class TaskAssigneeEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -40,25 +38,17 @@ public class TaskAssigneeEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "assigned_at", nullable = false, updatable = false)
-    private LocalDateTime assignedAt;
-
-    public TaskAssigneeEntity() {}
+    protected TaskAssigneeEntity() {}
 
     public TaskAssigneeEntity(TaskEntity task, UUID userId) {
         this.task = task;
         this.userId = userId;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        assignedAt = LocalDateTime.now();
-    }
-
     public UUID getId() { return id; }
     public TaskEntity getTask() { return task; }
     public UUID getUserId() { return userId; }
-    public LocalDateTime getAssignedAt() { return assignedAt; }
+
 
     @Override
     public boolean equals(Object o) {

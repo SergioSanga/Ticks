@@ -19,6 +19,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import java.time.LocalDate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -208,6 +214,62 @@ class MessageServiceImplTest {
         List<MessageResponseDto> result = service.getChannelMessages(channelId, userId);
 
         assertThat(result).containsExactly(dto);
+    }
+
+    @Test
+    void searchMessagesThrowsWhenChannelNotFound() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 20);
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, pageable))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.channel.notFound");
+    }
+
+    @Test
+    void searchMessagesThrowsWhenPrivateChannelAndUserIsNotMember() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        Pageable pageable = PageRequest.of(0, 20);
+        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+
+        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, pageable))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.channel.notMember");
+    }
+
+    @Test
+    void searchMessagesReturnsPagedResultsForPublicChannel() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        LocalDate from = LocalDate.of(2026, 1, 1);
+        LocalDate to = LocalDate.of(2026, 12, 31);
+        Pageable pageable = PageRequest.of(0, 20);
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        MessageEntity messageEntity = new MessageEntity();
+        MessageResponseDto dto = new MessageResponseDto(
+            UUID.randomUUID(), channelId, workspaceId, userId,
+            null, "hello world", MessageTypeEnum.TEXT, false, false, now, now
+        );
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.searchByContent(
+            channelId, "hello", from.atStartOfDay(), to.atTime(23, 59, 59), pageable))
+            .thenReturn(new PageImpl<>(List.of(messageEntity)));
+        when(messageMapper.toResponse(messageEntity)).thenReturn(dto);
+
+        Page<MessageResponseDto> result = service.searchMessages(channelId, userId, "hello", from, to, pageable);
+
+        assertThat(result.getContent()).containsExactly(dto);
+        assertThat(result.getTotalElements()).isEqualTo(1);
     }
 
     private ChannelEntity publicChannel(UUID workspaceId, UUID channelId) {
