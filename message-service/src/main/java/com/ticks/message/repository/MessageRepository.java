@@ -3,11 +3,27 @@ package com.ticks.message.repository;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import com.ticks.message.entity.MessageEntity;
 
 public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
 	List<MessageEntity> findByChannel_IdOrderByCreatedAtAsc(UUID channelId);
+
+	@Query("""
+		SELECT m FROM MessageEntity m
+		WHERE m.channel.id = :channelId
+		  	AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
+		ORDER BY
+			CASE WHEN LOWER(m.content) = LOWER(:query) THEN 0
+				WHEN LOWER(m.content) LIKE LOWER(CONCAT(:query, '%')) THEN 1
+				ELSE 2 END ASC,
+		  	m.createdAt DESC
+	""")
+	Page<MessageEntity> searchByContent(@Param("channelId") UUID channelId, @Param("query") String query, Pageable pageable);
 }

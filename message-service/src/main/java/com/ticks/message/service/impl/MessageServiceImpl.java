@@ -3,6 +3,9 @@ package com.ticks.message.service.impl;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.service.MessageService;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
@@ -83,6 +86,17 @@ public class MessageServiceImpl implements MessageService {
 			.stream()
 			.map(messageMapper::toResponse)
 			.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, Pageable pageable) {
+		ChannelEntity channel = channelRepository.findById(channelId)
+				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
+		ensureVisibleFor(channel, userId);
+		return messageRepository.searchByContent(channelId, query.trim(), pageable)
+				.map(messageMapper::toResponse);
 	}
 
 	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
