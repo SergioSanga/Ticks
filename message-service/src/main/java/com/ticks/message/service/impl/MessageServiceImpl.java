@@ -93,15 +93,17 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, LocalDate from, LocalDate to, Pageable pageable) {
+	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, LocalDate from, LocalDate to, UUID authorId, Pageable pageable) {
 		ChannelEntity channel = channelRepository.findById(channelId)
 				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
 		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
 		ensureVisibleFor(channel, userId);
-		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.MIN;
-		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.MAX;
-		return messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable)
-				.map(messageMapper::toResponse);
+		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
+		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+		Page<MessageEntity> page = authorId != null
+			? messageRepository.searchByContentAndAuthor(channelId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
+			: messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable);
+		return page.map(messageMapper::toResponse);
 	}
 
 	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {

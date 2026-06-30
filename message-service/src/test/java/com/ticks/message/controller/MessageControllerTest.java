@@ -108,11 +108,33 @@ class MessageControllerTest {
 
         when(searchMessagesCommand.execute(any())).thenReturn(expected);
 
-        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, from, to, pageable);
+        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, from, to, null, pageable);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
-        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, from, to, pageable));
+        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, from, to, null, pageable));
+    }
+
+    @Test
+    void searchWithAuthorMeFiltersToCurrentUser() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        String query = "hello";
+        Pageable pageable = PageRequest.of(0, 20);
+        Page<MessageResponseDto> expected = new PageImpl<>(List.of(
+            new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
+                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
+        ));
+
+        when(searchMessagesCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, null, null, "me", pageable);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, null, null, userId, pageable));
     }
 
     @Test
@@ -130,10 +152,10 @@ class MessageControllerTest {
 
         when(searchMessagesCommand.execute(any())).thenReturn(expected);
 
-        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, null, null, pageable);
+        ResponseEntity<Page<MessageResponseDto>> response = controller.search(userId, channelId, query, null, null, null, pageable);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
-        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, null, null, pageable));
+        verify(searchMessagesCommand).execute(new SearchMessagesInput(channelId, userId, query, null, null, null, pageable));
     }
 }

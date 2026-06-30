@@ -54,12 +54,34 @@ class SearchMessagesCommandTest {
                 null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
         ));
 
-        when(messageService.searchMessages(channelId, userId, query, from, to, pageable)).thenReturn(expected);
+        when(messageService.searchMessages(channelId, userId, query, from, to, null, pageable)).thenReturn(expected);
 
-        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, from, to, pageable));
+        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, from, to, null, pageable));
 
         assertThat(result).isSameAs(expected);
-        verify(messageService).searchMessages(channelId, userId, query, from, to, pageable);
+        verify(messageService).searchMessages(channelId, userId, query, from, to, null, pageable);
+    }
+
+    @Test
+    void executeWithAuthorMeFiltersToCurrentUser() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        String query = "hello";
+        Pageable pageable = PageRequest.of(0, 20);
+        LocalDateTime now = LocalDateTime.now();
+
+        Page<MessageResponseDto> expected = new PageImpl<>(List.of(
+            new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
+                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
+        ));
+
+        when(messageService.searchMessages(channelId, userId, query, null, null, userId, pageable)).thenReturn(expected);
+
+        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, null, null, userId, pageable));
+
+        assertThat(result).isSameAs(expected);
+        verify(messageService).searchMessages(channelId, userId, query, null, null, userId, pageable);
     }
 
     @Test
@@ -76,9 +98,9 @@ class SearchMessagesCommandTest {
                 null, "hello world", MessageTypeEnum.TEXT, false, false, now, now)
         ));
 
-        when(messageService.searchMessages(channelId, userId, query, null, null, pageable)).thenReturn(expected);
+        when(messageService.searchMessages(channelId, userId, query, null, null, null, pageable)).thenReturn(expected);
 
-        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, null, null, pageable));
+        Page<MessageResponseDto> result = command.execute(new SearchMessagesInput(channelId, userId, query, null, null, null, pageable));
 
         assertThat(result).isSameAs(expected);
     }
@@ -92,7 +114,7 @@ class SearchMessagesCommandTest {
         Pageable pageable = PageRequest.of(0, 20);
 
         assertThatThrownBy(() -> command.execute(
-            new SearchMessagesInput(channelId, userId, "hello", from, to, pageable)))
+            new SearchMessagesInput(channelId, userId, "hello", from, to, null, pageable)))
             .isInstanceOf(BadRequestException.class)
             .hasMessageContaining("error.message.search.invalid_date_range");
     }

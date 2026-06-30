@@ -18,8 +18,8 @@ public interface MessageService {
 	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId);
 
 	Page<MessageResponseDto> searchMessages(
-		UUID channelId, UUID userId, 
-		String query, LocalDate from, 
-		LocalDate to, Pageable pageable
+		UUID channelId, UUID userId,
+		String query, LocalDate from,
+		LocalDate to, UUID authorId, Pageable pageable
 	);
 }

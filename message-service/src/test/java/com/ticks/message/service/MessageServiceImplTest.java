@@ -224,7 +224,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, pageable))
+        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, null, pageable))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("error.channel.notFound");
     }
@@ -239,7 +239,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
 
-        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, pageable))
+        assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, null, pageable))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.channel.notMember");
     }
@@ -266,7 +266,7 @@ class MessageServiceImplTest {
             .thenReturn(new PageImpl<>(List.of(messageEntity)));
         when(messageMapper.toResponse(messageEntity)).thenReturn(dto);
 
-        Page<MessageResponseDto> result = service.searchMessages(channelId, userId, "hello", from, to, pageable);
+        Page<MessageResponseDto> result = service.searchMessages(channelId, userId, "hello", from, to, null, pageable);
 
         assertThat(result.getContent()).containsExactly(dto);
         assertThat(result.getTotalElements()).isEqualTo(1);
