@@ -16,4 +16,5 @@ public final class ApiRoutes {
     public static final String WORKSPACE_MEMBER_ROLE = "/{id}/members/{userId}/role";
     public static final String WORKSPACE_MEMBER_REACTIVATE = "/{id}/members/{userId}/reactivate";
     public static final String INTERNAL_WORKSPACE_MEMBER_ROLE = "/workspaces/{workspaceId}/members/{userId}/role";
+    public static final String TASKS = "/{workspaceId}/tasks";
 }
