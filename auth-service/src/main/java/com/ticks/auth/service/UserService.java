@@ -7,11 +7,14 @@ import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.enums.UserStatus;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface UserService {
 
     UserResponse getUserById(UUID userId);
+
+    List<UserResponse> getUsersBatch(List<UUID> userIds);
 
     UsernameAvailabilityResponse isUsernameAvailable(String username);
 

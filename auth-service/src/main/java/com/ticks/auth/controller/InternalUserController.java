@@ -24,16 +24,6 @@ public class InternalUserController {
 
     @PostMapping(ApiRoutes.USERS_BATCH)
     public ResponseEntity<List<UserResponse>> getUsersBatch(@RequestBody List<UUID> userIds) {
-        List<UserResponse> users = userIds.stream()
-                .map(userId -> {
-                    try {
-                        return userService.getUserById(userId);
-                    } catch (Exception e) {
-                        return null;
-                    }
-                })
-                .filter(u -> u != null)
-                .toList();
-        return ResponseEntity.ok(users);
+        return ResponseEntity.ok(userService.getUsersBatch(userIds));
     }
 }

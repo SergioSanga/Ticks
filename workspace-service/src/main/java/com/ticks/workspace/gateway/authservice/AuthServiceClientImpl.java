@@ -27,14 +27,9 @@ public class AuthServiceClientImpl implements AuthServiceClient {
         if (userIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        try {
-            log.debug("Fetching {} users from auth-service", userIds.size());
-            List<UserResponse> users = feignClient.getUsersBatch(userIds);
-            return users.stream()
-                    .collect(Collectors.toMap(UserResponse::id, Function.identity()));
-        } catch (Exception e) {
-            log.warn("Failed to fetch users from auth-service", e);
-            return Collections.emptyMap();
-        }
+        log.debug("Fetching {} users from auth-service", userIds.size());
+        List<UserResponse> users = feignClient.getUsersBatch(userIds);
+        return users.stream()
+                .collect(Collectors.toMap(UserResponse::id, Function.identity()));
     }
 }
