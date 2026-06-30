@@ -1,15 +1,19 @@
 package com.ticks.message.service;
 
 import com.ticks.message.constants.KafkaTopics;
+import com.ticks.message.constants.LinkTypeEnum;
+import com.ticks.message.constants.NotificationTypeEnum;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.event.NotificationEvent;
+import com.ticks.message.i18n.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -22,9 +26,11 @@ public class MessageEventPublisher {
     private static final Pattern UUID_MENTION = Pattern.compile("@([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})");
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final MessageManager messageManager;
 
-    public MessageEventPublisher(KafkaTemplate<String, Object> kafkaTemplate) {
+    public MessageEventPublisher(KafkaTemplate<String, Object> kafkaTemplate, MessageManager messageManager) {
         this.kafkaTemplate = kafkaTemplate;
+        this.messageManager = messageManager;
     }
 
     public void publishMentions(MessageResponseDto message, String content) {
@@ -36,10 +42,10 @@ public class MessageEventPublisher {
                         recipientId,
                         message.userId(),
                         message.workspaceId(),
-                        "MENTION",
-                        "You were mentioned",
+                        NotificationTypeEnum.MENTION.name(),
+                        messageManager.getMessage("notification.mention.title"),
                         trimContent(message.content()),
-                        "MESSAGE",
+                        LinkTypeEnum.MESSAGE.name(),
                         message.id(),
                         LocalDateTime.now(),
                         null
@@ -55,14 +61,35 @@ public class MessageEventPublisher {
                 message.recipientId(),
                 message.senderId(),
                 message.workspaceId(),
-                "DM",
-                "New direct message",
+                NotificationTypeEnum.DM.name(),
+                messageManager.getMessage("notification.directMessage.title"),
                 trimContent(message.content()),
-                "MESSAGE",
+                LinkTypeEnum.MESSAGE.name(),
                 message.id(),
                 LocalDateTime.now(),
                 null
         ));
+    }
+
+    public void publishThreadReply(MessageResponseDto reply, List<UUID> threadParticipantIds) {
+        for (UUID recipientId : threadParticipantIds) {
+            if (!recipientId.equals(reply.userId())) {
+                publish(new NotificationEvent(
+                        UUID.randomUUID().toString(),
+                        KafkaTopics.MESSAGE_REPLY_CREATED,
+                        recipientId,
+                        reply.userId(),
+                        reply.workspaceId(),
+                        NotificationTypeEnum.MESSAGE.name(),
+                        messageManager.getMessage("notification.threadReply.title"),
+                        trimContent(reply.content()),
+                        LinkTypeEnum.MESSAGE.name(),
+                        reply.parentId(),
+                        LocalDateTime.now(),
+                        null
+                ));
+            }
+        }
     }
 
     public void publishReactionCreated(UUID recipientUserId, UUID actorUserId, UUID workspaceId, UUID messageId, String emoji) {
@@ -72,10 +99,10 @@ public class MessageEventPublisher {
                 recipientUserId,
                 actorUserId,
                 workspaceId,
-                "REACTION",
-                "New reaction",
-                "Reacted with " + emoji,
-                "MESSAGE",
+                NotificationTypeEnum.REACTION.name(),
+                messageManager.getMessage("notification.reaction.title"),
+                messageManager.getMessage("notification.reaction.message", emoji),
+                LinkTypeEnum.MESSAGE.name(),
                 messageId,
                 LocalDateTime.now(),
                 null

@@ -14,6 +14,7 @@ public interface MessageMapper {
 	@Mapping(source = "channel.id", target = "channelId")
 	@Mapping(source = "channel.workspaceId", target = "workspaceId")
 	@Mapping(source = "parent.id", target = "parentId")
+	@Mapping(target = "replyCount", ignore = true)
 	MessageResponseDto toResponse(MessageEntity entity);
 
 	@Mapping(target = "id", ignore = true)

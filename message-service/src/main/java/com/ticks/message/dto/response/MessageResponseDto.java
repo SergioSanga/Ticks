@@ -38,5 +38,8 @@ public record MessageResponseDto(
     LocalDateTime createdAt,
 
     @Schema(description = "Last update timestamp")
-    LocalDateTime updatedAt
+    LocalDateTime updatedAt,
+
+    @Schema(description = "Number of replies in this message's thread")
+    Long replyCount
 ) {}
