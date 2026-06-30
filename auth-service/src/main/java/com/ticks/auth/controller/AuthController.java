@@ -18,6 +18,10 @@ import com.ticks.auth.dto.request.VerifyResetCodeRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.dto.response.UserResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(ApiRoutes.AUTH)
+@Tag(name = "Authentication", description = "Public authentication endpoints")
 public class AuthController {
 
     private final RegisterCommand registerCommand;
@@ -56,38 +61,73 @@ public class AuthController {
     }
 
     @PostMapping(ApiRoutes.REGISTER)
+    @Operation(summary = "Register new user")
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "User registered successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid input"),
+        @ApiResponse(responseCode = "409", description = "Email or username already in use")
+    })
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registerCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.LOGIN)
+    @Operation(summary = "Login with email and password")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Login successful, returns JWT tokens"),
+        @ApiResponse(responseCode = "401", description = "Invalid credentials")
+    })
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(loginCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.REFRESH)
+    @Operation(summary = "Refresh access token using refresh token")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Tokens refreshed successfully"),
+        @ApiResponse(responseCode = "401", description = "Invalid or expired refresh token")
+    })
     public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return ResponseEntity.ok(refreshCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.LOGOUT)
+    @Operation(summary = "Logout and invalidate refresh token")
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Logged out successfully"),
+        @ApiResponse(responseCode = "401", description = "Invalid token")
+    })
     public ResponseEntity<Void> logout(@Valid @RequestBody LogoutRequest request) {
         logoutCommand.execute(request);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping(ApiRoutes.FORGOT_PASSWORD)
+    @Operation(summary = "Request password reset code via email")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Reset code sent (if email exists)")
+    })
     public ResponseEntity<ResetChallengeResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         return ResponseEntity.ok(forgotPasswordCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.VERIFY_RESET_CODE)
+    @Operation(summary = "Verify password reset code")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Code verified successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid or expired code")
+    })
     public ResponseEntity<Void> verifyResetCode(@Valid @RequestBody VerifyResetCodeRequest request) {
         verifyResetCodeCommand.execute(request);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping(ApiRoutes.RESET_PASSWORD)
+    @Operation(summary = "Complete password reset with verified code")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Password reset successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid or expired challenge")
+    })
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         resetPasswordCommand.execute(request);
         return ResponseEntity.ok().build();

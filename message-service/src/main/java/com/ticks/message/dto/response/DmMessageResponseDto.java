@@ -1,21 +1,39 @@
 package com.ticks.message.dto.response;
 
+import com.ticks.message.constants.MessageTypeEnum;
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-import com.ticks.message.constants.MessageTypeEnum;
-
 public record DmMessageResponseDto(
-	UUID id,
-	UUID dmId,
-	UUID workspaceId,
-	UUID senderId,
-	UUID recipientId,
-	String content,
-	MessageTypeEnum messageType,
-	Boolean edited,
-	LocalDateTime createdAt,
-	LocalDateTime updatedAt
-) {
+    @Schema(description = "Message ID")
+    UUID id,
 
-}
+    @Schema(description = "DM conversation ID")
+    UUID dmId,
+
+    @Schema(description = "Workspace ID")
+    UUID workspaceId,
+
+    @Schema(description = "Sender user ID")
+    UUID senderId,
+
+    @Schema(description = "Recipient user ID")
+    UUID recipientId,
+
+    @Schema(description = "Message content")
+    String content,
+
+    @Schema(description = "Message type", example = "TEXT")
+    MessageTypeEnum messageType,
+
+    @Schema(description = "Whether the message has been edited")
+    Boolean edited,
+
+    @Schema(description = "Creation timestamp")
+    LocalDateTime createdAt,
+
+    @Schema(description = "Last update timestamp")
+    LocalDateTime updatedAt
+) {}

@@ -2,47 +2,78 @@ package com.ticks.message.controller;
 
 
 import com.ticks.message.command.input.GetChannelMessagesInput;
+import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.command.message.GetChannelMessagesCommand;
+import com.ticks.message.command.message.SearchMessagesCommand;
 import com.ticks.message.command.message.SendChannelMessageCommand;
+import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.constants.SecurityConstants;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(ApiRoutes.CHANNEL_MESSAGES)
+@Validated
+@Tag(name = "Messages", description = "Channel message endpoints")
+@SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
 public class MessageController {
 
 	private final SendChannelMessageCommand sendChannelMessageCommand;
 	private final GetChannelMessagesCommand getChannelMessagesCommand;
+	private final SearchMessagesCommand searchMessagesCommand;
 
 	public MessageController(
 		SendChannelMessageCommand sendChannelMessageCommand,
-		GetChannelMessagesCommand getChannelMessagesCommand) {
+		GetChannelMessagesCommand getChannelMessagesCommand,
+		SearchMessagesCommand searchMessagesCommand) {
 		this.sendChannelMessageCommand = sendChannelMessageCommand;
 		this.getChannelMessagesCommand = getChannelMessagesCommand;
+		this.searchMessagesCommand = searchMessagesCommand;
 	}
 
 	@PostMapping
+	@Operation(summary = "Send a message to a channel")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Message sent successfully"),
+		@ApiResponse(responseCode = "400", description = "Invalid input"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this channel")
+	})
 	public ResponseEntity<MessageResponseDto> send(
-		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@PathVariable UUID channelId,
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
 		@Valid @RequestBody CreateMessageRequestDto request
 	) {
 		MessageResponseDto response = sendChannelMessageCommand.execute(
@@ -51,11 +82,33 @@ public class MessageController {
 	}
 
 	@GetMapping
+	@Operation(summary = "Get messages from a channel")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Messages returned successfully")
+	})
 	public ResponseEntity<List<MessageResponseDto>> list(
-		@RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@PathVariable UUID channelId
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId
 	) {
 		return ResponseEntity.ok(getChannelMessagesCommand.execute(
                 new GetChannelMessagesInput(channelId, userId)));
+	}
+
+	@GetMapping(ApiRoutes.MESSAGES_SEARCH)
+	@Operation(summary = "Search messages in a channel by text")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Search results returned"),
+		@ApiResponse(responseCode = "400", description = "Query too short or invalid")
+	})
+	public ResponseEntity<Page<MessageResponseDto>> search(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@NotBlank @Size(min = 2, message = "{validation.message.search.query_too_short}") @RequestParam String query,
+		@RequestParam(required = false) LocalDate from,
+		@RequestParam(required = false) LocalDate to,
+		@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
+	) {
+		return ResponseEntity.ok(searchMessagesCommand.execute(
+			new SearchMessagesInput(channelId, userId, query, from, to, pageable)));
 	}
 }

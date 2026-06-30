@@ -111,16 +111,29 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(error);
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        log.warn(LOG_BAD_REQUEST, request.getRequestURI(), ex.getMessage());
+        ApiError error = new ApiError(
+                HttpStatus.BAD_REQUEST.value(),
+                messageManager.getMessage("error.summary.invalidParams"),
+                messageManager.getMessage("error.typeMismatch.invalidFormat", ex.getName()),
+                request.getRequestURI()
+        );
+        return ResponseEntity.badRequest().body(error);
+    }
+
     @ExceptionHandler({
             MissingRequestHeaderException.class,
-            MethodArgumentTypeMismatchException.class,
             HttpMessageNotReadableException.class
     })
     public ResponseEntity<ApiError> handleBadRequest(
             Exception ex,
             HttpServletRequest request
     ) {
-
         log.warn(LOG_BAD_REQUEST, request.getRequestURI(), ex.getMessage());
         ApiError error = new ApiError(
                 HttpStatus.BAD_REQUEST.value(),
@@ -128,7 +141,6 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 request.getRequestURI()
         );
-
         return ResponseEntity.badRequest().body(error);
     }
 

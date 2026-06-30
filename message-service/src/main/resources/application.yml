@@ -61,6 +61,7 @@ spring:
   messages:
     basename: messages
     encoding: UTF-8
+    fallback-to-system-locale: false
 
 application:
   security:
