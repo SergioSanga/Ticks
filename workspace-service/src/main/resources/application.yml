@@ -1,5 +1,5 @@
 server:
-  port: 8083
+  port: ${SERVER_PORT:0}
 
 spring:
   profiles:
@@ -9,7 +9,7 @@ spring:
     name: workspace-service
 
   config:
-    import: optional:configserver:http://config-server:8888
+    import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:8888
 
   messages:
     basename: messages
