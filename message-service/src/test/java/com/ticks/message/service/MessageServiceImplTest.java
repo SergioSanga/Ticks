@@ -27,6 +27,7 @@ import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,6 +35,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -175,7 +177,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getChannelMessages(channelId, userId))
+        assertThatThrownBy(() -> service.getChannelMessages(channelId, userId, null, 50))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("error.channel.notFound");
     }
@@ -189,7 +191,7 @@ class MessageServiceImplTest {
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
 
-        assertThatThrownBy(() -> service.getChannelMessages(channelId, userId))
+        assertThatThrownBy(() -> service.getChannelMessages(channelId, userId, null, 50))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.channel.notMember");
     }
@@ -208,10 +210,11 @@ class MessageServiceImplTest {
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByChannel_IdOrderByCreatedAtAsc(channelId)).thenReturn(List.of(messageEntity));
+        when(messageRepository.findByChannel_IdOrderByCreatedAtDesc(eq(channelId), any(Pageable.class)))
+            .thenReturn(new ArrayList<>(List.of(messageEntity)));
         when(messageMapper.toResponse(messageEntity)).thenReturn(dto);
 
-        List<MessageResponseDto> result = service.getChannelMessages(channelId, userId);
+        List<MessageResponseDto> result = service.getChannelMessages(channelId, userId, null, 50);
 
         assertThat(result).containsExactly(dto);
     }

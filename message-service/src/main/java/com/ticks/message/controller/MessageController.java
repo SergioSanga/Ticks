@@ -25,10 +25,13 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -92,16 +95,18 @@ public class MessageController {
 	}
 
 	@GetMapping
-	@Operation(summary = "Get messages from a channel")
+	@Operation(summary = "Get messages from a channel, paginated by cursor")
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Messages returned successfully")
 	})
 	public ResponseEntity<List<MessageResponseDto>> list(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(description = "Return messages created before this timestamp") @RequestParam(required = false) LocalDateTime before,
+		@Parameter(description = "Page size") @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit
 	) {
 		return ResponseEntity.ok(getChannelMessagesCommand.execute(
-                new GetChannelMessagesInput(channelId, userId)));
+                new GetChannelMessagesInput(channelId, userId, before, limit)));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGE_REPLIES)

@@ -92,11 +92,11 @@ class MessageControllerTest {
 
         when(getChannelMessagesCommand.execute(any())).thenReturn(expected);
 
-        ResponseEntity<List<MessageResponseDto>> response = controller.list(userId, channelId);
+        ResponseEntity<List<MessageResponseDto>> response = controller.list(userId, channelId, null, 50);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
-        verify(getChannelMessagesCommand).execute(new GetChannelMessagesInput(channelId, userId));
+        verify(getChannelMessagesCommand).execute(new GetChannelMessagesInput(channelId, userId, null, 50));
     }
 
     @Test
