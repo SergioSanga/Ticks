@@ -21,7 +21,7 @@ public class UserStatusController {
         this.userStatusService = userStatusService;
     }
 
-    @MessageMapping(ApiRoutes.APP_STATUS)
+    @MessageMapping(ApiRoutes.STATUS)
     public void updateStatus(
             @Payload(required = false) StatusRequest request,
             Principal principal
