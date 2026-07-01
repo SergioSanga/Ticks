@@ -1,4 +1,4 @@
-package com.ticks.auth.service;
+package com.ticks.auth.integration;
 
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.request.RegisterRequest;
@@ -29,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
 @ActiveProfiles("test")
-class AuthServiceIntegrationTest {
+class AuthServiceIT {
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
