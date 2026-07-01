@@ -19,8 +19,12 @@ public final class ApiRoutes {
     public static final String WS_ERRORS = QUEUE_DEST + "/errors";
     public static final String WS_TEST_REPLY = QUEUE_DEST + WS_TEST;
 
-    // --- Status ---
-    public static final String APP_STATUS = APP_PREFIX + "/status";
+    // --- Status (client sends to APP_PREFIX + this path; Spring strips APP_PREFIX before @MessageMapping matching) ---
+    public static final String STATUS = "/status";
+
+    // --- Typing (client sends to APP_PREFIX + this path; Spring strips APP_PREFIX before @MessageMapping matching) ---
+    public static final String TYPING_START = "/channels/{channelId}/typing/start";
+    public static final String TYPING_STOP = "/channels/{channelId}/typing/stop";
 
     // --- Presence topics ---
     public static final String TOPIC_PRESENCE = TOPIC_DEST + "/presence";
