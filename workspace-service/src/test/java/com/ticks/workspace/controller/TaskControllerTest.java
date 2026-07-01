@@ -1,0 +1,64 @@
+package com.ticks.workspace.controller;
+
+import com.ticks.workspace.command.input.CreateTaskInput;
+import com.ticks.workspace.command.task.CreateTaskCommand;
+import com.ticks.workspace.dto.request.CreateTaskRequestDto;
+import com.ticks.workspace.dto.response.TaskAssigneeDto;
+import com.ticks.workspace.dto.response.TaskResponseDto;
+import com.ticks.workspace.enums.TaskPriority;
+import com.ticks.workspace.enums.TaskStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TaskControllerTest {
+
+    @Mock
+    private CreateTaskCommand createTaskCommand;
+
+    private TaskController controller;
+
+    @BeforeEach
+    void setUp() {
+        controller = new TaskController(createTaskCommand);
+    }
+
+    @Test
+    void createExecutesCommandAndReturnsCreatedResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        CreateTaskRequestDto request = new CreateTaskRequestDto(
+                "Implement login", "Description", TaskPriority.HIGH,
+                LocalDate.now(), null, null, null
+        );
+        TaskResponseDto commandResponse = new TaskResponseDto(
+                UUID.randomUUID(), workspaceId, "Implement login", "Description",
+                TaskStatus.TODO, TaskPriority.HIGH, LocalDate.now(), null,
+                userId, "johndoe", "John Doe", null, null,
+                List.of(), LocalDateTime.now(), LocalDateTime.now()
+        );
+
+        when(createTaskCommand.execute(any())).thenReturn(commandResponse);
+
+        ResponseEntity<TaskResponseDto> response = controller.create(workspaceId, request, userId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(response.getBody()).isSameAs(commandResponse);
+        verify(createTaskCommand).execute(new CreateTaskInput(workspaceId, userId, request));
+    }
+}

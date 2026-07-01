@@ -1,0 +1,142 @@
+package com.ticks.workspace.service;
+
+import com.ticks.workspace.dto.request.CreateTaskRequestDto;
+import com.ticks.workspace.dto.response.TaskAssigneeDto;
+import com.ticks.workspace.dto.response.TaskResponseDto;
+import com.ticks.workspace.entity.TaskAssigneeEntity;
+import com.ticks.workspace.entity.TaskEntity;
+import com.ticks.workspace.entity.WorkspaceEntity;
+import com.ticks.workspace.enums.TaskPriority;
+import com.ticks.workspace.enums.TaskStatus;
+import com.ticks.workspace.exception.ForbiddenException;
+import com.ticks.workspace.exception.NotFoundException;
+import com.ticks.workspace.gateway.authservice.AuthServiceClient;
+import com.ticks.workspace.gateway.authservice.dto.response.UserResponse;
+import com.ticks.workspace.repository.TaskRepository;
+import com.ticks.workspace.repository.WorkspaceMemberRepository;
+import com.ticks.workspace.repository.WorkspaceRepository;
+import com.ticks.workspace.service.impl.TaskServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class TaskServiceImplTest {
+
+    @Mock
+    private TaskRepository taskRepository;
+
+    @Mock
+    private WorkspaceRepository workspaceRepository;
+
+    @Mock
+    private WorkspaceMemberRepository workspaceMemberRepository;
+
+    @Mock
+    private WorkspaceEventPublisher workspaceEventPublisher;
+
+    @Mock
+    private AuthServiceClient authServiceClient;
+
+    private TaskServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        service = new TaskServiceImpl(
+                taskRepository, workspaceRepository, workspaceMemberRepository,
+                workspaceEventPublisher, authServiceClient
+        );
+    }
+
+    @Test
+    void createSavesTaskAndReturnsResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID assigneeId = UUID.randomUUID();
+        CreateTaskRequestDto request = new CreateTaskRequestDto(
+                "Implement login", "Auth feature", TaskPriority.HIGH,
+                LocalDate.now(), null, null, Set.of(assigneeId)
+        );
+        WorkspaceEntity workspace = workspaceWithId(workspaceId, userId);
+        TaskEntity task = new TaskEntity(workspace, userId, "Implement login");
+        TaskEntity saved = new TaskEntity(workspace, userId, "Implement login");
+        TaskAssigneeEntity assignee = new TaskAssigneeEntity(saved, assigneeId);
+        saved.addAssignee(assignee);
+        UserResponse creatorUser = new UserResponse(userId, "johndoe", "john@test.com", "John Doe", null, null, null, null);
+        UserResponse assigneeUser = new UserResponse(assigneeId, "janedoe", "jane@test.com", "Jane Doe", null, null, null, null);
+        TaskResponseDto expected = new TaskResponseDto(
+                saved.getId(), workspaceId, "Implement login", "Auth feature",
+                TaskStatus.TODO, TaskPriority.HIGH, LocalDate.now(), null,
+                userId, "johndoe", "John Doe", null, null,
+                List.of(new TaskAssigneeDto(assignee.getId(), assigneeId, "janedoe", "Jane Doe")),
+                LocalDateTime.now(), LocalDateTime.now()
+        );
+
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(taskRepository.save(any(TaskEntity.class))).thenReturn(saved);
+        when(authServiceClient.getUsersBatch(any())).thenReturn(Map.of(userId, creatorUser, assigneeId, assigneeUser));
+
+        TaskResponseDto result = service.create(request, workspaceId, userId);
+
+        assertThat(result.workspaceId()).isEqualTo(workspaceId);
+        assertThat(result.title()).isEqualTo("Implement login");
+        assertThat(result.createdBy()).isEqualTo(userId);
+        assertThat(result.assignees()).hasSize(1);
+        verify(workspaceEventPublisher).publishTaskAssigned(workspaceId, saved.getId(), assigneeId, userId, "Implement login");
+    }
+
+    @Test
+    void createThrowsWhenWorkspaceNotFound() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        CreateTaskRequestDto request = new CreateTaskRequestDto("Task", null, null, null, null, null, null);
+
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.create(request, workspaceId, userId))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("error.workspace.not_found");
+    }
+
+    @Test
+    void createThrowsWhenUserNotMember() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID ownerId = UUID.randomUUID();
+        CreateTaskRequestDto request = new CreateTaskRequestDto("Task", null, null, null, null, null, null);
+        WorkspaceEntity workspace = workspaceWithId(workspaceId, ownerId);
+
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspaceId, userId))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.create(request, workspaceId, userId))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("error.workspace.access_denied");
+    }
+
+    private WorkspaceEntity workspaceWithId(UUID id, UUID ownerId) {
+        WorkspaceEntity workspace = new WorkspaceEntity("Team", "team", null, "CODE", ownerId) {
+            @Override
+            public UUID getId() { return id; }
+        };
+        return workspace;
+    }
+}
