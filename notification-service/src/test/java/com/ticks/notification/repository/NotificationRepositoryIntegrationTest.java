@@ -93,7 +93,7 @@ class NotificationRepositoryIntegrationTest {
         var read = buildNotification(UUID.randomUUID(), userIdA, "Read", true);
         repository.save(read);
 
-        Page<NotificationEntity> result = repository.findByUserIdAndDeletedFalseAndReadFalse(userIdA, Pageable.ofSize(10));
+        Page<NotificationEntity> result = repository.findUnreadByUserId(userIdA, Pageable.ofSize(10));
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getId()).isEqualTo(existingId);

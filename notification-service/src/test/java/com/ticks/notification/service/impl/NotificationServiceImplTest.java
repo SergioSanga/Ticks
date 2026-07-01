@@ -180,13 +180,13 @@ class NotificationServiceImplTest {
     void findAllByUser_withUnreadTrue_returnsOnlyUnread() {
         Page<NotificationEntity> page = new PageImpl<>(List.of(entity));
         Pageable pageable = Pageable.ofSize(10);
-        when(notificationRepository.findByUserIdAndDeletedFalseAndReadFalse(userId, pageable))
+        when(notificationRepository.findUnreadByUserId(userId, pageable))
                 .thenReturn(page);
 
         Page<NotificationResponseDto> result = service.findAllByUser(userId, pageable, true);
 
         assertThat(result.getContent()).hasSize(1);
-        verify(notificationRepository).findByUserIdAndDeletedFalseAndReadFalse(userId, pageable);
+        verify(notificationRepository).findUnreadByUserId(userId, pageable);
     }
 
     @Test
