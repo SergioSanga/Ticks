@@ -72,7 +72,11 @@ public class NotificationServiceImpl implements NotificationService {
     @Override
     public Page<NotificationResponseDto> findAllByUser(UUID userId, Pageable pageable, Boolean unread) {
         if (Boolean.TRUE.equals(unread)) {
-            return notificationRepository.findByUserIdAndDeletedFalseAndReadFalse(userId, pageable)
+            return notificationRepository.findUnreadByUserId(userId, pageable)
+                    .map(notificationMapper::toResponse);
+        }
+        if (Boolean.FALSE.equals(unread)) {
+            return notificationRepository.findReadByUserId(userId, pageable)
                     .map(notificationMapper::toResponse);
         }
         return notificationRepository.findByUserIdAndDeletedFalse(userId, pageable)
