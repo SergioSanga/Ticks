@@ -45,7 +45,7 @@ export class PasswordResetStepperComponent {
   readonly error = this.store.selectSignal(selectAuthError);
   readonly challengeToken = this.store.selectSignal(selectAuthChallengeToken);
 
-  readonly stepLabels = ['Email', 'Verify', 'Password'];
+  readonly stepLabels = ['Correo', 'Verificar', 'Contraseña'];
   readonly currentStep = signal(1);
   readonly CODE_INPUT = CODE_INPUT;
   readonly FORM_FIELD_NAMES = FORM_FIELD_NAMES;
