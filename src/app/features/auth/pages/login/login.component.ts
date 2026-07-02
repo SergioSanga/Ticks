@@ -70,7 +70,7 @@ export class LoginComponent {
   readonly confirmPasswordMatcher = new ConfirmPasswordErrorStateMatcher();
 
   readonly loginForm: FormGroup = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required]],
     password: ['', [Validators.required, Validators.minLength(8)]],
     rememberMe: [false],
   });
