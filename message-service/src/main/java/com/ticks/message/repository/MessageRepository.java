@@ -2,6 +2,7 @@ package com.ticks.message.repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -15,6 +16,8 @@ import com.ticks.message.entity.MessageEntity;
 public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
 	List<MessageEntity> findByChannel_IdOrderByCreatedAtDesc(UUID channelId, Pageable pageable);
+
+	Optional<MessageEntity> findByIdAndChannel_Id(UUID id, UUID channelId);
 
 	List<MessageEntity> findByChannel_IdAndCreatedAtBeforeOrderByCreatedAtDesc(
 		UUID channelId, LocalDateTime before, Pageable pageable);

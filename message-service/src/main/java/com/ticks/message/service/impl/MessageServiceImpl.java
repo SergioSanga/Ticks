@@ -24,6 +24,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.mapper.MessageMapper;
 import com.ticks.message.entity.ChannelEntity;
@@ -78,6 +79,35 @@ public class MessageServiceImpl implements MessageService {
 
 			log.info("User {} created message {} in channel {}", userId, saved.getId(), channelId);
         	return withReplyCount(messageMapper.toResponse(saved), 0L);
+	}
+
+	@Override
+	@Transactional
+	public MessageResponseDto editChannelMessage(
+		UUID channelId,
+		UUID messageId,
+		UUID userId,
+		UpdateMessageRequestDto request) {
+
+		ChannelEntity channel = channelRepository.findById(channelId)
+				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+
+		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
+		ensureVisibleFor(channel, userId);
+
+		MessageEntity message = messageRepository.findByIdAndChannel_Id(messageId, channelId)
+				.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+
+		if (!userId.equals(message.getUserId())) {
+			throw new ForbiddenException("error.message.edit.forbidden");
+		}
+
+		messageMapper.updateEntityFromRequest(request, message);
+		message.setEdited(true);
+
+		MessageEntity saved = messageRepository.save(message);
+
+		return withReplyCount(messageMapper.toResponse(saved), replyCountFor(saved));
 	}
 
 	@Override
@@ -152,6 +182,13 @@ public class MessageServiceImpl implements MessageService {
 		}
 		return messageRepository.findByParent_IdIn(rootIds).stream()
 			.collect(Collectors.groupingBy(reply -> reply.getParent().getId(), Collectors.counting()));
+	}
+
+	private long replyCountFor(MessageEntity message) {
+		if (message.getParent() != null) {
+			return 0L;
+		}
+		return messageRepository.findByParent_IdIn(List.of(message.getId())).size();
 	}
 
 	private MessageResponseDto withReplyCount(MessageResponseDto dto, long replyCount) {

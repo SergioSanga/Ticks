@@ -3,6 +3,7 @@ package com.ticks.message.service;
 import com.ticks.message.constants.ChannelTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.entity.ChannelEntity;
 import com.ticks.message.entity.ChannelMemberEntity;
@@ -168,6 +169,111 @@ class MessageServiceImplTest {
             .hasMessageContaining("error.message.parentNotFound");
 
         verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void editChannelMessageThrowsWhenChannelNotFound() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.channel.notFound");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void editChannelMessageThrowsWhenPrivateChannelAndUserIsNotMember() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+
+        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.channel.notMember");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void editChannelMessageThrowsWhenMessageNotFound() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.message.notFound");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void editChannelMessageThrowsWhenUserIsNotAuthor() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        MessageEntity existing = new MessageEntity();
+        existing.setUserId(UUID.randomUUID());
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.message.edit.forbidden");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void editChannelMessageUpdatesContentAndMarksEdited() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited content");
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        MessageEntity existing = new MessageEntity();
+        existing.setId(messageId);
+        existing.setUserId(userId);
+        MessageResponseDto expected = new MessageResponseDto(
+            messageId, channelId, workspaceId, userId,
+            null, "Edited content", MessageTypeEnum.TEXT, true, false, now, now, 0L
+        );
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+        when(messageRepository.findByParent_IdIn(any())).thenReturn(List.of());
+        when(messageRepository.save(existing)).thenReturn(existing);
+        when(messageMapper.toResponse(existing)).thenReturn(expected);
+
+        MessageResponseDto result = service.editChannelMessage(channelId, messageId, userId, request);
+
+        assertThat(result).isEqualTo(expected);
+        assertThat(existing.getEdited()).isTrue();
+        verify(messageMapper).updateEntityFromRequest(request, existing);
+        verify(messageRepository).save(existing);
     }
 
     @Test

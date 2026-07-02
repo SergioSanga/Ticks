@@ -5,24 +5,38 @@ import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.constants.SecurityConstants;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.converter.MappingJackson2MessageConverter;
+import org.springframework.messaging.simp.stomp.StompFrameHandler;
+import org.springframework.messaging.simp.stomp.StompHeaders;
+import org.springframework.messaging.simp.stomp.StompSession;
+import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.kafka.ConfluentKafkaContainer;
@@ -30,8 +44,16 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 
+import javax.crypto.SecretKey;
+import java.lang.reflect.Type;
+import java.time.Instant;
+import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -76,6 +98,12 @@ class ChannelMessagingFlowIT {
 
     @MockBean
     private WorkspaceServiceClient workspaceServiceClient;
+
+    @LocalServerPort
+    private int port;
+
+    @Value("${application.security.jwt.secret-key}")
+    private String jwtSecretKey;
 
     private static final UUID WORKSPACE_ID = UUID.randomUUID();
 
@@ -145,6 +173,69 @@ class ChannelMessagingFlowIT {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).hasSize(2);
+    }
+
+    @Test
+    void editMessage_broadcastsUpdateOverWebSocket() throws Exception {
+        UUID userId = UUID.randomUUID();
+        UUID channelId = createChannel(userId, "edit-ws-test-channel").id();
+        MessageResponseDto message = sendMessage(userId, channelId, "Original content", null);
+
+        BlockingQueue<Map<String, Object>> receivedFrames = new LinkedBlockingQueue<>();
+        StompSession session = connectStompSession(userId);
+        session.subscribe("/topic/channels/" + channelId, new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders headers) {
+                return Map.class;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public void handleFrame(StompHeaders headers, Object payload) {
+                receivedFrames.add((Map<String, Object>) payload);
+            }
+        });
+        Thread.sleep(300);
+
+        ResponseEntity<MessageResponseDto> editResponse = rest.exchange(
+                "/api/v1/channels/" + channelId + "/messages/" + message.id(),
+                HttpMethod.PATCH,
+                new HttpEntity<>(new UpdateMessageRequestDto("Edited content"), userHeaders(userId)),
+                MessageResponseDto.class);
+        assertThat(editResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(editResponse.getBody().edited()).isTrue();
+
+        Map<String, Object> event = receivedFrames.poll(5, TimeUnit.SECONDS);
+        assertThat(event).isNotNull();
+        assertThat(event.get("type")).isEqualTo("MESSAGE_UPDATED");
+        Map<String, Object> eventPayload = (Map<String, Object>) event.get("payload");
+        assertThat(eventPayload.get("content")).isEqualTo("Edited content");
+
+        session.disconnect();
+    }
+
+    private StompSession connectStompSession(UUID userId) throws Exception {
+        WebSocketStompClient stompClient = new WebSocketStompClient(new StandardWebSocketClient());
+        stompClient.setMessageConverter(new MappingJackson2MessageConverter());
+
+        StompHeaders connectHeaders = new StompHeaders();
+        connectHeaders.add("Authorization", "Bearer " + buildWebSocketToken(userId));
+
+        return stompClient
+                .connectAsync("ws://localhost:" + port + "/ws/messages", new WebSocketHttpHeaders(),
+                        connectHeaders, new StompSessionHandlerAdapter() {})
+                .get(5, TimeUnit.SECONDS);
+    }
+
+    private String buildWebSocketToken(UUID userId) {
+        SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecretKey));
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(userId.toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(3600)))
+                .signWith(key)
+                .compact();
     }
 
     private ChannelResponseDto createChannel(UUID creatorId, String name) {
