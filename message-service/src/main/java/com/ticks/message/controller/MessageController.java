@@ -2,11 +2,13 @@ package com.ticks.message.controller;
 
 
 import com.ticks.message.command.input.CreateReplyInput;
+import com.ticks.message.command.input.EditMessageInput;
 import com.ticks.message.command.input.GetChannelMessagesInput;
 import com.ticks.message.command.input.GetThreadRepliesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.command.message.CreateReplyCommand;
+import com.ticks.message.command.message.EditMessageCommand;
 import com.ticks.message.command.message.GetChannelMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
 import com.ticks.message.command.message.SearchMessagesCommand;
@@ -15,6 +17,7 @@ import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.constants.SecurityConstants;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,6 +46,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,18 +67,21 @@ public class MessageController {
 	private final SearchMessagesCommand searchMessagesCommand;
 	private final CreateReplyCommand createReplyCommand;
 	private final GetThreadRepliesCommand getThreadRepliesCommand;
+	private final EditMessageCommand editMessageCommand;
 
 	public MessageController(
 		SendChannelMessageCommand sendChannelMessageCommand,
 		GetChannelMessagesCommand getChannelMessagesCommand,
 		SearchMessagesCommand searchMessagesCommand,
 		CreateReplyCommand createReplyCommand,
-		GetThreadRepliesCommand getThreadRepliesCommand) {
+		GetThreadRepliesCommand getThreadRepliesCommand,
+		EditMessageCommand editMessageCommand) {
 		this.sendChannelMessageCommand = sendChannelMessageCommand;
 		this.getChannelMessagesCommand = getChannelMessagesCommand;
 		this.searchMessagesCommand = searchMessagesCommand;
 		this.createReplyCommand = createReplyCommand;
 		this.getThreadRepliesCommand = getThreadRepliesCommand;
+		this.editMessageCommand = editMessageCommand;
 	}
 
 	@PostMapping
@@ -107,6 +114,24 @@ public class MessageController {
 	) {
 		return ResponseEntity.ok(getChannelMessagesCommand.execute(
                 new GetChannelMessagesInput(channelId, userId, before, limit)));
+	}
+
+	@PatchMapping(ApiRoutes.MESSAGE_BY_ID)
+	@Operation(summary = "Edit a message in a channel")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Message edited successfully"),
+		@ApiResponse(responseCode = "400", description = "Invalid input"),
+		@ApiResponse(responseCode = "403", description = "Not the author of this message"),
+		@ApiResponse(responseCode = "404", description = "Message not found")
+	})
+	public ResponseEntity<MessageResponseDto> edit(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId,
+		@Valid @RequestBody UpdateMessageRequestDto request
+	) {
+		return ResponseEntity.ok(
+			editMessageCommand.execute(new EditMessageInput(channelId, messageId, userId, request)));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGE_REPLIES)

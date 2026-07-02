@@ -1,15 +1,18 @@
 package com.ticks.message.controller;
 
+import com.ticks.message.command.input.EditMessageInput;
 import com.ticks.message.command.input.GetChannelMessagesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.command.message.CreateReplyCommand;
+import com.ticks.message.command.message.EditMessageCommand;
 import com.ticks.message.command.message.GetChannelMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
 import com.ticks.message.command.message.SearchMessagesCommand;
 import com.ticks.message.command.message.SendChannelMessageCommand;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -51,11 +54,14 @@ class MessageControllerTest {
     @Mock
     private GetThreadRepliesCommand getThreadRepliesCommand;
 
+    @Mock
+    private EditMessageCommand editMessageCommand;
+
     private MessageController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new MessageController(sendChannelMessageCommand, getChannelMessagesCommand, searchMessagesCommand, createReplyCommand, getThreadRepliesCommand);
+        controller = new MessageController(sendChannelMessageCommand, getChannelMessagesCommand, searchMessagesCommand, createReplyCommand, getThreadRepliesCommand, editMessageCommand);
     }
 
     @Test
@@ -77,6 +83,28 @@ class MessageControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isSameAs(expected);
         verify(sendChannelMessageCommand).execute(new SendChannelMessageInput(channelId, userId, request));
+    }
+
+    @Test
+    void editReturnsOkResponse() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Hello, edited");
+        MessageResponseDto expected = new MessageResponseDto(
+            messageId, channelId, workspaceId, userId,
+            null, "Hello, edited", MessageTypeEnum.TEXT, true, false, now, now, 0L
+        );
+
+        when(editMessageCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<MessageResponseDto> response = controller.edit(userId, channelId, messageId, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(editMessageCommand).execute(new EditMessageInput(channelId, messageId, userId, request));
     }
 
     @Test
