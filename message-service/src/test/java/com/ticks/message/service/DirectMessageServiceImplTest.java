@@ -2,6 +2,7 @@ package com.ticks.message.service;
 
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.DirectMessageResponseDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.entity.DirectMessageEntity;
@@ -247,6 +248,109 @@ class DirectMessageServiceImplTest {
         List<DmMessageResponseDto> result = service.getMessages(dmId, requesterId);
 
         assertThat(result).containsExactly(dto);
+    }
+
+    @Test
+    void editMessageThrowsWhenDmNotFound() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.editMessage(dmId, messageId, userId, request))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.dm.notFound");
+
+        verify(dmMessageRepository, never()).save(any());
+    }
+
+    @Test
+    void editMessageThrowsWhenUserIsNotParticipant() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        DirectMessageEntity dm = dmEntity(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+
+        assertThatThrownBy(() -> service.editMessage(dmId, messageId, userId, request))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.dm.notParticipant");
+
+        verify(dmMessageRepository, never()).save(any());
+    }
+
+    @Test
+    void editMessageThrowsWhenMessageNotFound() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        DirectMessageEntity dm = dmEntity(workspaceId, userId, UUID.randomUUID());
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+        when(dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.editMessage(dmId, messageId, userId, request))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.message.notFound");
+
+        verify(dmMessageRepository, never()).save(any());
+    }
+
+    @Test
+    void editMessageThrowsWhenUserIsNotSender() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        DirectMessageEntity dm = dmEntity(workspaceId, userId, UUID.randomUUID());
+        DmMessageEntity existing = new DmMessageEntity();
+        existing.setSenderId(UUID.randomUUID());
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+        when(dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.editMessage(dmId, messageId, userId, request))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.message.edit.forbidden");
+
+        verify(dmMessageRepository, never()).save(any());
+    }
+
+    @Test
+    void editMessageUpdatesContentAndMarksEdited() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited content");
+        DirectMessageEntity dm = dmEntity(workspaceId, userId, UUID.randomUUID());
+        DmMessageEntity existing = new DmMessageEntity();
+        existing.setSenderId(userId);
+        DmMessageResponseDto expected = new DmMessageResponseDto(
+            messageId, dmId, workspaceId, userId, UUID.randomUUID(),
+            "Edited content", MessageTypeEnum.TEXT, true, now, now
+        );
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+        when(dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)).thenReturn(Optional.of(existing));
+        when(dmMessageRepository.save(existing)).thenReturn(existing);
+        when(dmMessageMapper.toResponse(existing)).thenReturn(expected);
+
+        DmMessageResponseDto result = service.editMessage(dmId, messageId, userId, request);
+
+        assertThat(result).isEqualTo(expected);
+        assertThat(existing.getEdited()).isTrue();
+        verify(dmMessageMapper).updateEntityFromRequest(request, existing);
+        verify(dmMessageRepository).save(existing);
     }
 
     private DirectMessageEntity dmEntity(UUID workspaceId, UUID user1Id, UUID user2Id) {
