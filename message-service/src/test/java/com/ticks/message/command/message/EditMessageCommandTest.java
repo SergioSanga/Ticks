@@ -49,7 +49,7 @@ class EditMessageCommandTest {
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Hello, edited");
         MessageResponseDto response = new MessageResponseDto(
             messageId, channelId, workspaceId, userId,
-            null, "Hello, edited", MessageTypeEnum.TEXT, true, false, now, now, 0L
+            null, "Hello, edited", MessageTypeEnum.TEXT, true, false, false, now, now, 0L
         );
 
         when(messageService.editChannelMessage(channelId, messageId, userId, request)).thenReturn(response);

@@ -2,12 +2,14 @@ package com.ticks.message.controller;
 
 
 import com.ticks.message.command.input.CreateReplyInput;
+import com.ticks.message.command.input.DeleteMessageInput;
 import com.ticks.message.command.input.EditMessageInput;
 import com.ticks.message.command.input.GetChannelMessagesInput;
 import com.ticks.message.command.input.GetThreadRepliesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.command.message.CreateReplyCommand;
+import com.ticks.message.command.message.DeleteMessageCommand;
 import com.ticks.message.command.message.EditMessageCommand;
 import com.ticks.message.command.message.GetChannelMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
@@ -45,6 +47,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -68,6 +71,7 @@ public class MessageController {
 	private final CreateReplyCommand createReplyCommand;
 	private final GetThreadRepliesCommand getThreadRepliesCommand;
 	private final EditMessageCommand editMessageCommand;
+	private final DeleteMessageCommand deleteMessageCommand;
 
 	public MessageController(
 		SendChannelMessageCommand sendChannelMessageCommand,
@@ -75,13 +79,15 @@ public class MessageController {
 		SearchMessagesCommand searchMessagesCommand,
 		CreateReplyCommand createReplyCommand,
 		GetThreadRepliesCommand getThreadRepliesCommand,
-		EditMessageCommand editMessageCommand) {
+		EditMessageCommand editMessageCommand,
+		DeleteMessageCommand deleteMessageCommand) {
 		this.sendChannelMessageCommand = sendChannelMessageCommand;
 		this.getChannelMessagesCommand = getChannelMessagesCommand;
 		this.searchMessagesCommand = searchMessagesCommand;
 		this.createReplyCommand = createReplyCommand;
 		this.getThreadRepliesCommand = getThreadRepliesCommand;
 		this.editMessageCommand = editMessageCommand;
+		this.deleteMessageCommand = deleteMessageCommand;
 	}
 
 	@PostMapping
@@ -132,6 +138,22 @@ public class MessageController {
 	) {
 		return ResponseEntity.ok(
 			editMessageCommand.execute(new EditMessageInput(channelId, messageId, userId, request)));
+	}
+
+	@DeleteMapping(ApiRoutes.MESSAGE_BY_ID)
+	@Operation(summary = "Delete a message in a channel")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Message deleted successfully"),
+		@ApiResponse(responseCode = "403", description = "Not the author of this message"),
+		@ApiResponse(responseCode = "404", description = "Message not found")
+	})
+	public ResponseEntity<MessageResponseDto> delete(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId
+	) {
+		return ResponseEntity.ok(
+			deleteMessageCommand.execute(new DeleteMessageInput(channelId, messageId, userId)));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGE_REPLIES)

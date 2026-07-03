@@ -51,7 +51,7 @@ class SearchMessagesCommandTest {
 
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         ));
 
         when(messageService.searchMessages(channelId, userId, query, from, to, null, pageable)).thenReturn(expected);
@@ -73,7 +73,7 @@ class SearchMessagesCommandTest {
 
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         ));
 
         when(messageService.searchMessages(channelId, userId, query, null, null, userId, pageable)).thenReturn(expected);
@@ -95,7 +95,7 @@ class SearchMessagesCommandTest {
 
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         ));
 
         when(messageService.searchMessages(channelId, userId, query, null, null, null, pageable)).thenReturn(expected);

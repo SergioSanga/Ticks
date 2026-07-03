@@ -1,10 +1,12 @@
 package com.ticks.message.controller;
 
+import com.ticks.message.command.input.DeleteMessageInput;
 import com.ticks.message.command.input.EditMessageInput;
 import com.ticks.message.command.input.GetChannelMessagesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendChannelMessageInput;
 import com.ticks.message.command.message.CreateReplyCommand;
+import com.ticks.message.command.message.DeleteMessageCommand;
 import com.ticks.message.command.message.EditMessageCommand;
 import com.ticks.message.command.message.GetChannelMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
@@ -57,11 +59,14 @@ class MessageControllerTest {
     @Mock
     private EditMessageCommand editMessageCommand;
 
+    @Mock
+    private DeleteMessageCommand deleteMessageCommand;
+
     private MessageController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new MessageController(sendChannelMessageCommand, getChannelMessagesCommand, searchMessagesCommand, createReplyCommand, getThreadRepliesCommand, editMessageCommand);
+        controller = new MessageController(sendChannelMessageCommand, getChannelMessagesCommand, searchMessagesCommand, createReplyCommand, getThreadRepliesCommand, editMessageCommand, deleteMessageCommand);
     }
 
     @Test
@@ -73,7 +78,7 @@ class MessageControllerTest {
         CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null);
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
+            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
         );
 
         when(sendChannelMessageCommand.execute(any())).thenReturn(expected);
@@ -95,7 +100,7 @@ class MessageControllerTest {
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Hello, edited");
         MessageResponseDto expected = new MessageResponseDto(
             messageId, channelId, workspaceId, userId,
-            null, "Hello, edited", MessageTypeEnum.TEXT, true, false, now, now, 0L
+            null, "Hello, edited", MessageTypeEnum.TEXT, true, false, false, now, now, 0L
         );
 
         when(editMessageCommand.execute(any())).thenReturn(expected);
@@ -108,6 +113,27 @@ class MessageControllerTest {
     }
 
     @Test
+    void deleteReturnsOkResponse() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        MessageResponseDto expected = new MessageResponseDto(
+            messageId, channelId, workspaceId, userId,
+            null, "", MessageTypeEnum.TEXT, false, false, true, now, now, 0L
+        );
+
+        when(deleteMessageCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<MessageResponseDto> response = controller.delete(userId, channelId, messageId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(deleteMessageCommand).execute(new DeleteMessageInput(channelId, messageId, userId));
+    }
+
+    @Test
     void listReturnsOkResponse() {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
@@ -115,7 +141,7 @@ class MessageControllerTest {
         LocalDateTime now = LocalDateTime.now();
         List<MessageResponseDto> expected = List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         );
 
         when(getChannelMessagesCommand.execute(any())).thenReturn(expected);
@@ -139,7 +165,7 @@ class MessageControllerTest {
         Pageable pageable = PageRequest.of(0, 20);
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         ));
 
         when(searchMessagesCommand.execute(any())).thenReturn(expected);
@@ -161,7 +187,7 @@ class MessageControllerTest {
         Pageable pageable = PageRequest.of(0, 20);
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         ));
 
         when(searchMessagesCommand.execute(any())).thenReturn(expected);
@@ -183,7 +209,7 @@ class MessageControllerTest {
         Pageable pageable = PageRequest.of(0, 20);
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
         ));
 
         when(searchMessagesCommand.execute(any())).thenReturn(expected);

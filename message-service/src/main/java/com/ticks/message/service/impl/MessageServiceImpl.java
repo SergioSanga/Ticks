@@ -111,6 +111,29 @@ public class MessageServiceImpl implements MessageService {
 	}
 
 	@Override
+	@Transactional
+	public MessageResponseDto deleteChannelMessage(UUID channelId, UUID messageId, UUID userId) {
+		ChannelEntity channel = channelRepository.findById(channelId)
+				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+
+		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
+		ensureVisibleFor(channel, userId);
+
+		MessageEntity message = messageRepository.findByIdAndChannel_Id(messageId, channelId)
+				.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+
+		if (!userId.equals(message.getUserId())) {
+			throw new ForbiddenException("error.message.delete.forbidden");
+		}
+
+		messageMapper.applyTombstone(message);
+
+		MessageEntity saved = messageRepository.save(message);
+
+		return withReplyCount(messageMapper.toResponse(saved), replyCountFor(saved));
+	}
+
+	@Override
 	@Transactional(readOnly = true)
 	public List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId, LocalDateTime before, int limit) {
 		ChannelEntity channel = channelRepository.findById(channelId)
@@ -194,7 +217,7 @@ public class MessageServiceImpl implements MessageService {
 	private MessageResponseDto withReplyCount(MessageResponseDto dto, long replyCount) {
 		return new MessageResponseDto(
 			dto.id(), dto.channelId(), dto.workspaceId(), dto.userId(), dto.parentId(),
-			dto.content(), dto.messageType(), dto.edited(), dto.pinned(),
+			dto.content(), dto.messageType(), dto.edited(), dto.pinned(), dto.contentDeleted(),
 			dto.createdAt(), dto.updatedAt(), replyCount);
 	}
 

@@ -34,6 +34,9 @@ public record MessageResponseDto(
     @Schema(description = "Whether the message is pinned")
     Boolean pinned,
 
+    @Schema(description = "Whether the message content has been deleted")
+    Boolean contentDeleted,
+
     @Schema(description = "Creation timestamp")
     LocalDateTime createdAt,
 

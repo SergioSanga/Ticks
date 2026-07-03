@@ -106,7 +106,7 @@ class MessageServiceImplTest {
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
+            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -135,7 +135,7 @@ class MessageServiceImplTest {
         MessageEntity parentEntity = new MessageEntity();
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            parentId, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
+            parentId, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -259,7 +259,7 @@ class MessageServiceImplTest {
         existing.setUserId(userId);
         MessageResponseDto expected = new MessageResponseDto(
             messageId, channelId, workspaceId, userId,
-            null, "Edited content", MessageTypeEnum.TEXT, true, false, now, now, 0L
+            null, "Edited content", MessageTypeEnum.TEXT, true, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -273,6 +273,88 @@ class MessageServiceImplTest {
         assertThat(result).isEqualTo(expected);
         assertThat(existing.getEdited()).isTrue();
         verify(messageMapper).updateEntityFromRequest(request, existing);
+        verify(messageRepository).save(existing);
+    }
+
+    @Test
+    void deleteChannelMessageThrowsWhenChannelNotFound() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deleteChannelMessage(channelId, messageId, userId))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.channel.notFound");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteChannelMessageThrowsWhenMessageNotFound() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deleteChannelMessage(channelId, messageId, userId))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.message.notFound");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteChannelMessageThrowsWhenUserIsNotAuthor() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        MessageEntity existing = new MessageEntity();
+        existing.setUserId(UUID.randomUUID());
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.deleteChannelMessage(channelId, messageId, userId))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.message.delete.forbidden");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    @Test
+    void deleteChannelMessageAppliesTombstone() {
+        UUID channelId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        MessageEntity existing = new MessageEntity();
+        existing.setId(messageId);
+        existing.setUserId(userId);
+        MessageResponseDto expected = new MessageResponseDto(
+            messageId, channelId, workspaceId, userId,
+            null, "", MessageTypeEnum.TEXT, false, false, true, now, now, 0L
+        );
+
+        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+        when(messageRepository.findByParent_IdIn(any())).thenReturn(List.of());
+        when(messageRepository.save(existing)).thenReturn(existing);
+        when(messageMapper.toResponse(existing)).thenReturn(expected);
+
+        MessageResponseDto result = service.deleteChannelMessage(channelId, messageId, userId);
+
+        assertThat(result).isEqualTo(expected);
+        verify(messageMapper).applyTombstone(existing);
         verify(messageRepository).save(existing);
     }
 
@@ -312,7 +394,7 @@ class MessageServiceImplTest {
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto dto = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, now, now, 0L
+            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
@@ -366,7 +448,7 @@ class MessageServiceImplTest {
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto dto = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "hello world", MessageTypeEnum.TEXT, false, false, now, now, 0L
+            null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
         );
 
         when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
