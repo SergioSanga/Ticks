@@ -125,6 +125,24 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 		return dmMessageMapper.toResponse(saved);
 	}
 
+	@Override
+	@Transactional
+	public DmMessageResponseDto deleteMessage(UUID dmId, UUID messageId, UUID userId) {
+		getParticipantConversation(dmId, userId);
+
+		DmMessageEntity message = dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)
+			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+
+		if (!userId.equals(message.getSenderId())) {
+			throw new ForbiddenException("error.message.delete.forbidden");
+		}
+
+		DmMessageResponseDto response = dmMessageMapper.toResponse(message);
+		dmMessageRepository.delete(message);
+
+		return response;
+	}
+
 	private DirectMessageEntity getParticipantConversation(UUID dmId, UUID userId) {
 		DirectMessageEntity dm = directMessageRepository.findById(dmId)
 			.orElseThrow(() -> new NotFoundException("error.dm.notFound"));

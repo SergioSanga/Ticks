@@ -38,4 +38,10 @@ public interface DirectMessageService {
 		UUID userId,
 		UpdateMessageRequestDto request
 	);
+
+	DmMessageResponseDto deleteMessage(
+		UUID dmId,
+		UUID messageId,
+		UUID userId
+	);
 }
