@@ -50,4 +50,9 @@ public interface MessageMapper {
 	@Mapping(target = "messageType", ignore = true)
 	@Mapping(target = "content", expression = "java(request.content().trim())")
 	void updateEntityFromRequest(UpdateMessageRequestDto request, @MappingTarget MessageEntity entity);
+
+	default void applyTombstone(MessageEntity entity) {
+		entity.setContent("");
+		entity.setContentDeleted(true);
+	}
 }

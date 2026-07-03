@@ -19,6 +19,8 @@ public interface MessageService {
 
 	MessageResponseDto editChannelMessage(UUID channelId, UUID messageId, UUID userId, UpdateMessageRequestDto request);
 
+	MessageResponseDto deleteChannelMessage(UUID channelId, UUID messageId, UUID userId);
+
 	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId, LocalDateTime before, int limit);
 
 	List<MessageResponseDto> getThreadReplies(UUID channelId, UUID messageId, UUID userId);
