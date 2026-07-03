@@ -21,6 +21,7 @@ public final class ApiRoutes {
     public static final String DIRECT_MESSAGES = API_V1 + "/direct-messages/workspaces/{workspaceId}";
     public static final String DM_OPEN = API_V1 + "/direct-messages/workspaces/{workspaceId}/open/{targetUserId}";
     public static final String DM_MESSAGES = API_V1 + "/direct-messages/{dmId}/messages";
+    public static final String DM_MESSAGE_BY_ID = DM_MESSAGES + "/{messageId}";
 
     public static final String MESSAGES_SEARCH = "/search";
     public static final String MESSAGE_BY_ID = "/{messageId}";

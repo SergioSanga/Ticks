@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.DirectMessageResponseDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.entity.DirectMessageEntity;
@@ -102,6 +103,26 @@ public class DirectMessageServiceImpl implements DirectMessageService {
 			.stream()
 			.map(dmMessageMapper::toResponse)
 			.toList();
+	}
+
+	@Override
+	@Transactional
+	public DmMessageResponseDto editMessage(UUID dmId, UUID messageId, UUID userId, UpdateMessageRequestDto request) {
+		getParticipantConversation(dmId, userId);
+
+		DmMessageEntity message = dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)
+			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+
+		if (!userId.equals(message.getSenderId())) {
+			throw new ForbiddenException("error.message.edit.forbidden");
+		}
+
+		dmMessageMapper.updateEntityFromRequest(request, message);
+		message.setEdited(true);
+
+		DmMessageEntity saved = dmMessageRepository.save(message);
+
+		return dmMessageMapper.toResponse(saved);
 	}
 
 	private DirectMessageEntity getParticipantConversation(UUID dmId, UUID userId) {

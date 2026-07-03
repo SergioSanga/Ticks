@@ -4,9 +4,11 @@ import java.util.UUID;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.entity.DirectMessageEntity;
 import com.ticks.message.entity.DmMessageEntity;
@@ -28,6 +30,16 @@ public interface DmMessageMapper {
 	@Mapping(target = "deleted", ignore = true)
 	@Mapping(target = "deletedAt", ignore = true)
 	DmMessageEntity toEntity(CreateDmMessageRequestDto request);
+
+	@Mapping(target = "id", ignore = true)
+	@Mapping(target = "directMessage", ignore = true)
+	@Mapping(target = "senderId", ignore = true)
+	@Mapping(target = "messageType", ignore = true)
+	@Mapping(target = "edited", ignore = true)
+	@Mapping(target = "deleted", ignore = true)
+	@Mapping(target = "deletedAt", ignore = true)
+	@Mapping(target = "content", expression = "java(request.content().trim())")
+	void updateEntityFromRequest(UpdateMessageRequestDto request, @MappingTarget DmMessageEntity entity);
 
 	default UUID resolveRecipient(DmMessageEntity entity) {
 		DirectMessageEntity dm = entity.getDirectMessage();

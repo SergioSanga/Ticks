@@ -1,15 +1,18 @@
 package com.ticks.message.controller;
 
+import com.ticks.message.command.input.EditDmMessageInput;
 import com.ticks.message.command.input.GetDirectConversationsInput;
 import com.ticks.message.command.input.GetDmMessagesInput;
 import com.ticks.message.command.input.OpenDirectMessageInput;
 import com.ticks.message.command.input.SendDmMessageInput;
+import com.ticks.message.command.message.dm.EditDmMessageCommand;
 import com.ticks.message.command.message.dm.GetDirectConversationsCommand;
 import com.ticks.message.command.message.dm.GetDmMessagesCommand;
 import com.ticks.message.command.message.dm.OpenDirectMessageCommand;
 import com.ticks.message.command.message.dm.SendDmMessageCommand;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.DirectMessageResponseDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +47,9 @@ class DirectMessageControllerTest {
     @Mock
     private GetDmMessagesCommand getDmMessagesCommand;
 
+    @Mock
+    private EditDmMessageCommand editDmMessageCommand;
+
     private DirectMessageController controller;
 
     @BeforeEach
@@ -52,7 +58,8 @@ class DirectMessageControllerTest {
             openDirectMessageCommand,
             sendDmMessageCommand,
             getDirectConversationsCommand,
-            getDmMessagesCommand
+            getDmMessagesCommand,
+            editDmMessageCommand
         );
     }
 
@@ -132,5 +139,27 @@ class DirectMessageControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
         verify(getDmMessagesCommand).execute(new GetDmMessagesInput(dmId, userId));
+    }
+
+    @Test
+    void editMessageExecutesCommandAndReturnsOkResponse() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
+        DmMessageResponseDto expected = new DmMessageResponseDto(
+            messageId, dmId, workspaceId, userId, UUID.randomUUID(),
+            "Edited", MessageTypeEnum.TEXT, true, now, now
+        );
+
+        when(editDmMessageCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<DmMessageResponseDto> response = controller.editMessage(userId, dmId, messageId, request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(editDmMessageCommand).execute(new EditDmMessageInput(dmId, messageId, userId, request));
     }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.ticks.message.dto.request.CreateDmMessageRequestDto;
+import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.DirectMessageResponseDto;
 import com.ticks.message.dto.response.DmMessageResponseDto;
 
@@ -29,5 +30,12 @@ public interface DirectMessageService {
 	List<DmMessageResponseDto> getMessages(
 		UUID dmId,
 		UUID requesterId
+	);
+
+	DmMessageResponseDto editMessage(
+		UUID dmId,
+		UUID messageId,
+		UUID userId,
+		UpdateMessageRequestDto request
 	);
 }
