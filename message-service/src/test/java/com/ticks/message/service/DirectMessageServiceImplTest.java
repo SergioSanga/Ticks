@@ -353,6 +353,101 @@ class DirectMessageServiceImplTest {
         verify(dmMessageRepository).save(existing);
     }
 
+    @Test
+    void deleteMessageThrowsWhenDmNotFound() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deleteMessage(dmId, messageId, userId))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.dm.notFound");
+
+        verify(dmMessageRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteMessageThrowsWhenUserIsNotParticipant() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        DirectMessageEntity dm = dmEntity(workspaceId, UUID.randomUUID(), UUID.randomUUID());
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+
+        assertThatThrownBy(() -> service.deleteMessage(dmId, messageId, userId))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.dm.notParticipant");
+
+        verify(dmMessageRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteMessageThrowsWhenMessageNotFound() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        DirectMessageEntity dm = dmEntity(workspaceId, userId, UUID.randomUUID());
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+        when(dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.deleteMessage(dmId, messageId, userId))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining("error.message.notFound");
+
+        verify(dmMessageRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteMessageThrowsWhenUserIsNotSender() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        DirectMessageEntity dm = dmEntity(workspaceId, userId, UUID.randomUUID());
+        DmMessageEntity existing = new DmMessageEntity();
+        existing.setSenderId(UUID.randomUUID());
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+        when(dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)).thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.deleteMessage(dmId, messageId, userId))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.message.delete.forbidden");
+
+        verify(dmMessageRepository, never()).delete(any());
+    }
+
+    @Test
+    void deleteMessageRemovesMessageAndReturnsMappedResponse() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        DirectMessageEntity dm = dmEntity(workspaceId, userId, UUID.randomUUID());
+        DmMessageEntity existing = new DmMessageEntity();
+        existing.setSenderId(userId);
+        DmMessageResponseDto expected = new DmMessageResponseDto(
+            messageId, dmId, workspaceId, userId, UUID.randomUUID(),
+            "Hello", MessageTypeEnum.TEXT, false, now, now
+        );
+
+        when(directMessageRepository.findById(dmId)).thenReturn(Optional.of(dm));
+        when(dmMessageRepository.findByIdAndDirectMessage_Id(messageId, dmId)).thenReturn(Optional.of(existing));
+        when(dmMessageMapper.toResponse(existing)).thenReturn(expected);
+
+        DmMessageResponseDto result = service.deleteMessage(dmId, messageId, userId);
+
+        assertThat(result).isEqualTo(expected);
+        verify(dmMessageRepository).delete(existing);
+    }
+
     private DirectMessageEntity dmEntity(UUID workspaceId, UUID user1Id, UUID user2Id) {
         DirectMessageEntity dm = new DirectMessageEntity();
         dm.setWorkspaceId(workspaceId);

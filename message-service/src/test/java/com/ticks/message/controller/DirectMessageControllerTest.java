@@ -1,10 +1,12 @@
 package com.ticks.message.controller;
 
+import com.ticks.message.command.input.DeleteDmMessageInput;
 import com.ticks.message.command.input.EditDmMessageInput;
 import com.ticks.message.command.input.GetDirectConversationsInput;
 import com.ticks.message.command.input.GetDmMessagesInput;
 import com.ticks.message.command.input.OpenDirectMessageInput;
 import com.ticks.message.command.input.SendDmMessageInput;
+import com.ticks.message.command.message.dm.DeleteDmMessageCommand;
 import com.ticks.message.command.message.dm.EditDmMessageCommand;
 import com.ticks.message.command.message.dm.GetDirectConversationsCommand;
 import com.ticks.message.command.message.dm.GetDmMessagesCommand;
@@ -50,6 +52,9 @@ class DirectMessageControllerTest {
     @Mock
     private EditDmMessageCommand editDmMessageCommand;
 
+    @Mock
+    private DeleteDmMessageCommand deleteDmMessageCommand;
+
     private DirectMessageController controller;
 
     @BeforeEach
@@ -59,7 +64,8 @@ class DirectMessageControllerTest {
             sendDmMessageCommand,
             getDirectConversationsCommand,
             getDmMessagesCommand,
-            editDmMessageCommand
+            editDmMessageCommand,
+            deleteDmMessageCommand
         );
     }
 
@@ -161,5 +167,26 @@ class DirectMessageControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
         verify(editDmMessageCommand).execute(new EditDmMessageInput(dmId, messageId, userId, request));
+    }
+
+    @Test
+    void deleteMessageExecutesCommandAndReturnsOkResponse() {
+        UUID dmId = UUID.randomUUID();
+        UUID messageId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        DmMessageResponseDto expected = new DmMessageResponseDto(
+            messageId, dmId, workspaceId, userId, UUID.randomUUID(),
+            "Hello", MessageTypeEnum.TEXT, false, now, now
+        );
+
+        when(deleteDmMessageCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<DmMessageResponseDto> response = controller.deleteMessage(userId, dmId, messageId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(deleteDmMessageCommand).execute(new DeleteDmMessageInput(dmId, messageId, userId));
     }
 }
