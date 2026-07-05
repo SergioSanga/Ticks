@@ -10,6 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDividerModule } from '@angular/material/divider';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
+import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthActions } from '../../../../store/actions/auth.actions';
 import { selectAuthIsLoading, selectAuthError } from '../../../../store/selectors/auth.selectors';
 import { AuthProvider } from '../../../../models';
@@ -45,6 +46,7 @@ const RegisterControl = {
     MatProgressSpinnerModule,
     MatDividerModule,
     RouterLink,
+    ButtonComponent,
   ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',

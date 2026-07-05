@@ -58,3 +58,7 @@ Thumbs.db
 # PWA
 /src/ngsw-worker.js
 /src/ngsw.json
+
+*storybook.log
+storybook-static
+/documentation.json
