@@ -1,0 +1,60 @@
+@use '../../../../styles/themes/variables' as vars;
+
+.app-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: vars.$spacing-sm;
+  font-weight: 600;
+  border-radius: vars.$border-radius-md;
+
+  &--primary {
+    --mdc-filled-button-container-color: #{vars.$primary-color};
+    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+    box-shadow: 0 4px 12px -2px rgba(vars.$primary-color, 0.4);
+  }
+
+  &--secondary {
+    --mdc-filled-button-container-color: #{vars.$secondary-color};
+    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+  }
+
+  &--danger {
+    --mdc-filled-button-container-color: #{vars.$error-color};
+    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+  }
+
+  &--ghost {
+    --mdc-filled-button-container-color: transparent;
+    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  &--lg {
+    height: 48px;
+    font-size: vars.$font-size-sm;
+  }
+
+  &--full {
+    width: 100%;
+  }
+
+  &:disabled {
+    box-shadow: none;
+  }
+}
+
+.app-button__label--hidden {
+  visibility: hidden;
+}
+
+.app-button__spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+
+  ::ng-deep circle {
+    stroke: vars.$dark-text-primary;
+  }
+}

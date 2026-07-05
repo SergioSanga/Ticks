@@ -76,20 +76,9 @@
           </a>
         </div>
 
-        <button
-          mat-flat-button
-          color="primary"
-          type="submit"
-          class="login__submit"
-          [disabled]="isLoading()"
-        >
-          @if (isLoading()) {
-            <mat-spinner diameter="20"></mat-spinner>
-            <span>Iniciando sesion...</span>
-          } @else {
-            <span>Iniciar sesion</span>
-          }
-        </button>
+        <app-button type="submit" size="lg" [fullWidth]="true" [loading]="isLoading()">
+          Iniciar sesion
+        </app-button>
       </form>
     } @else {
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login__form">
@@ -227,20 +216,15 @@
           <a href="#" class="login__link">Politica de privacidad</a>
         </p>
 
-        <button
-          mat-flat-button
-          color="primary"
+        <app-button
           type="submit"
-          class="login__submit"
-          [disabled]="isLoading() || registerForm.invalid"
+          size="lg"
+          [fullWidth]="true"
+          [loading]="isLoading()"
+          [disabled]="registerForm.invalid"
         >
-          @if (isLoading()) {
-            <mat-spinner diameter="20"></mat-spinner>
-            <span>Creando cuenta...</span>
-          } @else {
-            <span>Crear cuenta</span>
-          }
-        </button>
+          Crear cuenta
+        </app-button>
       </form>
     }
 

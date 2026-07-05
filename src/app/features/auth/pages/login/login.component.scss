@@ -211,30 +211,6 @@
     }
   }
 
-  &__submit {
-    width: 100%;
-    height: 48px;
-    font-size: vars.$font-size-sm;
-    font-weight: 600;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px -2px rgba(vars.$primary-color, 0.4);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: vars.$spacing-sm;
-
-    &.mat-mdc-button-base {
-      --mdc-filled-button-container-color: #{vars.$primary-color};
-      --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
-    }
-
-    mat-spinner {
-      ::ng-deep circle {
-        stroke: vars.$dark-text-primary;
-      }
-    }
-  }
-
   &__divider {
     display: flex;
     align-items: center;

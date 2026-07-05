@@ -5,7 +5,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Actions, ofType } from '@ngrx/effects';
@@ -15,6 +14,7 @@ import { selectAuthIsLoading, selectAuthError, selectAuthChallengeToken } from '
 import { CODE_INPUT, FORM_FIELD_NAMES, KEYBOARD_KEYS, PASSWORD } from '../../../../core/constants';
 import { FULL_ROUTES } from '../../../../core/constants/routes';
 import { StepperComponent, StepperStepDirective } from '../../../../shared/components/stepper';
+import { ButtonComponent } from '../../../../shared/components/button';
 
 @Component({
   selector: 'app-password-reset-stepper',
@@ -26,10 +26,10 @@ import { StepperComponent, StepperStepDirective } from '../../../../shared/compo
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     RouterLink,
     StepperComponent,
     StepperStepDirective,
+    ButtonComponent,
   ],
   templateUrl: './password-reset-stepper.component.html',
   styleUrl: './password-reset-stepper.component.scss',

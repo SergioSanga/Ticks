@@ -5,7 +5,6 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
@@ -13,6 +12,7 @@ import { Actions, ofType } from '@ngrx/effects';
 import { AuthActions } from '../../../../store/actions/auth.actions';
 import { selectAuthIsLoading, selectAuthError } from '../../../../store/selectors/auth.selectors';
 import { FULL_ROUTES } from '../../../../core/constants';
+import { ButtonComponent } from '../../../../shared/components/button';
 
 @Component({
   selector: 'app-change-password',
@@ -24,8 +24,8 @@ import { FULL_ROUTES } from '../../../../core/constants';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    MatProgressSpinnerModule,
     RouterLink,
+    ButtonComponent,
   ],
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.scss',
