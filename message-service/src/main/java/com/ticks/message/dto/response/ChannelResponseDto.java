@@ -1,6 +1,6 @@
 package com.ticks.message.dto.response;
 
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
@@ -16,7 +16,7 @@ public record ChannelResponseDto(
         @Schema(description = "Channel description")
         String description,
         @Schema(description = "Channel visibility")
-        ChannelTypeEnum visibility,
+        ChannelVisibilityEnum visibility,
         @Schema(description = "Creator user identifier")
         UUID createdBy,
         @Schema(description = "Creation timestamp")
@@ -27,7 +27,7 @@ public record ChannelResponseDto(
         Boolean favorite
 ) {
     public ChannelResponseDto(UUID id, UUID workspaceId, String name, String description,
-                              ChannelTypeEnum visibility, UUID createdBy,
+                              ChannelVisibilityEnum visibility, UUID createdBy,
                                LocalDateTime createdAt, LocalDateTime updatedAt) {
         this(id, workspaceId, name, description, visibility, createdBy, createdAt, updatedAt, false);
     }

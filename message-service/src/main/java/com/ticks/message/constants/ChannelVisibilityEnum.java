@@ -1,5 +1,5 @@
 package com.ticks.message.constants;
 
-public enum ChannelTypeEnum {
+public enum ChannelVisibilityEnum {
     PUBLIC, PRIVATE
 }

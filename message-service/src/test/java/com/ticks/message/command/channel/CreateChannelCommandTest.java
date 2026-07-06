@@ -1,7 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.CreateChannelInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
@@ -45,15 +45,15 @@ class CreateChannelCommandTest {
         UUID creatorId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelCreateRequestDto request = new ChannelCreateRequestDto(
-                "  Engineering  ", "Team coordination", ChannelTypeEnum.PUBLIC
+                "  Engineering  ", "Team coordination", ChannelVisibilityEnum.PUBLIC
         );
         ChannelDto serviceResult = new ChannelDto(
                 UUID.randomUUID(), workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt, Set.of(creatorId)
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt, Set.of(creatorId)
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 serviceResult.id(), workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.create(any(ChannelDto.class))).thenReturn(serviceResult);
@@ -70,7 +70,7 @@ class CreateChannelCommandTest {
         assertThat(composed.workspaceId()).isEqualTo(workspaceId);
         assertThat(composed.name()).isEqualTo("Engineering");
         assertThat(composed.description()).isEqualTo("Team coordination");
-        assertThat(composed.type()).isEqualTo(ChannelTypeEnum.PUBLIC);
+        assertThat(composed.visibility()).isEqualTo(ChannelVisibilityEnum.PUBLIC);
         assertThat(composed.createdBy()).isEqualTo(creatorId);
         assertThat(composed.memberUserIds()).containsExactly(creatorId);
     }

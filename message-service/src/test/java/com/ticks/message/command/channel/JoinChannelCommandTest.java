@@ -1,7 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.JoinChannelInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ConflictException;
@@ -43,11 +43,11 @@ class JoinChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of()
+                ChannelVisibilityEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of()
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now
+                ChannelVisibilityEnum.PUBLIC, UUID.randomUUID(), now, now
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
@@ -67,7 +67,7 @@ class JoinChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PRIVATE, UUID.randomUUID(), now, now, Set.of()
+                ChannelVisibilityEnum.PRIVATE, UUID.randomUUID(), now, now, Set.of()
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);
@@ -85,7 +85,7 @@ class JoinChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto dto = new ChannelDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
+                ChannelVisibilityEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(userId)
         );
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(dto);

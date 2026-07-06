@@ -27,7 +27,7 @@ import java.util.UUID;
 @SQLDelete(sql = "UPDATE messages SET deleted = true WHERE id = ?")
 @SQLRestriction("deleted = false")
 @Table(name = "messages", indexes = {
-    @Index(name = "idx_messages_channel", columnList = "channel_id"),
+    @Index(name = "idx_messages_conversation", columnList = "conversation_id"),
     @Index(name = "idx_messages_user", columnList = "user_id"),
     @Index(name = "idx_messages_parent", columnList = "parent_id"),
     @Index(name = "idx_messages_created_at", columnList = "created_at")
@@ -39,8 +39,8 @@ public class MessageEntity extends Audit {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "channel_id", nullable = false)
-    private ChannelEntity channel;
+    @JoinColumn(name = "conversation_id", nullable = false)
+    private ConversationEntity conversation;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -69,9 +69,6 @@ public class MessageEntity extends Audit {
     private Boolean contentDeleted = false;
 
     @OneToMany(mappedBy = "message", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<MessageReactionEntity> reactions = new HashSet<>();
-
-    @OneToMany(mappedBy = "message", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<MessageFileEntity> files = new HashSet<>();
 
     public MessageEntity() {}
@@ -79,8 +76,8 @@ public class MessageEntity extends Audit {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public ChannelEntity getChannel() { return channel; }
-    public void setChannel(ChannelEntity channel) { this.channel = channel; }
+    public ConversationEntity getConversation() { return conversation; }
+    public void setConversation(ConversationEntity conversation) { this.conversation = conversation; }
 
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
@@ -105,9 +102,6 @@ public class MessageEntity extends Audit {
 
     public Boolean getContentDeleted() { return contentDeleted; }
     public void setContentDeleted(Boolean contentDeleted) { this.contentDeleted = contentDeleted; }
-
-    public Set<MessageReactionEntity> getReactions() { return reactions; }
-    public void setReactions(Set<MessageReactionEntity> reactions) { this.reactions = reactions; }
 
     public Set<MessageFileEntity> getFiles() { return files; }
     public void setFiles(Set<MessageFileEntity> files) { this.files = files; }

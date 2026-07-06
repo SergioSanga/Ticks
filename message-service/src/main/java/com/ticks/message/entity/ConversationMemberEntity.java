@@ -1,6 +1,6 @@
 package com.ticks.message.entity;
 
-import com.ticks.message.constants.ChannelRoleEnum;
+import com.ticks.message.constants.ConversationRoleEnum;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -20,24 +20,24 @@ import java.util.Objects;
 import java.util.UUID;
 
 @Entity
-@Table(name = "channel_members",
+@Table(name = "conversation_members",
     uniqueConstraints = {
-        @UniqueConstraint(name = "uk_channel_user", columnNames = {"channel_id", "user_id"})
+        @UniqueConstraint(name = "uk_conversation_user", columnNames = {"conversation_id", "user_id"})
     },
     indexes = {
-        @Index(name = "idx_channel_members_channel", columnList = "channel_id"),
-        @Index(name = "idx_channel_members_user", columnList = "user_id")
+        @Index(name = "idx_conversation_members_conversation", columnList = "conversation_id"),
+        @Index(name = "idx_conversation_members_user", columnList = "user_id")
     }
 )
-public class ChannelMemberEntity extends Audit {
+public class ConversationMemberEntity extends Audit {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "channel_id", nullable = false)
-    private ChannelEntity channel;
+    @JoinColumn(name = "conversation_id", nullable = false)
+    private ConversationEntity conversation;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -53,9 +53,9 @@ public class ChannelMemberEntity extends Audit {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private ChannelRoleEnum role = ChannelRoleEnum.MEMBER;
+    private ConversationRoleEnum role = ConversationRoleEnum.MEMBER;
 
-    public ChannelMemberEntity() {}
+    public ConversationMemberEntity() {}
 
     @jakarta.persistence.PrePersist
     protected void onCreate() {
@@ -65,8 +65,8 @@ public class ChannelMemberEntity extends Audit {
     public UUID getId() { return id; }
     public void setId(UUID id) { this.id = id; }
 
-    public ChannelEntity getChannel() { return channel; }
-    public void setChannel(ChannelEntity channel) { this.channel = channel; }
+    public ConversationEntity getConversation() { return conversation; }
+    public void setConversation(ConversationEntity conversation) { this.conversation = conversation; }
 
     public UUID getUserId() { return userId; }
     public void setUserId(UUID userId) { this.userId = userId; }
@@ -79,14 +79,14 @@ public class ChannelMemberEntity extends Audit {
 
     public LocalDateTime getJoinedAt() { return joinedAt; }
 
-    public ChannelRoleEnum getRole() { return role; }
-    public void setRole(ChannelRoleEnum role) { this.role = role; }
+    public ConversationRoleEnum getRole() { return role; }
+    public void setRole(ConversationRoleEnum role) { this.role = role; }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        ChannelMemberEntity that = (ChannelMemberEntity) o;
+        ConversationMemberEntity that = (ConversationMemberEntity) o;
         return id != null && Objects.equals(id, that.id);
     }
 

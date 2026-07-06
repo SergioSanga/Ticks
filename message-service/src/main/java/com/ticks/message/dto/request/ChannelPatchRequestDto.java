@@ -1,6 +1,6 @@
 package com.ticks.message.dto.request;
 
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 
@@ -15,7 +15,7 @@ public record ChannelPatchRequestDto(
         String description,
 
         @Schema(description = "Channel visibility", example = "PRIVATE")
-        ChannelTypeEnum visibility
+        ChannelVisibilityEnum visibility
 
 ) {
 }

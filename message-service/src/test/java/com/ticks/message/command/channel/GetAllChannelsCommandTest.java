@@ -1,7 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.GetAllChannelsInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.mapper.ChannelMapper;
@@ -44,11 +44,11 @@ class GetAllChannelsCommandTest {
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelDto channelDto = new ChannelDto(
                 UUID.randomUUID(), workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt, Set.of()
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt, Set.of()
         );
         ChannelResponseDto serviceResponse = new ChannelResponseDto(
                 channelDto.id(), workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(channelService.getAllVisible(workspaceId, creatorId)).thenReturn(List.of(channelDto));

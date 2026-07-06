@@ -1,6 +1,6 @@
 package com.ticks.message.dto.response;
 
-import com.ticks.message.constants.ChannelRoleEnum;
+import com.ticks.message.constants.ConversationRoleEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
@@ -10,7 +10,7 @@ public record ChannelMemberResponseDto(
         @Schema(description = "User identifier")
         UUID userId,
         @Schema(description = "Channel role")
-        ChannelRoleEnum role,
+        ConversationRoleEnum role,
         @Schema(description = "When the user joined the channel")
         LocalDateTime joinedAt
 ) {
