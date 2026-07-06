@@ -71,9 +71,6 @@ public class FileItemEntity extends Audit {
     @Column(name = "storage_path", length = 500)
     private String storagePath;
 
-    @Column(length = 500)
-    private String url;
-
     @Column(name = "thumbnail_url", length = 500)
     private String thumbnailUrl;
 
@@ -108,7 +105,6 @@ public class FileItemEntity extends Audit {
     public Long getFileSize() { return fileSize; }
     public String getMimeType() { return mimeType; }
     public String getStoragePath() { return storagePath; }
-    public String getUrl() { return url; }
     public String getThumbnailUrl() { return thumbnailUrl; }
     public String getCategory() { return category; }
     public String getColor() { return color; }
@@ -129,11 +125,10 @@ public class FileItemEntity extends Audit {
 
     public void unmarkFavorite() { this.favorite = false; }
 
-    public void attachContent(Long fileSize, String mimeType, String storagePath, String url) {
+    public void attachContent(Long fileSize, String mimeType, String storagePath) {
         this.fileSize = fileSize;
         this.mimeType = mimeType;
         this.storagePath = storagePath;
-        this.url = url;
     }
 
     public void updateThumbnail(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }

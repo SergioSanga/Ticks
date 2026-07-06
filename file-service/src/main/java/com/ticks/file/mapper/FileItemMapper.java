@@ -10,8 +10,7 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface FileItemMapper {
 
-    @Mapping(target = "parentId", source = "parent.id")
-    FileItemResponse toResponse(FileItemEntity entity);
-
-    List<FileItemResponse> toResponseList(List<FileItemEntity> entities);
+    @Mapping(target = "parentId", source = "entity.parent.id")
+    @Mapping(target = "url", source = "freshUrl")
+    FileItemResponse toResponse(FileItemEntity entity, String freshUrl);
 }

@@ -20,6 +20,8 @@ public interface FileItemService {
 
     List<FileItemResponse> listByParent(UUID parentId);
 
+    List<FileItemResponse> getByIds(List<UUID> ids);
+
     FileItemResponse update(UUID id, UUID userId, UpdateFileItemRequest request);
 
     void softDelete(UUID id, UUID userId);

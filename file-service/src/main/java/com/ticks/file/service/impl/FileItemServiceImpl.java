@@ -21,7 +21,6 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-@Transactional
 public class FileItemServiceImpl implements FileItemService {
 
     private final FileItemRepository fileItemRepository;
@@ -40,6 +39,7 @@ public class FileItemServiceImpl implements FileItemService {
     }
 
     @Override
+    @Transactional
     public FileItemResponse upload(UUID workspaceId, UUID userId, MultipartFile file, UUID parentId) {
         try {
             FileItemEntity parent = parentId != null
@@ -48,17 +48,17 @@ public class FileItemServiceImpl implements FileItemService {
 
             String key = workspaceId + "/" + UUID.randomUUID() + "_" + file.getOriginalFilename();
             storageService.upload(key, file.getInputStream(), file.getContentType(), file.getSize());
-            String url = storageService.generatePresignedUrl(key, Duration.ofMinutes(storageProperties.presignedUrlExpirationMinutes()));
 
             FileItemEntity entity = new FileItemEntity(workspaceId, FileTypeEnum.FILE, file.getOriginalFilename(), userId, parent);
-            entity.attachContent(file.getSize(), file.getContentType(), key, url);
-            return fileItemMapper.toResponse(fileItemRepository.save(entity));
+            entity.attachContent(file.getSize(), file.getContentType(), key);
+            return toResponse(fileItemRepository.save(entity));
         } catch (IOException e) {
             throw new com.ticks.file.exception.StorageException("error.storage.upload_failed", e);
         }
     }
 
     @Override
+    @Transactional
     public FileItemResponse createFolder(UUID workspaceId, UUID userId, CreateFolderRequest request) {
         FileItemEntity parent = request.parentId() != null
                 ? fileItemRepository.findById(request.parentId()).orElseThrow(() -> new NotFoundException("error.file.not_found", request.parentId()))
@@ -66,7 +66,7 @@ public class FileItemServiceImpl implements FileItemService {
 
         FileItemEntity entity = new FileItemEntity(workspaceId, FileTypeEnum.FOLDER, request.name(), userId, parent);
         entity.updateAppearance(request.color(), request.icon());
-        return fileItemMapper.toResponse(fileItemRepository.save(entity));
+        return toResponse(fileItemRepository.save(entity));
     }
 
     @Override
@@ -74,22 +74,36 @@ public class FileItemServiceImpl implements FileItemService {
     public FileItemResponse getById(UUID id) {
         FileItemEntity entity = fileItemRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
-        return fileItemMapper.toResponse(entity);
+        return toResponse(entity);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<FileItemResponse> listByWorkspace(UUID workspaceId) {
-        return fileItemMapper.toResponseList(fileItemRepository.findByWorkspaceId(workspaceId));
+        return fileItemRepository.findByWorkspaceId(workspaceId).stream().map(this::toResponse).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<FileItemResponse> listByParent(UUID parentId) {
-        return fileItemMapper.toResponseList(fileItemRepository.findByParentId(parentId));
+        return fileItemRepository.findByParentId(parentId).stream().map(this::toResponse).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<FileItemResponse> getByIds(List<UUID> ids) {
+        return fileItemRepository.findAllById(ids).stream().map(this::toResponse).toList();
+    }
+
+    private FileItemResponse toResponse(FileItemEntity entity) {
+        String freshUrl = entity.getType() == FileTypeEnum.FILE && entity.getStoragePath() != null
+                ? storageService.generatePresignedUrl(entity.getStoragePath(), Duration.ofMinutes(storageProperties.presignedUrlExpirationMinutes()))
+                : null;
+        return fileItemMapper.toResponse(entity, freshUrl);
+    }
+
+    @Override
+    @Transactional
     public FileItemResponse update(UUID id, UUID userId, UpdateFileItemRequest request) {
         FileItemEntity entity = fileItemRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
@@ -99,10 +113,11 @@ public class FileItemServiceImpl implements FileItemService {
         if (Boolean.TRUE.equals(request.favorite())) entity.markFavorite();
         else if (Boolean.FALSE.equals(request.favorite())) entity.unmarkFavorite();
 
-        return fileItemMapper.toResponse(fileItemRepository.save(entity));
+        return toResponse(fileItemRepository.save(entity));
     }
 
     @Override
+    @Transactional
     public void softDelete(UUID id, UUID userId) {
         FileItemEntity entity = fileItemRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
