@@ -10,4 +10,8 @@ public final class ApiRoutes {
     public static final String FOLDERS = "/folders";
     public static final String BY_WORKSPACE = "/workspace/{workspaceId}";
     public static final String BY_PARENT = "/parent/{parentId}";
+
+    public static final String API_INTERNAL = "/api/internal";
+    public static final String FILES = "/files";
+    public static final String FILES_BATCH = "/batch";
 }
