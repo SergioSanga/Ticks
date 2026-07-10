@@ -57,7 +57,7 @@ public class PatchChannelCommand extends CommandExecutor<PatchChannelInput, Chan
                 current.workspaceId(),
                 patch.name() != null ? patch.name().trim() : current.name(),
                 patch.description() != null ? patch.description() : current.description(),
-                patch.visibility() != null ? patch.visibility() : current.type(),
+                patch.visibility() != null ? patch.visibility() : current.visibility(),
                 current.createdBy(),
                 current.createdAt(),
                 current.updatedAt(),

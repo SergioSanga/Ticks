@@ -3,7 +3,7 @@ package com.ticks.message.command.channel;
 import com.ticks.message.command.input.UpdateMemberRoleInput;
 import com.ticks.message.dto.request.UpdateMemberRoleRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
-import com.ticks.message.constants.ChannelRoleEnum;
+import com.ticks.message.constants.ConversationRoleEnum;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,19 +40,19 @@ class UpdateMemberRoleCommandTest {
         UUID ownerId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(ChannelRoleEnum.ADMIN);
+        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(ConversationRoleEnum.ADMIN);
 
-        ChannelMemberResponseDto expected = new ChannelMemberResponseDto(targetId, ChannelRoleEnum.ADMIN, now);
+        ChannelMemberResponseDto expected = new ChannelMemberResponseDto(targetId, ConversationRoleEnum.ADMIN, now);
 
-        when(channelService.getMemberChannelRole(workspaceId, channelId, ownerId)).thenReturn(ChannelRoleEnum.OWNER);
-        when(channelService.updateMemberRole(workspaceId, channelId, targetId, ChannelRoleEnum.ADMIN)).thenReturn(expected);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, ownerId)).thenReturn(ConversationRoleEnum.OWNER);
+        when(channelService.updateMemberRole(workspaceId, channelId, targetId, ConversationRoleEnum.ADMIN)).thenReturn(expected);
 
         ChannelMemberResponseDto result = command.execute(
                 new UpdateMemberRoleInput(workspaceId, channelId, ownerId, targetId, request));
 
         assertThat(result).isSameAs(expected);
         verify(channelService).getMemberChannelRole(workspaceId, channelId, ownerId);
-        verify(channelService).updateMemberRole(workspaceId, channelId, targetId, ChannelRoleEnum.ADMIN);
+        verify(channelService).updateMemberRole(workspaceId, channelId, targetId, ConversationRoleEnum.ADMIN);
     }
 
     @Test
@@ -61,9 +61,9 @@ class UpdateMemberRoleCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID requesterId = UUID.randomUUID();
         UUID targetId = UUID.randomUUID();
-        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(ChannelRoleEnum.ADMIN);
+        UpdateMemberRoleRequestDto request = new UpdateMemberRoleRequestDto(ConversationRoleEnum.ADMIN);
 
-        when(channelService.getMemberChannelRole(workspaceId, channelId, requesterId)).thenReturn(ChannelRoleEnum.MEMBER);
+        when(channelService.getMemberChannelRole(workspaceId, channelId, requesterId)).thenReturn(ConversationRoleEnum.MEMBER);
 
         assertThatThrownBy(() -> command.execute(
                 new UpdateMemberRoleInput(workspaceId, channelId, requesterId, targetId, request)))

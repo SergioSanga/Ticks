@@ -1,7 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.DeleteChannelInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.service.ChannelService;
@@ -39,7 +39,7 @@ class DeleteChannelCommandTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        ChannelDto dto = new ChannelDto(channelId, workspaceId, "Engineering", null, ChannelTypeEnum.PUBLIC, userId, null, null, Set.of(userId));
+        ChannelDto dto = new ChannelDto(channelId, workspaceId, "Engineering", null, ChannelVisibilityEnum.PUBLIC, userId, null, null, Set.of(userId));
         when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("ADMIN");
         when(channelService.canEditWorkspace("ADMIN")).thenReturn(true);
         when(channelService.get(workspaceId, channelId)).thenReturn(dto);

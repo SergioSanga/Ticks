@@ -1,7 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.SetFavoriteChannelInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.mapper.ChannelMapper;
@@ -44,11 +44,11 @@ class SetFavoriteChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto channelDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(), true
+                ChannelVisibilityEnum.PUBLIC, userId, now, now, Set.of(), true
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, userId, now, now
+                ChannelVisibilityEnum.PUBLIC, userId, now, now
         );
 
         when(channelService.getVisible(workspaceId, channelId, userId)).thenReturn(channelDto);
@@ -70,11 +70,11 @@ class SetFavoriteChannelCommandTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelDto channelDto = new ChannelDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(), false
+                ChannelVisibilityEnum.PUBLIC, userId, now, now, Set.of(), false
         );
         ChannelResponseDto expectedResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, userId, now, now
+                ChannelVisibilityEnum.PUBLIC, userId, now, now
         );
 
         when(channelService.getVisible(workspaceId, channelId, userId)).thenReturn(channelDto);

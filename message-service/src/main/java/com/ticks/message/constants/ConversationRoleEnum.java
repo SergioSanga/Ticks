@@ -1,6 +1,6 @@
 package com.ticks.message.constants;
 
-public enum ChannelRoleEnum {
+public enum ConversationRoleEnum {
     OWNER,
     ADMIN,
     MEMBER

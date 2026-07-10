@@ -1,6 +1,6 @@
 package com.ticks.message.dto.transfer;
 
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
@@ -21,7 +21,7 @@ public record ChannelDto(
     String description,
 
     @Schema(description = "Channel visibility", example = "PUBLIC")
-    ChannelTypeEnum type,
+    ChannelVisibilityEnum visibility,
 
     @Schema(description = "Creator user ID")
     UUID createdBy,
@@ -39,9 +39,9 @@ public record ChannelDto(
     Boolean favorite
 ) {
     public ChannelDto(UUID id, UUID workspaceId, String name, String description,
-                      ChannelTypeEnum type, UUID createdBy,
+                      ChannelVisibilityEnum visibility, UUID createdBy,
                       LocalDateTime createdAt, LocalDateTime updatedAt,
                       Set<UUID> memberUserIds) {
-        this(id, workspaceId, name, description, type, createdBy, createdAt, updatedAt, memberUserIds, false);
+        this(id, workspaceId, name, description, visibility, createdBy, createdAt, updatedAt, memberUserIds, false);
     }
 }

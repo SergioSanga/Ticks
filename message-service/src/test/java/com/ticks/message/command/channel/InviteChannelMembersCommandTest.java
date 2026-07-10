@@ -1,7 +1,7 @@
 package com.ticks.message.command.channel;
 
 import com.ticks.message.command.input.InviteChannelMembersInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.request.InviteUsersToChannelRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
@@ -75,7 +75,7 @@ class InviteChannelMembersCommandTest {
         LocalDateTime now = LocalDateTime.now();
         InviteUsersToChannelRequestDto request = new InviteUsersToChannelRequestDto(List.of(newMemberId));
         ChannelDto channel = new ChannelDto(channelId, workspaceId, "Engineering", null,
-            ChannelTypeEnum.PRIVATE, userId, now, now, Set.of(userId));
+            ChannelVisibilityEnum.PRIVATE, userId, now, now, Set.of(userId));
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(channel);
         when(channelService.getWorkspaceMemberRole(workspaceId, userId)).thenReturn("MEMBER");
@@ -95,7 +95,7 @@ class InviteChannelMembersCommandTest {
         LocalDateTime now = LocalDateTime.now();
         InviteUsersToChannelRequestDto request = new InviteUsersToChannelRequestDto(List.of(newMemberId));
         ChannelDto channel = new ChannelDto(channelId, workspaceId, "Engineering", null,
-            ChannelTypeEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(UUID.randomUUID()));
+            ChannelVisibilityEnum.PUBLIC, UUID.randomUUID(), now, now, Set.of(UUID.randomUUID()));
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId)).thenReturn(channel);
 
@@ -117,11 +117,11 @@ class InviteChannelMembersCommandTest {
         InviteUsersToChannelRequestDto request = new InviteUsersToChannelRequestDto(List.of(existingMemberId, newMemberId));
 
         ChannelDto channel = new ChannelDto(channelId, workspaceId, "Engineering", null,
-            ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(userId, existingMemberId));
+            ChannelVisibilityEnum.PUBLIC, userId, now, now, Set.of(userId, existingMemberId));
         ChannelDto updated = new ChannelDto(channelId, workspaceId, "Engineering", null,
-            ChannelTypeEnum.PUBLIC, userId, now, now, Set.of(userId, existingMemberId, newMemberId));
+            ChannelVisibilityEnum.PUBLIC, userId, now, now, Set.of(userId, existingMemberId, newMemberId));
         ChannelResponseDto channelResponse = new ChannelResponseDto(channelId, workspaceId, "Engineering", null,
-            ChannelTypeEnum.PUBLIC, userId, now, now);
+            ChannelVisibilityEnum.PUBLIC, userId, now, now);
 
         when(channelService.getChannelWithMembersData(workspaceId, channelId))
             .thenReturn(channel)

@@ -3,7 +3,7 @@ package com.ticks.message.service;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.constants.ChannelRoleEnum;
+import com.ticks.message.constants.ConversationRoleEnum;
 import com.ticks.message.exception.ConflictException;
 import com.ticks.message.exception.NotFoundException;
 
@@ -152,7 +152,7 @@ public interface ChannelService {
      * @throws NotFoundException if the channel does not exist or the user is
      *                           not a member
      */
-    ChannelRoleEnum getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId);
+    ConversationRoleEnum getMemberChannelRole(UUID workspaceId, UUID channelId, UUID userId);
 
     /**
      * Updates the role of a channel member.
@@ -165,7 +165,7 @@ public interface ChannelService {
      * @throws NotFoundException if the channel or the target member does not
      *                           exist
      */
-    ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ChannelRoleEnum newRole);
+    ChannelMemberResponseDto updateMemberRole(UUID workspaceId, UUID channelId, UUID targetUserId, ConversationRoleEnum newRole);
 
     /**
      * Counts the number of {@code OWNER} role members in a channel.

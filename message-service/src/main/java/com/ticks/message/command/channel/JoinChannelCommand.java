@@ -2,7 +2,7 @@ package com.ticks.message.command.channel;
 
 import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.JoinChannelInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ConflictException;
@@ -24,7 +24,7 @@ public class JoinChannelCommand extends CommandExecutor<JoinChannelInput, Channe
     @Override
     protected void preExecute(JoinChannelInput input) {
         ChannelDto dto = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
-        if (dto.type() != ChannelTypeEnum.PUBLIC) {
+        if (dto.visibility() != ChannelVisibilityEnum.PUBLIC) {
             throw new ForbiddenException("error.channel.publicOnly");
         }
         if (dto.memberUserIds().contains(input.userId())) {

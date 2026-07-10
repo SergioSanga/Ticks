@@ -2,7 +2,7 @@ package com.ticks.message.command.channel;
 
 import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.InviteChannelMembersInput;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.response.InviteChannelMembersResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.exception.ForbiddenException;
@@ -39,7 +39,7 @@ public class InviteChannelMembersCommand extends CommandExecutor<InviteChannelMe
     protected InviteChannelMembersResponseDto onExecute(InviteChannelMembersInput input) {
         ChannelDto channel = channelService.getChannelWithMembersData(input.workspaceId(), input.channelId());
 
-        if (channel.type() == ChannelTypeEnum.PRIVATE) {
+        if (channel.visibility() == ChannelVisibilityEnum.PRIVATE) {
             String workspaceRole = channelService.getWorkspaceMemberRole(input.workspaceId(), input.userId());
             if (!channelService.canEditWorkspace(workspaceRole)) {
                 throw new ForbiddenException("error.channel.privateInvite.forbidden");

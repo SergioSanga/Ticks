@@ -4,8 +4,8 @@ import com.ticks.message.dto.request.ChannelCreateRequestDto;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
-import com.ticks.message.entity.ChannelEntity;
-import com.ticks.message.entity.ChannelMemberEntity;
+import com.ticks.message.entity.ConversationEntity;
+import com.ticks.message.entity.ConversationMemberEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -17,54 +17,54 @@ import java.util.stream.Collectors;
 @Mapper(componentModel = "spring")
 public interface ChannelMapper {
 
-    @Mapping(source = "type", target = "visibility")
     @Mapping(target = "favorite", ignore = true)
-    ChannelResponseDto toResponse(ChannelEntity channel);
+    ChannelResponseDto toResponse(ConversationEntity conversation);
 
-    List<ChannelResponseDto> toResponse(List<ChannelEntity> channels);
+    List<ChannelResponseDto> toResponse(List<ConversationEntity> conversations);
 
-    @Mapping(source = "visibility", target = "type")
     @Mapping(target = "workspaceId", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "directKey", ignore = true)
     @Mapping(target = "members", ignore = true)
     @Mapping(target = "messages", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    ChannelEntity toEntity(ChannelCreateRequestDto request);
+    ConversationEntity toEntity(ChannelCreateRequestDto request);
 
-    @Mapping(source = "type", target = "type")
-    @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(channel.getMembers()))")
+    @Mapping(target = "memberUserIds", expression = "java(mapMemberUserIds(conversation.getMembers()))")
     @Mapping(target = "favorite", ignore = true)
-    ChannelDto toDto(ChannelEntity channel);
+    ChannelDto toDto(ConversationEntity conversation);
 
-    @Mapping(source = "type", target = "visibility")
     ChannelResponseDto toResponseFromDto(ChannelDto dto);
 
     List<ChannelResponseDto> toResponseFromDto(List<ChannelDto> dtos);
 
     @Mapping(target = "id", ignore = true)
+    @Mapping(target = "type", ignore = true)
+    @Mapping(target = "directKey", ignore = true)
     @Mapping(target = "members", ignore = true)
     @Mapping(target = "messages", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
     @Mapping(target = "deleted", ignore = true)
     @Mapping(target = "deletedAt", ignore = true)
-    ChannelEntity toEntity(ChannelDto dto);
+    ConversationEntity toEntity(ChannelDto dto);
 
-    default Set<UUID> mapMemberUserIds(Set<ChannelMemberEntity> members) {
+    default Set<UUID> mapMemberUserIds(Set<ConversationMemberEntity> members) {
         if (members == null) return Set.of();
         return members.stream()
-                .map(ChannelMemberEntity::getUserId)
+                .map(ConversationMemberEntity::getUserId)
                 .collect(Collectors.toSet());
     }
 
-    ChannelMemberResponseDto toMemberResponse(ChannelMemberEntity member);
+    ChannelMemberResponseDto toMemberResponse(ConversationMemberEntity member);
 
-    default List<ChannelDto> toDto(List<ChannelEntity> channels) {
-        if (channels == null) return List.of();
-        return channels.stream().map(this::toDto).toList();
+    default List<ChannelDto> toDto(List<ConversationEntity> conversations) {
+        if (conversations == null) return List.of();
+        return conversations.stream().map(this::toDto).toList();
     }
 }

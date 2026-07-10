@@ -2,7 +2,7 @@ package com.ticks.message.controller;
 
 import com.ticks.message.command.channel.*;
 import com.ticks.message.command.input.*;
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.request.*;
 import com.ticks.message.dto.response.ChannelMemberResponseDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
@@ -97,7 +97,7 @@ class ChannelControllerTest {
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(getAllChannelsCommand.execute(any())).thenReturn(List.of(commandResponse));
@@ -118,7 +118,7 @@ class ChannelControllerTest {
         LocalDateTime createdAt = LocalDateTime.now();
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(getChannelCommand.execute(any())).thenReturn(commandResponse);
@@ -136,10 +136,10 @@ class ChannelControllerTest {
         UUID creatorId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         LocalDateTime createdAt = LocalDateTime.now();
-        ChannelCreateRequestDto request = new ChannelCreateRequestDto("Engineering", "Team coordination", ChannelTypeEnum.PUBLIC);
+        ChannelCreateRequestDto request = new ChannelCreateRequestDto("Engineering", "Team coordination", ChannelVisibilityEnum.PUBLIC);
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Engineering", "Team coordination",
-                ChannelTypeEnum.PUBLIC, creatorId, createdAt, createdAt
+                ChannelVisibilityEnum.PUBLIC, creatorId, createdAt, createdAt
         );
 
         when(createChannelCommand.execute(any())).thenReturn(commandResponse);
@@ -158,10 +158,10 @@ class ChannelControllerTest {
         UUID userId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         LocalDateTime updatedAt = LocalDateTime.now();
-        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", ChannelTypeEnum.PRIVATE);
+        ChannelUpdateRequestDto request = new ChannelUpdateRequestDto("Product", "Product planning", ChannelVisibilityEnum.PRIVATE);
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Product planning",
-                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
+                ChannelVisibilityEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
         when(updateChannelCommand.execute(any())).thenReturn(commandResponse);
@@ -179,10 +179,10 @@ class ChannelControllerTest {
         UUID userId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         LocalDateTime updatedAt = LocalDateTime.now();
-        ChannelPatchRequestDto request = new ChannelPatchRequestDto("Product", null, ChannelTypeEnum.PRIVATE);
+        ChannelPatchRequestDto request = new ChannelPatchRequestDto("Product", null, ChannelVisibilityEnum.PRIVATE);
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Team coordination",
-                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
+                ChannelVisibilityEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
         when(patchChannelCommand.execute(any())).thenReturn(commandResponse);
@@ -200,10 +200,10 @@ class ChannelControllerTest {
         UUID userId = UUID.randomUUID();
         UUID channelId = UUID.randomUUID();
         LocalDateTime updatedAt = LocalDateTime.now();
-        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(ChannelTypeEnum.PRIVATE);
+        ChannelVisibilityRequestDto request = new ChannelVisibilityRequestDto(ChannelVisibilityEnum.PRIVATE);
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "Product", "Team coordination",
-                ChannelTypeEnum.PRIVATE, userId, updatedAt, updatedAt
+                ChannelVisibilityEnum.PRIVATE, userId, updatedAt, updatedAt
         );
 
         when(updateChannelVisibilityCommand.execute(any())).thenReturn(commandResponse);
@@ -238,7 +238,7 @@ class ChannelControllerTest {
         InviteUsersToChannelRequestDto request = new InviteUsersToChannelRequestDto(List.of(UUID.randomUUID(), UUID.randomUUID()));
         ChannelResponseDto channelResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, creatorId, now, now
+                ChannelVisibilityEnum.PUBLIC, creatorId, now, now
         );
         InviteChannelMembersResponseDto commandResponse = new InviteChannelMembersResponseDto(channelResponse, List.of(), Set.of());
 
@@ -277,7 +277,7 @@ class ChannelControllerTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, creatorId, now, now
+                ChannelVisibilityEnum.PUBLIC, creatorId, now, now
         );
 
         when(joinChannelCommand.execute(any())).thenReturn(commandResponse);
@@ -325,7 +325,7 @@ class ChannelControllerTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, creatorId, now, now
+                ChannelVisibilityEnum.PUBLIC, creatorId, now, now
         );
 
         when(setFavoriteChannelCommand.execute(any())).thenReturn(commandResponse);
@@ -346,7 +346,7 @@ class ChannelControllerTest {
         LocalDateTime now = LocalDateTime.now();
         ChannelResponseDto commandResponse = new ChannelResponseDto(
                 channelId, workspaceId, "engineering", null,
-                ChannelTypeEnum.PUBLIC, creatorId, now, now
+                ChannelVisibilityEnum.PUBLIC, creatorId, now, now
         );
 
         when(setFavoriteChannelCommand.execute(any())).thenReturn(commandResponse);
