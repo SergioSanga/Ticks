@@ -11,37 +11,52 @@ import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.enums.WorkspaceRole;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
+import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.security.JwtService;
+import com.ticks.auth.service.EmailService;
 import com.ticks.auth.service.UserEventPublisher;
 import com.ticks.auth.service.UserService;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class UserServiceImpl implements UserService {
 
+    private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
+    private static final long VERIFICATION_COOLDOWN_SECONDS = 60;
+    private static final String VERIFICATION_TOKEN_TYPE = "email_verification";
+
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserEventPublisher userEventPublisher;
+    private final JwtService jwtService;
+    private final EmailService emailService;
 
     public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
                            UserMapper userMapper, RefreshTokenRepository refreshTokenRepository,
-                           UserEventPublisher userEventPublisher) {
+                           UserEventPublisher userEventPublisher, JwtService jwtService,
+                           EmailService emailService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
         this.refreshTokenRepository = refreshTokenRepository;
         this.userEventPublisher = userEventPublisher;
+        this.jwtService = jwtService;
+        this.emailService = emailService;
     }
 
     @Transactional(readOnly = true)
@@ -83,9 +98,63 @@ public class UserServiceImpl implements UserService {
         user.assignRole(WorkspaceRole.MEMBER.name());
 
         user = userRepository.save(user);
+
+        sendVerificationEmail(user);
+
         UserResponse response = userMapper.toResponse(user);
         userEventPublisher.publishRegistered(response);
         return response;
+    }
+
+    @Transactional
+    @Override
+    public void verifyEmail(String token) {
+        if (!jwtService.isTokenValid(token)) {
+            throw new InvalidTokenException("error.email.verify_invalid");
+        }
+
+        String type = jwtService.extractClaim(token, claims -> claims.get("type", String.class));
+        if (!VERIFICATION_TOKEN_TYPE.equals(type)) {
+            throw new InvalidTokenException("error.email.verify_invalid");
+        }
+
+        UUID userId = jwtService.extractUserId(token);
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("error.user.not_found"));
+
+        if (user.isEmailVerified()) {
+            return;
+        }
+
+        user.markEmailVerified();
+        userRepository.save(user);
+        log.info("Email verified for user {}", userId);
+    }
+
+    @Override
+    public void resendVerification(String email) {
+        UserEntity user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            return;
+        }
+
+        if (user.isEmailVerified()) {
+            return;
+        }
+
+        if (user.getLastVerificationSentAt() != null
+                && user.getLastVerificationSentAt().plusSeconds(VERIFICATION_COOLDOWN_SECONDS)
+                        .isAfter(LocalDateTime.now())) {
+            throw new InvalidTokenException("error.email.verify_rate_limit");
+        }
+
+        sendVerificationEmail(user);
+    }
+
+    private void sendVerificationEmail(UserEntity user) {
+        String token = jwtService.generateVerificationToken(user.getId());
+        emailService.sendVerificationEmail(user.getEmail(), token);
+        user.updateLastVerificationSentAt(LocalDateTime.now());
     }
 
     @Transactional

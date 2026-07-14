@@ -21,6 +21,8 @@ public class EmailServiceImpl implements EmailService {
     private static final String EMAIL_RESET_BODY = "email.reset.body";
     private static final String EMAIL_MFA_SUBJECT = "email.mfa.subject";
     private static final String EMAIL_MFA_BODY = "email.mfa.body";
+    private static final String EMAIL_VERIFY_SUBJECT = "email.verify.subject";
+    private static final String EMAIL_VERIFY_BODY = "email.verify.body";
 
     private final JavaMailSender mailSender;
     private final MfaProperties mfaProperties;
@@ -59,6 +61,17 @@ public class EmailServiceImpl implements EmailService {
                 new Object[]{code, mfaProperties.codeExpirationMinutes()}
         );
         log.info("MFA code sent to {}", to);
+    }
+
+    @Override
+    public void sendVerificationEmail(String to, String token) {
+        sendEmail(
+                to,
+                EMAIL_VERIFY_SUBJECT,
+                EMAIL_VERIFY_BODY,
+                new Object[]{token, 10}
+        );
+        log.info("Verification email sent to {}", to);
     }
 
     private void sendEmail(String to, String subjectKey, String bodyKey, Object[] bodyArgs) {
