@@ -4,17 +4,17 @@ package com.ticks.message.controller;
 import com.ticks.message.command.input.CreateReplyInput;
 import com.ticks.message.command.input.DeleteMessageInput;
 import com.ticks.message.command.input.EditMessageInput;
-import com.ticks.message.command.input.GetChannelMessagesInput;
+import com.ticks.message.command.input.GetMessagesInput;
 import com.ticks.message.command.input.GetThreadRepliesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
-import com.ticks.message.command.input.SendChannelMessageInput;
+import com.ticks.message.command.input.SendMessageInput;
 import com.ticks.message.command.message.CreateReplyCommand;
 import com.ticks.message.command.message.DeleteMessageCommand;
 import com.ticks.message.command.message.EditMessageCommand;
-import com.ticks.message.command.message.GetChannelMessagesCommand;
+import com.ticks.message.command.message.GetMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
 import com.ticks.message.command.message.SearchMessagesCommand;
-import com.ticks.message.command.message.SendChannelMessageCommand;
+import com.ticks.message.command.message.SendMessageCommand;
 import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.constants.SecurityConstants;
@@ -59,14 +59,14 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(ApiRoutes.CHANNEL_MESSAGES)
+@RequestMapping(ApiRoutes.CONVERSATION_MESSAGES)
 @Validated
-@Tag(name = "Messages", description = "Channel message endpoints")
+@Tag(name = "Messages", description = "Unified message endpoints, serving both channel and direct-message conversations")
 @SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
 public class MessageController {
 
-	private final SendChannelMessageCommand sendChannelMessageCommand;
-	private final GetChannelMessagesCommand getChannelMessagesCommand;
+	private final SendMessageCommand sendMessageCommand;
+	private final GetMessagesCommand getMessagesCommand;
 	private final SearchMessagesCommand searchMessagesCommand;
 	private final CreateReplyCommand createReplyCommand;
 	private final GetThreadRepliesCommand getThreadRepliesCommand;
@@ -74,15 +74,15 @@ public class MessageController {
 	private final DeleteMessageCommand deleteMessageCommand;
 
 	public MessageController(
-		SendChannelMessageCommand sendChannelMessageCommand,
-		GetChannelMessagesCommand getChannelMessagesCommand,
+		SendMessageCommand sendMessageCommand,
+		GetMessagesCommand getMessagesCommand,
 		SearchMessagesCommand searchMessagesCommand,
 		CreateReplyCommand createReplyCommand,
 		GetThreadRepliesCommand getThreadRepliesCommand,
 		EditMessageCommand editMessageCommand,
 		DeleteMessageCommand deleteMessageCommand) {
-		this.sendChannelMessageCommand = sendChannelMessageCommand;
-		this.getChannelMessagesCommand = getChannelMessagesCommand;
+		this.sendMessageCommand = sendMessageCommand;
+		this.getMessagesCommand = getMessagesCommand;
 		this.searchMessagesCommand = searchMessagesCommand;
 		this.createReplyCommand = createReplyCommand;
 		this.getThreadRepliesCommand = getThreadRepliesCommand;
@@ -91,39 +91,39 @@ public class MessageController {
 	}
 
 	@PostMapping
-	@Operation(summary = "Send a message to a channel")
+	@Operation(summary = "Send a message to a conversation (channel or direct message)")
 	@ApiResponses({
 		@ApiResponse(responseCode = "201", description = "Message sent successfully"),
 		@ApiResponse(responseCode = "400", description = "Invalid input"),
-		@ApiResponse(responseCode = "403", description = "Not a member of this channel")
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
 	})
 	public ResponseEntity<MessageResponseDto> send(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@Valid @RequestBody CreateMessageRequestDto request
 	) {
-		MessageResponseDto response = sendChannelMessageCommand.execute(
-                new SendChannelMessageInput(channelId, userId, request));
+		MessageResponseDto response = sendMessageCommand.execute(
+                new SendMessageInput(conversationId, userId, request));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
 	}
 
 	@GetMapping
-	@Operation(summary = "Get messages from a channel, paginated by cursor")
+	@Operation(summary = "Get messages from a conversation, paginated by cursor")
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Messages returned successfully")
 	})
 	public ResponseEntity<List<MessageResponseDto>> list(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@Parameter(description = "Return messages created before this timestamp") @RequestParam(required = false) LocalDateTime before,
 		@Parameter(description = "Page size") @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit
 	) {
-		return ResponseEntity.ok(getChannelMessagesCommand.execute(
-                new GetChannelMessagesInput(channelId, userId, before, limit)));
+		return ResponseEntity.ok(getMessagesCommand.execute(
+                new GetMessagesInput(conversationId, userId, before, limit)));
 	}
 
 	@PatchMapping(ApiRoutes.MESSAGE_BY_ID)
-	@Operation(summary = "Edit a message in a channel")
+	@Operation(summary = "Edit a message in a conversation")
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Message edited successfully"),
 		@ApiResponse(responseCode = "400", description = "Invalid input"),
@@ -132,16 +132,16 @@ public class MessageController {
 	})
 	public ResponseEntity<MessageResponseDto> edit(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId,
 		@Valid @RequestBody UpdateMessageRequestDto request
 	) {
 		return ResponseEntity.ok(
-			editMessageCommand.execute(new EditMessageInput(channelId, messageId, userId, request)));
+			editMessageCommand.execute(new EditMessageInput(conversationId, messageId, userId, request)));
 	}
 
 	@DeleteMapping(ApiRoutes.MESSAGE_BY_ID)
-	@Operation(summary = "Delete a message in a channel")
+	@Operation(summary = "Delete a message in a conversation")
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Message deleted successfully"),
 		@ApiResponse(responseCode = "403", description = "Not the author of this message"),
@@ -149,11 +149,11 @@ public class MessageController {
 	})
 	public ResponseEntity<MessageResponseDto> delete(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId
 	) {
 		return ResponseEntity.ok(
-			deleteMessageCommand.execute(new DeleteMessageInput(channelId, messageId, userId)));
+			deleteMessageCommand.execute(new DeleteMessageInput(conversationId, messageId, userId)));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGE_REPLIES)
@@ -164,11 +164,11 @@ public class MessageController {
 	})
 	public ResponseEntity<List<MessageResponseDto>> replies(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@Parameter(in = ParameterIn.PATH, description = "Parent message ID") @PathVariable UUID messageId
 	) {
 		return ResponseEntity.ok(getThreadRepliesCommand.execute(
-			new GetThreadRepliesInput(channelId, messageId, userId)));
+			new GetThreadRepliesInput(conversationId, messageId, userId)));
 	}
 
 	@PostMapping(ApiRoutes.MESSAGE_REPLIES)
@@ -176,27 +176,27 @@ public class MessageController {
 	@ApiResponses({
 		@ApiResponse(responseCode = "201", description = "Reply created successfully"),
 		@ApiResponse(responseCode = "404", description = "Parent message not found"),
-		@ApiResponse(responseCode = "403", description = "Not a member of this channel")
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
 	})
 	public ResponseEntity<MessageResponseDto> reply(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@Parameter(in = ParameterIn.PATH, description = "Parent message ID") @PathVariable UUID messageId,
 		@Valid @RequestBody CreateMessageRequestDto request
 	) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(
-			createReplyCommand.execute(new CreateReplyInput(channelId, messageId, userId, request)));
+			createReplyCommand.execute(new CreateReplyInput(conversationId, messageId, userId, request)));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGES_SEARCH)
-	@Operation(summary = "Search messages in a channel by text")
+	@Operation(summary = "Search messages in a conversation by text")
 	@ApiResponses({
 		@ApiResponse(responseCode = "200", description = "Search results returned"),
 		@ApiResponse(responseCode = "400", description = "Query too short or invalid")
 	})
 	public ResponseEntity<Page<MessageResponseDto>> search(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-		@Parameter(in = ParameterIn.PATH, description = "Channel ID") @PathVariable UUID channelId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
 		@NotBlank @Size(min = 2, message = "{validation.message.search.query_too_short}") @RequestParam String query,
 		@RequestParam(required = false) LocalDate from,
 		@RequestParam(required = false) LocalDate to,
@@ -205,6 +205,6 @@ public class MessageController {
 	) {
 		UUID authorId = "me".equalsIgnoreCase(author) ? userId : null;
 		return ResponseEntity.ok(searchMessagesCommand.execute(
-			new SearchMessagesInput(channelId, userId, query, from, to, authorId, pageable)));
+			new SearchMessagesInput(conversationId, userId, query, from, to, authorId, pageable)));
 	}
 }

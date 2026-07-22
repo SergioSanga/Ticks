@@ -1,7 +1,7 @@
 package com.ticks.message.config;
 
 import com.ticks.message.config.properties.WebSocketProperties;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.exception.CustomStompErrorHandler;
 import com.ticks.message.websocket.security.JwtHandshakeHandler;
 import com.ticks.message.websocket.security.WebSocketAuthenticationInterceptor;
@@ -31,7 +31,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        registry.addEndpoint(ApiRoutes.WS_MESSAGES)
+        registry.addEndpoint(WebSocketRoutes.WS_MESSAGES)
                 .setAllowedOriginPatterns("*")
                 .setHandshakeHandler(jwtHandshakeHandler);
         registry.setErrorHandler(customStompErrorHandler);
@@ -40,11 +40,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
         long heartbeat = properties.heartbeatIntervalMs();
-        registry.setApplicationDestinationPrefixes(ApiRoutes.APP_PREFIX);
-        registry.enableSimpleBroker(ApiRoutes.TOPIC_DEST, ApiRoutes.QUEUE_DEST)
+        registry.setApplicationDestinationPrefixes(WebSocketRoutes.APP_PREFIX);
+        registry.enableSimpleBroker(WebSocketRoutes.TOPIC_DEST, WebSocketRoutes.QUEUE_DEST)
             .setHeartbeatValue(new long[]{heartbeat, heartbeat})
             .setTaskScheduler(webSocketHeartbeatScheduler());
-        registry.setUserDestinationPrefix(ApiRoutes.USER_PREFIX);
+        registry.setUserDestinationPrefix(WebSocketRoutes.USER_PREFIX);
     }
 
     @Override

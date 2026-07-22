@@ -1,7 +1,7 @@
 package com.ticks.message.websocket.controller;
 
 import com.ticks.message.enums.UserStatus;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.dto.request.StatusRequest;
 import com.ticks.message.websocket.security.StompPrincipal;
 import com.ticks.message.websocket.service.UserStatusService;
@@ -21,7 +21,7 @@ public class UserStatusController {
         this.userStatusService = userStatusService;
     }
 
-    @MessageMapping(ApiRoutes.STATUS)
+    @MessageMapping(WebSocketRoutes.STATUS)
     public void updateStatus(
             @Payload(required = false) StatusRequest request,
             Principal principal
