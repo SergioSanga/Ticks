@@ -1,6 +1,10 @@
 package com.ticks.message.service.impl;
 
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ConversationTypeEnum;
+import com.ticks.message.constants.MessageTypeEnum;
+import com.ticks.message.gateway.fileservice.dto.response.FileItemDto;
+import com.ticks.message.service.ConversationAccessGuard;
+import com.ticks.message.service.MessageAttachmentResolver;
 import com.ticks.message.service.MessageService;
 
 import org.springframework.data.domain.Page;
@@ -27,75 +31,82 @@ import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.mapper.MessageMapper;
-import com.ticks.message.entity.ChannelEntity;
+import com.ticks.message.entity.ConversationEntity;
 import com.ticks.message.entity.MessageEntity;
-import com.ticks.message.repository.ChannelRepository;
+import com.ticks.message.entity.MessageFileEntity;
+import com.ticks.message.repository.ConversationRepository;
 import com.ticks.message.repository.MessageRepository;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
 public class MessageServiceImpl implements MessageService {
-	
-	private final ChannelRepository channelRepository;
+
+	private final ConversationRepository conversationRepository;
 	private final MessageRepository messageRepository;
 	private final MessageMapper messageMapper;
 	private final WorkspaceServiceClient workspaceServiceClient;
+	private final MessageAttachmentResolver messageAttachmentResolver;
+	private final ConversationAccessGuard conversationAccessGuard;
 
-	public MessageServiceImpl(ChannelRepository channelRepository,
+	public MessageServiceImpl(ConversationRepository conversationRepository,
                               MessageRepository messageRepository,
                               MessageMapper messageMapper,
-                              WorkspaceServiceClient workspaceServiceClient) {
-        this.channelRepository = channelRepository;
+                              WorkspaceServiceClient workspaceServiceClient,
+                              MessageAttachmentResolver messageAttachmentResolver,
+                              ConversationAccessGuard conversationAccessGuard) {
+        this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
         this.workspaceServiceClient = workspaceServiceClient;
+        this.messageAttachmentResolver = messageAttachmentResolver;
+        this.conversationAccessGuard = conversationAccessGuard;
     }
 
 	@Override
 	@Transactional
-	public MessageResponseDto createChannelMessage(
-		UUID channelId,
+	public MessageResponseDto sendMessage(
+		UUID conversationId,
 		UUID userId,
 		CreateMessageRequestDto request) {
 
-		ChannelEntity channel = channelRepository.findById(channelId)
-				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+		ConversationEntity conversation = findConversation(conversationId);
 
-			ensureWorkspaceMember(channel.getWorkspaceId(), userId);
-			ensureVisibleFor(channel, userId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
 
-			MessageEntity message = messageMapper.toEntity(request);
-			message.setChannel(channel);
-			message.setUserId(userId);
+		MessageEntity message = messageMapper.toEntity(request);
+		message.setConversation(conversation);
+		message.setUserId(userId);
 
-			if (request.parentId() != null) {
-				MessageEntity parent = messageRepository.findById(request.parentId())
-						.orElseThrow(() -> new NotFoundException("error.message.parentNotFound"));
-				message.setParent(parent);
-			}
+		if (request.parentId() != null) {
+			MessageEntity parent = messageRepository.findById(request.parentId())
+					.orElseThrow(() -> new NotFoundException("error.message.parentNotFound"));
+			message.setParent(parent);
+		}
 
-        	MessageEntity saved = messageRepository.save(message);
+		attachFiles(message, conversation.getWorkspaceId(), request.fileItemIds());
 
-			log.info("User {} created message {} in channel {}", userId, saved.getId(), channelId);
-        	return withReplyCount(messageMapper.toResponse(saved), 0L);
+		MessageEntity saved = messageRepository.save(message);
+
+		log.info("User {} created message {} in conversation {}", userId, saved.getId(), conversationId);
+		return withReplyCount(messageMapper.toResponse(saved), 0L);
 	}
 
 	@Override
 	@Transactional
-	public MessageResponseDto editChannelMessage(
-		UUID channelId,
+	public MessageResponseDto editMessage(
+		UUID conversationId,
 		UUID messageId,
 		UUID userId,
 		UpdateMessageRequestDto request) {
 
-		ChannelEntity channel = channelRepository.findById(channelId)
-				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+		ConversationEntity conversation = findConversation(conversationId);
 
-		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
-		ensureVisibleFor(channel, userId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
 
-		MessageEntity message = messageRepository.findByIdAndChannel_Id(messageId, channelId)
+		MessageEntity message = messageRepository.findByIdAndConversation_Id(messageId, conversationId)
 				.orElseThrow(() -> new NotFoundException("error.message.notFound"));
 
 		if (!userId.equals(message.getUserId())) {
@@ -112,14 +123,13 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional
-	public MessageResponseDto deleteChannelMessage(UUID channelId, UUID messageId, UUID userId) {
-		ChannelEntity channel = channelRepository.findById(channelId)
-				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+	public MessageResponseDto deleteMessage(UUID conversationId, UUID messageId, UUID userId) {
+		ConversationEntity conversation = findConversation(conversationId);
 
-		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
-		ensureVisibleFor(channel, userId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
 
-		MessageEntity message = messageRepository.findByIdAndChannel_Id(messageId, channelId)
+		MessageEntity message = messageRepository.findByIdAndConversation_Id(messageId, conversationId)
 				.orElseThrow(() -> new NotFoundException("error.message.notFound"));
 
 		if (!userId.equals(message.getUserId())) {
@@ -135,17 +145,16 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId, LocalDateTime before, int limit) {
-		ChannelEntity channel = channelRepository.findById(channelId)
-			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+	public List<MessageResponseDto> getMessages(UUID conversationId, UUID userId, LocalDateTime before, int limit) {
+		ConversationEntity conversation = findConversation(conversationId);
 
-		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
-		ensureVisibleFor(channel, userId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
 
 		Pageable pageable = PageRequest.of(0, limit);
 		List<MessageEntity> messages = before != null
-			? messageRepository.findByChannel_IdAndCreatedAtBeforeOrderByCreatedAtDesc(channelId, before, pageable)
-			: messageRepository.findByChannel_IdOrderByCreatedAtDesc(channelId, pageable);
+			? messageRepository.findByConversation_IdAndCreatedAtBeforeOrderByCreatedAtDesc(conversationId, before, pageable)
+			: messageRepository.findByConversation_IdOrderByCreatedAtDesc(conversationId, pageable);
 		Collections.reverse(messages);
 
 		Map<UUID, Long> replyCounts = replyCountsByParent(messages);
@@ -158,11 +167,10 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<MessageResponseDto> getThreadReplies(UUID channelId, UUID messageId, UUID userId) {
-		ChannelEntity channel = channelRepository.findById(channelId)
-			.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
-		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
-		ensureVisibleFor(channel, userId);
+	public List<MessageResponseDto> getThreadReplies(UUID conversationId, UUID messageId, UUID userId) {
+		ConversationEntity conversation = findConversation(conversationId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
 		messageRepository.findById(messageId)
 			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
 		return messageRepository.findByParent_IdOrderByCreatedAtAsc(messageId)
@@ -182,17 +190,27 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public Page<MessageResponseDto> searchMessages(UUID channelId, UUID userId, String query, LocalDate from, LocalDate to, UUID authorId, Pageable pageable) {
-		ChannelEntity channel = channelRepository.findById(channelId)
-				.orElseThrow(() -> new NotFoundException("error.channel.notFound"));
-		ensureWorkspaceMember(channel.getWorkspaceId(), userId);
-		ensureVisibleFor(channel, userId);
+	public Page<MessageResponseDto> searchMessages(UUID conversationId, UUID userId, String query, LocalDate from, LocalDate to, UUID authorId, Pageable pageable) {
+		ConversationEntity conversation = findConversation(conversationId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
 		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
 		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
 		Page<MessageEntity> page = authorId != null
-			? messageRepository.searchByContentAndAuthor(channelId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
-			: messageRepository.searchByContent(channelId, query.trim(), fromDateTime, toDateTime, pageable);
+			? messageRepository.searchByContentAndAuthor(conversationId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
+			: messageRepository.searchByContent(conversationId, query.trim(), fromDateTime, toDateTime, pageable);
 		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
+	}
+
+	private ConversationEntity findConversation(UUID conversationId) {
+		return conversationRepository.findById(conversationId)
+				.orElseThrow(() -> new NotFoundException("error.conversation.notFound"));
+	}
+
+	private void ensureWorkspaceMemberIfChannel(ConversationEntity conversation, UUID userId) {
+		if (conversation.getType() == ConversationTypeEnum.CHANNEL) {
+			workspaceServiceClient.getWorkspaceMemberRole(conversation.getWorkspaceId(), userId);
+		}
 	}
 
 	private Map<UUID, Long> replyCountsByParent(List<MessageEntity> messages) {
@@ -216,26 +234,20 @@ public class MessageServiceImpl implements MessageService {
 
 	private MessageResponseDto withReplyCount(MessageResponseDto dto, long replyCount) {
 		return new MessageResponseDto(
-			dto.id(), dto.channelId(), dto.workspaceId(), dto.userId(), dto.parentId(),
+			dto.id(), dto.conversationId(), dto.workspaceId(), dto.userId(), dto.parentId(),
 			dto.content(), dto.messageType(), dto.edited(), dto.pinned(), dto.contentDeleted(),
-			dto.createdAt(), dto.updatedAt(), replyCount);
+			dto.createdAt(), dto.updatedAt(), replyCount, dto.files(), dto.conversationType());
 	}
 
-	private void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
-		workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
+	private void attachFiles(MessageEntity message, UUID workspaceId, List<UUID> fileItemIds) {
+		List<FileItemDto> files = messageAttachmentResolver.resolve(workspaceId, fileItemIds);
+		if (files.isEmpty()) {
+			return;
+		}
+		for (int i = 0; i < files.size(); i++) {
+			FileItemDto file = files.get(i);
+			message.getFiles().add(new MessageFileEntity(message, file.id(), i, file.name(), file.mimeType(), file.fileSize()));
+		}
+		message.setMessageType(MessageTypeEnum.fromMimeType(files.get(0).mimeType()));
 	}
-
-	private boolean isMember(ChannelEntity channel, UUID userId) {
-        return channel.getMembers().stream()
-                .anyMatch(member -> userId.equals(member.getUserId()));
-    }
-
-    private void ensureVisibleFor(ChannelEntity channel, UUID userId) {
-        if (channel.getType() == ChannelTypeEnum.PUBLIC) {
-            return;
-        }
-        if (!isMember(channel, userId)) {
-            throw new ForbiddenException("error.channel.notMember");
-        }
-    }
 }

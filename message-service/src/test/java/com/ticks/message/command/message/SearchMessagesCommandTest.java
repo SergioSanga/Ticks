@@ -1,6 +1,7 @@
 package com.ticks.message.command.message;
 
 import com.ticks.message.command.input.SearchMessagesInput;
+import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.exception.BadRequestException;
@@ -51,7 +52,7 @@ class SearchMessagesCommandTest {
 
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL)
         ));
 
         when(messageService.searchMessages(channelId, userId, query, from, to, null, pageable)).thenReturn(expected);
@@ -73,7 +74,7 @@ class SearchMessagesCommandTest {
 
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL)
         ));
 
         when(messageService.searchMessages(channelId, userId, query, null, null, userId, pageable)).thenReturn(expected);
@@ -95,7 +96,7 @@ class SearchMessagesCommandTest {
 
         Page<MessageResponseDto> expected = new PageImpl<>(List.of(
             new MessageResponseDto(UUID.randomUUID(), channelId, workspaceId, userId,
-                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L)
+                null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL)
         ));
 
         when(messageService.searchMessages(channelId, userId, query, null, null, null, pageable)).thenReturn(expected);

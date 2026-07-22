@@ -1,17 +1,19 @@
 package com.ticks.message.dto.response;
 
+import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record MessageResponseDto(
     @Schema(description = "Message ID")
     UUID id,
 
-    @Schema(description = "Channel ID")
-    UUID channelId,
+    @Schema(description = "Conversation ID (channel or direct-message conversation)")
+    UUID conversationId,
 
     @Schema(description = "Workspace ID")
     UUID workspaceId,
@@ -44,5 +46,11 @@ public record MessageResponseDto(
     LocalDateTime updatedAt,
 
     @Schema(description = "Number of replies in this message's thread")
-    Long replyCount
+    Long replyCount,
+
+    @Schema(description = "Files attached to this message")
+    List<MessageFileResponseDto> files,
+
+    @Schema(description = "Type of conversation this message belongs to")
+    ConversationTypeEnum conversationType
 ) {}

@@ -4,8 +4,8 @@ import java.util.UUID;
 
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 
-public record SendChannelMessageInput(
-	UUID channelId,
+public record SendMessageInput(
+	UUID conversationId,
 	UUID userId,
 	CreateMessageRequestDto request
 ) {
