@@ -1,8 +1,8 @@
 package com.ticks.message.websocket.constants;
 
-public final class ApiRoutes {
+public final class WebSocketRoutes {
 
-    private ApiRoutes() {}
+    private WebSocketRoutes() {}
 
     // --- Broker ---
     public static final String APP_PREFIX = "/app";
@@ -29,9 +29,6 @@ public final class ApiRoutes {
     // --- Presence topics ---
     public static final String TOPIC_PRESENCE = TOPIC_DEST + "/presence";
 
-    // --- Channel topics ---
-    public static final String TOPIC_CHANNELS = TOPIC_DEST + "/channels/";
-
-    // --- Direct message queues ---
-    public static final String QUEUE_DM = QUEUE_DEST + "/dm";
+    // --- Unified conversation topics (channel and direct-message conversations) ---
+    public static final String TOPIC_CONVERSATIONS = TOPIC_DEST + "/conversations/";
 }

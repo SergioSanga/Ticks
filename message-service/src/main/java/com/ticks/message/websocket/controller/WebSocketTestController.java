@@ -1,6 +1,6 @@
 package com.ticks.message.websocket.controller;
 
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -24,7 +24,7 @@ public class WebSocketTestController {
         this.messagingTemplate = messagingTemplate;
     }
 
-    @MessageMapping(ApiRoutes.WS_TEST)
+    @MessageMapping(WebSocketRoutes.WS_TEST)
     public void testConnection(
             @Payload(required = false) TestConnectionRequest request,
             Principal principal
@@ -33,7 +33,7 @@ public class WebSocketTestController {
                 .buildTestConnectionEvent(request, principal);
         messagingTemplate.convertAndSendToUser(
                 principal.getName(),
-                ApiRoutes.WS_TEST_REPLY,
+                WebSocketRoutes.WS_TEST_REPLY,
                 event
         );
     }

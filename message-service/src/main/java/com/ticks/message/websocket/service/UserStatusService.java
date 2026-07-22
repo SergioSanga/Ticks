@@ -1,7 +1,7 @@
 package com.ticks.message.websocket.service;
 
 import com.ticks.message.enums.UserStatus;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import org.springframework.stereotype.Service;
@@ -56,6 +56,6 @@ public class UserStatusService {
                 Collections.unmodifiableMap(payload)
         );
 
-        realtimeEventPublisher.publishToChannel(ApiRoutes.TOPIC_PRESENCE, event);
+        realtimeEventPublisher.publishToConversation(WebSocketRoutes.TOPIC_PRESENCE, event);
     }
 }

@@ -1,7 +1,7 @@
 package com.ticks.message.websocket.security;
 
 import com.ticks.message.security.JwtTokenProvider;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.SecurityConstants;
 import com.ticks.message.websocket.exception.WebSocketAuthenticationException;
 import com.ticks.message.websocket.exception.WebSocketBadRequestException;
@@ -60,9 +60,9 @@ public class WebSocketAuthenticationInterceptor implements ChannelInterceptor {
 
     private void handleSubscribe(StompHeaderAccessor accessor) {
         String destination = accessor.getDestination();
-        if (destination == null || (!destination.startsWith(ApiRoutes.TOPIC_DEST)
-                && !destination.startsWith(ApiRoutes.QUEUE_DEST)
-                && !destination.startsWith(ApiRoutes.USER_PREFIX))) {
+        if (destination == null || (!destination.startsWith(WebSocketRoutes.TOPIC_DEST)
+                && !destination.startsWith(WebSocketRoutes.QUEUE_DEST)
+                && !destination.startsWith(WebSocketRoutes.USER_PREFIX))) {
             log.warn("Rejected SUBSCRIBE to invalid destination: {}", destination);
             throw new WebSocketBadRequestException("error.websocket.subscribe.invalidDestination", destination);
         }
