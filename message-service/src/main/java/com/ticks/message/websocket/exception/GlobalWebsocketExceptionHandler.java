@@ -2,7 +2,7 @@ package com.ticks.message.websocket.exception;
 
 import com.ticks.message.dto.response.ApiError;
 import com.ticks.message.i18n.MessageManager;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
@@ -33,9 +33,9 @@ public class GlobalWebsocketExceptionHandler {
                 HttpServletResponse.SC_CONFLICT,
                 messageManager.getMessage("error.summary.conflict"),
                 messageManager.getMessage(ex.getCode(), ex.getArgs()),
-                ApiRoutes.WS
+                WebSocketRoutes.WS
         );
-        messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+        messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
     }
 
     @MessageExceptionHandler(WebSocketForbiddenException.class)
@@ -45,9 +45,9 @@ public class GlobalWebsocketExceptionHandler {
                 HttpServletResponse.SC_FORBIDDEN,
                 messageManager.getMessage("error.summary.forbidden"),
                 messageManager.getMessage(ex.getCode(), ex.getArgs()),
-                ApiRoutes.WS
+                WebSocketRoutes.WS
         );
-        messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+        messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
     }
 
     @MessageExceptionHandler(WebSocketNotFoundException.class)
@@ -57,9 +57,9 @@ public class GlobalWebsocketExceptionHandler {
                 HttpServletResponse.SC_NOT_FOUND,
                 messageManager.getMessage("error.summary.notFound"),
                 messageManager.getMessage(ex.getCode(), ex.getArgs()),
-                ApiRoutes.WS
+                WebSocketRoutes.WS
         );
-        messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+        messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
     }
 
     @MessageExceptionHandler(WebSocketBadRequestException.class)
@@ -69,9 +69,9 @@ public class GlobalWebsocketExceptionHandler {
                 HttpServletResponse.SC_BAD_REQUEST,
                 messageManager.getMessage("error.summary.invalidParams"),
                 messageManager.getMessage(ex.getCode(), ex.getArgs()),
-                ApiRoutes.WS
+                WebSocketRoutes.WS
         );
-        messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+        messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
     }
 
     @MessageExceptionHandler(WebSocketAuthenticationException.class)
@@ -82,9 +82,9 @@ public class GlobalWebsocketExceptionHandler {
                 HttpServletResponse.SC_UNAUTHORIZED,
                 messageManager.getMessage("error.summary.unauthorized"),
                 messageManager.getMessage(ex.getCode(), ex.getArgs()),
-                ApiRoutes.WS
+                WebSocketRoutes.WS
         );
-        messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+        messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
     }
 
     @MessageExceptionHandler(Exception.class)
@@ -94,8 +94,8 @@ public class GlobalWebsocketExceptionHandler {
                 HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                 messageManager.getMessage("error.summary.internalServer"),
                 ex.getMessage(),
-                ApiRoutes.WS
+                WebSocketRoutes.WS
         );
-        messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+        messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
     }
 }
