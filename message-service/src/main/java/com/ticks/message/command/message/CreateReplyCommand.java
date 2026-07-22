@@ -6,7 +6,7 @@ import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
@@ -33,7 +33,7 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
 
     @Override
     protected void preExecute(CreateReplyInput input) {
-        log.info("User {} replying to message {} in channel {}", input.userId(), input.messageId(), input.channelId());
+        log.info("User {} replying to message {} in channel {}", input.userId(), input.messageId(), input.conversationId());
     }
 
     @Override
@@ -41,16 +41,17 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
         CreateMessageRequestDto requestWithParent = new CreateMessageRequestDto(
             input.request().content(),
             input.request().messageType(),
-            input.messageId()
+            input.messageId(),
+            input.request().fileItemIds()
         );
-        MessageResponseDto response = messageService.createChannelMessage(input.channelId(), input.userId(), requestWithParent);
+        MessageResponseDto response = messageService.sendMessage(input.conversationId(), input.userId(), requestWithParent);
         RealtimeEvent<Object> event = RealtimeEvent.now(
             RealtimeEventTypeEnum.MESSAGE_CREATED,
             response.workspaceId().toString(),
-            input.channelId().toString(),
+            input.conversationId().toString(),
             response
         );
-        realtimeEventPublisher.publishToChannel(ApiRoutes.TOPIC_CHANNELS + input.channelId(), event);
+        realtimeEventPublisher.publishToConversation(WebSocketRoutes.TOPIC_CONVERSATIONS + input.conversationId(), event);
         messageEventPublisher.publishMentions(response, input.request().content());
         List<UUID> threadParticipantIds = messageService.getThreadParticipantIds(input.messageId());
         messageEventPublisher.publishThreadReply(response, threadParticipantIds);
