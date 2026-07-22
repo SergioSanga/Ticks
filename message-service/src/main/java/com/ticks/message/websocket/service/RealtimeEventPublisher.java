@@ -18,12 +18,8 @@ public class RealtimeEventPublisher {
 	private final StringRedisTemplate redisTemplate;
 	private final ObjectMapper objectMapper;
 
-	public void publishToChannel(String destination, RealtimeEvent<Object> event) {
-		publish(RealtimeBroadcast.toChannel(destination, event));
-	}
-
-	public void publishToUser(String user, String destination, RealtimeEvent<Object> event) {
-		publish(RealtimeBroadcast.toUser(user, destination, event));
+	public void publishToConversation(String destination, RealtimeEvent<Object> event) {
+		publish(new RealtimeBroadcast(destination, event));
 	}
 
 	private void publish(RealtimeBroadcast broadcast) {
