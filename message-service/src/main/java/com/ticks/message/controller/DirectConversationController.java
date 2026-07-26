@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Tag(name = "Direct Conversations", description = "Direct-message conversation identity endpoints (opening/listing). Message send/read/edit/delete is served by the unified conversation message endpoints.")
-@SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
+@SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
 public class DirectConversationController {
 
 	private final OpenDirectConversationCommand openDirectConversationCommand;
