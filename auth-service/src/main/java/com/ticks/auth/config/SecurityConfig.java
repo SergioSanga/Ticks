@@ -1,5 +1,6 @@
 package com.ticks.auth.config;
 
+import com.ticks.auth.filter.RateLimitFilter;
 import com.ticks.auth.security.UserAuthenticationFilter;
 import com.ticks.auth.security.UserDetailsServiceImpl;
 
@@ -22,11 +23,14 @@ public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
     private final UserAuthenticationFilter userAuthenticationFilter;
+    private final RateLimitFilter rateLimitFilter;
 
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
-                          UserAuthenticationFilter userAuthenticationFilter) {
+                          UserAuthenticationFilter userAuthenticationFilter,
+                          RateLimitFilter rateLimitFilter) {
         this.userDetailsService = userDetailsService;
         this.userAuthenticationFilter = userAuthenticationFilter;
+        this.rateLimitFilter = rateLimitFilter;
     }
 
     @Bean
@@ -42,6 +46,7 @@ public class SecurityConfig {
                     .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             .authenticationProvider(authenticationProvider())
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(userAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
