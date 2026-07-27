@@ -62,7 +62,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(ApiRoutes.CONVERSATION_MESSAGES)
 @Validated
 @Tag(name = "Messages", description = "Unified message endpoints, serving both channel and direct-message conversations")
-@SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
+@SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
 public class MessageController {
 
 	private final SendMessageCommand sendMessageCommand;

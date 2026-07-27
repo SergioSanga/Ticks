@@ -67,7 +67,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping(ApiRoutes.CHANNELS)
 @Tag(name = "Channels", description = "Channel management endpoints")
-@SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
+@SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
 public class ChannelController {
 
     private final CreateChannelCommand createChannelCommand;

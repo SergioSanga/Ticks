@@ -23,7 +23,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping(ApiRoutes.PRESENCE)
 @Tag(name = "Presence", description = "Real-time user presence endpoints")
-@SecurityRequirement(name = OpenApiConfig.USER_ID_SECURITY_SCHEME)
+@SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
 public class PresenceController {
 
     private final UserStatusService userStatusService;
