@@ -1,7 +1,6 @@
 package com.ticks.auth.filter;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.ticks.auth.config.RateLimitProperties;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.response.ApiError;
@@ -38,12 +37,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     public RateLimitFilter(RateLimitProperties rateLimitProperties,
                            LoginAttemptRepository loginAttemptRepository,
-                           MessageManager messageManager) {
+                           MessageManager messageManager,
+                           ObjectMapper objectMapper) {
         this.rateLimitProperties = rateLimitProperties;
         this.loginAttemptRepository = loginAttemptRepository;
         this.messageManager = messageManager;
-        this.objectMapper = new ObjectMapper();
-        this.objectMapper.registerModule(new JavaTimeModule());
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -64,7 +63,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
         if (attempts >= rateLimitProperties.maxAttempts()) {
             log.warn("Rate limit exceeded for IP: {}", clientIp);
-            writeRateLimitResponse(response);
+            writeRateLimitResponse(request, response);
             return;
         }
 
@@ -86,7 +85,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 
-    private void writeRateLimitResponse(HttpServletResponse response) throws IOException {
+    private void writeRateLimitResponse(HttpServletRequest request, HttpServletResponse response) throws IOException {
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader("Retry-After", String.valueOf(rateLimitProperties.windowMinutes() * 60));
         response.setContentType("application/json");
@@ -95,7 +94,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 HttpStatus.TOO_MANY_REQUESTS.value(),
                 messageManager.getMessage("error.title.rate_limit"),
                 messageManager.getMessage("error.rate_limit.exceeded"),
-                null
+                request.getRequestURI()
         );
 
         objectMapper.writeValue(response.getWriter(), error);

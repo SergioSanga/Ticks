@@ -1,5 +1,7 @@
 package com.ticks.auth.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.ticks.auth.config.RateLimitProperties;
 import com.ticks.auth.i18n.MessageManager;
 import com.ticks.auth.repository.LoginAttemptRepository;
@@ -29,6 +31,8 @@ class RateLimitFilterTest {
     @Mock
     private MessageManager messageManager;
 
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule());
     private RateLimitProperties rateLimitProperties;
     private RateLimitFilter rateLimitFilter;
 
@@ -38,7 +42,7 @@ class RateLimitFilterTest {
     @BeforeEach
     void setUp() {
         rateLimitProperties = new RateLimitProperties(MAX_ATTEMPTS, WINDOW_MINUTES);
-        rateLimitFilter = new RateLimitFilter(rateLimitProperties, loginAttemptRepository, messageManager);
+        rateLimitFilter = new RateLimitFilter(rateLimitProperties, loginAttemptRepository, messageManager, objectMapper);
     }
 
     @Test
