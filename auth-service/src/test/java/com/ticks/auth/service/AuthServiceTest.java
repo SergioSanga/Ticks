@@ -116,17 +116,22 @@ class AuthServiceTest {
 
     @Test
     void login_deletedUser_throwsBadCredentials() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
+
         LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
 
         Authentication authentication = mock(Authentication.class);
         when(authentication.getName()).thenReturn(USER_ID.toString());
 
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(BadCredentialsException.class, () -> authService.login(request));
+        assertEquals(0, user.getFailedLoginAttempts());
+        verify(userRepository, never()).save(any());
         verify(refreshTokenRepository, never()).save(any());
     }
 
