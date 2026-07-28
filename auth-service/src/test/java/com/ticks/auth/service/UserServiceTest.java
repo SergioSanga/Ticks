@@ -117,16 +117,28 @@ class UserServiceTest {
     }
 
     @Test
-    void createUserThrowsWhenEmailExists() {
-        RegisterRequest request = new RegisterRequest("jane_doe", "john@test.com", "password123", "Jane Doe");
+    void createUser_emailExists_returnsSuccessForExistingUser() {
+        UUID existingUserId = UUID.randomUUID();
+        RegisterRequest request = new RegisterRequest("jane_doe", "existing@test.com", "password123", "Jane Doe");
+
+        UserEntity existingUser = new UserEntity(existingUserId, "existing@test.com", "existing_user", null, "Existing", null, UserStatus.OFFLINE);
 
         when(userRepository.findByUsernameIgnoreCase("jane_doe")).thenReturn(Collections.emptyList());
-        when(userRepository.existsByEmail("john@test.com")).thenReturn(true);
+        when(userRepository.existsByEmail("existing@test.com")).thenReturn(true);
+        when(userRepository.findByEmail("existing@test.com")).thenReturn(Optional.of(existingUser));
 
-        DuplicateResourceException ex = assertThrows(DuplicateResourceException.class,
-                () -> userService.createUser(request));
-        assertTrue(ex.getArgs()[0].equals("john@test.com"));
+        UserResponse expectedResponse = new UserResponse(
+                existingUserId, "existing_user", "existing@test.com", "Existing",
+                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
+        );
+        when(userMapper.toResponse(existingUser)).thenReturn(expectedResponse);
+
+        UserResponse response = userService.createUser(request);
+
+        assertEquals(existingUserId, response.id());
+        assertEquals("existing_user", response.username());
         verify(userRepository, never()).save(any(UserEntity.class));
+        verify(userEventPublisher, never()).publishRegistered(any());
     }
 
     @Test
