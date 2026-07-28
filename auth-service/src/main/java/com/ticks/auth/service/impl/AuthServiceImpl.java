@@ -1,10 +1,12 @@
 package com.ticks.auth.service.impl;
 
 import com.ticks.auth.config.JwtProperties;
+import com.ticks.auth.config.LockoutProperties;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
+import com.ticks.auth.exception.AccountLockedException;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -21,6 +23,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -36,6 +39,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final JwtProperties jwtProperties;
     private final UserMapper userMapper;
+    private final LockoutProperties lockoutProperties;
 
     public AuthServiceImpl(
             AuthenticationManager authenticationManager,
@@ -43,7 +47,8 @@ public class AuthServiceImpl implements AuthService {
             RefreshTokenRepository refreshTokenRepository,
             UserRepository userRepository,
             JwtProperties jwtProperties,
-            UserMapper userMapper
+            UserMapper userMapper,
+            LockoutProperties lockoutProperties
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
@@ -51,27 +56,52 @@ public class AuthServiceImpl implements AuthService {
         this.userRepository = userRepository;
         this.jwtProperties = jwtProperties;
         this.userMapper = userMapper;
+        this.lockoutProperties = lockoutProperties;
     }
 
     @Transactional
     @Override
     public AuthResponse login(LoginRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password())
-        );
+        UserEntity user = userRepository.findByEmail(request.email()).orElse(null);
 
-        UUID userId = UUID.fromString(authentication.getName());
-        UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new BadCredentialsException("error.auth.invalid_credentials"));
+        if (user != null && user.isAccountLocked()) {
+            long remainingMinutes = Duration.between(LocalDateTime.now(), user.getLockedUntil()).toMinutes();
+            throw new AccountLockedException("error.account.locked", remainingMinutes + 1);
+        }
 
-        String accessToken = jwtService.generateAccessToken(userId);
-        String refreshToken = jwtService.generateRefreshToken(userId);
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.email(), request.password())
+            );
 
-        saveRefreshToken(userId, refreshToken);
+            UUID userId = UUID.fromString(authentication.getName());
+            user = userRepository.findById(userId)
+                    .orElseThrow(() -> new BadCredentialsException("error.auth.invalid_credentials"));
 
-        log.info("User {} logged in successfully", userId);
+            user.resetFailedLoginAttempts();
+            userRepository.save(user);
 
-        return userMapper.toAuthResponse(user, accessToken, refreshToken, jwtProperties.accessTokenExpiration());
+            String accessToken = jwtService.generateAccessToken(userId);
+            String refreshToken = jwtService.generateRefreshToken(userId);
+
+            saveRefreshToken(userId, refreshToken);
+
+            log.info("User {} logged in successfully", userId);
+
+            return userMapper.toAuthResponse(user, accessToken, refreshToken, jwtProperties.accessTokenExpiration());
+
+        } catch (BadCredentialsException e) {
+            if (user != null) {
+                user.incrementFailedLoginAttempts();
+                if (user.getFailedLoginAttempts() >= lockoutProperties.maxAttempts()) {
+                    user.lockAccount(Duration.ofMinutes(lockoutProperties.lockDurationMinutes()));
+                    log.warn("Account locked for user {} due to {} failed attempts",
+                            user.getId(), user.getFailedLoginAttempts());
+                }
+                userRepository.save(user);
+            }
+            throw e;
+        }
     }
 
     @Transactional

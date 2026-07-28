@@ -14,6 +14,8 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.ticks.auth.enums.UserStatus;
 
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -51,6 +53,12 @@ public class UserEntity extends Audit {
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.OFFLINE;
 
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private LocalDateTime lockedUntil;
+
     public UserEntity() {}
 
     public UserEntity(UUID id, String email, String username, String passwordHash, String name,
@@ -72,6 +80,8 @@ public class UserEntity extends Audit {
     public String getAvatarUrl() { return avatarUrl; }
     public String getRoleName() { return roleName; }
     public UserStatus getStatus() { return status; }
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public LocalDateTime getLockedUntil() { return lockedUntil; }
 
     public void changeUsername(String username) { this.username = username; }
     public void changePassword(String encodedHash) { this.passwordHash = encodedHash; }
@@ -79,6 +89,23 @@ public class UserEntity extends Audit {
     public void updateAvatar(String url) { this.avatarUrl = url; }
     public void updateName(String name) { this.name = name; }
     public void updateStatus(UserStatus status) { this.status = status; }
+
+    public void incrementFailedLoginAttempts() {
+        this.failedLoginAttempts++;
+    }
+
+    public void resetFailedLoginAttempts() {
+        this.failedLoginAttempts = 0;
+        this.lockedUntil = null;
+    }
+
+    public void lockAccount(Duration duration) {
+        this.lockedUntil = LocalDateTime.now().plus(duration);
+    }
+
+    public boolean isAccountLocked() {
+        return lockedUntil != null && LocalDateTime.now().isBefore(lockedUntil);
+    }
 
     @Override
     public boolean equals(Object o) {

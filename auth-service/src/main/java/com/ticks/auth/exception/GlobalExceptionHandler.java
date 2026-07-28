@@ -57,6 +57,12 @@ public class GlobalExceptionHandler {
         return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), message, request);
     }
 
+    @ExceptionHandler(AccountLockedException.class)
+    public ResponseEntity<ApiError> handleAccountLocked(AccountLockedException ex, HttpServletRequest request) {
+        log.warn("Account locked: {}", ex.getCode(), ex);
+        return build(HttpStatus.LOCKED, "error.title.locked", ex.getCode(), ex.getArgs(), request);
+    }
+
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> handleBadCredentials(BadCredentialsException ex, HttpServletRequest request) {
         log.warn("Bad credentials", ex);
