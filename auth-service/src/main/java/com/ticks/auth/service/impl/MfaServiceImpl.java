@@ -65,7 +65,7 @@ public class MfaServiceImpl implements MfaService {
     public MfaStatusResponse enableMfa(UUID userId, String userEmail, String emailOverride) {
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .orElseGet(() -> {
-                    UserEntity user =userRepository.findById(userId)
+                    UserEntity user = userRepository.findById(userId)
                             .orElseThrow(() -> new NotFoundException("error.user.not_found"));
                     return new MfaSettingEntity(user);
                 });
@@ -99,7 +99,7 @@ public class MfaServiceImpl implements MfaService {
 
     @Override
     public MfaSendCodeResponse sendCode(UUID userId) {
-        UserEntity user =userRepository.findById(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)

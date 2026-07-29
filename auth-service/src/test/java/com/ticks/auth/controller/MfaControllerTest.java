@@ -6,8 +6,10 @@ import com.ticks.auth.command.mfa.GetMfaStatusCommand;
 import com.ticks.auth.command.mfa.SendMfaCodeCommand;
 import com.ticks.auth.command.mfa.VerifyMfaCommand;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
+import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.dto.transfer.AuthenticatedUser;
+import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.i18n.MessageManager;
 import org.junit.jupiter.api.AfterEach;
@@ -30,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -134,5 +137,49 @@ class MfaControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void enableMfa_returnsOk() throws Exception {
+        MfaStatusResponse response = new MfaStatusResponse(true, "EMAIL", "test@test.com");
+        when(enableMfaCommand.execute(any())).thenReturn(response);
+
+        mockMvc.perform(post("/auth/mfa/enable")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"test@test.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.method").value("EMAIL"))
+                .andExpect(jsonPath("$.email").value("test@test.com"));
+    }
+
+    @Test
+    void disableMfa_returnsNoContent() throws Exception {
+        mockMvc.perform(post("/auth/mfa/disable")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNoContent());
+
+        verify(disableMfaCommand).execute(USER_ID);
+    }
+
+    @Test
+    void status_returnsOk() throws Exception {
+        MfaStatusResponse response = new MfaStatusResponse(true, "EMAIL", "test@test.com");
+        when(getMfaStatusCommand.execute(USER_ID)).thenReturn(response);
+
+        mockMvc.perform(get("/auth/mfa/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.method").value("EMAIL"));
+    }
+
+    @Test
+    void sendCode_userNotFound_returnsNotFound() throws Exception {
+        when(sendMfaCodeCommand.execute(any())).thenThrow(new NotFoundException("error.user.not_found"));
+
+        mockMvc.perform(post("/auth/mfa/send-code")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"userId\":\"" + USER_ID + "\"}"))
+                .andExpect(status().isNotFound());
     }
 }
