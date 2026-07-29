@@ -1,5 +1,6 @@
 package com.ticks.auth.config;
 
+import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.security.UserAuthenticationFilter;
 import com.ticks.auth.security.UserDetailsServiceImpl;
 
@@ -34,6 +35,7 @@ public class SecurityConfig {
         http
             .csrf(AbstractHttpConfigurer::disable)
             .authorizeHttpRequests(auth -> auth
+                    .requestMatchers(HttpMethod.POST, ApiRoutes.MFA + ApiRoutes.SEND_CODE).authenticated()
                     .requestMatchers(SecurityRoutes.PUBLIC_ENDPOINTS).permitAll()
                     .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                     .anyRequest().authenticated()

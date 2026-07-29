@@ -25,6 +25,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -61,10 +62,18 @@ public class MfaController {
 
     @PostMapping(ApiRoutes.SEND_CODE)
     @Operation(summary = "Send MFA code to email")
+    @SecurityRequirement(name = OpenApiConfig.BEARER_SECURITY_SCHEME)
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Code sent successfully")
+        @ApiResponse(responseCode = "200", description = "Code sent successfully"),
+        @ApiResponse(responseCode = "403", description = "Cannot send code for another user"),
+        @ApiResponse(responseCode = "401", description = "Authentication required")
     })
-    public ResponseEntity<MfaSendCodeResponse> sendCode(@Valid @RequestBody MfaSendCodeRequest request) {
+    public ResponseEntity<MfaSendCodeResponse> sendCode(
+            @Parameter(hidden = true) @AuthenticationPrincipal AuthenticatedUser user,
+            @Valid @RequestBody MfaSendCodeRequest request) {
+        if (!request.userId().equals(user.id().toString())) {
+            throw new AccessDeniedException("error.mfa.not_owner");
+        }
         return ResponseEntity.ok(sendMfaCodeCommand.execute(request));
     }
 
