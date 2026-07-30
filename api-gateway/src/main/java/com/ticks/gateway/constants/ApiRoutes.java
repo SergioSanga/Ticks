@@ -11,4 +11,6 @@ public final class ApiRoutes {
     public static final String PUBLIC_USER_CHECK = "/api/v1/users/check-username";
     public static final String PUBLIC_ACTUATOR_HEALTH = "/actuator/health";
     public static final String PUBLIC_ACTUATOR_INFO = "/actuator/info";
+
+    public static final String WEBSOCKET_HANDSHAKE = "/ws/**";
 }
