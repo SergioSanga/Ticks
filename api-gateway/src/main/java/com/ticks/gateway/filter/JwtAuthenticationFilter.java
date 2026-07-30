@@ -18,6 +18,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String USER_ID_HEADER = "X-User-Id";
+    private static final String TOKEN_QUERY_PARAM = "token";
 
     private final JwtTokenProvider tokenProvider;
 
@@ -33,13 +34,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
-        if (!hasAuthorizationHeader(request)) {
-            return unauthorizedResponse(exchange);
-        }
-
         String token = extractToken(request);
 
-        if (!tokenProvider.validateToken(token)) {
+        if (token == null || !tokenProvider.validateToken(token)) {
             return unauthorizedResponse(exchange);
         }
 
@@ -51,14 +48,13 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         return chain.filter(exchange.mutate().request(modifiedRequest).build());
     }
 
-    private boolean hasAuthorizationHeader(ServerHttpRequest request) {
-        return request.getHeaders().containsKey(AUTHORIZATION_HEADER);
-    }
-
     private String extractToken(ServerHttpRequest request) {
         String bearerToken = request.getHeaders().getFirst(AUTHORIZATION_HEADER);
         if (bearerToken != null && bearerToken.startsWith(BEARER_PREFIX)) {
             return bearerToken.substring(BEARER_PREFIX.length());
+        }
+        if (SecurityRoutes.isWebSocketHandshake(request)) {
+            return request.getQueryParams().getFirst(TOKEN_QUERY_PARAM);
         }
         return null;
     }

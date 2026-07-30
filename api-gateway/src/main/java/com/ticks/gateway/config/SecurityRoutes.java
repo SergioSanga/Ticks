@@ -24,4 +24,8 @@ public final class SecurityRoutes {
         String path = request.getURI().getPath();
         return PUBLIC_ENDPOINTS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
     }
+
+    public static boolean isWebSocketHandshake(ServerHttpRequest request) {
+        return PATH_MATCHER.match(ApiRoutes.WEBSOCKET_HANDSHAKE, request.getURI().getPath());
+    }
 }
