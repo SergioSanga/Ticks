@@ -23,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -68,6 +69,7 @@ class MfaServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
         when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
 
         MfaSendCodeResponse response = mfaService.sendCode(userId);
@@ -88,6 +90,62 @@ class MfaServiceTest {
     }
 
     @Test
+    void sendCode_shouldThrow_whenChallengeSentRecently() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        MfaChallengeEntity recent = new MfaChallengeEntity(
+                userId, "token", LocalDateTime.now().plusMinutes(5));
+        ReflectionTestUtils.setField(recent, "createdAt", LocalDateTime.now());
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.of(recent));
+
+        MfaException ex = assertThrows(MfaException.class, () -> mfaService.sendCode(userId));
+
+        assertThat(ex.getCode()).isEqualTo("error.mfa.resend_cooldown");
+        verify(emailService, never()).sendMfaCode(anyString(), anyString());
+        verify(mfaChallengeRepository, never()).save(any());
+    }
+
+    @Test
+    void sendCode_shouldProceed_whenLastChallengeIsOlderThanCooldown() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        MfaChallengeEntity old = new MfaChallengeEntity(
+                userId, "token", LocalDateTime.now().plusMinutes(5));
+        ReflectionTestUtils.setField(old, "createdAt", LocalDateTime.now().minusMinutes(2));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.of(old));
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
+
+        MfaSendCodeResponse response = mfaService.sendCode(userId);
+
+        assertThat(response).isNotNull();
+        verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
+    }
+
+    @Test
+    void sendCode_shouldProceed_whenNoPreviousChallenge() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
+
+        MfaSendCodeResponse response = mfaService.sendCode(userId);
+
+        assertThat(response).isNotNull();
+        verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
+    }
+
+    @Test
     void verifyCodeFailsWithInvalidToken() {
         when(mfaChallengeRepository.findByChallengeToken("nonexistent")).thenReturn(Optional.empty());
 
@@ -104,6 +162,7 @@ class MfaServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
         when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
 
         MfaSendCodeResponse sendResponse = mfaService.sendCode(userId);
