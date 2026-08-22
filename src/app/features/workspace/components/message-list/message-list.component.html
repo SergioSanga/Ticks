@@ -4,9 +4,6 @@
   </div>
 
   @for (message of group.messages; track message.id) {
-    <app-message-item
-      [message]="message"
-      [self]="message.author.name === currentUserName()"
-    />
+    <app-message-item [message]="message" [self]="message.author.name === currentUserName()" />
   }
 }

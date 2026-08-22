@@ -1,5 +1,14 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
-import { AuthProvider, AuthResponse, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, RegisterRequest, ResetPasswordRequest, VerifyResetCodeRequest } from '../../models';
+import {
+  AuthProvider,
+  AuthResponse,
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  VerifyResetCodeRequest,
+} from '../../models';
 import { User } from '../../models';
 
 export const AuthActions = createActionGroup({

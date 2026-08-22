@@ -10,17 +10,12 @@ export const routes: Routes = [
   {
     path: ROUTES.AUTH.ROOT,
     loadComponent: () =>
-      import('./layouts/auth-layout/auth-layout.component').then(
-        (m) => m.AuthLayoutComponent
-      ),
-    loadChildren: () =>
-      import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
+      import('./layouts/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),
+    loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),
   },
   {
     path: ROUTES.WORKSPACE.ROOT,
     loadChildren: () =>
-      import('./features/workspace/workspace.routes').then(
-        (m) => m.WORKSPACE_ROUTES
-      ),
+      import('./features/workspace/workspace.routes').then(m => m.WORKSPACE_ROUTES),
   },
 ];

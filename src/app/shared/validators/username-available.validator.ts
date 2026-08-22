@@ -11,7 +11,7 @@ export function usernameAvailableValidator(authService: AuthService): AsyncValid
     }
     return timer(300).pipe(
       switchMap(() => authService.checkUsername(value)),
-      map((response) => (response.available ? null : { usernameTaken: true })),
+      map(response => (response.available ? null : { usernameTaken: true })),
       catchError(() => of(null))
     );
   };

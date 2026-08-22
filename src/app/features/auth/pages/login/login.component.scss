@@ -99,7 +99,8 @@
         }
       }
 
-      .mdc-text-field--outlined:not(.mdc-text-field--disabled).mdc-text-field--focused .mdc-notched-outline {
+      .mdc-text-field--outlined:not(.mdc-text-field--disabled).mdc-text-field--focused
+        .mdc-notched-outline {
         .mdc-notched-outline__leading,
         .mdc-notched-outline__notch,
         .mdc-notched-outline__trailing {

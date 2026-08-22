@@ -1,16 +1,18 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 import { tap } from 'rxjs/operators';
 
 export type Language = 'en' | 'es';
 
+type TranslationNode = string | { readonly [key: string]: TranslationNode };
+
 interface Translations {
-  [key: string]: any;
+  readonly [key: string]: TranslationNode;
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class I18nService {
   private currentLang = signal<Language>('en');
@@ -30,18 +32,16 @@ export class I18nService {
   }
 
   translate(key: string): string {
-    const keys = key.split('.');
-    let value: any = this.translations();
-
-    for (const k of keys) {
-      value = value?.[k];
+    let node: TranslationNode | undefined = this.translations();
+    for (const segment of key.split('.')) {
+      node = node && typeof node === 'object' ? node[segment] : undefined;
     }
-
-    return value || key;
+    return typeof node === 'string' && node ? node : key;
   }
 
   private loadTranslations(lang: Language): void {
-    this.http.get<Translations>(`/assets/i18n/${lang}.json`)
+    this.http
+      .get<Translations>(`/assets/i18n/${lang}.json`)
       .pipe(
         tap(translations => {
           this.currentLang.set(lang);

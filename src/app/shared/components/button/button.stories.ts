@@ -25,7 +25,7 @@ const meta: Meta<ButtonComponent> = {
     disabled: false,
     fullWidth: false,
   },
-  render: (args) => ({
+  render: args => ({
     props: args,
     template: `
       <app-button
