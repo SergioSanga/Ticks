@@ -1,0 +1,136 @@
+@font-face {
+  font-family: 'syncro';
+  src:
+    url('/assets/icons/fonts/syncro.woff2') format('woff2'),
+    url('/assets/icons/fonts/syncro.ttf') format('truetype'),
+    url('/assets/icons/fonts/syncro.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+.syn-icon,
+[class^='syn-icon-'],
+[class*=' syn-icon-'] {
+  font-family: 'syncro' !important;
+  font-style: normal;
+  font-weight: normal;
+  font-variant: normal;
+  text-transform: none;
+  line-height: 1;
+  display: inline-block;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.syn-icon-check-square::before {
+  content: '\f000';
+}
+.syn-icon-bell::before {
+  content: '\f001';
+}
+.syn-icon-video::before {
+  content: '\f003';
+}
+.syn-icon-users::before {
+  content: '\f004';
+}
+.syn-icon-settings::before {
+  content: '\f005';
+}
+.syn-icon-plus::before {
+  content: '\f007';
+}
+.syn-icon-pin::before {
+  content: '\f008';
+}
+.syn-icon-phone::before {
+  content: '\f009';
+}
+.syn-icon-google::before {
+  content: '\f00e';
+}
+.syn-icon-calendar::before {
+  content: '\f00f';
+}
+.syn-icon-user::before {
+  content: '\f010';
+}
+.syn-icon-tasks::before {
+  content: '\f011';
+}
+.syn-icon-trash::before {
+  content: '\f012';
+}
+.syn-icon-search::before {
+  content: '\f013';
+}
+.syn-icon-play::before {
+  content: '\f014';
+}
+.syn-icon-more::before {
+  content: '\f015';
+}
+.syn-icon-list::before {
+  content: '\f016';
+}
+.syn-icon-info::before {
+  content: '\f017';
+}
+.syn-icon-grid::before {
+  content: '\f018';
+}
+.syn-icon-edit::before {
+  content: '\f019';
+}
+.syn-icon-close::before {
+  content: '\f01a';
+}
+.syn-icon-chevron-left::before {
+  content: '\f01b';
+}
+.syn-icon-chevron-down::before {
+  content: '\f01c';
+}
+.syn-icon-check::before {
+  content: '\f01d';
+}
+.syn-icon-alert::before {
+  content: '\f01e';
+}
+.syn-icon-send::before {
+  content: '\f01f';
+}
+.syn-icon-lock::before {
+  content: '\f021';
+}
+.syn-icon-hash::before {
+  content: '\f022';
+}
+.syn-icon-folder::before {
+  content: '\f023';
+}
+.syn-icon-file-type::before {
+  content: '\f024';
+}
+.syn-icon-files::before {
+  content: '\f025';
+}
+.syn-icon-file-preview::before {
+  content: '\f026';
+}
+.syn-icon-eye-off::before {
+  content: '\f027';
+}
+.syn-icon-eye::before {
+  content: '\f028';
+}
+.syn-icon-envelope::before {
+  content: '\f029';
+}
+.syn-icon-dm::before {
+  content: '\f02a';
+}
+.syn-icon-chevron-right::before {
+  content: '\f02b';
+}

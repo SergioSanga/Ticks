@@ -1,0 +1,317 @@
+.syn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.syn-badge--notification {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 var(--syn-space-1);
+  border: 2px solid var(--syn-canvas);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-danger);
+  color: white;
+  font-size: 0.625rem;
+  box-sizing: content-box;
+}
+
+.syn-badge--accent {
+  min-width: 13px;
+  height: 13px;
+  padding: 0 var(--syn-space-1);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-pulse);
+  color: white;
+  font-size: 0.625rem;
+}
+
+.syn-badge--count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--syn-space-1);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-panel-muted);
+  border: 1px solid var(--syn-border-subtle);
+  color: var(--syn-graphite-secondary);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.syn-badge--count.syn-badge--active {
+  border-color: transparent;
+  background: var(--syn-pulse-soft);
+  color: var(--syn-pulse-strong);
+}
+
+.syn-badge--unread {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--syn-space-1);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-danger);
+  color: white;
+  font-size: 0.6875rem;
+}
+
+.syn-badge--thread {
+  gap: var(--syn-space-1);
+  padding: 2px var(--syn-space-2);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-pulse);
+  color: white;
+  font-size: 0.6875rem;
+}
+
+.syn-badge--disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.syn-indicator {
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--syn-indicator-size, 8px);
+  height: var(--syn-indicator-size, 8px);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-indicator-color, currentColor);
+}
+
+.syn-indicator--unread {
+  --syn-indicator-color: var(--syn-pulse);
+}
+
+.syn-indicator--active {
+  --syn-indicator-color: var(--syn-go);
+}
+
+.syn-indicator--away {
+  --syn-indicator-color: var(--syn-risk);
+}
+
+.syn-indicator--offline {
+  --syn-indicator-color: var(--syn-neutral-400);
+}
+
+.syn-indicator--sm {
+  --syn-indicator-size: 6px;
+}
+
+.syn-indicator--lg {
+  --syn-indicator-size: 10px;
+}
+
+.syn-divider {
+  border: none;
+  width: 100%;
+  height: 1px;
+  margin: 0;
+  background: var(--syn-border);
+}
+
+.syn-divider--vertical {
+  width: 1px;
+  height: auto;
+  min-height: 1em;
+  align-self: stretch;
+}
+
+.syn-divider--labeled {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-4);
+  height: auto;
+  background: none;
+}
+
+.syn-divider--labeled::before,
+.syn-divider--labeled::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--syn-border);
+}
+
+.syn-divider__label {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  color: var(--syn-graphite-muted);
+  white-space: nowrap;
+}
+
+.syn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--syn-space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: inherit;
+  font-weight: 500;
+  color: var(--syn-pulse-strong);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.syn-link:focus-visible {
+  outline: 2px solid var(--syn-pulse);
+  outline-offset: 2px;
+}
+
+.syn-link:hover {
+  text-decoration: underline;
+}
+
+.syn-link--muted {
+  color: var(--syn-graphite-tertiary);
+}
+
+.syn-link--muted:hover {
+  color: var(--syn-graphite-secondary);
+  text-decoration: none;
+}
+
+.syn-link--mention {
+  padding: 0 var(--syn-space-1);
+  border-radius: var(--syn-radius-sm);
+  background: var(--syn-pulse-soft);
+  color: var(--syn-pulse-strong);
+}
+
+.syn-link--mention:hover {
+  text-decoration: none;
+}
+
+.syn-link--section {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-link--section:hover {
+  color: var(--syn-graphite-secondary);
+  text-decoration: none;
+}
+
+.syn-link:disabled,
+.syn-link--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.syn-file-ext {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 42px;
+  border-radius: 5px;
+  color: white;
+  font-weight: 700;
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+.syn-file-ext--fig {
+  background: linear-gradient(135deg, var(--syn-violet-500), var(--syn-blue-700));
+  border-radius: 4px;
+  letter-spacing: 0.05em;
+}
+
+.syn-file-ext--pdf {
+  background: linear-gradient(135deg, #f87171, #dc2626);
+}
+
+.syn-file-ext--xls {
+  background: linear-gradient(135deg, #34d399, #10b981);
+}
+
+.syn-file-ext--skt {
+  background: linear-gradient(135deg, #fbbf24, var(--syn-amber-800));
+}
+
+.syn-file-ext--doc {
+  background: linear-gradient(135deg, #60a5fa, var(--syn-blue-700));
+}
+
+.syn-skeleton {
+  display: block;
+  border-radius: var(--syn-radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--syn-neutral-100) 0%,
+    var(--syn-neutral-200) 50%,
+    var(--syn-neutral-100) 100%
+  );
+  background-size: 200% 100%;
+  animation: syn-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.syn-skeleton--text {
+  height: 0.75em;
+  border-radius: var(--syn-radius-sm);
+}
+
+.syn-skeleton--title {
+  height: 1.25em;
+  border-radius: var(--syn-radius-sm);
+}
+
+.syn-skeleton--circle {
+  aspect-ratio: 1;
+  border-radius: var(--syn-radius-round);
+}
+
+@keyframes syn-skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.syn-spinner {
+  --syn-spinner-size: 36px;
+  --syn-spinner-thickness: 4px;
+  width: var(--syn-spinner-size);
+  height: var(--syn-spinner-size);
+  border-radius: var(--syn-radius-round);
+  background: conic-gradient(
+    from 90deg,
+    var(--syn-blue-50),
+    var(--syn-blue-500),
+    var(--syn-violet-500),
+    var(--syn-violet-700),
+    var(--syn-blue-50)
+  );
+  -webkit-mask:
+    repeating-conic-gradient(#000 0deg 30deg, transparent 30deg 45deg),
+    radial-gradient(farthest-side, transparent calc(100% - var(--syn-spinner-thickness)), #000 0);
+  -webkit-mask-composite: source-in;
+  mask:
+    repeating-conic-gradient(#000 0deg 30deg, transparent 30deg 45deg),
+    radial-gradient(farthest-side, transparent calc(100% - var(--syn-spinner-thickness)), #000 0);
+  mask-composite: intersect;
+  animation: syn-spinner-spin 0.9s linear infinite;
+}
+
+.syn-spinner--sm {
+  --syn-spinner-size: 20px;
+  --syn-spinner-thickness: 3px;
+}
+
+.syn-spinner--lg {
+  --syn-spinner-size: 56px;
+  --syn-spinner-thickness: 5px;
+}
+
+@keyframes syn-spinner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
