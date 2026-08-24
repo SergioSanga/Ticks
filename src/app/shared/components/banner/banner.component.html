@@ -1,0 +1,11 @@
+<div
+  class="syn-banner"
+  [class]="'syn-banner syn-banner--' + tone() + (clamp() ? ' syn-banner--clamp' : '')"
+  role="status"
+>
+  <span [class]="'syn-banner__icon syn-icon-' + icon()" aria-hidden="true"></span>
+  <span class="syn-banner__message">{{ message() }}</span>
+  <div class="syn-banner__actions">
+    <ng-content select="[bannerActions]" />
+  </div>
+</div>

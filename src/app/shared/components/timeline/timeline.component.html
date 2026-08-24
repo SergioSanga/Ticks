@@ -1,0 +1,21 @@
+<ul class="syn-timeline">
+  @for (entry of entries(); track entry.id) {
+    <li class="syn-timeline__item">
+      <div class="syn-timeline__marker">
+        <span
+          class="syn-indicator"
+          [class]="
+            entry.indicator ? 'syn-indicator syn-indicator--' + entry.indicator : 'syn-indicator'
+          "
+          aria-hidden="true"
+        ></span>
+        <span class="syn-timeline__line" aria-hidden="true"></span>
+      </div>
+      <div class="syn-timeline__content">
+        <span class="syn-timeline__time syn-data">{{ entry.time }}</span>
+        <span class="syn-timeline__title">{{ entry.title }}</span>
+        <ng-content select="[timelineExtra]" />
+      </div>
+    </li>
+  }
+</ul>

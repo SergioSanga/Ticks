@@ -1,0 +1,94 @@
+.mini-calendar {
+  display: grid;
+  gap: var(--syn-space-3);
+}
+
+.mini-calendar__header {
+  min-height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--syn-space-3);
+  font-family: var(--syn-font-display);
+}
+
+.mini-calendar__actions {
+  display: flex;
+  gap: var(--syn-space-1);
+}
+
+.mini-calendar__actions button {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--syn-radius-sm);
+  background: transparent;
+  color: var(--syn-graphite-tertiary);
+}
+
+.mini-calendar__actions button:hover {
+  background: var(--syn-panel-muted);
+  color: var(--syn-graphite);
+}
+
+.mini-calendar__weekdays,
+.mini-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--syn-space-1);
+}
+
+.mini-calendar__weekdays span {
+  color: var(--syn-graphite-muted);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mini-calendar__day {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--syn-radius-sm);
+  background: transparent;
+  color: var(--syn-graphite-secondary);
+  font-family: var(--syn-font-data);
+  font-size: 0.6875rem;
+}
+
+.mini-calendar__day:hover {
+  background: var(--syn-panel-muted);
+}
+
+.mini-calendar__day--muted {
+  color: var(--syn-graphite-muted);
+}
+
+.mini-calendar__day--current {
+  background: var(--syn-graphite);
+  color: white;
+}
+
+.mini-calendar__day--current:hover {
+  background: var(--syn-graphite-secondary);
+}
+
+.mini-calendar__day--event::after {
+  position: absolute;
+  bottom: 0.1875rem;
+  width: 0.1875rem;
+  height: 0.1875rem;
+  border-radius: 50%;
+  background: var(--syn-pulse);
+  content: '';
+}
+
+.mini-calendar__day--current::after {
+  background: white;
+}

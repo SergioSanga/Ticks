@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+.syn-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-2);
+  width: 100%;
+  padding: var(--syn-space-2) var(--syn-space-4);
+  border-radius: var(--syn-radius-lg);
+  background: var(--syn-pulse-soft);
+}
+
+.syn-banner__icon {
+  flex-shrink: 0;
+  color: var(--syn-pulse-strong);
+}
+
+.syn-banner__message {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-1);
+  flex-shrink: 0;
+}
+
+.syn-banner--success {
+  background: var(--syn-go-soft);
+}
+
+.syn-banner--success .syn-banner__icon {
+  color: var(--syn-go-strong);
+}
+
+.syn-banner--warning,
+.syn-banner--pinned {
+  background: var(--syn-risk-soft);
+}
+
+.syn-banner--warning .syn-banner__icon,
+.syn-banner--pinned .syn-banner__icon {
+  color: var(--syn-risk-strong);
+}
+
+.syn-banner--error {
+  background: var(--syn-danger-soft);
+}
+
+.syn-banner--error .syn-banner__icon {
+  color: var(--syn-danger);
+}
+
+.syn-banner--clamp .syn-banner__message {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

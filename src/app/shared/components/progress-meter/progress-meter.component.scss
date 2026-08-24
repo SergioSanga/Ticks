@@ -1,0 +1,55 @@
+.progress-meter {
+  display: grid;
+  gap: var(--syn-space-2);
+}
+
+.progress-meter__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--syn-space-3);
+}
+
+.progress-meter__label {
+  color: var(--syn-graphite-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.progress-meter__value {
+  color: var(--syn-graphite);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.progress-meter__track {
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-panel-inset);
+}
+
+.progress-meter__fill {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: var(--syn-pulse);
+  transition: width 240ms var(--syn-ease);
+}
+
+.progress-meter--relay .progress-meter__fill {
+  background: var(--syn-relay);
+}
+
+.progress-meter--success .progress-meter__fill {
+  background: var(--syn-go);
+}
+
+.progress-meter--warning .progress-meter__fill {
+  background: var(--syn-risk);
+}
+
+.progress-meter__detail {
+  color: var(--syn-graphite-tertiary);
+  font-size: 0.6875rem;
+}
