@@ -1,0 +1,19 @@
+<div class="progress-meter" [class]="'progress-meter progress-meter--' + tone()">
+  <div class="progress-meter__header">
+    <span class="progress-meter__label">{{ label() }}</span>
+    <span class="progress-meter__value syn-data">{{ value() }}%</span>
+  </div>
+  <div
+    class="progress-meter__track"
+    role="progressbar"
+    [attr.aria-label]="label()"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="value()"
+  >
+    <span class="progress-meter__fill" [style.width.%]="value()"></span>
+  </div>
+  @if (detail()) {
+    <span class="progress-meter__detail">{{ detail() }}</span>
+  }
+</div>

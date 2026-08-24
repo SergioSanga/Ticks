@@ -1,0 +1,22 @@
+<div class="pulse-strip" aria-label="Pulso de la jornada">
+  <div class="pulse-strip__signal" aria-hidden="true">
+    @for (segment of segments(); track segment.time) {
+      <span
+        class="pulse-strip__signal-part"
+        [class]="'pulse-strip__signal-part pulse-strip__signal-part--' + segment.tone"
+      ></span>
+    }
+  </div>
+  <div class="pulse-strip__segments">
+    @for (segment of segments(); track segment.time) {
+      <article
+        class="pulse-strip__segment"
+        [class]="'pulse-strip__segment pulse-strip__segment--' + segment.tone"
+      >
+        <time class="pulse-strip__time syn-data">{{ segment.time }}</time>
+        <strong class="pulse-strip__label">{{ segment.label }}</strong>
+        <span class="pulse-strip__duration">{{ segment.duration }}</span>
+      </article>
+    }
+  </div>
+</div>

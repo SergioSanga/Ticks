@@ -1,0 +1,29 @@
+<section class="mini-calendar" aria-label="Calendario de agosto de 2026">
+  <header class="mini-calendar__header">
+    <strong>{{ month() }}</strong>
+    <div class="mini-calendar__actions">
+      <button type="button" aria-label="Mes anterior">←</button>
+      <button type="button" aria-label="Mes siguiente">→</button>
+    </div>
+  </header>
+  <div class="mini-calendar__weekdays" aria-hidden="true">
+    @for (day of ['L', 'M', 'X', 'J', 'V', 'S', 'D']; track day) {
+      <span>{{ day }}</span>
+    }
+  </div>
+  <div class="mini-calendar__grid">
+    @for (day of days(); track $index) {
+      <button
+        class="mini-calendar__day"
+        type="button"
+        [class.mini-calendar__day--current]="day.current"
+        [class.mini-calendar__day--muted]="day.muted"
+        [class.mini-calendar__day--event]="day.event"
+        [attr.aria-label]="day.label"
+        (click)="selected.emit(day.value)"
+      >
+        {{ day.value }}
+      </button>
+    }
+  </div>
+</section>

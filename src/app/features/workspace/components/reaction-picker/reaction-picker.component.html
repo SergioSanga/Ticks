@@ -1,0 +1,30 @@
+<div class="syn-reaction-picker" [class.syn-reaction-picker--searching]="searching()">
+  <div class="syn-reaction-picker__search">
+    <span class="syn-reaction-picker__search-icon syn-icon-search" aria-hidden="true"></span>
+    <input
+      class="syn-reaction-picker__search-input"
+      type="text"
+      placeholder="Buscar..."
+      aria-label="Buscar emoji"
+      [value]="query()"
+      (input)="onSearch($any($event.target).value)"
+    />
+  </div>
+  <div class="syn-reaction-picker__body">
+    @for (section of visibleSections(); track section.label) {
+      <section
+        class="syn-reaction-picker__section"
+        [class.syn-reaction-picker__section--visible]="section.visible"
+      >
+        <span class="syn-reaction-picker__section-label">{{ section.label }}</span>
+        <div class="syn-reaction-picker__grid">
+          @for (emoji of section.emojis; track $index) {
+            <button type="button" class="syn-reaction-picker__emoji" (click)="pick(emoji)">
+              {{ emoji }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

@@ -1,0 +1,21 @@
+<article class="syn-resource" [class.syn-resource--pinned]="resource().pinned">
+  <span
+    class="syn-resource__type"
+    [class]="'syn-resource__type syn-resource__type--' + resource().tone"
+    aria-hidden="true"
+  >
+    {{ resource().extension }}
+  </span>
+  <div class="syn-resource__content">
+    <h3 class="syn-resource__name">{{ resource().name }}</h3>
+    <p class="syn-resource__meta">{{ resource().meta }}</p>
+  </div>
+  <button
+    class="syn-button syn-button--ghost syn-button--icon syn-button--small"
+    type="button"
+    [attr.aria-label]="'Abrir ' + resource().name"
+    (click)="opened.emit(resource().id)"
+  >
+    <span aria-hidden="true">↗</span>
+  </button>
+</article>

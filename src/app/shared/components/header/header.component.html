@@ -1,0 +1,46 @@
+<div
+  class="syn-header"
+  [class]="
+    'syn-header syn-header--' + variant() + (size() !== 'md' ? ' syn-header--' + size() : '')
+  "
+  [class.syn-header--disabled]="disabled()"
+>
+  <div class="syn-header__row">
+    @if (icon(); as iconName) {
+      <div class="syn-header__icon-box">
+        <span [class]="'syn-icon-' + iconName" aria-hidden="true"></span>
+      </div>
+    }
+    <div class="syn-header__leading">
+      <ng-content select="[headerLeading]" />
+      @if (title(); as headerTitle) {
+        <div class="syn-header__title-group">
+          <div class="syn-header__title">{{ headerTitle }}</div>
+          @if (subtitle(); as headerSubtitle) {
+            <p class="syn-header__subtitle">{{ headerSubtitle }}</p>
+          }
+        </div>
+      }
+    </div>
+    <div class="syn-header__actions">
+      <ng-content select="[headerActions]" />
+    </div>
+  </div>
+  @if (tabs().length > 0) {
+    <nav class="syn-header__tabs" [class.syn-header__tabs--subtle]="variant() === 'module'">
+      @for (tab of tabs(); track tab.id) {
+        <button
+          type="button"
+          class="syn-header__tab"
+          [class.syn-header__tab--active]="activeTab() === tab.id"
+          (click)="tabSelected.emit(tab.id)"
+        >
+          {{ tab.label }}
+          @if (tab.count !== undefined) {
+            <span class="syn-header__tab-count syn-data">{{ tab.count }}</span>
+          }
+        </button>
+      }
+    </nav>
+  }
+</div>

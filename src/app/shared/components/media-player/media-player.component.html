@@ -1,0 +1,46 @@
+@if (type() === 'audio') {
+  <div
+    class="syn-media-player syn-media-player--audio"
+    [class.syn-media-player--playing]="playing()"
+  >
+    <button
+      type="button"
+      class="syn-media-player__play-btn"
+      [attr.aria-label]="playing() ? 'Pausar' : 'Reproducir'"
+      (click)="toggle()"
+    >
+      <span class="syn-media-player__play-icon syn-icon-play" aria-hidden="true"></span>
+    </button>
+    <div class="syn-media-player__waveform" aria-hidden="true">
+      @for (height of bars(); track $index) {
+        <span
+          class="syn-media-player__bar"
+          [class.syn-media-player__bar--played]="$index < 4 || playing()"
+          [style.height.px]="height"
+        ></span>
+      }
+    </div>
+    @if (time()) {
+      <span class="syn-media-player__time">{{ time() }}</span>
+    }
+  </div>
+} @else {
+  <div class="syn-media-player syn-media-player--video">
+    @if (poster(); as posterUrl) {
+      <img class="syn-media-player__poster" [src]="posterUrl" alt="" />
+    }
+    <div class="syn-media-player__overlay">
+      <button
+        type="button"
+        class="syn-media-player__play-btn syn-media-player__play-btn--overlay"
+        [attr.aria-label]="playing() ? 'Pausar' : 'Reproducir'"
+        (click)="toggle()"
+      >
+        <span class="syn-media-player__play-icon syn-icon-play" aria-hidden="true"></span>
+      </button>
+    </div>
+    @if (duration()) {
+      <span class="syn-media-player__duration">{{ duration() }}</span>
+    }
+  </div>
+}

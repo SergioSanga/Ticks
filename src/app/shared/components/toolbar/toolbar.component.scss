@@ -1,0 +1,74 @@
+:host {
+  display: block;
+}
+
+.syn-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 8px 4px;
+  border-bottom: 1px solid var(--syn-border-subtle);
+}
+
+.syn-toolbar__btn {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--syn-radius-sm);
+  background: transparent;
+  color: var(--syn-graphite-secondary);
+  font: inherit;
+  font-size: 0.6875rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 140ms var(--syn-ease),
+    color 140ms var(--syn-ease);
+}
+
+.syn-toolbar__btn:hover {
+  background: var(--syn-panel-muted);
+  color: var(--syn-graphite);
+}
+
+.syn-toolbar__btn--active {
+  background: var(--syn-pulse-soft);
+  color: var(--syn-pulse-strong);
+}
+
+.syn-toolbar__btn--bold {
+  font-weight: 700;
+}
+
+.syn-toolbar__btn--italic {
+  font-style: italic;
+}
+
+.syn-toolbar__btn--strike {
+  text-decoration: line-through;
+}
+
+.syn-toolbar__btn--code {
+  font-family: var(--syn-font-data);
+}
+
+.syn-toolbar__btn--wide {
+  padding: 0 8px;
+  gap: 4px;
+  width: auto;
+}
+
+.syn-toolbar__icon {
+  flex-shrink: 0;
+}
+
+.syn-toolbar__divider {
+  width: 1px;
+  height: 16px;
+  background: var(--syn-border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}

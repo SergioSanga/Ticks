@@ -1,0 +1,27 @@
+<div class="syn-toolbar" role="toolbar" aria-label="Formato de texto">
+  @for (item of commands(); track $index) {
+    @if (isDivider(item)) {
+      <div class="syn-toolbar__divider" role="separator"></div>
+    } @else {
+      @if (asCommand(item); as command) {
+        <button
+          type="button"
+          [class]="btnClasses(command)"
+          [attr.aria-pressed]="command.active ?? null"
+          [title]="command.label ?? null"
+          (click)="commandTriggered.emit(command.id)"
+        >
+          @if (command.icon) {
+            <span [class]="'syn-toolbar__icon syn-icon-' + command.icon" aria-hidden="true"></span>
+          }
+          @if (command.glyph) {
+            {{ command.glyph }}
+          }
+          @if (!command.icon && !command.glyph && command.label) {
+            {{ command.label }}
+          }
+        </button>
+      }
+    }
+  }
+</div>

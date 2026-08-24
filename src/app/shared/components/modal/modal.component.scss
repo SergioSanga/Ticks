@@ -1,0 +1,77 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--syn-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--syn-space-4);
+  background: oklch(0.17 0.038 255 / 0.42);
+  animation: modal-in 140ms var(--syn-ease-enter);
+}
+
+.modal__dialog {
+  width: min(32rem, 100%);
+  overflow: hidden;
+  border: 1px solid var(--syn-border-strong);
+  border-radius: var(--syn-radius-lg);
+  background: var(--syn-panel);
+  box-shadow: 0 1.5rem 4rem oklch(0.17 0.038 255 / 0.2);
+}
+
+.modal__header,
+.modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--syn-space-3);
+  padding: var(--syn-space-4) var(--syn-space-5);
+  border-bottom: 1px solid var(--syn-border);
+}
+
+.modal__header h2 {
+  margin: var(--syn-space-1) 0 0;
+  font-family: var(--syn-font-display);
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.modal__eyebrow {
+  color: var(--syn-pulse-strong);
+  font-family: var(--syn-font-data);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.modal__body {
+  display: grid;
+  gap: var(--syn-space-4);
+  padding: var(--syn-space-5);
+}
+
+.modal__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--syn-space-4);
+}
+
+.modal__footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--syn-border);
+  border-bottom: 0;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 32rem) {
+  .modal__row {
+    grid-template-columns: 1fr;
+  }
+}
