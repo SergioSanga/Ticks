@@ -5,5 +5,5 @@ export const environment = {
   appName: 'Ticks',
   version: '1.0.0',
   enableDevTools: true,
-  logLevel: 'info'
+  logLevel: 'info',
 };

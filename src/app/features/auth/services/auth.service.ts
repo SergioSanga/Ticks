@@ -68,24 +68,15 @@ export class AuthService {
   }
 
   verifyResetCode(request: VerifyResetCodeRequest): Observable<void> {
-    return this.http.post<void>(
-      `${this.apiUrl}${API_ENDPOINTS.AUTH.VERIFY_RESET_CODE}`,
-      request
-    );
+    return this.http.post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.VERIFY_RESET_CODE}`, request);
   }
 
   changePassword(request: ChangePasswordRequest): Observable<void> {
-    return this.http.patch<void>(
-      `${this.apiUrl}${API_ENDPOINTS.USERS.ME_PASSWORD}`,
-      request
-    );
+    return this.http.patch<void>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_PASSWORD}`, request);
   }
 
   resetPassword(request: ResetPasswordRequest): Observable<void> {
-    return this.http.post<void>(
-      `${this.apiUrl}${API_ENDPOINTS.AUTH.RESET_PASSWORD}`,
-      request
-    );
+    return this.http.post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.RESET_PASSWORD}`, request);
   }
 
   getAccessToken(): string | null {

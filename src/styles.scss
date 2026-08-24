@@ -1,6 +1,14 @@
 @use './styles/themes/material-theme';
 @use './styles/themes/variables' as vars;
 
+@use './styles/syncro/tokens';
+@use './styles/syncro/reset';
+@use './styles/syncro/base';
+@use './styles/syncro/icons';
+@use './styles/syncro/controls';
+@use './styles/syncro/primitives';
+@use './styles/syncro/surfaces';
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 * {

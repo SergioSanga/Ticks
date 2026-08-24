@@ -7,8 +7,8 @@ const MENTION_PREFIX = '@';
 export function parseMessageBody(body: string): MessageSegment[] {
   return body
     .split(SEGMENT_PATTERN)
-    .filter((part) => part.length > 0)
-    .map((part) => toSegment(part));
+    .filter(part => part.length > 0)
+    .map(part => toSegment(part));
 }
 
 function toSegment(part: string): MessageSegment {

@@ -66,7 +66,9 @@ export class LoginComponent {
 
   readonly isLoginMode = computed(() => this.mode() === 'login');
   readonly isRegisterMode = computed(() => this.mode() === 'register');
-  readonly checkingUsername = computed(() => this.registerForm.get(RegisterControl.Username)?.pending ?? false);
+  readonly checkingUsername = computed(
+    () => this.registerForm.get(RegisterControl.Username)?.pending ?? false
+  );
 
   readonly passwordsMismatchError = PASSWORDS_MISMATCH;
   readonly confirmPasswordMatcher = new ConfirmPasswordErrorStateMatcher();
@@ -79,17 +81,36 @@ export class LoginComponent {
 
   readonly registerForm: FormGroup = this.fb.group(
     {
-      [RegisterControl.Name]: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+      [RegisterControl.Name]: [
+        '',
+        [Validators.required, Validators.minLength(2), Validators.maxLength(100)],
+      ],
       [RegisterControl.Username]: [
         '',
-        [Validators.required, Validators.minLength(3), Validators.maxLength(50), Validators.pattern(/^[a-zA-Z0-9_-]+$/)],
+        [
+          Validators.required,
+          Validators.minLength(3),
+          Validators.maxLength(50),
+          Validators.pattern(/^[a-zA-Z0-9_-]+$/),
+        ],
         [usernameAvailableValidator(this.authService)],
       ],
-      [RegisterControl.Email]: ['', [Validators.required, Validators.email, Validators.maxLength(255)]],
-      [RegisterControl.Password]: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
+      [RegisterControl.Email]: [
+        '',
+        [Validators.required, Validators.email, Validators.maxLength(255)],
+      ],
+      [RegisterControl.Password]: [
+        '',
+        [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
+      ],
       [RegisterControl.ConfirmPassword]: ['', [Validators.required]],
     },
-    { validators: passwordsMatchValidator(RegisterControl.Password, RegisterControl.ConfirmPassword) }
+    {
+      validators: passwordsMatchValidator(
+        RegisterControl.Password,
+        RegisterControl.ConfirmPassword
+      ),
+    }
   );
 
   get activeForm(): FormGroup {
@@ -102,11 +123,11 @@ export class LoginComponent {
   }
 
   togglePasswordVisibility(): void {
-    this.showPassword.update((v) => !v);
+    this.showPassword.update(v => !v);
   }
 
   toggleConfirmPasswordVisibility(): void {
-    this.showConfirmPassword.update((v) => !v);
+    this.showConfirmPassword.update(v => !v);
   }
 
   onSubmit(): void {

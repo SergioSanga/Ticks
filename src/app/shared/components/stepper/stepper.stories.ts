@@ -15,7 +15,7 @@ const meta: Meta<StepperComponent> = {
     steps: ['Paso 1', 'Paso 2', 'Paso 3'],
     currentStep: 1,
   },
-  render: (args) => ({
+  render: args => ({
     props: args,
     moduleMetadata: {
       imports: [StepperStepDirective],

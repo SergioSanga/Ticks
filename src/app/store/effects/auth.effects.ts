@@ -98,9 +98,11 @@ export class AuthEffects {
       ofType(AuthActions.forgotPassword),
       exhaustMap(({ request }) =>
         this.authService.forgotPassword(request).pipe(
-          map(response => AuthActions.forgotPasswordSuccess({
-            challengeToken: response.challengeToken ?? '',
-          })),
+          map(response =>
+            AuthActions.forgotPasswordSuccess({
+              challengeToken: response.challengeToken ?? '',
+            })
+          ),
           catchError(error =>
             of(AuthActions.forgotPasswordFailure({ error: error.error?.message ?? error.message }))
           )

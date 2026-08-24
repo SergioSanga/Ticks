@@ -64,6 +64,14 @@
         "plugin:prettier/recommended"
       ],
       "rules": {}
+    },
+    {
+      "files": [
+        "src/index.html"
+      ],
+      "rules": {
+        "prettier/prettier": "off"
+      }
     }
   ],
   "extends": [

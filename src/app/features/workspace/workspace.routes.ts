@@ -9,7 +9,6 @@ export const WORKSPACE_ROUTES: Routes = [
   },
   {
     path: ROUTES.WORKSPACE.CHAT,
-    loadComponent: () =>
-      import('./pages/chat/chat.component').then((m) => m.ChatComponent),
+    loadComponent: () => import('./pages/chat/chat.component').then(m => m.ChatComponent),
   },
 ];

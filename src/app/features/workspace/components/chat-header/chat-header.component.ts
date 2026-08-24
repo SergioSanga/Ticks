@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AvatarComponent } from '../avatar/avatar.component';
-import { ChannelHeader, ChatHeaderAction, ChatHeaderActionItem } from '../../models/chat-view.model';
+import {
+  ChannelHeader,
+  ChatHeaderAction,
+  ChatHeaderActionItem,
+} from '../../models/chat-view.model';
 
 @Component({
   selector: 'app-chat-header',

@@ -49,9 +49,28 @@ export const CHANNEL_SECTIONS: readonly ChannelSection[] = [
 ];
 
 export const DIRECT_MESSAGES: readonly DirectMessageItem[] = [
-  { id: 'ana', name: 'Ana García', initials: 'AG', color: AvatarColor.Red, status: UserStatus.ONLINE, unreadCount: 2 },
-  { id: 'carlos', name: 'Carlos M.', initials: 'CM', color: AvatarColor.Green, status: UserStatus.ONLINE },
-  { id: 'lucia', name: 'Lucía R.', initials: 'LR', color: AvatarColor.Amber, status: UserStatus.AWAY },
+  {
+    id: 'ana',
+    name: 'Ana García',
+    initials: 'AG',
+    color: AvatarColor.Red,
+    status: UserStatus.ONLINE,
+    unreadCount: 2,
+  },
+  {
+    id: 'carlos',
+    name: 'Carlos M.',
+    initials: 'CM',
+    color: AvatarColor.Green,
+    status: UserStatus.ONLINE,
+  },
+  {
+    id: 'lucia',
+    name: 'Lucía R.',
+    initials: 'LR',
+    color: AvatarColor.Amber,
+    status: UserStatus.AWAY,
+  },
 ];
 
 export const ACTIVE_CHANNEL_ID = 'general';
@@ -77,7 +96,12 @@ export const CHAT_GROUPS: readonly ChatDateGroup[] = [
     messages: [
       {
         id: 'm1',
-        author: { name: 'Ana García', initials: 'AG', color: AvatarColor.Red, status: UserStatus.ONLINE },
+        author: {
+          name: 'Ana García',
+          initials: 'AG',
+          color: AvatarColor.Red,
+          status: UserStatus.ONLINE,
+        },
         time: '10:12',
         body: 'Hola equipo! Acabo de terminar los wireframes del dashboard. Los comparto ahora.',
         reactions: [
@@ -87,7 +111,12 @@ export const CHAT_GROUPS: readonly ChatDateGroup[] = [
       },
       {
         id: 'm2',
-        author: { name: 'Ana García', initials: 'AG', color: AvatarColor.Red, status: UserStatus.ONLINE },
+        author: {
+          name: 'Ana García',
+          initials: 'AG',
+          color: AvatarColor.Red,
+          status: UserStatus.ONLINE,
+        },
         time: '10:13',
         grouped: true,
         body: '@equipo aquí están los archivos finales para revisar antes del sprint.',
@@ -95,13 +124,23 @@ export const CHAT_GROUPS: readonly ChatDateGroup[] = [
       },
       {
         id: 'm3',
-        author: { name: 'Carlos M.', initials: 'CM', color: AvatarColor.Green, status: UserStatus.ONLINE },
+        author: {
+          name: 'Carlos M.',
+          initials: 'CM',
+          color: AvatarColor.Green,
+          status: UserStatus.ONLINE,
+        },
         time: '10:24',
         body: 'Se ven increíbles **Ana**, ¿ya pasaron por revisión con el equipo de producto?',
       },
       {
         id: 'm4',
-        author: { name: 'Pablo', initials: 'PG', color: AvatarColor.Blurple, status: UserStatus.ONLINE },
+        author: {
+          name: 'Pablo',
+          initials: 'PG',
+          color: AvatarColor.Blurple,
+          status: UserStatus.ONLINE,
+        },
         time: '10:31',
         body: 'Perfecto, lo reviso esta tarde y les confirmo por aquí 🙌',
         reactions: [{ emoji: '❤️', count: 1, reacted: false }],

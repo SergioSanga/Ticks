@@ -1,4 +1,11 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed, DestroyRef } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  inject,
+  signal,
+  computed,
+  DestroyRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,7 +17,11 @@ import { Store } from '@ngrx/store';
 import { Actions, ofType } from '@ngrx/effects';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthActions } from '../../../../store/actions/auth.actions';
-import { selectAuthIsLoading, selectAuthError, selectAuthChallengeToken } from '../../../../store/selectors/auth.selectors';
+import {
+  selectAuthIsLoading,
+  selectAuthError,
+  selectAuthChallengeToken,
+} from '../../../../store/selectors/auth.selectors';
 import { CODE_INPUT, FORM_FIELD_NAMES, KEYBOARD_KEYS, PASSWORD } from '../../../../core/constants';
 import { FULL_ROUTES } from '../../../../core/constants/routes';
 import { StepperComponent, StepperStepDirective } from '../../../../shared/components/stepper';
@@ -62,32 +73,31 @@ export class PasswordResetStepperComponent {
   });
 
   readonly passwordForm: FormGroup = this.fb.group({
-    [FORM_FIELD_NAMES.NEW_PASSWORD]: ['', [
-      Validators.required,
-      Validators.minLength(PASSWORD.MIN_LENGTH),
-      Validators.maxLength(PASSWORD.MAX_LENGTH),
-    ]],
+    [FORM_FIELD_NAMES.NEW_PASSWORD]: [
+      '',
+      [
+        Validators.required,
+        Validators.minLength(PASSWORD.MIN_LENGTH),
+        Validators.maxLength(PASSWORD.MAX_LENGTH),
+      ],
+    ],
     [FORM_FIELD_NAMES.CONFIRM_PASSWORD]: ['', [Validators.required]],
   });
 
-  readonly isCodeComplete = computed(() =>
-    this.codeValues().every(c => c !== '')
-  );
+  readonly isCodeComplete = computed(() => this.codeValues().every(c => c !== ''));
 
   constructor() {
-    this.actions$.pipe(
-      ofType(AuthActions.forgotPasswordSuccess),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.currentStep.set(2);
-    });
+    this.actions$
+      .pipe(ofType(AuthActions.forgotPasswordSuccess), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentStep.set(2);
+      });
 
-    this.actions$.pipe(
-      ofType(AuthActions.verifyResetCodeSuccess),
-      takeUntilDestroyed(this.destroyRef)
-    ).subscribe(() => {
-      this.currentStep.set(3);
-    });
+    this.actions$
+      .pipe(ofType(AuthActions.verifyResetCodeSuccess), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.currentStep.set(3);
+      });
   }
 
   onEmailSubmit(): void {
@@ -96,9 +106,11 @@ export class PasswordResetStepperComponent {
       return;
     }
 
-    this.store.dispatch(AuthActions.forgotPassword({
-      request: { email: this.emailForm.value.email },
-    }));
+    this.store.dispatch(
+      AuthActions.forgotPassword({
+        request: { email: this.emailForm.value.email },
+      })
+    );
   }
 
   onCodeInput(event: Event, index: number): void {
@@ -141,7 +153,10 @@ export class PasswordResetStepperComponent {
 
   onCodePaste(event: ClipboardEvent): void {
     event.preventDefault();
-    const pasted = event.clipboardData?.getData('text').replace(/\D/g, '').slice(0, this.codeLength);
+    const pasted = event.clipboardData
+      ?.getData('text')
+      .replace(/\D/g, '')
+      .slice(0, this.codeLength);
 
     if (!pasted) return;
 
@@ -165,12 +180,14 @@ export class PasswordResetStepperComponent {
   onCodeSubmit(): void {
     if (!this.isCodeComplete() || !this.challengeToken()) return;
 
-    this.store.dispatch(AuthActions.verifyResetCode({
-      request: {
-        challengeToken: this.challengeToken()!,
-        code: this.codeValues().join(''),
-      },
-    }));
+    this.store.dispatch(
+      AuthActions.verifyResetCode({
+        request: {
+          challengeToken: this.challengeToken()!,
+          code: this.codeValues().join(''),
+        },
+      })
+    );
   }
 
   toggleNewPasswordVisibility(): void {
@@ -187,12 +204,14 @@ export class PasswordResetStepperComponent {
       return;
     }
 
-    this.store.dispatch(AuthActions.resetPassword({
-      request: {
-        challengeToken: this.challengeToken()!,
-        newPassword: this.passwordForm.value.newPassword,
-      },
-    }));
+    this.store.dispatch(
+      AuthActions.resetPassword({
+        request: {
+          challengeToken: this.challengeToken()!,
+          newPassword: this.passwordForm.value.newPassword,
+        },
+      })
+    );
   }
 
   hasError(form: FormGroup, field: string, error: string): boolean {
