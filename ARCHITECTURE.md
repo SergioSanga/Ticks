@@ -3,7 +3,7 @@
 ## Technology Stack
 
 - **Framework**: Angular 18
-- **State Management**: NgRx (Store, Effects, Entity, Router Store, DevTools)
+- **State Management**: NgRx Signals (signalStore)
 - **UI Library**: Syncro design system (custom SCSS + icon font)
 - **Real-time Communication**: Socket.io (ngx-socket-io)
 - **Testing**: Jest (Unit), Playwright (E2E)
@@ -30,6 +30,7 @@ src/
 │   │
 │   ├── features/                # Feature modules (lazy-loaded)
 │   │   ├── auth/                # Authentication feature
+│   │   │   └── store/           # AuthStore (NgRx Signals)
 │   │   ├── workspace/           # Workspace management
 │   │   ├── chat/                # Chat/messaging
 │   │   └── settings/            # User settings
@@ -37,13 +38,6 @@ src/
 │   ├── layouts/                 # Layout components
 │   │   ├── main-layout/         # Main app layout
 │   │   └── auth-layout/         # Authentication layout
-│   │
-│   ├── store/                   # NgRx state management
-│   │   ├── actions/             # Action creators
-│   │   ├── effects/             # Side effects
-│   │   ├── reducers/            # Reducers
-│   │   ├── selectors/           # State selectors
-│   │   └── state/               # State interfaces
 │   │
 │   ├── models/                  # TypeScript interfaces/types
 │   └── utils/                   # Utility functions
@@ -62,7 +56,7 @@ src/
 All services in `core/services/` are provided at root level, ensuring single instances.
 
 ### 2. Facade Pattern
-NgRx store acts as a facade, simplifying complex state management operations.
+Feature stores (NgRx Signals) act as a facade, simplifying complex state management operations.
 
 ### 3. Observer Pattern
 RxJS Observables throughout the application for reactive programming.
@@ -74,25 +68,25 @@ Services abstract data access, separating business logic from data layer.
 Interceptors and guards implement strategy pattern for flexible request/route handling.
 
 ### 6. Factory Pattern
-NgRx actions use factory pattern for creating type-safe action creators.
+Signal stores expose factory-created methods for type-safe state operations.
 
 ## State Management
 
-### NgRx Architecture
-- **Store**: Centralized state container
-- **Actions**: Describe state changes
-- **Reducers**: Pure functions that handle state transitions
-- **Effects**: Handle side effects (HTTP calls, WebSocket events)
-- **Selectors**: Memoized state queries
+### NgRx Signals Architecture
+- **signalStore**: Centralized state container per feature
+- **withState**: Declarative state definition with typed slices
+- **withComputed**: Derived state as memoized signals
+- **withMethods**: State mutations and side effects (HTTP calls)
+- **Signals**: Consumed directly by components via OnPush change detection
 
 ### State Structure
 ```typescript
-AppState {
-  router: RouterState,
-  auth: AuthState,
-  workspace: WorkspaceState,
-  chat: ChatState,
-  ui: UIState
+AuthState {
+  user: User | null,
+  isAuthenticated: boolean,
+  isLoading: boolean,
+  error: string | null,
+  challengeToken: string | null
 }
 ```
 
@@ -100,8 +94,8 @@ AppState {
 
 Real-time features use Socket.io with the following structure:
 - Connection managed by `WebSocketService`
-- Events dispatched as NgRx actions
-- Effects handle WebSocket responses
+- Events forwarded to feature stores as state updates
+- Stores handle WebSocket responses
 - Automatic reconnection with exponential backoff
 
 ## Testing Strategy
@@ -110,7 +104,7 @@ Real-time features use Socket.io with the following structure:
 - Component logic testing
 - Service testing with mocks
 - Pure function testing
-- Store testing (actions, reducers, selectors, effects)
+- Store testing (signal stores, state transitions, methods)
 
 ### E2E Tests (Playwright)
 - User flow testing

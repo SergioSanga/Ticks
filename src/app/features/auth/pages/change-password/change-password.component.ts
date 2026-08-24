@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FormBuilder,
@@ -9,13 +9,9 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Store } from '@ngrx/store';
-import { Actions, ofType } from '@ngrx/effects';
-import { AuthActions } from '../../../../store/actions/auth.actions';
-import { selectAuthIsLoading, selectAuthError } from '../../../../store/selectors/auth.selectors';
 import { FULL_ROUTES } from '../../../../core/constants';
 import { ButtonComponent } from '../../../../shared/components/button';
+import { AuthStore } from '../../store/auth.store';
 
 @Component({
   selector: 'app-change-password',
@@ -27,13 +23,11 @@ import { ButtonComponent } from '../../../../shared/components/button';
 })
 export class ChangePasswordComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly store = inject(Store);
-  private readonly actions$ = inject(Actions);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
 
-  readonly isLoading = this.store.selectSignal(selectAuthIsLoading);
-  readonly error = this.store.selectSignal(selectAuthError);
+  readonly isLoading = this.authStore.isLoading;
+  readonly error = this.authStore.error;
 
   readonly successMessage = signal<string | null>(null);
 
@@ -50,31 +44,24 @@ export class ChangePasswordComponent {
     { validators: this.passwordsMatchValidator }
   );
 
-  constructor() {
-    this.actions$
-      .pipe(ofType(AuthActions.changePasswordSuccess), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.successMessage.set('Contraseña actualizada exitosamente');
-        this.form.reset();
-        setTimeout(() => this.router.navigate([FULL_ROUTES.WORKSPACE_SELECT]), 2000);
-      });
-  }
-
-  onSubmit(): void {
+  async onSubmit(): Promise<void> {
     if (this.form.invalid || !this.passwordsMatch()) {
       this.form.markAllAsTouched();
       return;
     }
 
     this.successMessage.set(null);
-    this.store.dispatch(
-      AuthActions.changePassword({
-        request: {
-          currentPassword: this.form.value.currentPassword,
-          newPassword: this.form.value.newPassword,
-        },
-      })
-    );
+
+    const succeeded = await this.authStore.changePassword({
+      currentPassword: this.form.value.currentPassword,
+      newPassword: this.form.value.newPassword,
+    });
+
+    if (succeeded) {
+      this.form.reset();
+      this.successMessage.set('Contraseña actualizada exitosamente');
+      setTimeout(() => void this.router.navigate([FULL_ROUTES.WORKSPACE_SELECT]), 2000);
+    }
   }
 
   hasError(field: string, error: string): boolean {

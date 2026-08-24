@@ -5,7 +5,7 @@ Professional team collaboration platform built with Angular 18.
 ## Features
 
 - Real-time messaging with WebSocket
-- State management with NgRx
+- State management with NgRx Signals
 - Custom Syncro design system UI
 - Progressive Web App (PWA)
 - Multi-language support (i18n)
@@ -116,7 +116,7 @@ Environment files located in `src/environments/`:
 ## Tech Stack
 
 - Angular 18
-- NgRx
+- NgRx Signals
 - Syncro design system
 - Socket.io
 - Jest

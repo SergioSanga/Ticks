@@ -1,0 +1,199 @@
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
+import { firstValueFrom } from 'rxjs';
+import { FULL_ROUTES } from '../../../core/constants';
+import {
+  AuthProvider,
+  AuthResponse,
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  VerifyResetCodeRequest,
+  User,
+  UserStatus,
+} from '../../../models';
+import { AuthService } from '../services/auth.service';
+
+export interface AuthState {
+  user: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+  challengeToken: string | null;
+}
+
+export const initialAuthState: AuthState = {
+  user: null,
+  isAuthenticated: false,
+  isLoading: false,
+  error: null,
+  challengeToken: null,
+};
+
+const toErrorMessage = (error: unknown): string =>
+  error instanceof HttpErrorResponse ? (error.error?.message ?? error.message) : String(error);
+
+const mapAuthResponseToUser = (response: AuthResponse): User => ({
+  id: response.userId,
+  email: response.email,
+  username: response.username,
+  name: response.name,
+  status: UserStatus.ONLINE,
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+});
+
+const RESET_PASSWORD_REDIRECT_DELAY_MS = 2000;
+
+export const AuthStore = signalStore(
+  { providedIn: 'root' },
+  withState<AuthState>(initialAuthState),
+  withMethods((store, authService = inject(AuthService), router = inject(Router)) => {
+    const startRequest = (): boolean => {
+      if (store.isLoading()) {
+        return false;
+      }
+      patchState(store, { isLoading: true, error: null });
+      return true;
+    };
+
+    const failRequest = (error: unknown): void => {
+      patchState(store, { isLoading: false, error: toErrorMessage(error) });
+    };
+
+    const applyAuthResponse = (response: AuthResponse): void => {
+      patchState(store, {
+        user: mapAuthResponseToUser(response),
+        isAuthenticated: true,
+        isLoading: false,
+        error: null,
+      });
+    };
+
+    return {
+      clearError(): void {
+        patchState(store, { error: null });
+      },
+
+      async login(request: LoginRequest): Promise<void> {
+        if (!startRequest()) {
+          return;
+        }
+        try {
+          applyAuthResponse(await firstValueFrom(authService.login(request)));
+          await router.navigate([FULL_ROUTES.WORKSPACE_CHAT]);
+        } catch (error) {
+          failRequest(error);
+        }
+      },
+
+      async register(request: RegisterRequest): Promise<void> {
+        if (!startRequest()) {
+          return;
+        }
+        try {
+          await firstValueFrom(authService.register(request));
+          patchState(store, { isLoading: false });
+          await router.navigate([FULL_ROUTES.LOGIN]);
+        } catch (error) {
+          failRequest(error);
+        }
+      },
+
+      async socialLogin(provider: AuthProvider): Promise<void> {
+        if (!startRequest()) {
+          return;
+        }
+        await Promise.resolve(provider);
+      },
+
+      async logout(): Promise<void> {
+        if (!store.isAuthenticated()) {
+          return;
+        }
+        patchState(store, { isLoading: true });
+        await firstValueFrom(authService.logout()).catch(() => undefined);
+        patchState(store, initialAuthState);
+        await router.navigate([FULL_ROUTES.LOGIN]);
+      },
+
+      async refreshToken(): Promise<void> {
+        if (!startRequest()) {
+          return;
+        }
+        try {
+          applyAuthResponse(await firstValueFrom(authService.refreshToken()));
+        } catch (error) {
+          failRequest(error);
+        }
+      },
+
+      async forgotPassword(request: ForgotPasswordRequest): Promise<boolean> {
+        if (!startRequest()) {
+          return false;
+        }
+        try {
+          const response = await firstValueFrom(authService.forgotPassword(request));
+          patchState(store, {
+            isLoading: false,
+            challengeToken: response.challengeToken ?? '',
+          });
+          return true;
+        } catch (error) {
+          failRequest(error);
+          return false;
+        }
+      },
+
+      async verifyResetCode(request: VerifyResetCodeRequest): Promise<boolean> {
+        if (!startRequest()) {
+          return false;
+        }
+        try {
+          await firstValueFrom(authService.verifyResetCode(request));
+          patchState(store, { isLoading: false });
+          return true;
+        } catch (error) {
+          failRequest(error);
+          return false;
+        }
+      },
+
+      async resetPassword(request: ResetPasswordRequest): Promise<boolean> {
+        if (!startRequest()) {
+          return false;
+        }
+        try {
+          await firstValueFrom(authService.resetPassword(request));
+          patchState(store, { isLoading: false, challengeToken: null });
+          setTimeout(
+            () => void router.navigate([FULL_ROUTES.LOGIN]),
+            RESET_PASSWORD_REDIRECT_DELAY_MS
+          );
+          return true;
+        } catch (error) {
+          failRequest(error);
+          return false;
+        }
+      },
+
+      async changePassword(request: ChangePasswordRequest): Promise<boolean> {
+        if (!startRequest()) {
+          return false;
+        }
+        try {
+          await firstValueFrom(authService.changePassword(request));
+          patchState(store, { isLoading: false });
+          return true;
+        } catch (error) {
+          failRequest(error);
+          return false;
+        }
+      },
+    };
+  })
+);

@@ -1,30 +1,34 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { ReactiveFormsModule } from '@angular/forms';
-import { Store } from '@ngrx/store';
+import { of, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
+import { AuthResponse } from '../../../../models';
+import { AuthStore } from '../../store/auth.store';
 
 describe('LoginComponent', () => {
-  const storeStub = {
-    selectSignal: () => signal(null),
-    dispatch: jest.fn(),
-  };
+  let authService: { login: jest.Mock; register: jest.Mock; checkUsername: jest.Mock };
 
-  const authServiceStub = {
-    checkUsername: () => Promise.resolve({ available: true }),
+  const authResponse: AuthResponse = {
+    accessToken: 'access-token',
+    refreshToken: 'refresh-token',
+    expiresIn: 3600,
+    userId: 'user-1',
+    email: 'user@test.com',
+    username: 'user',
+    name: 'User',
   };
 
   beforeEach(async () => {
-    storeStub.dispatch.mockClear();
+    authService = {
+      login: jest.fn(),
+      register: jest.fn(),
+      checkUsername: () => throwError(() => new Error('unavailable')),
+    };
+
     await TestBed.configureTestingModule({
-      imports: [LoginComponent, ReactiveFormsModule],
-      providers: [
-        provideRouter([]),
-        { provide: Store, useValue: storeStub },
-        { provide: AuthService, useValue: authServiceStub },
-      ],
+      imports: [LoginComponent],
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     }).compileComponents();
   });
 
@@ -44,12 +48,24 @@ describe('LoginComponent', () => {
     expect(fixture.nativeElement.querySelector('#login-email')).not.toBeNull();
   });
 
-  it('should switch to register mode', () => {
+  it('should switch to register mode and clear the error', async () => {
+    authService.login.mockReturnValue(throwError(() => new Error('invalid credentials')));
     const fixture = create();
+    const store = TestBed.inject(AuthStore);
+    fixture.componentInstance.loginForm.patchValue({
+      email: 'user@test.com',
+      password: 'password123',
+    });
+    fixture.componentInstance.onSubmit();
+    await fixture.whenStable();
+    expect(store.error()).toContain('invalid credentials');
+
     fixture.componentInstance.setMode('register');
     fixture.detectChanges();
+
     expect(fixture.componentInstance.isRegisterMode()).toBe(true);
     expect(fixture.nativeElement.querySelector('#reg-confirm-password')).not.toBeNull();
+    expect(store.error()).toBeNull();
   });
 
   it('should toggle password visibility', () => {
@@ -59,18 +75,30 @@ describe('LoginComponent', () => {
     expect(fixture.componentInstance.showPassword()).toBe(true);
   });
 
-  it('should not dispatch login when the form is invalid', () => {
+  it('should not call the auth service when the form is invalid', () => {
     const fixture = create();
     fixture.componentInstance.onSubmit();
-    expect(storeStub.dispatch).not.toHaveBeenCalled();
+    expect(authService.login).not.toHaveBeenCalled();
   });
 
-  it('should dispatch login action with valid credentials', () => {
+  it('should authenticate through the store on valid login', async () => {
+    authService.login.mockReturnValue(of(authResponse));
     const fixture = create();
-    const form = fixture.componentInstance.loginForm;
-    form.patchValue({ email: 'user@test.com', password: 'password123' });
+    fixture.componentInstance.loginForm.patchValue({
+      email: 'user@test.com',
+      password: 'password123',
+    });
+
     fixture.componentInstance.onSubmit();
-    expect(storeStub.dispatch).toHaveBeenCalled();
+    await fixture.whenStable();
+
+    const store = TestBed.inject(AuthStore);
+    expect(authService.login).toHaveBeenCalledWith({
+      email: 'user@test.com',
+      password: 'password123',
+    });
+    expect(store.isAuthenticated()).toBe(true);
+    expect(store.user()?.name).toBe('User');
   });
 
   it('should expose field errors only when touched', () => {
