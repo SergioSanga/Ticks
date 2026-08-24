@@ -53,7 +53,7 @@
     border-radius: vars.$border-radius-md;
     color: vars.$error-color;
     font-size: vars.$font-size-sm;
-    margin-bottom: vars.$spacing-md;
+    margin: 0 0 vars.$spacing-md;
 
     i {
       font-size: 20px;
@@ -158,10 +158,12 @@
   }
 
   &__options {
+    list-style: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: vars.$spacing-lg;
+    padding: 0;
+    margin: 0 0 vars.$spacing-lg;
   }
 
   &__forgot-link {
@@ -195,8 +197,9 @@
     }
   }
 
-  &__divider {
+  &__bottom {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: vars.$spacing-md;
     margin: vars.$spacing-lg 0;
@@ -204,9 +207,9 @@
 
   &__divider-line {
     flex: 1;
-    margin: 0;
     border: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin: 0;
   }
 
   &__divider-text {
@@ -216,8 +219,17 @@
   }
 
   &__social {
+    list-style: none;
     display: flex;
     gap: vars.$spacing-sm;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+
+    li {
+      display: flex;
+      flex: 1;
+    }
   }
 
   &__social-btn {
