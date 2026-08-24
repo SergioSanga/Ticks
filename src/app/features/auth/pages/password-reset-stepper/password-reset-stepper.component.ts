@@ -1,27 +1,12 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  inject,
-  signal,
-  computed,
-  DestroyRef,
-} from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Store } from '@ngrx/store';
-import { Actions, ofType } from '@ngrx/effects';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthActions } from '../../../../store/actions/auth.actions';
-import {
-  selectAuthIsLoading,
-  selectAuthError,
-  selectAuthChallengeToken,
-} from '../../../../store/selectors/auth.selectors';
 import { CODE_INPUT, FORM_FIELD_NAMES, KEYBOARD_KEYS, PASSWORD } from '../../../../core/constants';
 import { FULL_ROUTES } from '../../../../core/constants/routes';
 import { StepperComponent, StepperStepDirective } from '../../../../shared/components/stepper';
 import { ButtonComponent } from '../../../../shared/components/button';
+import { AuthStore } from '../../store/auth.store';
 
 @Component({
   selector: 'app-password-reset-stepper',
@@ -40,13 +25,11 @@ import { ButtonComponent } from '../../../../shared/components/button';
 })
 export class PasswordResetStepperComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly store = inject(Store);
-  private readonly actions$ = inject(Actions);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly authStore = inject(AuthStore);
 
-  readonly isLoading = this.store.selectSignal(selectAuthIsLoading);
-  readonly error = this.store.selectSignal(selectAuthError);
-  readonly challengeToken = this.store.selectSignal(selectAuthChallengeToken);
+  readonly isLoading = this.authStore.isLoading;
+  readonly error = this.authStore.error;
+  readonly challengeToken = this.authStore.challengeToken;
 
   readonly stepLabels = ['Correo', 'Verificar', 'Contraseña'];
   readonly currentStep = signal(1);
@@ -78,31 +61,19 @@ export class PasswordResetStepperComponent {
 
   readonly isCodeComplete = computed(() => this.codeValues().every(c => c !== ''));
 
-  constructor() {
-    this.actions$
-      .pipe(ofType(AuthActions.forgotPasswordSuccess), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.currentStep.set(2);
-      });
-
-    this.actions$
-      .pipe(ofType(AuthActions.verifyResetCodeSuccess), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.currentStep.set(3);
-      });
-  }
-
-  onEmailSubmit(): void {
+  async onEmailSubmit(): Promise<void> {
     if (this.emailForm.invalid) {
       this.emailForm.markAllAsTouched();
       return;
     }
 
-    this.store.dispatch(
-      AuthActions.forgotPassword({
-        request: { email: this.emailForm.value.email },
-      })
-    );
+    const succeeded = await this.authStore.forgotPassword({
+      email: this.emailForm.value.email,
+    });
+
+    if (succeeded) {
+      this.currentStep.set(2);
+    }
   }
 
   onCodeInput(event: Event, index: number): void {
@@ -169,17 +140,17 @@ export class PasswordResetStepperComponent {
     }
   }
 
-  onCodeSubmit(): void {
+  async onCodeSubmit(): Promise<void> {
     if (!this.isCodeComplete() || !this.challengeToken()) return;
 
-    this.store.dispatch(
-      AuthActions.verifyResetCode({
-        request: {
-          challengeToken: this.challengeToken()!,
-          code: this.codeValues().join(''),
-        },
-      })
-    );
+    const succeeded = await this.authStore.verifyResetCode({
+      challengeToken: this.challengeToken()!,
+      code: this.codeValues().join(''),
+    });
+
+    if (succeeded) {
+      this.currentStep.set(3);
+    }
   }
 
   toggleNewPasswordVisibility(): void {
@@ -190,20 +161,16 @@ export class PasswordResetStepperComponent {
     this.showConfirmPassword.update(v => !v);
   }
 
-  onPasswordSubmit(): void {
+  async onPasswordSubmit(): Promise<void> {
     if (this.passwordForm.invalid || !this.passwordsMatch() || !this.challengeToken()) {
       this.passwordForm.markAllAsTouched();
       return;
     }
 
-    this.store.dispatch(
-      AuthActions.resetPassword({
-        request: {
-          challengeToken: this.challengeToken()!,
-          newPassword: this.passwordForm.value.newPassword,
-        },
-      })
-    );
+    await this.authStore.resetPassword({
+      challengeToken: this.challengeToken()!,
+      newPassword: this.passwordForm.value.newPassword,
+    });
   }
 
   hasError(form: FormGroup, field: string, error: string): boolean {
