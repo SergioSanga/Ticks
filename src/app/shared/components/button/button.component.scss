@@ -6,33 +6,66 @@
   align-items: center;
   justify-content: center;
   gap: vars.$spacing-sm;
+  min-height: 40px;
+  padding: 0 vars.$spacing-md;
+  font-family: inherit;
+  font-size: vars.$font-size-sm;
   font-weight: 600;
+  line-height: 1;
+  border: 1px solid transparent;
   border-radius: vars.$border-radius-md;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    transform 100ms ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
 
   &--primary {
-    --mdc-filled-button-container-color: #{vars.$primary-color};
-    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+    background-color: vars.$primary-color;
+    color: vars.$dark-text-primary;
     box-shadow: 0 4px 12px -2px rgba(vars.$primary-color, 0.4);
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, vars.$primary-color 88%, black);
+    }
   }
 
   &--secondary {
-    --mdc-filled-button-container-color: #{vars.$secondary-color};
-    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+    background-color: vars.$secondary-color;
+    color: vars.$dark-text-primary;
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, vars.$secondary-color 88%, black);
+    }
   }
 
   &--danger {
-    --mdc-filled-button-container-color: #{vars.$error-color};
-    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
+    background-color: vars.$error-color;
+    color: vars.$dark-text-primary;
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, vars.$error-color 88%, black);
+    }
   }
 
   &--ghost {
-    --mdc-filled-button-container-color: transparent;
-    --mdc-filled-button-label-text-color: #{vars.$dark-text-primary};
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background-color: transparent;
+    color: vars.$dark-text-primary;
+    border-color: rgba(255, 255, 255, 0.15);
+
+    &:hover:not(:disabled) {
+      background-color: rgba(255, 255, 255, 0.08);
+    }
   }
 
   &--lg {
     height: 48px;
+    min-height: 48px;
     font-size: vars.$font-size-sm;
   }
 
@@ -41,6 +74,8 @@
   }
 
   &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
     box-shadow: none;
   }
 }
@@ -53,8 +88,16 @@
   position: absolute;
   inset: 0;
   margin: auto;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(vars.$dark-text-primary, 0.3);
+  border-top-color: vars.$dark-text-primary;
+  border-radius: 50%;
+  animation: app-button-spin 0.8s linear infinite;
+}
 
-  ::ng-deep circle {
-    stroke: vars.$dark-text-primary;
+@keyframes app-button-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

@@ -1,5 +1,4 @@
 <button
-  mat-flat-button
   [type]="type()"
   [class]="'app-button app-button--' + variant() + ' app-button--' + size()"
   [class.app-button--full]="fullWidth()"
@@ -9,6 +8,6 @@
     <ng-content />
   </span>
   @if (loading()) {
-    <mat-spinner diameter="18" class="app-button__spinner" />
+    <span class="app-button__spinner" aria-hidden="true"></span>
   }
 </button>
