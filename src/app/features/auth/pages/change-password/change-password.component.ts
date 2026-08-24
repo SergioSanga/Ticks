@@ -8,10 +8,6 @@ import {
   AbstractControl,
   ValidationErrors,
 } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Store } from '@ngrx/store';
@@ -24,16 +20,7 @@ import { ButtonComponent } from '../../../../shared/components/button';
 @Component({
   selector: 'app-change-password',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    RouterLink,
-    ButtonComponent,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonComponent],
   templateUrl: './change-password.component.html',
   styleUrl: './change-password.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,6 +80,11 @@ export class ChangePasswordComponent {
   hasError(field: string, error: string): boolean {
     const control = this.form.get(field);
     return control ? control.hasError(error) && control.touched : false;
+  }
+
+  isInvalid(field: string): boolean {
+    const control = this.form.get(field);
+    return control ? control.invalid && control.touched : false;
   }
 
   togglePasswordVisibility(): void {

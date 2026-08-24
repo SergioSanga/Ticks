@@ -1,13 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatDividerModule } from '@angular/material/divider';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { ButtonComponent } from '../../../../shared/components/button';
@@ -20,7 +13,6 @@ import {
   PASSWORDS_MISMATCH,
   passwordsMatchValidator,
 } from '../../../../shared/validators/passwords-match.validator';
-import { ConfirmPasswordErrorStateMatcher } from '../../../../shared/validators/confirm-password-error-state.matcher';
 
 type AuthMode = 'login' | 'register';
 
@@ -35,19 +27,7 @@ const RegisterControl = {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
-    MatCheckboxModule,
-    MatProgressSpinnerModule,
-    MatDividerModule,
-    RouterLink,
-    ButtonComponent,
-  ],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, ButtonComponent],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +51,6 @@ export class LoginComponent {
   );
 
   readonly passwordsMismatchError = PASSWORDS_MISMATCH;
-  readonly confirmPasswordMatcher = new ConfirmPasswordErrorStateMatcher();
 
   readonly loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required]],
@@ -152,5 +131,10 @@ export class LoginComponent {
   hasError(form: FormGroup, field: string, error: string): boolean {
     const control = form.get(field);
     return control ? control.hasError(error) && control.touched : false;
+  }
+
+  isInvalid(form: FormGroup, field: string): boolean {
+    const control = form.get(field);
+    return control ? control.invalid && control.touched : false;
   }
 }

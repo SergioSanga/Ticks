@@ -21,44 +21,68 @@
 
     @if (error()) {
       <div class="login__error">
-        <mat-icon>error_outline</mat-icon>
+        <i class="syn-icon-alert" aria-hidden="true"></i>
         <span>{{ error() }}</span>
       </div>
     }
 
     @if (isLoginMode()) {
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Correo o usuario</mat-label>
-          <mat-icon matPrefix>person</mat-icon>
-          <input matInput type="text" formControlName="email" autocomplete="username" />
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="login-email">Correo o usuario</label>
+          <div class="login__control">
+            <i class="syn-icon-user login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="login-email"
+              type="text"
+              formControlName="email"
+              autocomplete="username"
+              [attr.aria-invalid]="isInvalid(loginForm, 'email') || null"
+            />
+          </div>
           @if (hasError(loginForm, 'email', 'required')) {
-            <mat-error>El correo o usuario es requerido</mat-error>
+            <p class="syn-field__error">El correo o usuario es requerido</p>
           }
-        </mat-form-field>
+        </div>
 
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Contrasena</mat-label>
-          <mat-icon matPrefix>lock</mat-icon>
-          <input
-            matInput
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="current-password"
-          />
-          <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility()">
-            <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="login-password">Contrasena</label>
+          <div class="login__control login__control--action">
+            <i class="syn-icon-lock login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="login-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              [attr.aria-invalid]="isInvalid(loginForm, 'password') || null"
+            />
+            <button
+              type="button"
+              class="login__control-action"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+            >
+              @if (showPassword()) {
+                <i class="syn-icon-eye-off" aria-hidden="true"></i>
+              } @else {
+                <i class="syn-icon-eye" aria-hidden="true"></i>
+              }
+            </button>
+          </div>
           @if (hasError(loginForm, 'password', 'required')) {
-            <mat-error>La contrasena es requerida</mat-error>
+            <p class="syn-field__error">La contrasena es requerida</p>
+          } @else if (hasError(loginForm, 'password', 'minlength')) {
+            <p class="syn-field__error">Minimo 8 caracteres</p>
           }
-          @if (hasError(loginForm, 'password', 'minlength')) {
-            <mat-error>Minimo 8 caracteres</mat-error>
-          }
-        </mat-form-field>
+        </div>
 
         <div class="login__options">
-          <mat-checkbox formControlName="rememberMe" color="primary"> Recordarme </mat-checkbox>
+          <label class="syn-check">
+            <input type="checkbox" formControlName="rememberMe" />
+            Recordarme
+          </label>
           <a routerLink="/auth/forgot-password" class="login__forgot-link">
             Olvide mi contrasena
           </a>
@@ -70,117 +94,155 @@
       </form>
     } @else {
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login__form">
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Nombre completo</mat-label>
-          <mat-icon matPrefix>person</mat-icon>
-          <input matInput type="text" formControlName="name" autocomplete="name" />
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="reg-name">Nombre completo</label>
+          <div class="login__control">
+            <i class="syn-icon-user login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="reg-name"
+              type="text"
+              formControlName="name"
+              autocomplete="name"
+              [attr.aria-invalid]="isInvalid(registerForm, 'name') || null"
+            />
+          </div>
           @if (hasError(registerForm, 'name', 'required')) {
-            <mat-error>El nombre es requerido</mat-error>
+            <p class="syn-field__error">El nombre es requerido</p>
+          } @else if (hasError(registerForm, 'name', 'minlength')) {
+            <p class="syn-field__error">Minimo 2 caracteres</p>
+          } @else if (hasError(registerForm, 'name', 'maxlength')) {
+            <p class="syn-field__error">Maximo 100 caracteres</p>
           }
-          @if (hasError(registerForm, 'name', 'minlength')) {
-            <mat-error>Minimo 2 caracteres</mat-error>
-          }
-          @if (hasError(registerForm, 'name', 'maxlength')) {
-            <mat-error>Maximo 100 caracteres</mat-error>
-          }
-        </mat-form-field>
+        </div>
 
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Usuario</mat-label>
-          <mat-icon matPrefix>alternate_email</mat-icon>
-          <input matInput type="text" formControlName="username" autocomplete="username" />
-          @if (checkingUsername()) {
-            <mat-spinner matSuffix diameter="16"></mat-spinner>
-          } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
-            <mat-icon matSuffix color="warn">close</mat-icon>
-          } @else if (
-            registerForm.get('username')?.valid && registerForm.get('username')?.touched
-          ) {
-            <mat-icon matSuffix color="primary">check_circle</mat-icon>
-          }
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="reg-username">Usuario</label>
+          <div class="login__control login__control--action">
+            <i class="syn-icon-user login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="reg-username"
+              type="text"
+              formControlName="username"
+              autocomplete="username"
+              [attr.aria-invalid]="isInvalid(registerForm, 'username') || null"
+            />
+            @if (checkingUsername()) {
+              <span class="login__spinner" aria-hidden="true"></span>
+            } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
+              <i class="syn-icon-close login__status login__status--error" aria-hidden="true"></i>
+            } @else if (
+              registerForm.get('username')?.valid && registerForm.get('username')?.touched
+            ) {
+              <i class="syn-icon-check login__status login__status--ok" aria-hidden="true"></i>
+            }
+          </div>
           @if (hasError(registerForm, 'username', 'required')) {
-            <mat-error>El usuario es requerido</mat-error>
+            <p class="syn-field__error">El usuario es requerido</p>
+          } @else if (hasError(registerForm, 'username', 'minlength')) {
+            <p class="syn-field__error">Minimo 3 caracteres</p>
+          } @else if (hasError(registerForm, 'username', 'maxlength')) {
+            <p class="syn-field__error">Maximo 50 caracteres</p>
+          } @else if (hasError(registerForm, 'username', 'pattern')) {
+            <p class="syn-field__error">Solo letras, numeros, _ y -</p>
+          } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
+            <p class="syn-field__error">El usuario ya esta en uso</p>
           }
-          @if (hasError(registerForm, 'username', 'minlength')) {
-            <mat-error>Minimo 3 caracteres</mat-error>
-          }
-          @if (hasError(registerForm, 'username', 'maxlength')) {
-            <mat-error>Maximo 50 caracteres</mat-error>
-          }
-          @if (hasError(registerForm, 'username', 'pattern')) {
-            <mat-error>Solo letras, numeros, _ y -</mat-error>
-          }
-          @if (hasError(registerForm, 'username', 'usernameTaken')) {
-            <mat-error>El usuario ya esta en uso</mat-error>
-          }
-        </mat-form-field>
+        </div>
 
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Correo electronico</mat-label>
-          <mat-icon matPrefix>email</mat-icon>
-          <input matInput type="email" formControlName="email" autocomplete="email" />
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="reg-email">Correo electronico</label>
+          <div class="login__control">
+            <i class="syn-icon-envelope login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="reg-email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              [attr.aria-invalid]="isInvalid(registerForm, 'email') || null"
+            />
+          </div>
           @if (hasError(registerForm, 'email', 'required')) {
-            <mat-error>El correo es requerido</mat-error>
+            <p class="syn-field__error">El correo es requerido</p>
+          } @else if (hasError(registerForm, 'email', 'email')) {
+            <p class="syn-field__error">Ingresa un correo valido</p>
+          } @else if (hasError(registerForm, 'email', 'maxlength')) {
+            <p class="syn-field__error">Maximo 255 caracteres</p>
           }
-          @if (hasError(registerForm, 'email', 'email')) {
-            <mat-error>Ingresa un correo valido</mat-error>
-          }
-          @if (hasError(registerForm, 'email', 'maxlength')) {
-            <mat-error>Maximo 255 caracteres</mat-error>
-          }
-        </mat-form-field>
+        </div>
 
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Contrasena</mat-label>
-          <mat-icon matPrefix>lock</mat-icon>
-          <input
-            matInput
-            [type]="showPassword() ? 'text' : 'password'"
-            formControlName="password"
-            autocomplete="new-password"
-          />
-          <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility()">
-            <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="reg-password">Contrasena</label>
+          <div class="login__control login__control--action">
+            <i class="syn-icon-lock login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="reg-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              [attr.aria-invalid]="isInvalid(registerForm, 'password') || null"
+            />
+            <button
+              type="button"
+              class="login__control-action"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+            >
+              @if (showPassword()) {
+                <i class="syn-icon-eye-off" aria-hidden="true"></i>
+              } @else {
+                <i class="syn-icon-eye" aria-hidden="true"></i>
+              }
+            </button>
+          </div>
           @if (hasError(registerForm, 'password', 'required')) {
-            <mat-error>La contrasena es requerida</mat-error>
+            <p class="syn-field__error">La contrasena es requerida</p>
+          } @else if (hasError(registerForm, 'password', 'minlength')) {
+            <p class="syn-field__error">Minimo 8 caracteres</p>
+          } @else if (hasError(registerForm, 'password', 'maxlength')) {
+            <p class="syn-field__error">Maximo 128 caracteres</p>
           }
-          @if (hasError(registerForm, 'password', 'minlength')) {
-            <mat-error>Minimo 8 caracteres</mat-error>
-          }
-          @if (hasError(registerForm, 'password', 'maxlength')) {
-            <mat-error>Maximo 128 caracteres</mat-error>
-          }
-        </mat-form-field>
+        </div>
 
-        <mat-form-field appearance="outline" class="login__field">
-          <mat-label>Confirmar contrasena</mat-label>
-          <mat-icon matPrefix>lock</mat-icon>
-          <input
-            matInput
-            [type]="showConfirmPassword() ? 'text' : 'password'"
-            formControlName="confirmPassword"
-            [errorStateMatcher]="confirmPasswordMatcher"
-            autocomplete="new-password"
-          />
-          <button
-            mat-icon-button
-            matSuffix
-            type="button"
-            (click)="toggleConfirmPasswordVisibility()"
-          >
-            <mat-icon>{{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
-          </button>
+        <div class="syn-field login__field">
+          <label class="syn-field__label" for="reg-confirm-password">Confirmar contrasena</label>
+          <div class="login__control login__control--action">
+            <i class="syn-icon-lock login__control-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input login__control-input"
+              id="reg-confirm-password"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              autocomplete="new-password"
+              [attr.aria-invalid]="isInvalid(registerForm, 'confirmPassword') || null"
+            />
+            <button
+              type="button"
+              class="login__control-action"
+              (click)="toggleConfirmPasswordVisibility()"
+              [attr.aria-label]="
+                showConfirmPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'
+              "
+            >
+              @if (showConfirmPassword()) {
+                <i class="syn-icon-eye-off" aria-hidden="true"></i>
+              } @else {
+                <i class="syn-icon-eye" aria-hidden="true"></i>
+              }
+            </button>
+          </div>
           @if (hasError(registerForm, 'confirmPassword', 'required')) {
-            <mat-error>Confirma tu contrasena</mat-error>
-          }
-          @if (
+            <p class="syn-field__error">Confirma tu contrasena</p>
+          } @else if (
             registerForm.hasError(passwordsMismatchError) &&
             registerForm.get('confirmPassword')?.value
           ) {
-            <mat-error>Las contrasenas no coinciden</mat-error>
+            <p class="syn-field__error">Las contrasenas no coinciden</p>
           }
-        </mat-form-field>
+        </div>
 
         <p class="login__terms">
           Al registrarte, aceptas nuestros
@@ -202,9 +264,9 @@
     }
 
     <div class="login__divider">
-      <mat-divider></mat-divider>
+      <span class="login__divider-line"></span>
       <span class="login__divider-text">o continua con</span>
-      <mat-divider></mat-divider>
+      <span class="login__divider-line"></span>
     </div>
 
     <div class="login__social">
