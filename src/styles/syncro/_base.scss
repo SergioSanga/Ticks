@@ -1,0 +1,219 @@
+body {
+  overflow-x: hidden;
+  background: var(--syn-canvas);
+  color: var(--syn-graphite);
+  font-family: var(--syn-font-interface);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--syn-pulse-line);
+  color: var(--syn-graphite);
+}
+
+:focus-visible {
+  outline: 2px solid var(--syn-pulse);
+  outline-offset: 3px;
+}
+
+.syn-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.syn-data {
+  font-family: var(--syn-font-data);
+  font-variant-numeric: tabular-nums;
+}
+
+.syn-text {
+  margin: 0;
+  padding: 0;
+}
+
+.syn-text[data-variant='page-title'],
+.syn-text[data-variant='title'] {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='section-title'],
+.syn-text[data-variant='section-header'] {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='chat-header'],
+.syn-text[data-variant='channel-name'],
+.syn-text[data-variant='full-name'],
+.syn-text[data-variant='name'],
+.syn-text[data-variant='user-name'] {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='author-name'],
+.syn-text[data-variant='task-title'],
+.syn-text[data-variant='option-title'] {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='username'] {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='role'] {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-text[data-variant='body'],
+.syn-text[data-variant='paragraph'],
+.syn-text[data-variant='question'] {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='description'],
+.syn-text[data-variant='comment'] {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-text[data-variant='file-name'],
+.syn-text[data-variant='field-value'] {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='file-name'] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.syn-text[data-variant='subtitle'],
+.syn-text[data-variant='subtitle-text'],
+.syn-text[data-variant='channel-subtitle'] {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-text[data-variant='message-preview'] {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-text[data-variant='option-description'] {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-text[data-variant='label'],
+.syn-text[data-variant='field-label'],
+.syn-text[data-variant='chip-label'] {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-text[data-variant='metadata'],
+.syn-text[data-variant='file-metadata'],
+.syn-text[data-variant='activity'] {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-text[data-variant='date'],
+.syn-text[data-variant='timestamp'],
+.syn-text[data-variant='time-separator'],
+.syn-text[data-variant='event-time'],
+.syn-text[data-variant='notification-timestamp'],
+.syn-text[data-variant='file-timestamp'],
+.syn-text[data-variant='task-id'],
+.syn-text[data-variant='file-size'],
+.syn-text[data-variant='duration'] {
+  font-family: var(--syn-font-data);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-text[data-variant='time-separator'] {
+  font-size: 0.625rem;
+}
+
+.syn-text[data-variant='day-number'] {
+  font-size: 0.625rem;
+  font-weight: 700;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-text[data-variant='reaction-count'] {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-text[data-variant='notification-count'] {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--syn-graphite);
+}
+
+.syn-text[data-variant='error'] {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--syn-danger);
+}
+
+.syn-text[data-variant='typing-indicator'] {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--syn-graphite-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
