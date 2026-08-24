@@ -2,10 +2,8 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@a
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Store } from '@ngrx/store';
 import { ButtonComponent } from '../../../../shared/components/button';
-import { AuthActions } from '../../../../store/actions/auth.actions';
-import { selectAuthIsLoading, selectAuthError } from '../../../../store/selectors/auth.selectors';
+import { AuthStore } from '../../store/auth.store';
 import { AuthProvider } from '../../../../models';
 import { AuthService } from '../../services/auth.service';
 import { usernameAvailableValidator } from '../../../../shared/validators/username-available.validator';
@@ -34,11 +32,11 @@ const RegisterControl = {
 })
 export class LoginComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly store = inject(Store);
   private readonly authService = inject(AuthService);
+  private readonly authStore = inject(AuthStore);
 
-  readonly isLoading = this.store.selectSignal(selectAuthIsLoading);
-  readonly error = this.store.selectSignal(selectAuthError);
+  readonly isLoading = this.authStore.isLoading;
+  readonly error = this.authStore.error;
 
   readonly mode = signal<AuthMode>('login');
   readonly showPassword = signal(false);
@@ -98,7 +96,7 @@ export class LoginComponent {
 
   setMode(mode: AuthMode): void {
     this.mode.set(mode);
-    this.store.dispatch(AuthActions.clearError());
+    this.authStore.clearError();
   }
 
   togglePasswordVisibility(): void {
@@ -117,15 +115,15 @@ export class LoginComponent {
 
     if (this.isLoginMode()) {
       const { email, password } = this.loginForm.value;
-      this.store.dispatch(AuthActions.login({ request: { email, password } }));
+      void this.authStore.login({ email, password });
     } else {
       const { name, username, email, password } = this.registerForm.value;
-      this.store.dispatch(AuthActions.register({ request: { name, username, email, password } }));
+      void this.authStore.register({ name, username, email, password });
     }
   }
 
   onSocialLogin(provider: AuthProvider): void {
-    this.store.dispatch(AuthActions.socialLogin({ provider }));
+    void this.authStore.socialLogin(provider);
   }
 
   hasError(form: FormGroup, field: string, error: string): boolean {
