@@ -20,7 +20,7 @@
     </div>
 
     @if (error()) {
-      <div class="login__error">
+      <div class="login__error" role="alert">
         <i class="syn-icon-alert" aria-hidden="true"></i>
         <span>{{ error() }}</span>
       </div>
@@ -28,55 +28,51 @@
 
     @if (isLoginMode()) {
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="login-email">Correo o usuario</label>
-          <div class="login__control">
-            <i class="syn-icon-user login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="login-email"
-              type="text"
-              formControlName="email"
-              autocomplete="username"
-              [attr.aria-invalid]="isInvalid(loginForm, 'email') || null"
-            />
-          </div>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Correo o usuario</span>
+          <i class="syn-icon-user login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input"
+            id="login-email"
+            type="text"
+            formControlName="email"
+            autocomplete="username"
+            [attr.aria-invalid]="isInvalid(loginForm, 'email') || null"
+          />
           @if (hasError(loginForm, 'email', 'required')) {
-            <p class="syn-field__error">El correo o usuario es requerido</p>
+            <span class="syn-field__error">El correo o usuario es requerido</span>
           }
-        </div>
+        </label>
 
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="login-password">Contrasena</label>
-          <div class="login__control login__control--action">
-            <i class="syn-icon-lock login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="login-password"
-              [type]="showPassword() ? 'text' : 'password'"
-              formControlName="password"
-              autocomplete="current-password"
-              [attr.aria-invalid]="isInvalid(loginForm, 'password') || null"
-            />
-            <button
-              type="button"
-              class="login__control-action"
-              (click)="togglePasswordVisibility()"
-              [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
-            >
-              @if (showPassword()) {
-                <i class="syn-icon-eye-off" aria-hidden="true"></i>
-              } @else {
-                <i class="syn-icon-eye" aria-hidden="true"></i>
-              }
-            </button>
-          </div>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Contrasena</span>
+          <i class="syn-icon-lock login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input login__input--action"
+            id="login-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            [attr.aria-invalid]="isInvalid(loginForm, 'password') || null"
+          />
+          <button
+            type="button"
+            class="login__toggle"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+          >
+            @if (showPassword()) {
+              <i class="syn-icon-eye-off" aria-hidden="true"></i>
+            } @else {
+              <i class="syn-icon-eye" aria-hidden="true"></i>
+            }
+          </button>
           @if (hasError(loginForm, 'password', 'required')) {
-            <p class="syn-field__error">La contrasena es requerida</p>
+            <span class="syn-field__error">La contrasena es requerida</span>
           } @else if (hasError(loginForm, 'password', 'minlength')) {
-            <p class="syn-field__error">Minimo 8 caracteres</p>
+            <span class="syn-field__error">Minimo 8 caracteres</span>
           }
-        </div>
+        </label>
 
         <div class="login__options">
           <label class="syn-check">
@@ -94,155 +90,143 @@
       </form>
     } @else {
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="login__form">
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="reg-name">Nombre completo</label>
-          <div class="login__control">
-            <i class="syn-icon-user login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="reg-name"
-              type="text"
-              formControlName="name"
-              autocomplete="name"
-              [attr.aria-invalid]="isInvalid(registerForm, 'name') || null"
-            />
-          </div>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Nombre completo</span>
+          <i class="syn-icon-user login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input"
+            id="reg-name"
+            type="text"
+            formControlName="name"
+            autocomplete="name"
+            [attr.aria-invalid]="isInvalid(registerForm, 'name') || null"
+          />
           @if (hasError(registerForm, 'name', 'required')) {
-            <p class="syn-field__error">El nombre es requerido</p>
+            <span class="syn-field__error">El nombre es requerido</span>
           } @else if (hasError(registerForm, 'name', 'minlength')) {
-            <p class="syn-field__error">Minimo 2 caracteres</p>
+            <span class="syn-field__error">Minimo 2 caracteres</span>
           } @else if (hasError(registerForm, 'name', 'maxlength')) {
-            <p class="syn-field__error">Maximo 100 caracteres</p>
+            <span class="syn-field__error">Maximo 100 caracteres</span>
           }
-        </div>
+        </label>
 
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="reg-username">Usuario</label>
-          <div class="login__control login__control--action">
-            <i class="syn-icon-user login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="reg-username"
-              type="text"
-              formControlName="username"
-              autocomplete="username"
-              [attr.aria-invalid]="isInvalid(registerForm, 'username') || null"
-            />
-            @if (checkingUsername()) {
-              <span class="login__spinner" aria-hidden="true"></span>
-            } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
-              <i class="syn-icon-close login__status login__status--error" aria-hidden="true"></i>
-            } @else if (
-              registerForm.get('username')?.valid && registerForm.get('username')?.touched
-            ) {
-              <i class="syn-icon-check login__status login__status--ok" aria-hidden="true"></i>
-            }
-          </div>
-          @if (hasError(registerForm, 'username', 'required')) {
-            <p class="syn-field__error">El usuario es requerido</p>
-          } @else if (hasError(registerForm, 'username', 'minlength')) {
-            <p class="syn-field__error">Minimo 3 caracteres</p>
-          } @else if (hasError(registerForm, 'username', 'maxlength')) {
-            <p class="syn-field__error">Maximo 50 caracteres</p>
-          } @else if (hasError(registerForm, 'username', 'pattern')) {
-            <p class="syn-field__error">Solo letras, numeros, _ y -</p>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Usuario</span>
+          <i class="syn-icon-user login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input login__input--action"
+            id="reg-username"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            [attr.aria-invalid]="isInvalid(registerForm, 'username') || null"
+          />
+          @if (checkingUsername()) {
+            <span class="login__spinner" aria-hidden="true"></span>
           } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
-            <p class="syn-field__error">El usuario ya esta en uso</p>
+            <i class="syn-icon-close login__status login__status--error" aria-hidden="true"></i>
+          } @else if (
+            registerForm.get('username')?.valid && registerForm.get('username')?.touched
+          ) {
+            <i class="syn-icon-check login__status login__status--ok" aria-hidden="true"></i>
           }
-        </div>
+          @if (hasError(registerForm, 'username', 'required')) {
+            <span class="syn-field__error">El usuario es requerido</span>
+          } @else if (hasError(registerForm, 'username', 'minlength')) {
+            <span class="syn-field__error">Minimo 3 caracteres</span>
+          } @else if (hasError(registerForm, 'username', 'maxlength')) {
+            <span class="syn-field__error">Maximo 50 caracteres</span>
+          } @else if (hasError(registerForm, 'username', 'pattern')) {
+            <span class="syn-field__error">Solo letras, numeros, _ y -</span>
+          } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
+            <span class="syn-field__error">El usuario ya esta en uso</span>
+          }
+        </label>
 
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="reg-email">Correo electronico</label>
-          <div class="login__control">
-            <i class="syn-icon-envelope login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="reg-email"
-              type="email"
-              formControlName="email"
-              autocomplete="email"
-              [attr.aria-invalid]="isInvalid(registerForm, 'email') || null"
-            />
-          </div>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Correo electronico</span>
+          <i class="syn-icon-envelope login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input"
+            id="reg-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            [attr.aria-invalid]="isInvalid(registerForm, 'email') || null"
+          />
           @if (hasError(registerForm, 'email', 'required')) {
-            <p class="syn-field__error">El correo es requerido</p>
+            <span class="syn-field__error">El correo es requerido</span>
           } @else if (hasError(registerForm, 'email', 'email')) {
-            <p class="syn-field__error">Ingresa un correo valido</p>
+            <span class="syn-field__error">Ingresa un correo valido</span>
           } @else if (hasError(registerForm, 'email', 'maxlength')) {
-            <p class="syn-field__error">Maximo 255 caracteres</p>
+            <span class="syn-field__error">Maximo 255 caracteres</span>
           }
-        </div>
+        </label>
 
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="reg-password">Contrasena</label>
-          <div class="login__control login__control--action">
-            <i class="syn-icon-lock login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="reg-password"
-              [type]="showPassword() ? 'text' : 'password'"
-              formControlName="password"
-              autocomplete="new-password"
-              [attr.aria-invalid]="isInvalid(registerForm, 'password') || null"
-            />
-            <button
-              type="button"
-              class="login__control-action"
-              (click)="togglePasswordVisibility()"
-              [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
-            >
-              @if (showPassword()) {
-                <i class="syn-icon-eye-off" aria-hidden="true"></i>
-              } @else {
-                <i class="syn-icon-eye" aria-hidden="true"></i>
-              }
-            </button>
-          </div>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Contrasena</span>
+          <i class="syn-icon-lock login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input login__input--action"
+            id="reg-password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            [attr.aria-invalid]="isInvalid(registerForm, 'password') || null"
+          />
+          <button
+            type="button"
+            class="login__toggle"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+          >
+            @if (showPassword()) {
+              <i class="syn-icon-eye-off" aria-hidden="true"></i>
+            } @else {
+              <i class="syn-icon-eye" aria-hidden="true"></i>
+            }
+          </button>
           @if (hasError(registerForm, 'password', 'required')) {
-            <p class="syn-field__error">La contrasena es requerida</p>
+            <span class="syn-field__error">La contrasena es requerida</span>
           } @else if (hasError(registerForm, 'password', 'minlength')) {
-            <p class="syn-field__error">Minimo 8 caracteres</p>
+            <span class="syn-field__error">Minimo 8 caracteres</span>
           } @else if (hasError(registerForm, 'password', 'maxlength')) {
-            <p class="syn-field__error">Maximo 128 caracteres</p>
+            <span class="syn-field__error">Maximo 128 caracteres</span>
           }
-        </div>
+        </label>
 
-        <div class="syn-field login__field">
-          <label class="syn-field__label" for="reg-confirm-password">Confirmar contrasena</label>
-          <div class="login__control login__control--action">
-            <i class="syn-icon-lock login__control-icon" aria-hidden="true"></i>
-            <input
-              class="syn-input login__control-input"
-              id="reg-confirm-password"
-              [type]="showConfirmPassword() ? 'text' : 'password'"
-              formControlName="confirmPassword"
-              autocomplete="new-password"
-              [attr.aria-invalid]="isInvalid(registerForm, 'confirmPassword') || null"
-            />
-            <button
-              type="button"
-              class="login__control-action"
-              (click)="toggleConfirmPasswordVisibility()"
-              [attr.aria-label]="
-                showConfirmPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'
-              "
-            >
-              @if (showConfirmPassword()) {
-                <i class="syn-icon-eye-off" aria-hidden="true"></i>
-              } @else {
-                <i class="syn-icon-eye" aria-hidden="true"></i>
-              }
-            </button>
-          </div>
+        <label class="syn-field login__field">
+          <span class="syn-field__label">Confirmar contrasena</span>
+          <i class="syn-icon-lock login__icon" aria-hidden="true"></i>
+          <input
+            class="syn-input login__input login__input--action"
+            id="reg-confirm-password"
+            [type]="showConfirmPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            [attr.aria-invalid]="isInvalid(registerForm, 'confirmPassword') || null"
+          />
+          <button
+            type="button"
+            class="login__toggle"
+            (click)="toggleConfirmPasswordVisibility()"
+            [attr.aria-label]="showConfirmPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+          >
+            @if (showConfirmPassword()) {
+              <i class="syn-icon-eye-off" aria-hidden="true"></i>
+            } @else {
+              <i class="syn-icon-eye" aria-hidden="true"></i>
+            }
+          </button>
           @if (hasError(registerForm, 'confirmPassword', 'required')) {
-            <p class="syn-field__error">Confirma tu contrasena</p>
+            <span class="syn-field__error">Confirma tu contrasena</span>
           } @else if (
             registerForm.hasError(passwordsMismatchError) &&
             registerForm.get('confirmPassword')?.value
           ) {
-            <p class="syn-field__error">Las contrasenas no coinciden</p>
+            <span class="syn-field__error">Las contrasenas no coinciden</span>
           }
-        </div>
+        </label>
 
         <p class="login__terms">
           Al registrarte, aceptas nuestros
@@ -264,9 +248,9 @@
     }
 
     <div class="login__divider">
-      <span class="login__divider-line"></span>
+      <hr class="login__divider-line" />
       <span class="login__divider-text">o continua con</span>
-      <span class="login__divider-line"></span>
+      <hr class="login__divider-line" />
     </div>
 
     <div class="login__social">

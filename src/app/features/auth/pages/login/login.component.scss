@@ -66,41 +66,50 @@
   }
 
   &__field {
+    position: relative;
     margin-bottom: vars.$spacing-md;
 
-    .syn-field__error {
+    > .syn-field__label {
+      grid-row: 1;
+    }
+
+    > .syn-input,
+    > .login__icon,
+    > .login__toggle,
+    > .login__spinner,
+    > .login__status {
+      grid-row: 2;
+      grid-column: 1;
+      min-width: 0;
+    }
+
+    > .syn-field__error {
+      grid-row: 3;
       margin: 0;
     }
   }
 
-  &__control {
-    position: relative;
-    display: flex;
+  &__input {
+    padding-left: 44px;
 
-    .syn-input {
-      padding-left: 44px;
-    }
-
-    &--action .syn-input {
-      padding-right: 44px;
+    &--action {
+      padding-right: 48px;
     }
   }
 
-  &__control-icon {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
+  &__icon {
+    justify-self: start;
+    align-self: center;
+    margin-left: 14px;
     font-size: 18px;
     color: vars.$dark-text-secondary;
     pointer-events: none;
   }
 
-  &__control-action {
-    position: absolute;
-    right: 8px;
-    top: 50%;
-    transform: translateY(-50%);
+  &__toggle {
+    justify-self: end;
+    align-self: center;
+    margin-right: 8px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -122,9 +131,9 @@
   }
 
   &__spinner {
-    position: absolute;
-    right: 14px;
-    top: calc(50% - 7px);
+    justify-self: end;
+    align-self: center;
+    margin-right: 14px;
     width: 14px;
     height: 14px;
     border: 2px solid rgba(vars.$dark-text-primary, 0.25);
@@ -134,10 +143,9 @@
   }
 
   &__status {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
+    justify-self: end;
+    align-self: center;
+    margin-right: 14px;
     font-size: 16px;
 
     &--ok {
@@ -196,8 +204,9 @@
 
   &__divider-line {
     flex: 1;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
+    margin: 0;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   &__divider-text {
