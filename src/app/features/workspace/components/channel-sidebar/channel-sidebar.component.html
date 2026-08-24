@@ -4,11 +4,11 @@
     <span class="sidebar__workspace-name">{{ workspace().name }}</span>
     <span class="sidebar__workspace-members">{{ workspace().memberCount }} miembros</span>
   </span>
-  <mat-icon class="sidebar__workspace-chevron">expand_more</mat-icon>
+  <i class="syn-icon-chevron-down sidebar__workspace-chevron" aria-hidden="true"></i>
 </button>
 
 <div class="sidebar__search">
-  <mat-icon>search</mat-icon>
+  <i class="syn-icon-search" aria-hidden="true"></i>
   <span class="sidebar__search-label">Buscar</span>
   <kbd class="sidebar__search-key">Ctrl K</kbd>
 </div>
@@ -26,7 +26,11 @@
         [class.sidebar__channel--unread]="channel.unreadCount"
         (click)="selectChannel.emit(channel.id)"
       >
-        <mat-icon class="sidebar__channel-icon">{{ channel.isPrivate ? 'lock' : 'tag' }}</mat-icon>
+        <i
+          class="sidebar__channel-icon"
+          [class]="channel.isPrivate ? 'syn-icon-lock' : 'syn-icon-hash'"
+          aria-hidden="true"
+        ></i>
         <span class="sidebar__channel-name">{{ channel.name }}</span>
         @if (channel.unreadCount) {
           <span class="sidebar__badge">{{ channel.unreadCount }}</span>
@@ -36,7 +40,7 @@
   }
 
   <button type="button" class="sidebar__add" (click)="addChannel.emit()">
-    <mat-icon>add</mat-icon>
+    <i class="syn-icon-plus" aria-hidden="true"></i>
     <span>Añadir canal</span>
   </button>
 
@@ -53,7 +57,7 @@
   }
 
   <button type="button" class="sidebar__add" (click)="addMember.emit()">
-    <mat-icon>add</mat-icon>
+    <i class="syn-icon-plus" aria-hidden="true"></i>
     <span>Añadir compañeros</span>
   </button>
 </div>

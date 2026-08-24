@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { ChannelSection, DirectMessageItem, WorkspaceSummary } from '../../models/chat-view.model';
 
@@ -7,7 +6,7 @@ import { ChannelSection, DirectMessageItem, WorkspaceSummary } from '../../model
   selector: 'app-channel-sidebar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, AvatarComponent],
+  imports: [AvatarComponent],
   templateUrl: './channel-sidebar.component.html',
   styleUrl: './channel-sidebar.component.scss',
   host: { class: 'sidebar' },

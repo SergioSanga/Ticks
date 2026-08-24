@@ -11,13 +11,13 @@ import {
 } from '../models/chat-view.model';
 
 export const RAIL_ITEMS: readonly RailItem[] = [
-  { id: RailDestination.DirectMessages, icon: 'chat_bubble', label: 'Mensajes' },
-  { id: RailDestination.Channels, icon: 'tag', label: 'Canales' },
-  { id: RailDestination.Tasks, icon: 'task_alt', label: 'Tareas' },
-  { id: RailDestination.Members, icon: 'group', label: 'Miembros' },
+  { id: RailDestination.DirectMessages, icon: 'dm', label: 'Mensajes' },
+  { id: RailDestination.Channels, icon: 'hash', label: 'Canales' },
+  { id: RailDestination.Tasks, icon: 'tasks', label: 'Tareas' },
+  { id: RailDestination.Members, icon: 'users', label: 'Miembros' },
   { id: RailDestination.Files, icon: 'folder', label: 'Archivos' },
-  { id: RailDestination.Notifications, icon: 'notifications', label: 'Notificaciones', badge: 4 },
-  { id: RailDestination.Calendar, icon: 'calendar_today', label: 'Calendario' },
+  { id: RailDestination.Notifications, icon: 'bell', label: 'Notificaciones', badge: 4 },
+  { id: RailDestination.Calendar, icon: 'calendar', label: 'Calendario' },
 ];
 
 export const ACTIVE_RAIL_DESTINATION = RailDestination.Channels;

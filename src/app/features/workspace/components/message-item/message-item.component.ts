@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { AvatarComponent } from '../avatar/avatar.component';
 import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
@@ -8,7 +7,7 @@ import { parseMessageBody } from '../../utils/message-body.util';
   selector: 'app-message-item',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, AvatarComponent],
+  imports: [AvatarComponent],
   templateUrl: './message-item.component.html',
   styleUrl: './message-item.component.scss',
   host: {

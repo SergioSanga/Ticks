@@ -9,30 +9,44 @@
 
 <div class="composer__box">
   <div class="composer__toolbar">
-    @for (tool of formatTools; track tool.icon) {
+    @for (tool of formatTools; track tool.label) {
       <button
         type="button"
         class="composer__tool"
         [title]="tool.label"
         [attr.aria-label]="tool.label"
       >
-        <mat-icon>{{ tool.icon }}</mat-icon>
+        <span
+          class="composer__symbol"
+          [class.composer__symbol--bold]="tool.modifier === 'bold'"
+          [class.composer__symbol--italic]="tool.modifier === 'italic'"
+          [class.composer__symbol--strike]="tool.modifier === 'strike'"
+          [class.composer__symbol--mono]="tool.modifier === 'mono'"
+          >{{ tool.symbol }}</span
+        >
       </button>
     }
   </div>
 
   <div class="composer__row">
     <div class="composer__attach">
-      @for (tool of attachTools; track tool.icon) {
-        <button
-          type="button"
-          class="composer__tool"
-          [title]="tool.label"
-          [attr.aria-label]="tool.label"
-        >
-          <mat-icon>{{ tool.icon }}</mat-icon>
-        </button>
-      }
+      <button type="button" class="composer__tool" title="Añadir" aria-label="Añadir">
+        <i class="syn-icon-plus" aria-hidden="true"></i>
+      </button>
+      <button
+        type="button"
+        class="composer__tool"
+        title="Adjuntar archivo"
+        aria-label="Adjuntar archivo"
+      >
+        <i class="syn-icon-files" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="composer__tool" title="Imagen" aria-label="Imagen">
+        <i class="syn-icon-file-preview" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="composer__tool" title="Emoji" aria-label="Emoji">
+        <span class="composer__emoji">😊</span>
+      </button>
     </div>
 
     <input
@@ -46,7 +60,7 @@
     />
 
     <button type="button" class="composer__tool" title="Audio" aria-label="Mensaje de audio">
-      <mat-icon>mic</mat-icon>
+      <span class="composer__emoji">🎙️</span>
     </button>
 
     <button
@@ -57,7 +71,7 @@
       aria-label="Enviar mensaje"
       (click)="submit()"
     >
-      <mat-icon>arrow_upward</mat-icon>
+      <i class="syn-icon-send" aria-hidden="true"></i>
     </button>
   </div>
 </div>
