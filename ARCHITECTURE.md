@@ -4,7 +4,7 @@
 
 - **Framework**: Angular 18
 - **State Management**: NgRx (Store, Effects, Entity, Router Store, DevTools)
-- **UI Library**: Angular Material
+- **UI Library**: Syncro design system (custom SCSS + icon font)
 - **Real-time Communication**: Socket.io (ngx-socket-io)
 - **Testing**: Jest (Unit), Playwright (E2E)
 - **Code Quality**: ESLint, Prettier
@@ -26,8 +26,7 @@ src/
 │   │   ├── components/          # Reusable UI components
 │   │   ├── directives/          # Custom directives
 │   │   ├── pipes/               # Custom pipes
-│   │   ├── validators/          # Form validators
-│   │   └── material/            # Material Design exports
+│   │   └── validators/          # Form validators
 │   │
 │   ├── features/                # Feature modules (lazy-loaded)
 │   │   ├── auth/                # Authentication feature

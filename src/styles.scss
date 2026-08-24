@@ -1,4 +1,3 @@
-@use './styles/themes/material-theme';
 @use './styles/themes/variables' as vars;
 
 @use './styles/syncro/tokens';
@@ -20,7 +19,7 @@
 html,
 body {
   height: 100%;
-  font-family: 'Inter', 'Roboto', sans-serif;
+  font-family: 'Inter', sans-serif;
 }
 
 body {
