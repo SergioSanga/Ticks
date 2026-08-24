@@ -101,7 +101,7 @@
     font-weight: 700;
     cursor: pointer;
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-xs;
       width: 12px;
       height: 12px;
@@ -136,13 +136,13 @@
 
     &--add {
       color: rgba(vars.$dark-text-primary, 0.45);
-
-      mat-icon {
-        font-size: vars.$font-size-sm;
-        width: 14px;
-        height: 14px;
-      }
     }
+  }
+
+  &__reaction-add {
+    font-size: vars.$font-size-sm;
+    line-height: 1;
+    filter: grayscale(0.4);
   }
 
   &__reaction-count {

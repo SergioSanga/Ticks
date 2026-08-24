@@ -11,7 +11,7 @@
       [attr.aria-current]="item.id === activeId() ? 'page' : null"
       (click)="select.emit(item.id)"
     >
-      <mat-icon>{{ item.icon }}</mat-icon>
+      <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
       @if (item.badge) {
         <span class="rail__badge">{{ item.badge }}</span>
       }

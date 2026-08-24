@@ -73,7 +73,7 @@
     border: 1px solid rgba(vars.$dark-text-primary, 0.06);
     color: rgba(vars.$dark-text-primary, 0.45);
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-md;
       width: 16px;
       height: 16px;
@@ -195,7 +195,7 @@
     text-align: left;
     cursor: pointer;
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-sm;
       width: 14px;
       height: 14px;

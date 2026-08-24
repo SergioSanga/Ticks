@@ -53,12 +53,10 @@
     border-radius: vars.$border-radius-md;
     color: vars.$error-color;
     font-size: vars.$font-size-sm;
-    margin-bottom: vars.$spacing-md;
+    margin: 0 0 vars.$spacing-md;
 
-    mat-icon {
+    i {
       font-size: 20px;
-      width: 20px;
-      height: 20px;
     }
   }
 
@@ -68,117 +66,104 @@
   }
 
   &__field {
-    width: 100%;
-    margin-bottom: vars.$spacing-xs;
+    position: relative;
+    margin-bottom: vars.$spacing-md;
 
-    --mdc-outlined-text-field-outline-color: rgba(255, 255, 255, 0.1);
-    --mdc-outlined-text-field-hover-outline-color: rgba(255, 255, 255, 0.2);
-    --mdc-outlined-text-field-focus-outline-color: #{vars.$primary-color};
-    --mdc-outlined-text-field-input-text-color: #{vars.$dark-text-primary};
-    --mdc-outlined-text-field-label-text-color: #{vars.$dark-text-secondary};
-    --mdc-outlined-text-field-hover-label-text-color: #{vars.$dark-text-secondary};
-    --mdc-outlined-text-field-focus-label-text-color: #{vars.$primary-color};
-    --mdc-outlined-text-field-caret-color: #{vars.$primary-color};
-    --mat-form-field-focus-state-layer-opacity: 0;
+    > .syn-field__label {
+      grid-row: 1;
+    }
 
-    ::ng-deep {
-      .mat-mdc-form-field-subscript-wrapper {
-        height: 20px;
-      }
+    > .syn-input,
+    > .login__icon,
+    > .login__toggle,
+    > .login__spinner,
+    > .login__status {
+      grid-row: 2;
+      grid-column: 1;
+      min-width: 0;
+    }
 
-      .mat-mdc-text-field-wrapper {
-        background: rgba(255, 255, 255, 0.04);
-        border-radius: 10px;
-      }
+    > .syn-field__error {
+      grid-row: 3;
+      margin: 0;
+    }
+  }
 
-      .mdc-text-field--outlined .mdc-notched-outline {
-        .mdc-notched-outline__leading,
-        .mdc-notched-outline__notch,
-        .mdc-notched-outline__trailing {
-          border-color: rgba(255, 255, 255, 0.1);
-        }
-      }
+  &__input {
+    padding-left: 44px;
 
-      .mdc-text-field--outlined:not(.mdc-text-field--disabled).mdc-text-field--focused
-        .mdc-notched-outline {
-        .mdc-notched-outline__leading,
-        .mdc-notched-outline__notch,
-        .mdc-notched-outline__trailing {
-          border-color: vars.$primary-color;
-        }
-      }
+    &--action {
+      padding-right: 48px;
+    }
+  }
 
-      .mdc-notched-outline__notch {
-        background: transparent;
-      }
+  &__icon {
+    justify-self: start;
+    align-self: center;
+    margin-left: 14px;
+    font-size: 18px;
+    color: vars.$dark-text-secondary;
+    pointer-events: none;
+  }
 
-      .mdc-floating-label {
-        background: transparent;
-      }
+  &__toggle {
+    justify-self: end;
+    align-self: center;
+    margin-right: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: vars.$spacing-xs;
+    border: none;
+    background: transparent;
+    color: vars.$dark-text-secondary;
+    cursor: pointer;
+    border-radius: vars.$border-radius-sm;
 
-      .mat-mdc-form-field-focus-overlay {
-        background: transparent;
-      }
+    &:hover {
+      color: vars.$dark-text-primary;
+      background: rgba(255, 255, 255, 0.08);
+    }
 
-      .mat-mdc-form-field-icon-prefix {
-        padding: 0 vars.$spacing-sm 0 vars.$spacing-md;
+    i {
+      font-size: 18px;
+    }
+  }
 
-        .mat-icon {
-          color: vars.$dark-text-secondary;
-        }
-      }
+  &__spinner {
+    justify-self: end;
+    align-self: center;
+    margin-right: 14px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(vars.$dark-text-primary, 0.25);
+    border-top-color: vars.$dark-text-primary;
+    border-radius: 50%;
+    animation: login-spin 0.8s linear infinite;
+  }
 
-      .mat-mdc-form-field-icon-suffix {
-        .mat-mdc-icon-button {
-          color: vars.$dark-text-secondary;
-        }
-      }
+  &__status {
+    justify-self: end;
+    align-self: center;
+    margin-right: 14px;
+    font-size: 16px;
 
-      input.mat-mdc-input-element {
-        color: vars.$dark-text-primary !important;
-        caret-color: vars.$primary-color;
+    &--ok {
+      color: vars.$success-color;
+    }
 
-        &::placeholder {
-          color: vars.$dark-text-secondary;
-        }
-      }
-
-      .mdc-floating-label,
-      .mat-mdc-floating-label {
-        color: vars.$dark-text-secondary !important;
-      }
-
-      .mdc-floating-label--float-above {
-        color: vars.$primary-color !important;
-      }
-
-      .mat-mdc-form-field-error {
-        color: vars.$error-color;
-      }
+    &--error {
+      color: vars.$error-color;
     }
   }
 
   &__options {
+    list-style: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: vars.$spacing-lg;
-
-    ::ng-deep {
-      .mat-mdc-checkbox {
-        --mdc-checkbox-unselected-icon-color: #{vars.$dark-text-secondary};
-        --mdc-checkbox-selected-icon-color: #{vars.$primary-color};
-        --mdc-checkbox-selected-checkmark-color: #{vars.$dark-text-primary};
-        --mdc-checkbox-selected-focus-icon-color: #{vars.$primary-color};
-        --mdc-checkbox-selected-hover-icon-color: #{vars.$primary-color};
-        --mdc-checkbox-selected-pressed-icon-color: #{vars.$primary-color};
-
-        .mdc-label {
-          color: vars.$dark-text-secondary;
-          font-size: vars.$font-size-xs;
-        }
-      }
-    }
+    padding: 0;
+    margin: 0 0 vars.$spacing-lg;
   }
 
   &__forgot-link {
@@ -212,19 +197,19 @@
     }
   }
 
-  &__divider {
+  &__bottom {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: vars.$spacing-md;
     margin: vars.$spacing-lg 0;
+  }
 
-    mat-divider {
-      flex: 1;
-
-      ::ng-deep {
-        border-top-color: rgba(255, 255, 255, 0.08);
-      }
-    }
+  &__divider-line {
+    flex: 1;
+    border: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    margin: 0;
   }
 
   &__divider-text {
@@ -234,8 +219,17 @@
   }
 
   &__social {
+    list-style: none;
     display: flex;
     gap: vars.$spacing-sm;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+
+    li {
+      display: flex;
+      flex: 1;
+    }
   }
 
   &__social-btn {
@@ -280,5 +274,11 @@
     &:hover {
       text-decoration: underline;
     }
+  }
+}
+
+@keyframes login-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

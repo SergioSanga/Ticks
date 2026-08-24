@@ -32,7 +32,7 @@
     border: 1px solid rgba(vars.$primary-color, 0.4);
     color: vars.$primary-color;
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-md;
       width: 16px;
       height: 16px;
@@ -77,7 +77,7 @@
     cursor: pointer;
     transition: all 0.12s ease;
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-18;
       width: 18px;
       height: 18px;

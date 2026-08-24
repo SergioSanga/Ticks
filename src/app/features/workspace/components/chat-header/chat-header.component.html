@@ -1,6 +1,6 @@
 <div class="chat-header__channel">
   <span class="chat-header__icon">
-    <mat-icon>{{ channel().isPrivate ? 'lock' : 'tag' }}</mat-icon>
+    <i [class]="channel().isPrivate ? 'syn-icon-lock' : 'syn-icon-hash'" aria-hidden="true"></i>
   </span>
   <span class="chat-header__meta">
     <span class="chat-header__name">{{ channel().name }}</span>
@@ -17,7 +17,7 @@
       [attr.aria-label]="item.label"
       (click)="action.emit(item.id)"
     >
-      <mat-icon>{{ item.icon }}</mat-icon>
+      <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
       @if (item.badge) {
         <span class="chat-header__badge">{{ item.badge }}</span>
       }
@@ -43,7 +43,7 @@
       [attr.aria-label]="item.label"
       (click)="action.emit(item.id)"
     >
-      <mat-icon>{{ item.icon }}</mat-icon>
+      <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
     </button>
   }
 </div>

@@ -8,10 +8,6 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Actions, ofType } from '@ngrx/effects';
@@ -33,10 +29,6 @@ import { ButtonComponent } from '../../../../shared/components/button';
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatIconModule,
     RouterLink,
     StepperComponent,
     StepperStepDirective,
@@ -217,6 +209,11 @@ export class PasswordResetStepperComponent {
   hasError(form: FormGroup, field: string, error: string): boolean {
     const control = form.get(field);
     return control ? control.hasError(error) && control.touched : false;
+  }
+
+  isInvalid(form: FormGroup, field: string): boolean {
+    const control = form.get(field);
+    return control ? control.invalid && control.touched : false;
   }
 
   passwordsMatch(): boolean {

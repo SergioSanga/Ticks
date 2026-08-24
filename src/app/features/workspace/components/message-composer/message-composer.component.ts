@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 
 interface ComposerTool {
-  readonly icon: string;
+  readonly symbol: string;
+  readonly modifier: string;
   readonly label: string;
 }
 
@@ -10,7 +10,6 @@ interface ComposerTool {
   selector: 'app-message-composer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule],
   templateUrl: './message-composer.component.html',
   styleUrl: './message-composer.component.scss',
   host: { class: 'composer' },
@@ -23,20 +22,13 @@ export class MessageComposerComponent {
   protected readonly text = signal('');
 
   protected readonly formatTools: readonly ComposerTool[] = [
-    { icon: 'format_bold', label: 'Negrita' },
-    { icon: 'format_italic', label: 'Cursiva' },
-    { icon: 'strikethrough_s', label: 'Tachado' },
-    { icon: 'code', label: 'Código' },
-    { icon: 'format_quote', label: 'Cita' },
-    { icon: 'format_list_bulleted', label: 'Lista' },
-    { icon: 'format_list_numbered', label: 'Lista numerada' },
-  ];
-
-  protected readonly attachTools: readonly ComposerTool[] = [
-    { icon: 'add', label: 'Añadir' },
-    { icon: 'attach_file', label: 'Adjuntar archivo' },
-    { icon: 'image', label: 'Imagen' },
-    { icon: 'mood', label: 'Emoji' },
+    { symbol: 'B', modifier: 'bold', label: 'Negrita' },
+    { symbol: 'I', modifier: 'italic', label: 'Cursiva' },
+    { symbol: 'S', modifier: 'strike', label: 'Tachado' },
+    { symbol: '</>', modifier: 'mono', label: 'Código' },
+    { symbol: '❝', modifier: '', label: 'Cita' },
+    { symbol: '≡', modifier: '', label: 'Lista' },
+    { symbol: '1.', modifier: 'mono', label: 'Lista numerada' },
   ];
 
   protected submit(): void {

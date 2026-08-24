@@ -6,7 +6,7 @@ Professional team collaboration platform built with Angular 18.
 
 - Real-time messaging with WebSocket
 - State management with NgRx
-- Material Design UI
+- Custom Syncro design system UI
 - Progressive Web App (PWA)
 - Multi-language support (i18n)
 - Comprehensive testing (Jest + Playwright)
@@ -117,7 +117,7 @@ Environment files located in `src/environments/`:
 
 - Angular 18
 - NgRx
-- Angular Material
+- Syncro design system
 - Socket.io
 - Jest
 - Playwright

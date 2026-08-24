@@ -75,7 +75,7 @@
     cursor: pointer;
     transition: all 0.12s ease;
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-md;
       width: 16px;
       height: 16px;
@@ -85,6 +85,38 @@
       background: rgba(vars.$dark-text-primary, 0.06);
       color: vars.$dark-text-primary;
     }
+  }
+
+  &__symbol {
+    font-size: vars.$font-size-sm;
+    line-height: 1;
+
+    &--bold {
+      font-weight: 700;
+      font-size: vars.$font-size-md;
+    }
+
+    &--italic {
+      font-style: italic;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: vars.$font-size-md;
+    }
+
+    &--strike {
+      text-decoration: line-through;
+      font-weight: 600;
+      font-size: vars.$font-size-md;
+    }
+
+    &--mono {
+      font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+      font-weight: 700;
+    }
+  }
+
+  &__emoji {
+    font-size: vars.$font-size-md;
+    line-height: 1;
   }
 
   &__input {
@@ -116,7 +148,7 @@
     cursor: not-allowed;
     transition: all 0.12s ease;
 
-    mat-icon {
+    i {
       font-size: vars.$font-size-md;
       width: 16px;
       height: 16px;
