@@ -92,6 +92,3 @@ gradle-app.setting
 hs_err_pid*
 replay_pid*
 ws-test.html
-
-### Local tickets (never pushed) ###
-auth-service/tickets/
