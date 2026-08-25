@@ -5,7 +5,9 @@ import com.ticks.auth.command.auth.LoginCommand;
 import com.ticks.auth.command.auth.LogoutCommand;
 import com.ticks.auth.command.auth.RefreshCommand;
 import com.ticks.auth.command.auth.RegisterCommand;
+import com.ticks.auth.command.auth.ResendVerificationCommand;
 import com.ticks.auth.command.auth.ResetPasswordCommand;
+import com.ticks.auth.command.auth.VerifyEmailCommand;
 import com.ticks.auth.command.auth.VerifyResetCodeCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.ForgotPasswordRequest;
@@ -13,7 +15,9 @@ import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.request.LogoutRequest;
 import com.ticks.auth.dto.request.RefreshTokenRequest;
 import com.ticks.auth.dto.request.RegisterRequest;
+import com.ticks.auth.dto.request.ResendVerificationRequest;
 import com.ticks.auth.dto.request.ResetPasswordRequest;
+import com.ticks.auth.dto.request.VerifyEmailRequest;
 import com.ticks.auth.dto.request.VerifyResetCodeRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.dto.response.ResetChallengeResponse;
@@ -42,6 +46,8 @@ public class AuthController {
     private final ForgotPasswordCommand forgotPasswordCommand;
     private final VerifyResetCodeCommand verifyResetCodeCommand;
     private final ResetPasswordCommand resetPasswordCommand;
+    private final VerifyEmailCommand verifyEmailCommand;
+    private final ResendVerificationCommand resendVerificationCommand;
 
     public AuthController(
             RegisterCommand registerCommand,
@@ -50,7 +56,9 @@ public class AuthController {
             LogoutCommand logoutCommand,
             ForgotPasswordCommand forgotPasswordCommand,
             VerifyResetCodeCommand verifyResetCodeCommand,
-            ResetPasswordCommand resetPasswordCommand) {
+            ResetPasswordCommand resetPasswordCommand,
+            VerifyEmailCommand verifyEmailCommand,
+            ResendVerificationCommand resendVerificationCommand) {
         this.registerCommand = registerCommand;
         this.loginCommand = loginCommand;
         this.refreshCommand = refreshCommand;
@@ -58,6 +66,8 @@ public class AuthController {
         this.forgotPasswordCommand = forgotPasswordCommand;
         this.verifyResetCodeCommand = verifyResetCodeCommand;
         this.resetPasswordCommand = resetPasswordCommand;
+        this.verifyEmailCommand = verifyEmailCommand;
+        this.resendVerificationCommand = resendVerificationCommand;
     }
 
     @PostMapping(ApiRoutes.REGISTER)
@@ -65,7 +75,7 @@ public class AuthController {
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "User registered successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid input"),
-        @ApiResponse(responseCode = "409", description = "Email or username already in use")
+        @ApiResponse(responseCode = "409", description = "Username already in use")
     })
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registerCommand.execute(request));
@@ -130,6 +140,28 @@ public class AuthController {
     })
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         resetPasswordCommand.execute(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping(ApiRoutes.VERIFY_EMAIL)
+    @Operation(summary = "Verify email address with token")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Email verified successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid or expired token")
+    })
+    public ResponseEntity<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
+        verifyEmailCommand.execute(request);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping(ApiRoutes.RESEND_VERIFICATION)
+    @Operation(summary = "Resend verification email")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Verification email sent"),
+        @ApiResponse(responseCode = "429", description = "Too many requests")
+    })
+    public ResponseEntity<Void> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
+        resendVerificationCommand.execute(request);
         return ResponseEntity.ok().build();
     }
 }

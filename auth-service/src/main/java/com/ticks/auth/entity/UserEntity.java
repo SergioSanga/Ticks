@@ -14,6 +14,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 import com.ticks.auth.enums.UserStatus;
 
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -47,6 +48,12 @@ public class UserEntity extends Audit {
     @Column(name = "role_name", nullable = false, length = 50)
     private String roleName = "MEMBER";
 
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
+
+    @Column(name = "last_verification_sent_at")
+    private LocalDateTime lastVerificationSentAt;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.OFFLINE;
@@ -72,6 +79,8 @@ public class UserEntity extends Audit {
     public String getAvatarUrl() { return avatarUrl; }
     public String getRoleName() { return roleName; }
     public UserStatus getStatus() { return status; }
+    public boolean isEmailVerified() { return emailVerified; }
+    public LocalDateTime getLastVerificationSentAt() { return lastVerificationSentAt; }
 
     public void changeUsername(String username) { this.username = username; }
     public void changePassword(String encodedHash) { this.passwordHash = encodedHash; }
@@ -79,6 +88,8 @@ public class UserEntity extends Audit {
     public void updateAvatar(String url) { this.avatarUrl = url; }
     public void updateName(String name) { this.name = name; }
     public void updateStatus(UserStatus status) { this.status = status; }
+    public void markEmailVerified() { this.emailVerified = true; }
+    public void updateLastVerificationSentAt(LocalDateTime time) { this.lastVerificationSentAt = time; }
 
     @Override
     public boolean equals(Object o) {

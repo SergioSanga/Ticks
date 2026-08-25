@@ -1,6 +1,7 @@
 package com.ticks.auth.command;
 
 import com.ticks.auth.exception.LocalizedException;
+import com.ticks.auth.util.LogSanitizer;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -24,7 +25,7 @@ public class CommandLoggingAspect {
             log.info("Completed {}", commandName);
             return result;
         } catch (LocalizedException e) {
-            log.error("Failed {} — {}", commandName, e.getMessage());
+            log.error("Failed {} — {}", commandName, LogSanitizer.sanitize(e.getMessage()));
             throw e;
         }
     }

@@ -25,6 +25,17 @@ spring:
           filters:
             - StripPrefix=2
 
+        - id: auth-user-check
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/users/check-username
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                rate-limiter: "#{@usernameCheckRateLimiter}"
+
         - id: auth-users
           uri: lb://auth-service
           predicates:
@@ -103,6 +114,15 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+application:
+  rate-limit:
+    username-check:
+      max-requests-per-minute: 5
+      window-seconds: 60
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
+
 eureka:
   client:
     service-url:
@@ -113,11 +133,6 @@ eureka:
     prefer-ip-address: true
     lease-renewal-interval-in-seconds: 10
     lease-expiration-duration-in-seconds: 30
-
-application:
-  security:
-    jwt:
-      secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
 
 resilience4j:
   circuitbreaker:
