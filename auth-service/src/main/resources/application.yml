@@ -94,6 +94,11 @@ application:
     max-attempts-per-challenge: 3
     resend-cooldown-seconds: 60
 
+  rate-limit:
+    max-attempts: 20
+    window-minutes: 1
+    cleanup-interval-ms: 300000
+
 management:
   endpoints:
     web:
