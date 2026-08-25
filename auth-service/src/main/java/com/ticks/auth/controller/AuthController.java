@@ -75,7 +75,7 @@ public class AuthController {
     @ApiResponses({
         @ApiResponse(responseCode = "201", description = "User registered successfully"),
         @ApiResponse(responseCode = "400", description = "Invalid input"),
-        @ApiResponse(responseCode = "409", description = "Email or username already in use")
+        @ApiResponse(responseCode = "409", description = "Username already in use")
     })
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registerCommand.execute(request));

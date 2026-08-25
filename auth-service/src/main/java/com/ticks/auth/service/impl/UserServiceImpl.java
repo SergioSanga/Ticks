@@ -90,7 +90,8 @@ public class UserServiceImpl implements UserService {
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            throw new DuplicateResourceException("error.duplicate.email", request.email());
+            UserEntity existing = userRepository.findByEmail(request.email()).orElseThrow();
+            return userMapper.toResponse(existing);
         }
 
         UserEntity user = new UserEntity(null, request.email(), request.username(),

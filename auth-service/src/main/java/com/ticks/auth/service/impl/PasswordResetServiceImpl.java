@@ -51,7 +51,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     public ResetChallengeResponse createChallenge(String email) {
         UserEntity user = userRepository.findByEmail(email).orElse(null);
         if (user == null) {
-            return new ResetChallengeResponse(null);
+            return new ResetChallengeResponse(UUID.randomUUID().toString());
         }
 
         invalidatePreviousTokens(user.getId());
