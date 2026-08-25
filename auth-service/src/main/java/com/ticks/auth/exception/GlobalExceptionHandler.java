@@ -2,6 +2,7 @@ package com.ticks.auth.exception;
 
 import com.ticks.auth.dto.response.ApiError;
 import com.ticks.auth.i18n.MessageManager;
+import com.ticks.auth.util.LogSanitizer;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -50,8 +52,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        log.warn("Validation error: {}", ex.getMessage(), ex);
         FieldError fieldError = ex.getBindingResult().getFieldErrors().getFirst();
+        log.warn("Validation error on field {}", fieldError.getField());
         String detail = fieldError.getDefaultMessage() != null ? fieldError.getDefaultMessage() : msg("error.validation.invalid", null);
         String message = msg("error.validation.field", new Object[]{fieldError.getField(), detail});
         return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), message, request);
@@ -61,6 +63,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleAccountLocked(AccountLockedException ex, HttpServletRequest request) {
         log.warn("Account locked: {}", ex.getCode(), ex);
         return build(HttpStatus.LOCKED, "error.title.locked", ex.getCode(), ex.getArgs(), request);
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ApiError> handleDisabled(DisabledException ex, HttpServletRequest request) {
+        log.warn("Account disabled: {}", ex.getMessage());
+        return build(HttpStatus.UNAUTHORIZED, "error.title.auth", "error.email.not_verified", null, request);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -101,7 +109,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleBadArgument(IllegalArgumentException ex, HttpServletRequest request) {
-        log.warn("Bad argument: {}", ex.getMessage(), ex);
+        log.warn("Bad argument: {}", LogSanitizer.sanitize(ex.getMessage()));
         return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", ex.getMessage(), null, request);
     }
 
@@ -119,7 +127,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ApiError> handleHandlerMethodValidation(HandlerMethodValidationException ex, HttpServletRequest request) {
-        log.warn("Handler validation error: {}", ex.getMessage(), ex);
+        int violations = ex.getAllValidationResults().stream()
+                .mapToInt(r -> r.getResolvableErrors().size())
+                .sum();
+        log.warn("Handler validation error with {} violations", violations);
         String details = ex.getAllValidationResults().stream()
                 .flatMap(r -> r.getResolvableErrors().stream())
                 .map(e -> e.getDefaultMessage())
@@ -166,13 +177,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiError> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
-        log.warn("Media type not supported: {}", ex.getMessage(), ex);
+        log.warn("Media type not supported: {}", LogSanitizer.sanitize(ex.getMessage()));
         return buildRaw(HttpStatus.UNSUPPORTED_MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE.getReasonPhrase(), ex.getMessage(), request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleMessageNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
-        log.warn("Message not readable: {}", ex.getMessage(), ex);
+        log.warn("Message not readable");
         return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), "Request body is invalid or missing", request);
     }
 

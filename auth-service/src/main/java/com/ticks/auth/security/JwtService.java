@@ -10,6 +10,7 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.Map;
@@ -42,8 +43,16 @@ public class JwtService {
         return buildToken(userId, Map.of("jti", UUID.randomUUID().toString()), jwtProperties.refreshTokenExpiration());
     }
 
+    public String generateVerificationToken(UUID userId) {
+        return buildToken(userId, Map.of("type", "email_verification"), Duration.ofMinutes(10).toMillis());
+    }
+
     public UUID extractUserId(String token) {
         return UUID.fromString(extractClaim(token, Claims::getSubject));
+    }
+
+    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
+        return resolver.apply(extractAllClaims(token));
     }
 
     public boolean isTokenValid(String token) {
@@ -68,10 +77,6 @@ public class JwtService {
 
     private Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
-    }
-
-    private <T> T extractClaim(String token, Function<Claims, T> resolver) {
-        return resolver.apply(extractAllClaims(token));
     }
 
     private Claims extractAllClaims(String token) {

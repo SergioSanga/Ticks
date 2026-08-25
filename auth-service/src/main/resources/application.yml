@@ -98,6 +98,11 @@ application:
     max-attempts: 5
     lock-duration-minutes: 15
 
+  rate-limit:
+    max-attempts: 20
+    window-minutes: 1
+    cleanup-interval-ms: 300000
+
 management:
   endpoints:
     web:

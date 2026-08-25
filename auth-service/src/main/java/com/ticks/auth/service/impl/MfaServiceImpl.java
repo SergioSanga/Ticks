@@ -1,13 +1,16 @@
 package com.ticks.auth.service.impl;
 
+import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
+import com.ticks.auth.entity.MfaChallengeEntity;
 import com.ticks.auth.entity.MfaSettingEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.MfaException;
 import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.MfaMapper;
+import com.ticks.auth.repository.MfaChallengeRepository;
 import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.EmailService;
@@ -15,15 +18,13 @@ import com.ticks.auth.service.MfaService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import com.ticks.auth.config.MfaProperties;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
-import java.time.Instant;
-import java.util.Map;
+import java.time.LocalDateTime;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class MfaServiceImpl implements MfaService {
@@ -32,25 +33,28 @@ public class MfaServiceImpl implements MfaService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final MfaSettingRepository mfaSettingRepository;
+    private final MfaChallengeRepository mfaChallengeRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
     private final MfaMapper mapper;
-
-    private final Map<String, PendingChallenge> challenges = new ConcurrentHashMap<>();
-
+    private final PasswordEncoder passwordEncoder;
     private final MfaProperties properties;
 
     public MfaServiceImpl(
             MfaSettingRepository mfaSettingRepository,
+            MfaChallengeRepository mfaChallengeRepository,
             UserRepository userRepository,
             EmailService emailService,
             MfaMapper mapper,
+            PasswordEncoder passwordEncoder,
             MfaProperties properties
     ) {
         this.mfaSettingRepository = mfaSettingRepository;
+        this.mfaChallengeRepository = mfaChallengeRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.mapper = mapper;
+        this.passwordEncoder = passwordEncoder;
         this.properties = properties;
     }
 
@@ -65,7 +69,7 @@ public class MfaServiceImpl implements MfaService {
     public MfaStatusResponse enableMfa(UUID userId, String userEmail, String emailOverride) {
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .orElseGet(() -> {
-                    UserEntity user =userRepository.findById(userId)
+                    UserEntity user = userRepository.findById(userId)
                             .orElseThrow(() -> new NotFoundException("error.user.not_found"));
                     return new MfaSettingEntity(user);
                 });
@@ -97,14 +101,17 @@ public class MfaServiceImpl implements MfaService {
                 .orElseGet(mapper::disabledResponse);
     }
 
+    @Transactional
     @Override
     public MfaSendCodeResponse sendCode(UUID userId) {
-        UserEntity user =userRepository.findById(userId)
+        UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));
 
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .filter(MfaSettingEntity::isEnabled)
                 .orElseThrow(() -> new MfaException("error.mfa.not_enabled"));
+
+        invalidatePreviousChallenges(userId);
 
         String challengeToken = UUID.randomUUID().toString();
         String code = generateCode();
@@ -112,40 +119,56 @@ public class MfaServiceImpl implements MfaService {
         String email = setting.getEmail() != null ? setting.getEmail() : user.getEmail();
         emailService.sendMfaCode(email, code);
 
-        challenges.put(challengeToken, new PendingChallenge(userId, code, Instant.now()));
-        log.info("MFA code sent for user {}", userId);
+        MfaChallengeEntity entity = new MfaChallengeEntity(
+                userId, challengeToken,
+                LocalDateTime.now().plusMinutes(properties.codeExpirationMinutes())
+        );
+        entity.setCodeHash(passwordEncoder.encode(code));
+        mfaChallengeRepository.save(entity);
 
+        log.info("MFA code sent for user {}", userId);
         return new MfaSendCodeResponse(challengeToken);
     }
 
+    @Transactional
     @Override
     public MfaVerifyResponse verifyCode(String challengeToken, String code) {
-        PendingChallenge challenge = challenges.get(challengeToken);
+        MfaChallengeEntity entity = mfaChallengeRepository.findByChallengeToken(challengeToken)
+                .orElse(null);
 
-        if (challenge == null) {
+        if (entity == null || entity.isVerified()) {
             return new MfaVerifyResponse(false, null, "error.mfa.no_challenge");
         }
 
-        if (challenge.attempts >= properties.maxAttemptsPerChallenge()) {
-            challenges.remove(challengeToken);
-            return new MfaVerifyResponse(false, null, "error.mfa.max_attempts");
-        }
-
-        if (Instant.now().isAfter(challenge.createdAt.plusSeconds(properties.codeExpirationMinutes() * 60L))) {
-            challenges.remove(challengeToken);
+        if (entity.isExpired()) {
+            entity.markVerified();
+            mfaChallengeRepository.save(entity);
             return new MfaVerifyResponse(false, null, "error.mfa.code_expired");
         }
 
-        challenge.attempts++;
+        if (entity.getAttempts() >= properties.maxAttemptsPerChallenge()) {
+            entity.markVerified();
+            mfaChallengeRepository.save(entity);
+            return new MfaVerifyResponse(false, null, "error.mfa.max_attempts");
+        }
 
-        if (!challenge.code.equals(code)) {
+        entity.incrementAttempts();
+
+        if (!passwordEncoder.matches(code, entity.getCodeHash())) {
+            mfaChallengeRepository.save(entity);
             return new MfaVerifyResponse(false, null, "error.mfa.invalid_code");
         }
 
-        challenges.remove(challengeToken);
-        log.info("MFA verified for user {}", challenge.userId);
+        entity.markVerified();
+        mfaChallengeRepository.save(entity);
+        log.info("MFA verified for user {}", entity.getUserId());
 
-        return new MfaVerifyResponse(true, challenge.userId.toString(), null);
+        return new MfaVerifyResponse(true, entity.getUserId().toString(), null);
+    }
+
+    private void invalidatePreviousChallenges(UUID userId) {
+        mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)
+                .forEach(MfaChallengeEntity::markVerified);
     }
 
     private String generateCode() {
@@ -158,18 +181,5 @@ public class MfaServiceImpl implements MfaService {
 
     private String resolveEmail(String userEmail, String emailOverride) {
         return (emailOverride != null && !emailOverride.isBlank()) ? emailOverride : userEmail;
-    }
-
-    private static class PendingChallenge {
-        final UUID userId;
-        final String code;
-        final Instant createdAt;
-        int attempts = 0;
-
-        PendingChallenge(UUID userId, String code, Instant createdAt) {
-            this.userId = userId;
-            this.code = code;
-            this.createdAt = createdAt;
-        }
     }
 }

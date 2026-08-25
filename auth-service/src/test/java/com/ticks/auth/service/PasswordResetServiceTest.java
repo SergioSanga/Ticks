@@ -68,13 +68,14 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    void createChallenge_shouldReturnNull_whenUserDoesNotExist() {
+    void createChallenge_shouldReturnFakeToken_whenUserDoesNotExist() {
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
 
         ResetChallengeResponse response = service.createChallenge(EMAIL);
 
-        assertThat(response.challengeToken()).isNull();
+        assertThat(response.challengeToken()).isNotBlank();
         verify(emailService, never()).sendPasswordResetEmail(anyString(), anyString());
+        verify(tokenRepository, never()).save(any());
     }
 
     @Test
