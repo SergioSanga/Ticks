@@ -54,6 +54,9 @@ public class UserEntity extends Audit {
     @Column(name = "last_verification_sent_at")
     private LocalDateTime lastVerificationSentAt;
 
+    @Column(name = "google_id", unique = true, length = 255)
+    private String googleId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private UserStatus status = UserStatus.OFFLINE;
@@ -81,6 +84,7 @@ public class UserEntity extends Audit {
     public UserStatus getStatus() { return status; }
     public boolean isEmailVerified() { return emailVerified; }
     public LocalDateTime getLastVerificationSentAt() { return lastVerificationSentAt; }
+    public String getGoogleId() { return googleId; }
 
     public void changeUsername(String username) { this.username = username; }
     public void changePassword(String encodedHash) { this.passwordHash = encodedHash; }
@@ -90,6 +94,7 @@ public class UserEntity extends Audit {
     public void updateStatus(UserStatus status) { this.status = status; }
     public void markEmailVerified() { this.emailVerified = true; }
     public void updateLastVerificationSentAt(LocalDateTime time) { this.lastVerificationSentAt = time; }
+    public void linkGoogleAccount(String googleId) { this.googleId = googleId; }
 
     @Override
     public boolean equals(Object o) {

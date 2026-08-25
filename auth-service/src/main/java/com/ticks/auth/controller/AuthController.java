@@ -1,6 +1,7 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.auth.ForgotPasswordCommand;
+import com.ticks.auth.command.auth.GoogleLoginCommand;
 import com.ticks.auth.command.auth.LoginCommand;
 import com.ticks.auth.command.auth.LogoutCommand;
 import com.ticks.auth.command.auth.RefreshCommand;
@@ -11,6 +12,7 @@ import com.ticks.auth.command.auth.VerifyEmailCommand;
 import com.ticks.auth.command.auth.VerifyResetCodeCommand;
 import com.ticks.auth.constant.ApiRoutes;
 import com.ticks.auth.dto.request.ForgotPasswordRequest;
+import com.ticks.auth.dto.request.GoogleAuthRequest;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.request.LogoutRequest;
 import com.ticks.auth.dto.request.RefreshTokenRequest;
@@ -41,6 +43,7 @@ public class AuthController {
 
     private final RegisterCommand registerCommand;
     private final LoginCommand loginCommand;
+    private final GoogleLoginCommand googleLoginCommand;
     private final RefreshCommand refreshCommand;
     private final LogoutCommand logoutCommand;
     private final ForgotPasswordCommand forgotPasswordCommand;
@@ -52,6 +55,7 @@ public class AuthController {
     public AuthController(
             RegisterCommand registerCommand,
             LoginCommand loginCommand,
+            GoogleLoginCommand googleLoginCommand,
             RefreshCommand refreshCommand,
             LogoutCommand logoutCommand,
             ForgotPasswordCommand forgotPasswordCommand,
@@ -61,6 +65,7 @@ public class AuthController {
             ResendVerificationCommand resendVerificationCommand) {
         this.registerCommand = registerCommand;
         this.loginCommand = loginCommand;
+        this.googleLoginCommand = googleLoginCommand;
         this.refreshCommand = refreshCommand;
         this.logoutCommand = logoutCommand;
         this.forgotPasswordCommand = forgotPasswordCommand;
@@ -89,6 +94,18 @@ public class AuthController {
     })
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(loginCommand.execute(request));
+    }
+
+    @PostMapping(ApiRoutes.OAUTH2_GOOGLE)
+    @Operation(summary = "Login or sign up with a Google ID token")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Authentication successful, returns JWT tokens"),
+        @ApiResponse(responseCode = "400", description = "Missing token"),
+        @ApiResponse(responseCode = "401", description = "Invalid Google token or unverified email"),
+        @ApiResponse(responseCode = "502", description = "Google tokeninfo endpoint unavailable")
+    })
+    public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleAuthRequest request) {
+        return ResponseEntity.ok(googleLoginCommand.execute(request));
     }
 
     @PostMapping(ApiRoutes.REFRESH)

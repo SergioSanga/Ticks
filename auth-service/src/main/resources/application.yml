@@ -99,6 +99,11 @@ application:
     window-minutes: 1
     cleanup-interval-ms: 300000
 
+  oauth2:
+    google:
+      tokeninfo-url: https://oauth2.googleapis.com/tokeninfo
+      client-id: ${GOOGLE_CLIENT_ID:}
+
 management:
   endpoints:
     web:

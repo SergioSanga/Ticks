@@ -1,6 +1,7 @@
 package com.ticks.auth.service;
 
 import com.ticks.auth.config.JwtProperties;
+import com.ticks.auth.dto.request.GoogleAuthRequest;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
@@ -10,6 +11,8 @@ import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.security.GoogleTokenVerifier;
+import com.ticks.auth.security.GoogleTokenVerifier.GoogleUserInfo;
 import com.ticks.auth.security.JwtService;
 import com.ticks.auth.service.impl.AuthServiceImpl;
 
@@ -22,6 +25,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -52,6 +56,15 @@ class AuthServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private GoogleTokenVerifier googleTokenVerifier;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private com.ticks.auth.service.UserEventPublisher userEventPublisher;
+
     private AuthService authService;
 
     private static final UUID USER_ID = UUID.randomUUID();
@@ -69,7 +82,10 @@ class AuthServiceTest {
                 refreshTokenRepository,
                 userRepository,
                 jwtProperties,
-                userMapper
+                userMapper,
+                googleTokenVerifier,
+                passwordEncoder,
+                userEventPublisher
         );
     }
 
@@ -221,5 +237,73 @@ class AuthServiceTest {
         authService.logout(REFRESH_TOKEN);
 
         verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void loginWithGoogle_existingUser_linksAccount() {
+        GoogleAuthRequest request = new GoogleAuthRequest("google-id-token");
+        GoogleUserInfo googleUser = new GoogleUserInfo(EMAIL, "Test User", "https://avatar", "google-sub-123");
+        UserEntity existing = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
+
+        when(googleTokenVerifier.verify("google-id-token")).thenReturn(googleUser);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+        when(userRepository.save(existing)).thenReturn(existing);
+        stubTokensFor(USER_ID);
+
+        AuthResponse response = authService.loginWithGoogle(request);
+
+        assertNotNull(response);
+        assertEquals(ACCESS_TOKEN, response.accessToken());
+        assertEquals(USER_ID, response.userId());
+        assertEquals("google-sub-123", existing.getGoogleId());
+        verify(refreshTokenRepository).save(any(RefreshTokenEntity.class));
+        verify(userEventPublisher, never()).publishRegistered(any());
+    }
+
+    @Test
+    void loginWithGoogle_newUser_createsVerifiedAccount() {
+        GoogleAuthRequest request = new GoogleAuthRequest("google-id-token");
+        GoogleUserInfo googleUser = new GoogleUserInfo("new.user@gmail.com", "New User", "https://avatar", "google-sub-456");
+
+        when(googleTokenVerifier.verify("google-id-token")).thenReturn(googleUser);
+        when(userRepository.findByEmail("new.user@gmail.com")).thenReturn(Optional.empty());
+        when(userRepository.existsByUsername(anyString())).thenReturn(false);
+        when(passwordEncoder.encode(anyString())).thenReturn("encoded-placeholder");
+        when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(jwtService.generateAccessToken(any())).thenReturn(ACCESS_TOKEN);
+        when(jwtService.generateRefreshToken(any())).thenReturn(REFRESH_TOKEN);
+        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
+        when(userMapper.toAuthResponse(any(UserEntity.class), eq(ACCESS_TOKEN), eq(REFRESH_TOKEN), eq(ACCESS_EXPIRATION)))
+                .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
+
+        AuthResponse response = authService.loginWithGoogle(request);
+
+        assertNotNull(response);
+        verify(userRepository).save(argThat(saved ->
+                saved.isEmailVerified()
+                && saved.getGoogleId().equals("google-sub-456")
+                && saved.getUsername().startsWith("newuser")));
+        verify(userEventPublisher).publishRegistered(any());
+        verify(refreshTokenRepository).save(any(RefreshTokenEntity.class));
+    }
+
+    @Test
+    void loginWithGoogle_invalidToken_throws() {
+        GoogleAuthRequest request = new GoogleAuthRequest("bad-token");
+
+        when(googleTokenVerifier.verify("bad-token")).thenThrow(new InvalidTokenException("error.oauth2.invalid_token"));
+
+        assertThrows(InvalidTokenException.class, () -> authService.loginWithGoogle(request));
+        verify(userRepository, never()).findByEmail(any());
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    private void stubTokensFor(UUID userId) {
+        UUID id = userId != null ? userId : USER_ID;
+        when(jwtService.generateAccessToken(id)).thenReturn(ACCESS_TOKEN);
+        when(jwtService.generateRefreshToken(id)).thenReturn(REFRESH_TOKEN);
+        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
+        when(userMapper.toAuthResponse(any(UserEntity.class), eq(ACCESS_TOKEN), eq(REFRESH_TOKEN), eq(ACCESS_EXPIRATION)))
+                .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, id, EMAIL, "testuser", "Test User"));
     }
 }
