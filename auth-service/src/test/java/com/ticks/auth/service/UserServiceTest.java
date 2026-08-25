@@ -14,6 +14,7 @@ import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.security.JwtService;
 import com.ticks.auth.service.impl.UserServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -46,8 +47,9 @@ class UserServiceTest {
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
-    @Mock
-    private UserEventPublisher userEventPublisher;
+    @Mock private UserEventPublisher userEventPublisher;
+    @Mock private JwtService jwtService;
+    @Mock private EmailService emailService;
 
     private PasswordEncoder passwordEncoder;
     private UserService userService;
@@ -55,7 +57,8 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
-        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper, refreshTokenRepository, userEventPublisher);
+        userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper,
+                refreshTokenRepository, userEventPublisher, jwtService, emailService);
     }
 
     @Test
@@ -88,6 +91,8 @@ class UserServiceTest {
 
         UserEntity savedUser = new UserEntity(userId, "john@test.com", "john_doe", null, "John Doe", null, UserStatus.OFFLINE);
         when(userRepository.save(any(UserEntity.class))).thenReturn(savedUser);
+        when(jwtService.generateVerificationToken(any())).thenReturn("test-verification-token");
+        doNothing().when(emailService).sendVerificationEmail(anyString(), anyString());
 
         UserResponse expectedResponse = new UserResponse(
                 userId, "john_doe", "john@test.com", "John Doe",
@@ -101,6 +106,8 @@ class UserServiceTest {
         assertEquals("john_doe", response.username());
         assertEquals("john@test.com", response.email());
         verify(userRepository).save(argThat(user -> "MEMBER".equals(user.getRoleName())));
+        verify(jwtService).generateVerificationToken(userId);
+        verify(emailService).sendVerificationEmail(eq("john@test.com"), anyString());
         verify(userEventPublisher).publishRegistered(expectedResponse);
     }
 
@@ -254,6 +261,8 @@ class UserServiceTest {
                 null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
         );
         when(userMapper.toResponse(any(UserEntity.class))).thenReturn(expectedResponse);
+        when(jwtService.generateVerificationToken(any())).thenReturn("test-verification-token");
+        doNothing().when(emailService).sendVerificationEmail(anyString(), anyString());
 
         userService.createUser(request);
 

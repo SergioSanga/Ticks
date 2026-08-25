@@ -5,7 +5,9 @@ import com.ticks.auth.command.auth.LoginCommand;
 import com.ticks.auth.command.auth.LogoutCommand;
 import com.ticks.auth.command.auth.RefreshCommand;
 import com.ticks.auth.command.auth.RegisterCommand;
+import com.ticks.auth.command.auth.ResendVerificationCommand;
 import com.ticks.auth.command.auth.ResetPasswordCommand;
+import com.ticks.auth.command.auth.VerifyEmailCommand;
 import com.ticks.auth.command.auth.VerifyResetCodeCommand;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.dto.response.ResetChallengeResponse;
@@ -61,6 +63,12 @@ class AuthControllerTest {
 
     @MockBean
     private ResetPasswordCommand resetPasswordCommand;
+
+    @MockBean
+    private VerifyEmailCommand verifyEmailCommand;
+
+    @MockBean
+    private ResendVerificationCommand resendVerificationCommand;
 
     @Test
     void login_returns200() throws Exception {
@@ -294,6 +302,38 @@ class AuthControllerTest {
         mockMvc.perform(post("/auth/reset-password")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"newPassword\":\"newPassword123\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void verifyEmail_returns200() throws Exception {
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"valid-token\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void verifyEmail_missingToken_returns400() throws Exception {
+        mockMvc.perform(post("/auth/verify-email")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resendVerification_returns200() throws Exception {
+        mockMvc.perform(post("/auth/resend-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"user@test.com\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void resendVerification_missingEmail_returns400() throws Exception {
+        mockMvc.perform(post("/auth/resend-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
                 .andExpect(status().isBadRequest());
     }
 }

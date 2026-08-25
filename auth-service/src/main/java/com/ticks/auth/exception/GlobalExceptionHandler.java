@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -55,6 +56,12 @@ public class GlobalExceptionHandler {
         String detail = fieldError.getDefaultMessage() != null ? fieldError.getDefaultMessage() : msg("error.validation.invalid", null);
         String message = msg("error.validation.field", new Object[]{fieldError.getField(), detail});
         return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), message, request);
+    }
+
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ApiError> handleDisabled(DisabledException ex, HttpServletRequest request) {
+        log.warn("Account disabled: {}", ex.getMessage());
+        return build(HttpStatus.UNAUTHORIZED, "error.title.auth", "error.email.not_verified", null, request);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
