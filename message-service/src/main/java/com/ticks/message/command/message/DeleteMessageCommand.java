@@ -6,7 +6,7 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.DeleteMessageInput;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.service.MessageService;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
@@ -27,21 +27,21 @@ public class DeleteMessageCommand extends CommandExecutor<DeleteMessageInput, Me
 
 	@Override
 	protected void preExecute(DeleteMessageInput input) {
-		log.info("User {} deleting message {} in channel {}", input.userId(), input.messageId(), input.channelId());
+		log.info("User {} deleting message {} in channel {}", input.userId(), input.messageId(), input.conversationId());
 	}
 
 	@Override
 	protected MessageResponseDto onExecute(DeleteMessageInput input) {
-		MessageResponseDto response = messageService.deleteChannelMessage(
-			input.channelId(), input.messageId(), input.userId());
+		MessageResponseDto response = messageService.deleteMessage(
+			input.conversationId(), input.messageId(), input.userId());
 
 		RealtimeEvent<Object> event = RealtimeEvent.now(
 			RealtimeEventTypeEnum.MESSAGE_DELETED,
 			response.workspaceId().toString(),
-			input.channelId().toString(),
+			input.conversationId().toString(),
 			response
 		);
-		realtimeEventPublisher.publishToChannel(ApiRoutes.TOPIC_CHANNELS + input.channelId(), event);
+		realtimeEventPublisher.publishToConversation(WebSocketRoutes.TOPIC_CONVERSATIONS + input.conversationId(), event);
 
 		return response;
 	}

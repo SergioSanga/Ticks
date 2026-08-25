@@ -3,7 +3,6 @@ package com.ticks.message.service;
 import com.ticks.message.constants.KafkaTopics;
 import com.ticks.message.constants.LinkTypeEnum;
 import com.ticks.message.constants.NotificationTypeEnum;
-import com.ticks.message.dto.response.DmMessageResponseDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.event.NotificationEvent;
 import com.ticks.message.i18n.MessageManager;
@@ -54,12 +53,12 @@ public class MessageEventPublisher {
         }
     }
 
-    public void publishDirectMessageCreated(DmMessageResponseDto message) {
+    public void publishDirectMessageCreated(MessageResponseDto message, UUID recipientId) {
         publish(new NotificationEvent(
                 UUID.randomUUID().toString(),
                 KafkaTopics.DIRECT_MESSAGE_CREATED,
-                message.recipientId(),
-                message.senderId(),
+                recipientId,
+                message.userId(),
                 message.workspaceId(),
                 NotificationTypeEnum.DM.name(),
                 messageManager.getMessage("notification.directMessage.title"),
@@ -90,23 +89,6 @@ public class MessageEventPublisher {
                 ));
             }
         }
-    }
-
-    public void publishReactionCreated(UUID recipientUserId, UUID actorUserId, UUID workspaceId, UUID messageId, String emoji) {
-        publish(new NotificationEvent(
-                UUID.randomUUID().toString(),
-                KafkaTopics.MESSAGE_REACTION_CREATED,
-                recipientUserId,
-                actorUserId,
-                workspaceId,
-                NotificationTypeEnum.REACTION.name(),
-                messageManager.getMessage("notification.reaction.title"),
-                messageManager.getMessage("notification.reaction.message", emoji),
-                LinkTypeEnum.MESSAGE.name(),
-                messageId,
-                LocalDateTime.now(),
-                null
-        ));
     }
 
     private void publish(NotificationEvent event) {

@@ -1,10 +1,11 @@
 package com.ticks.message.command.message;
 
 import com.ticks.message.command.input.DeleteMessageInput;
+import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.service.MessageService;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -47,16 +49,15 @@ class DeleteMessageCommandTest {
         LocalDateTime now = LocalDateTime.now();
         MessageResponseDto response = new MessageResponseDto(
             messageId, channelId, workspaceId, userId,
-            null, "", MessageTypeEnum.TEXT, false, false, true, now, now, 0L
-        );
+            null, "", MessageTypeEnum.TEXT, false, false, true, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(messageService.deleteChannelMessage(channelId, messageId, userId)).thenReturn(response);
+        when(messageService.deleteMessage(channelId, messageId, userId)).thenReturn(response);
 
         MessageResponseDto result = command.execute(new DeleteMessageInput(channelId, messageId, userId));
 
         assertThat(result).isSameAs(response);
-        verify(realtimeEventPublisher).publishToChannel(
-            eq(ApiRoutes.TOPIC_CHANNELS + channelId),
+        verify(realtimeEventPublisher).publishToConversation(
+            eq(WebSocketRoutes.TOPIC_CONVERSATIONS + channelId),
             any(RealtimeEvent.class)
         );
     }

@@ -33,6 +33,10 @@ public final class ApiRoutes {
     public static final String ENABLE = "/enable";
     public static final String DISABLE = "/disable";
 
+    // Email Verification
+    public static final String VERIFY_EMAIL = "/verify-email";
+    public static final String RESEND_VERIFICATION = "/resend-verification";
+
     // Internal
     public static final String API_INTERNAL = "/api/internal";
     public static final String USERS_BATCH = "/batch";

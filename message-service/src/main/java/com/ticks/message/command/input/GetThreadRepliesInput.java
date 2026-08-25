@@ -2,4 +2,4 @@ package com.ticks.message.command.input;
 
 import java.util.UUID;
 
-public record GetThreadRepliesInput(UUID channelId, UUID messageId, UUID userId) {}
+public record GetThreadRepliesInput(UUID conversationId, UUID messageId, UUID userId) {}

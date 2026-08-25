@@ -1,11 +1,13 @@
 package com.ticks.message.websocket.service;
 
-import com.ticks.message.constants.ChannelTypeEnum;
-import com.ticks.message.entity.ChannelEntity;
-import com.ticks.message.entity.ChannelMemberEntity;
+import com.ticks.message.constants.ChannelVisibilityEnum;
+import com.ticks.message.constants.ConversationTypeEnum;
+import com.ticks.message.entity.ConversationEntity;
+import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
-import com.ticks.message.repository.ChannelRepository;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.repository.ConversationRepository;
+import com.ticks.message.service.ConversationAccessGuard;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.exception.WebSocketForbiddenException;
@@ -25,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,7 +36,7 @@ import static org.mockito.Mockito.when;
 class TypingServiceTest {
 
     @Mock
-    private ChannelRepository channelRepository;
+    private ConversationRepository conversationRepository;
 
     @Mock
     private WorkspaceServiceClient workspaceServiceClient;
@@ -41,11 +44,14 @@ class TypingServiceTest {
     @Mock
     private RealtimeEventPublisher realtimeEventPublisher;
 
+    @Mock
+    private ConversationAccessGuard conversationAccessGuard;
+
     private TypingService service;
 
     @BeforeEach
     void setUp() {
-        service = new TypingService(channelRepository, workspaceServiceClient, realtimeEventPublisher);
+        service = new TypingService(conversationRepository, workspaceServiceClient, realtimeEventPublisher, conversationAccessGuard);
     }
 
     @Test
@@ -53,12 +59,12 @@ class TypingServiceTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.handleTyping(channelId, userId, true))
             .isInstanceOf(WebSocketNotFoundException.class)
             .hasMessageContaining("error.channel.notFound");
-        verify(realtimeEventPublisher, never()).publishToChannel(anyString(), any());
+        verify(realtimeEventPublisher, never()).publishToConversation(anyString(), any());
     }
 
     @Test
@@ -66,9 +72,11 @@ class TypingServiceTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ConversationEntity channel = channel(workspaceId, channelId, ChannelVisibilityEnum.PRIVATE);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        doThrow(new ForbiddenException("error.channel.notMember"))
+            .when(conversationAccessGuard).ensureVisible(channel, userId);
 
         assertThatThrownBy(() -> service.handleTyping(channelId, userId, true))
             .isInstanceOf(WebSocketForbiddenException.class)
@@ -80,14 +88,14 @@ class TypingServiceTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId, ChannelVisibilityEnum.PUBLIC);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
 
         service.handleTyping(channelId, userId, true);
 
         ArgumentCaptor<RealtimeEvent<Object>> eventCaptor = ArgumentCaptor.forClass(RealtimeEvent.class);
-        verify(realtimeEventPublisher).publishToChannel(eq(ApiRoutes.TOPIC_CHANNELS + channelId), eventCaptor.capture());
+        verify(realtimeEventPublisher).publishToConversation(eq(WebSocketRoutes.TOPIC_CONVERSATIONS + channelId), eventCaptor.capture());
 
         RealtimeEvent<Object> event = eventCaptor.getValue();
         assertThat(event.type()).isEqualTo(RealtimeEventTypeEnum.USER_TYPING);
@@ -99,35 +107,24 @@ class TypingServiceTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId, ChannelVisibilityEnum.PUBLIC);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
 
         service.handleTyping(channelId, userId, false);
 
         ArgumentCaptor<RealtimeEvent<Object>> eventCaptor = ArgumentCaptor.forClass(RealtimeEvent.class);
-        verify(realtimeEventPublisher).publishToChannel(eq(ApiRoutes.TOPIC_CHANNELS + channelId), eventCaptor.capture());
+        verify(realtimeEventPublisher).publishToConversation(eq(WebSocketRoutes.TOPIC_CONVERSATIONS + channelId), eventCaptor.capture());
 
         assertThat(eventCaptor.getValue().type()).isEqualTo(RealtimeEventTypeEnum.USER_STOPPED_TYPING);
     }
 
-    private ChannelEntity publicChannel(UUID workspaceId, UUID channelId) {
-        ChannelEntity channel = new ChannelEntity();
+    private ConversationEntity channel(UUID workspaceId, UUID channelId, ChannelVisibilityEnum visibility) {
+        ConversationEntity channel = new ConversationEntity();
         channel.setId(channelId);
         channel.setWorkspaceId(workspaceId);
-        channel.setType(ChannelTypeEnum.PUBLIC);
-        return channel;
-    }
-
-    private ChannelEntity privateChannelWithMember(UUID workspaceId, UUID channelId, UUID memberId) {
-        ChannelEntity channel = new ChannelEntity();
-        channel.setId(channelId);
-        channel.setWorkspaceId(workspaceId);
-        channel.setType(ChannelTypeEnum.PRIVATE);
-        ChannelMemberEntity member = new ChannelMemberEntity();
-        member.setChannel(channel);
-        member.setUserId(memberId);
-        channel.getMembers().add(member);
+        channel.setType(ConversationTypeEnum.CHANNEL);
+        channel.setVisibility(visibility);
         return channel;
     }
 }

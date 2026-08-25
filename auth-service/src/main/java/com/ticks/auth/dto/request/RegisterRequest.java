@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.ToString;
 
 public record RegisterRequest(
     @Schema(description = "Username (alphanumeric, hyphens, underscores)", example = "john_doe")
@@ -22,6 +23,7 @@ public record RegisterRequest(
     @Schema(description = "Password (min 8 characters)", example = "Test1234!")
     @NotBlank
     @Size(min = 8, max = 128, message = "{validation.password.size}")
+    @ToString.Exclude
     String password,
 
     @Schema(description = "Display name", example = "John Doe")

@@ -21,16 +21,27 @@ spring:
         - id: auth-service
           uri: lb://auth-service
           predicates:
-            - Path=/api/auth/**
+            - Path=/api/v1/auth/**
           filters:
-            - StripPrefix=1
+            - StripPrefix=2
+
+        - id: auth-user-check
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/users/check-username
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                rate-limiter: "#{@usernameCheckRateLimiter}"
 
         - id: auth-users
           uri: lb://auth-service
           predicates:
-            - Path=/api/users/**
+            - Path=/api/v1/users/**
           filters:
-            - StripPrefix=1
+            - StripPrefix=2
             - name: CircuitBreaker
               args:
                 name: authCircuitBreaker
@@ -39,9 +50,9 @@ spring:
         - id: message-service
           uri: lb://message-service
           predicates:
-            - Path=/api/channels/**,/api/messages/**,/api/direct-messages/**,/api/files/**,/api/status/**
+            - Path=/api/v1/channels/**,/api/v1/messages/**,/api/v1/direct-messages/**,/api/v1/files/**,/api/v1/status/**,/api/v1/conversations/**
           filters:
-            - StripPrefix=1
+            - StripPrefix=2
             - PrefixPath=/api/v1
             - name: CircuitBreaker
               args:
@@ -56,9 +67,9 @@ spring:
         - id: workspace-service
           uri: lb://workspace-service
           predicates:
-            - Path=/api/workspaces/**,/api/tasks/**,/api/events/**
+            - Path=/api/v1/workspaces/**,/api/v1/tasks/**,/api/v1/events/**
           filters:
-            - StripPrefix=1
+            - StripPrefix=2
             - PrefixPath=/api/v1
             - name: CircuitBreaker
               args:
@@ -68,7 +79,19 @@ spring:
         - id: notification-service
           uri: lb://notification-service
           predicates:
-            - Path=/api/notifications/**,/ws/**
+            - Path=/api/v1/notifications/**
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+            - name: CircuitBreaker
+              args:
+                name: notificationCircuitBreaker
+                fallbackUri: forward:/fallback/notification
+
+        - id: notification-service-ws
+          uri: lb://notification-service
+          predicates:
+            - Path=/ws/**
           filters:
             - StripPrefix=1
             - PrefixPath=/api/v1
@@ -91,6 +114,15 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
 
+application:
+  rate-limit:
+    username-check:
+      max-requests-per-minute: 5
+      window-seconds: 60
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
+
 eureka:
   client:
     service-url:
@@ -101,11 +133,6 @@ eureka:
     prefer-ip-address: true
     lease-renewal-interval-in-seconds: 10
     lease-expiration-duration-in-seconds: 30
-
-application:
-  security:
-    jwt:
-      secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
 
 resilience4j:
   circuitbreaker:

@@ -15,20 +15,20 @@ import com.ticks.message.dto.response.MessageResponseDto;
 
 public interface MessageService {
 
-	MessageResponseDto createChannelMessage(UUID channelId, UUID userId, CreateMessageRequestDto request);
+	MessageResponseDto sendMessage(UUID conversationId, UUID userId, CreateMessageRequestDto request);
 
-	MessageResponseDto editChannelMessage(UUID channelId, UUID messageId, UUID userId, UpdateMessageRequestDto request);
+	MessageResponseDto editMessage(UUID conversationId, UUID messageId, UUID userId, UpdateMessageRequestDto request);
 
-	MessageResponseDto deleteChannelMessage(UUID channelId, UUID messageId, UUID userId);
+	MessageResponseDto deleteMessage(UUID conversationId, UUID messageId, UUID userId);
 
-	List<MessageResponseDto> getChannelMessages(UUID channelId, UUID userId, LocalDateTime before, int limit);
+	List<MessageResponseDto> getMessages(UUID conversationId, UUID userId, LocalDateTime before, int limit);
 
-	List<MessageResponseDto> getThreadReplies(UUID channelId, UUID messageId, UUID userId);
+	List<MessageResponseDto> getThreadReplies(UUID conversationId, UUID messageId, UUID userId);
 
 	List<UUID> getThreadParticipantIds(UUID messageId);
 
 	Page<MessageResponseDto> searchMessages(
-		UUID channelId, UUID userId,
+		UUID conversationId, UUID userId,
 		String query, LocalDate from,
 		LocalDate to, UUID authorId, Pageable pageable
 	);

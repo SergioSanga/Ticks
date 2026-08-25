@@ -15,12 +15,12 @@ import com.ticks.message.entity.MessageEntity;
 
 public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
-	List<MessageEntity> findByChannel_IdOrderByCreatedAtDesc(UUID channelId, Pageable pageable);
+	List<MessageEntity> findByConversation_IdOrderByCreatedAtDesc(UUID conversationId, Pageable pageable);
 
-	Optional<MessageEntity> findByIdAndChannel_Id(UUID id, UUID channelId);
+	Optional<MessageEntity> findByIdAndConversation_Id(UUID id, UUID conversationId);
 
-	List<MessageEntity> findByChannel_IdAndCreatedAtBeforeOrderByCreatedAtDesc(
-		UUID channelId, LocalDateTime before, Pageable pageable);
+	List<MessageEntity> findByConversation_IdAndCreatedAtBeforeOrderByCreatedAtDesc(
+		UUID conversationId, LocalDateTime before, Pageable pageable);
 
 	List<MessageEntity> findByParent_IdOrderByCreatedAtAsc(UUID parentId);
 
@@ -30,7 +30,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
 	@Query("""
 		SELECT m FROM MessageEntity m
-		WHERE m.channel.id = :channelId
+		WHERE m.conversation.id = :conversationId
 			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
 			AND m.createdAt >= :from
 			AND m.createdAt <= :to
@@ -41,7 +41,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		  	m.createdAt DESC
 	""")
 	Page<MessageEntity> searchByContent(
-		@Param("channelId") UUID channelId,
+		@Param("conversationId") UUID conversationId,
 		@Param("query") String query,
 		@Param("from") LocalDateTime from,
 		@Param("to") LocalDateTime to,
@@ -49,7 +49,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 
 	@Query("""
 		SELECT m FROM MessageEntity m
-		WHERE m.channel.id = :channelId
+		WHERE m.conversation.id = :conversationId
 			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
 			AND m.createdAt >= :from
 			AND m.createdAt <= :to
@@ -61,7 +61,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		 	m.createdAt DESC
 	""")
 	Page<MessageEntity> searchByContentAndAuthor(
-		@Param("channelId") UUID channelId,
+		@Param("conversationId") UUID conversationId,
 		@Param("query") String query,
 		@Param("from") LocalDateTime from,
 		@Param("to") LocalDateTime to,

@@ -5,9 +5,9 @@ import com.ticks.message.dto.request.CreateMessageRequestDto;
 import java.util.UUID;
 
 public record CreateReplyInput(
-	UUID channelId, 
-	UUID messageId, 
-	UUID userId, 
+	UUID conversationId,
+	UUID messageId,
+	UUID userId,
 	CreateMessageRequestDto request) {
-		
+
 	}

@@ -1,6 +1,6 @@
 package com.ticks.message.websocket.controller;
 
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.service.TypingService;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageMapping;
@@ -18,12 +18,12 @@ public class TypingController {
         this.typingService = typingService;
     }
 
-    @MessageMapping(ApiRoutes.TYPING_START)
+    @MessageMapping(WebSocketRoutes.TYPING_START)
     public void start(@DestinationVariable UUID channelId, Principal principal) {
         typingService.handleTyping(channelId, UUID.fromString(principal.getName()), true);
     }
 
-    @MessageMapping(ApiRoutes.TYPING_STOP)
+    @MessageMapping(WebSocketRoutes.TYPING_STOP)
     public void stop(@DestinationVariable UUID channelId, Principal principal) {
         typingService.handleTyping(channelId, UUID.fromString(principal.getName()), false);
     }

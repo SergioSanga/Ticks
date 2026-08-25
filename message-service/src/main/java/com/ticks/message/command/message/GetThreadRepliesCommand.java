@@ -19,6 +19,6 @@ public class GetThreadRepliesCommand extends CommandExecutor<GetThreadRepliesInp
 
     @Override
     protected List<MessageResponseDto> onExecute(GetThreadRepliesInput input) {
-        return messageService.getThreadReplies(input.channelId(), input.messageId(), input.userId());
+        return messageService.getThreadReplies(input.conversationId(), input.messageId(), input.userId());
     }
 }

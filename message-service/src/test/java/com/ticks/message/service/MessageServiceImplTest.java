@@ -1,18 +1,17 @@
 package com.ticks.message.service;
 
-import com.ticks.message.constants.ChannelTypeEnum;
+import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
-import com.ticks.message.entity.ChannelEntity;
-import com.ticks.message.entity.ChannelMemberEntity;
+import com.ticks.message.entity.ConversationEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.mapper.MessageMapper;
-import com.ticks.message.repository.ChannelRepository;
+import com.ticks.message.repository.ConversationRepository;
 import com.ticks.message.repository.MessageRepository;
 import com.ticks.message.service.impl.MessageServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,7 +45,7 @@ import static org.mockito.Mockito.when;
 class MessageServiceImplTest {
 
     @Mock
-    private ChannelRepository channelRepository;
+    private ConversationRepository conversationRepository;
 
     @Mock
     private MessageRepository messageRepository;
@@ -56,24 +56,30 @@ class MessageServiceImplTest {
     @Mock
     private WorkspaceServiceClient workspaceServiceClient;
 
+    @Mock
+    private MessageAttachmentResolver messageAttachmentResolver;
+
+    @Mock
+    private ConversationAccessGuard conversationAccessGuard;
+
     private MessageServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new MessageServiceImpl(channelRepository, messageRepository, messageMapper, workspaceServiceClient);
+        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard);
     }
 
     @Test
     void createChannelMessageThrowsWhenChannelNotFound() {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null);
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null, null);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.createChannelMessage(channelId, userId, request))
+        assertThatThrownBy(() -> service.sendMessage(channelId, userId, request))
             .isInstanceOf(NotFoundException.class)
-            .hasMessageContaining("error.channel.notFound");
+            .hasMessageContaining("error.conversation.notFound");
 
         verify(messageRepository, never()).save(any());
     }
@@ -83,12 +89,14 @@ class MessageServiceImplTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null);
-        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null, null);
+        ConversationEntity channel = channel(workspaceId, channelId);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        doThrow(new ForbiddenException("error.channel.notMember"))
+            .when(conversationAccessGuard).ensureVisible(channel, userId);
 
-        assertThatThrownBy(() -> service.createChannelMessage(channelId, userId, request))
+        assertThatThrownBy(() -> service.sendMessage(channelId, userId, request))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.channel.notMember");
 
@@ -101,23 +109,22 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null);
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null, null);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
-        );
+            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageMapper.toEntity(request)).thenReturn(messageEntity);
         when(messageRepository.save(messageEntity)).thenReturn(messageEntity);
         when(messageMapper.toResponse(messageEntity)).thenReturn(expected);
 
-        MessageResponseDto result = service.createChannelMessage(channelId, userId, request);
+        MessageResponseDto result = service.sendMessage(channelId, userId, request);
 
         assertThat(result).isEqualTo(expected);
-        assertThat(messageEntity.getChannel()).isSameAs(channel);
+        assertThat(messageEntity.getConversation()).isSameAs(channel);
         assertThat(messageEntity.getUserId()).isEqualTo(userId);
         verify(messageRepository).save(messageEntity);
     }
@@ -129,22 +136,21 @@ class MessageServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID parentId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, parentId);
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, parentId, null);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity messageEntity = new MessageEntity();
         MessageEntity parentEntity = new MessageEntity();
         MessageResponseDto expected = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            parentId, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
-        );
+            parentId, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageMapper.toEntity(request)).thenReturn(messageEntity);
         when(messageRepository.findById(parentId)).thenReturn(Optional.of(parentEntity));
         when(messageRepository.save(messageEntity)).thenReturn(messageEntity);
         when(messageMapper.toResponse(messageEntity)).thenReturn(expected);
 
-        MessageResponseDto result = service.createChannelMessage(channelId, userId, request);
+        MessageResponseDto result = service.sendMessage(channelId, userId, request);
 
         assertThat(result).isEqualTo(expected);
         assertThat(messageEntity.getParent()).isSameAs(parentEntity);
@@ -156,15 +162,15 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         UUID parentId = UUID.randomUUID();
-        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, parentId);
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, parentId, null);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity messageEntity = new MessageEntity();
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageMapper.toEntity(request)).thenReturn(messageEntity);
         when(messageRepository.findById(parentId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.createChannelMessage(channelId, userId, request))
+        assertThatThrownBy(() -> service.sendMessage(channelId, userId, request))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("error.message.parentNotFound");
 
@@ -178,11 +184,11 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+        assertThatThrownBy(() -> service.editMessage(channelId, messageId, userId, request))
             .isInstanceOf(NotFoundException.class)
-            .hasMessageContaining("error.channel.notFound");
+            .hasMessageContaining("error.conversation.notFound");
 
         verify(messageRepository, never()).save(any());
     }
@@ -194,11 +200,13 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
-        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ConversationEntity channel = channel(workspaceId, channelId);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        doThrow(new ForbiddenException("error.channel.notMember"))
+            .when(conversationAccessGuard).ensureVisible(channel, userId);
 
-        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+        assertThatThrownBy(() -> service.editMessage(channelId, messageId, userId, request))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.channel.notMember");
 
@@ -212,12 +220,12 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndConversation_Id(messageId, channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+        assertThatThrownBy(() -> service.editMessage(channelId, messageId, userId, request))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("error.message.notFound");
 
@@ -231,14 +239,14 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited");
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity existing = new MessageEntity();
         existing.setUserId(UUID.randomUUID());
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndConversation_Id(messageId, channelId)).thenReturn(Optional.of(existing));
 
-        assertThatThrownBy(() -> service.editChannelMessage(channelId, messageId, userId, request))
+        assertThatThrownBy(() -> service.editMessage(channelId, messageId, userId, request))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.message.edit.forbidden");
 
@@ -253,22 +261,21 @@ class MessageServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
         UpdateMessageRequestDto request = new UpdateMessageRequestDto("Edited content");
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity existing = new MessageEntity();
         existing.setId(messageId);
         existing.setUserId(userId);
         MessageResponseDto expected = new MessageResponseDto(
             messageId, channelId, workspaceId, userId,
-            null, "Edited content", MessageTypeEnum.TEXT, true, false, false, now, now, 0L
-        );
+            null, "Edited content", MessageTypeEnum.TEXT, true, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndConversation_Id(messageId, channelId)).thenReturn(Optional.of(existing));
         when(messageRepository.findByParent_IdIn(any())).thenReturn(List.of());
         when(messageRepository.save(existing)).thenReturn(existing);
         when(messageMapper.toResponse(existing)).thenReturn(expected);
 
-        MessageResponseDto result = service.editChannelMessage(channelId, messageId, userId, request);
+        MessageResponseDto result = service.editMessage(channelId, messageId, userId, request);
 
         assertThat(result).isEqualTo(expected);
         assertThat(existing.getEdited()).isTrue();
@@ -282,11 +289,11 @@ class MessageServiceImplTest {
         UUID messageId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.deleteChannelMessage(channelId, messageId, userId))
+        assertThatThrownBy(() -> service.deleteMessage(channelId, messageId, userId))
             .isInstanceOf(NotFoundException.class)
-            .hasMessageContaining("error.channel.notFound");
+            .hasMessageContaining("error.conversation.notFound");
 
         verify(messageRepository, never()).save(any());
     }
@@ -297,12 +304,12 @@ class MessageServiceImplTest {
         UUID messageId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndConversation_Id(messageId, channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.deleteChannelMessage(channelId, messageId, userId))
+        assertThatThrownBy(() -> service.deleteMessage(channelId, messageId, userId))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("error.message.notFound");
 
@@ -315,14 +322,14 @@ class MessageServiceImplTest {
         UUID messageId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity existing = new MessageEntity();
         existing.setUserId(UUID.randomUUID());
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndConversation_Id(messageId, channelId)).thenReturn(Optional.of(existing));
 
-        assertThatThrownBy(() -> service.deleteChannelMessage(channelId, messageId, userId))
+        assertThatThrownBy(() -> service.deleteMessage(channelId, messageId, userId))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.message.delete.forbidden");
 
@@ -336,22 +343,21 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity existing = new MessageEntity();
         existing.setId(messageId);
         existing.setUserId(userId);
         MessageResponseDto expected = new MessageResponseDto(
             messageId, channelId, workspaceId, userId,
-            null, "", MessageTypeEnum.TEXT, false, false, true, now, now, 0L
-        );
+            null, "", MessageTypeEnum.TEXT, false, false, true, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByIdAndChannel_Id(messageId, channelId)).thenReturn(Optional.of(existing));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByIdAndConversation_Id(messageId, channelId)).thenReturn(Optional.of(existing));
         when(messageRepository.findByParent_IdIn(any())).thenReturn(List.of());
         when(messageRepository.save(existing)).thenReturn(existing);
         when(messageMapper.toResponse(existing)).thenReturn(expected);
 
-        MessageResponseDto result = service.deleteChannelMessage(channelId, messageId, userId);
+        MessageResponseDto result = service.deleteMessage(channelId, messageId, userId);
 
         assertThat(result).isEqualTo(expected);
         verify(messageMapper).applyTombstone(existing);
@@ -363,11 +369,11 @@ class MessageServiceImplTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.getChannelMessages(channelId, userId, null, 50))
+        assertThatThrownBy(() -> service.getMessages(channelId, userId, null, 50))
             .isInstanceOf(NotFoundException.class)
-            .hasMessageContaining("error.channel.notFound");
+            .hasMessageContaining("error.conversation.notFound");
     }
 
     @Test
@@ -375,11 +381,13 @@ class MessageServiceImplTest {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
-        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ConversationEntity channel = channel(workspaceId, channelId);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        doThrow(new ForbiddenException("error.channel.notMember"))
+            .when(conversationAccessGuard).ensureVisible(channel, userId);
 
-        assertThatThrownBy(() -> service.getChannelMessages(channelId, userId, null, 50))
+        assertThatThrownBy(() -> service.getMessages(channelId, userId, null, 50))
             .isInstanceOf(ForbiddenException.class)
             .hasMessageContaining("error.channel.notMember");
     }
@@ -390,19 +398,18 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto dto = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
-        );
+            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
-        when(messageRepository.findByChannel_IdOrderByCreatedAtDesc(eq(channelId), any(Pageable.class)))
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(messageRepository.findByConversation_IdOrderByCreatedAtDesc(eq(channelId), any(Pageable.class)))
             .thenReturn(new ArrayList<>(List.of(messageEntity)));
         when(messageMapper.toResponse(messageEntity)).thenReturn(dto);
 
-        List<MessageResponseDto> result = service.getChannelMessages(channelId, userId, null, 50);
+        List<MessageResponseDto> result = service.getMessages(channelId, userId, null, 50);
 
         assertThat(result).containsExactly(dto);
     }
@@ -413,11 +420,11 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         Pageable pageable = PageRequest.of(0, 20);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, null, pageable))
             .isInstanceOf(NotFoundException.class)
-            .hasMessageContaining("error.channel.notFound");
+            .hasMessageContaining("error.conversation.notFound");
     }
 
     @Test
@@ -426,9 +433,11 @@ class MessageServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID workspaceId = UUID.randomUUID();
         Pageable pageable = PageRequest.of(0, 20);
-        ChannelEntity channel = privateChannelWithMember(workspaceId, channelId, UUID.randomUUID());
+        ConversationEntity channel = channel(workspaceId, channelId);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        doThrow(new ForbiddenException("error.channel.notMember"))
+            .when(conversationAccessGuard).ensureVisible(channel, userId);
 
         assertThatThrownBy(() -> service.searchMessages(channelId, userId, "hello", null, null, null, pageable))
             .isInstanceOf(ForbiddenException.class)
@@ -444,14 +453,13 @@ class MessageServiceImplTest {
         LocalDate from = LocalDate.of(2026, 1, 1);
         LocalDate to = LocalDate.of(2026, 12, 31);
         Pageable pageable = PageRequest.of(0, 20);
-        ChannelEntity channel = publicChannel(workspaceId, channelId);
+        ConversationEntity channel = channel(workspaceId, channelId);
         MessageEntity messageEntity = new MessageEntity();
         MessageResponseDto dto = new MessageResponseDto(
             UUID.randomUUID(), channelId, workspaceId, userId,
-            null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L
-        );
+            null, "hello world", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
 
-        when(channelRepository.findById(channelId)).thenReturn(Optional.of(channel));
+        when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageRepository.searchByContent(
             channelId, "hello", from.atStartOfDay(), to.atTime(23, 59, 59), pageable))
             .thenReturn(new PageImpl<>(List.of(messageEntity)));
@@ -463,23 +471,11 @@ class MessageServiceImplTest {
         assertThat(result.getTotalElements()).isEqualTo(1);
     }
 
-    private ChannelEntity publicChannel(UUID workspaceId, UUID channelId) {
-        ChannelEntity channel = new ChannelEntity();
+    private ConversationEntity channel(UUID workspaceId, UUID channelId) {
+        ConversationEntity channel = new ConversationEntity();
         channel.setId(channelId);
         channel.setWorkspaceId(workspaceId);
-        channel.setType(ChannelTypeEnum.PUBLIC);
-        return channel;
-    }
-
-    private ChannelEntity privateChannelWithMember(UUID workspaceId, UUID channelId, UUID memberId) {
-        ChannelEntity channel = new ChannelEntity();
-        channel.setId(channelId);
-        channel.setWorkspaceId(workspaceId);
-        channel.setType(ChannelTypeEnum.PRIVATE);
-        ChannelMemberEntity member = new ChannelMemberEntity();
-        member.setChannel(channel);
-        member.setUserId(memberId);
-        channel.getMembers().add(member);
+        channel.setType(ConversationTypeEnum.CHANNEL);
         return channel;
     }
 }

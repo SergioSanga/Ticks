@@ -1,6 +1,6 @@
 package com.ticks.message.websocket.controller;
 
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.dto.request.TestConnectionRequest;
 import com.ticks.message.websocket.dto.response.TestConnectionResponse;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
@@ -61,7 +61,7 @@ class WebSocketTestControllerTest {
 
         verify(messagingTemplate).convertAndSendToUser(
                 eq("user-123"),
-                eq(ApiRoutes.WS_TEST_REPLY),
+                eq(WebSocketRoutes.WS_TEST_REPLY),
                 eventCaptor.capture()
         );
         assertThat(eventCaptor.getValue()).isSameAs(serviceEvent);

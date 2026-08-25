@@ -6,7 +6,7 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.EditMessageInput;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.service.MessageService;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
@@ -27,21 +27,21 @@ public class EditMessageCommand extends CommandExecutor<EditMessageInput, Messag
 
 	@Override
 	protected void preExecute(EditMessageInput input) {
-		log.info("User {} editing message {} in channel {}", input.userId(), input.messageId(), input.channelId());
+		log.info("User {} editing message {} in channel {}", input.userId(), input.messageId(), input.conversationId());
 	}
 
 	@Override
 	protected MessageResponseDto onExecute(EditMessageInput input) {
-		MessageResponseDto response = messageService.editChannelMessage(
-			input.channelId(), input.messageId(), input.userId(), input.request());
+		MessageResponseDto response = messageService.editMessage(
+			input.conversationId(), input.messageId(), input.userId(), input.request());
 
 		RealtimeEvent<Object> event = RealtimeEvent.now(
 			RealtimeEventTypeEnum.MESSAGE_UPDATED,
 			response.workspaceId().toString(),
-			input.channelId().toString(),
+			input.conversationId().toString(),
 			response
 		);
-		realtimeEventPublisher.publishToChannel(ApiRoutes.TOPIC_CHANNELS + input.channelId(), event);
+		realtimeEventPublisher.publishToConversation(WebSocketRoutes.TOPIC_CONVERSATIONS + input.conversationId(), event);
 
 		return response;
 	}

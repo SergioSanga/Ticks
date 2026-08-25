@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticks.message.dto.response.ApiError;
 import com.ticks.message.exception.LocalizedException;
 import com.ticks.message.i18n.MessageManager;
-import com.ticks.message.websocket.constants.ApiRoutes;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.util.JsonUtils;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -72,7 +72,7 @@ public class CustomStompErrorHandler extends StompSubProtocolErrorHandler {
 
     private void sendToUserQueue(ApiError error, Principal principal) {
         if (principal != null) {
-            messagingTemplate.convertAndSendToUser(principal.getName(), ApiRoutes.WS_ERRORS, error);
+            messagingTemplate.convertAndSendToUser(principal.getName(), WebSocketRoutes.WS_ERRORS, error);
         } else {
             log.warn("No principal available to deliver WebSocket error to user queue");
         }
@@ -123,9 +123,9 @@ public class CustomStompErrorHandler extends StompSubProtocolErrorHandler {
     }
 
     private static String getPath(Message<byte[]> clientMessage) {
-        if (clientMessage == null) return ApiRoutes.WS;
+        if (clientMessage == null) return WebSocketRoutes.WS;
         StompHeaderAccessor accessor = StompHeaderAccessor.wrap(clientMessage);
         String destination = accessor.getDestination();
-        return destination != null ? destination : ApiRoutes.WS;
+        return destination != null ? destination : WebSocketRoutes.WS;
     }
 }

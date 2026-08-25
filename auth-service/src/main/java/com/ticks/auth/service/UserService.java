@@ -27,4 +27,8 @@ public interface UserService {
     void softDeleteUser(UUID id);
 
     void changePassword(UUID userId, ChangePasswordRequest request);
+
+    void verifyEmail(String token);
+
+    void resendVerification(String email);
 }

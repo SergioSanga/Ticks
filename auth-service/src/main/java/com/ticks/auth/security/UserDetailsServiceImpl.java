@@ -40,7 +40,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         return new org.springframework.security.core.userdetails.User(
                 user.getId().toString(),
                 user.getPasswordHash(),
-                true, true, true, true,
+                user.isEmailVerified(), true, true, true,
                 authorities
         );
     }

@@ -16,7 +16,7 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 @RequiredArgsConstructor
 public class RealtimeEventSubscriber implements MessageListener{
-	
+
 	private final ObjectMapper objectMapper;
 	private final SimpMessagingTemplate messagingTemplate;
 
@@ -26,18 +26,7 @@ public class RealtimeEventSubscriber implements MessageListener{
 			String json = new String(message.getBody(), StandardCharsets.UTF_8);
 			RealtimeBroadcast broadcast = objectMapper.readValue(json, RealtimeBroadcast.class);
 
-			if(broadcast.user() != null) {
-				messagingTemplate.convertAndSendToUser(
-					broadcast.user(),
-					broadcast.destination(),
-					broadcast.event()
-				);
-			} else {
-				messagingTemplate.convertAndSend(
-					broadcast.destination(),
-					broadcast.event()
-				);
-			}
+			messagingTemplate.convertAndSend(broadcast.destination(), broadcast.event());
 
 			log.debug("Delivered realtime event to {}", broadcast.destination());
 		} catch (Exception e) {
