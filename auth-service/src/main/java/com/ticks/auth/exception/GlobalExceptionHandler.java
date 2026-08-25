@@ -2,6 +2,7 @@ package com.ticks.auth.exception;
 
 import com.ticks.auth.dto.response.ApiError;
 import com.ticks.auth.i18n.MessageManager;
+import com.ticks.auth.util.LogSanitizer;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -51,8 +52,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        log.warn("Validation error: {}", ex.getMessage(), ex);
         FieldError fieldError = ex.getBindingResult().getFieldErrors().getFirst();
+        log.warn("Validation error on field {}", fieldError.getField());
         String detail = fieldError.getDefaultMessage() != null ? fieldError.getDefaultMessage() : msg("error.validation.invalid", null);
         String message = msg("error.validation.field", new Object[]{fieldError.getField(), detail});
         return buildRaw(HttpStatus.BAD_REQUEST, msg("error.title.validation", null), message, request);
@@ -102,7 +103,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiError> handleBadArgument(IllegalArgumentException ex, HttpServletRequest request) {
-        log.warn("Bad argument: {}", ex.getMessage(), ex);
+        log.warn("Bad argument: {}", LogSanitizer.sanitize(ex.getMessage()));
         return build(HttpStatus.BAD_REQUEST, "error.title.bad_request", ex.getMessage(), null, request);
     }
 
@@ -120,7 +121,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<ApiError> handleHandlerMethodValidation(HandlerMethodValidationException ex, HttpServletRequest request) {
-        log.warn("Handler validation error: {}", ex.getMessage(), ex);
+        int violations = ex.getAllValidationResults().stream()
+                .mapToInt(r -> r.getResolvableErrors().size())
+                .sum();
+        log.warn("Handler validation error with {} violations", violations);
         String details = ex.getAllValidationResults().stream()
                 .flatMap(r -> r.getResolvableErrors().stream())
                 .map(e -> e.getDefaultMessage())
@@ -167,13 +171,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiError> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex, HttpServletRequest request) {
-        log.warn("Media type not supported: {}", ex.getMessage(), ex);
+        log.warn("Media type not supported: {}", LogSanitizer.sanitize(ex.getMessage()));
         return buildRaw(HttpStatus.UNSUPPORTED_MEDIA_TYPE, HttpStatus.UNSUPPORTED_MEDIA_TYPE.getReasonPhrase(), ex.getMessage(), request);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> handleMessageNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
-        log.warn("Message not readable: {}", ex.getMessage(), ex);
+        log.warn("Message not readable");
         return buildRaw(HttpStatus.BAD_REQUEST, HttpStatus.BAD_REQUEST.getReasonPhrase(), "Request body is invalid or missing", request);
     }
 
