@@ -1,27 +1,35 @@
 package com.ticks.auth.service;
 
+import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
+import com.ticks.auth.entity.MfaChallengeEntity;
 import com.ticks.auth.entity.MfaSettingEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.MfaException;
 import com.ticks.auth.mapper.MfaMapper;
+import com.ticks.auth.repository.MfaChallengeRepository;
 import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
-import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.service.impl.MfaServiceImpl;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -29,18 +37,13 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class MfaServiceTest {
 
-    @Mock
-    private MfaSettingRepository mfaSettingRepository;
+    @Mock private MfaSettingRepository mfaSettingRepository;
+    @Mock private MfaChallengeRepository mfaChallengeRepository;
+    @Mock private UserRepository userRepository;
+    @Mock private EmailService emailService;
+    @Mock private MfaMapper mapper;
 
-    @Mock
-    private UserRepository userRepository;
-
-    @Mock
-    private EmailService emailService;
-
-    @Mock
-    private MfaMapper mapper;
-
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private MfaService mfaService;
 
     private UUID userId;
@@ -49,11 +52,13 @@ class MfaServiceTest {
     @BeforeEach
     void setUp() {
         mfaService = new MfaServiceImpl(
-                mfaSettingRepository, userRepository, emailService, mapper,
+                mfaSettingRepository, mfaChallengeRepository, userRepository,
+                emailService, mapper, passwordEncoder,
                 new MfaProperties(6, 5, 3, 60)
         );
         userId = UUID.randomUUID();
         user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserStatus.ONLINE);
+        lenient().when(mfaChallengeRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     }
 
     @Test
@@ -63,12 +68,14 @@ class MfaServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
 
         MfaSendCodeResponse response = mfaService.sendCode(userId);
 
-        assertNotNull(response);
-        assertNotNull(response.challengeToken());
+        assertThat(response).isNotNull();
+        assertThat(response.challengeToken()).isNotBlank();
         verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
+        verify(mfaChallengeRepository).save(any());
     }
 
     @Test
@@ -82,9 +89,12 @@ class MfaServiceTest {
 
     @Test
     void verifyCodeFailsWithInvalidToken() {
+        when(mfaChallengeRepository.findByChallengeToken("nonexistent")).thenReturn(Optional.empty());
+
         MfaVerifyResponse response = mfaService.verifyCode("nonexistent", "123456");
+
         assertFalse(response.valid());
-        assertNotNull(response.error());
+        assertThat(response.error()).isEqualTo("error.mfa.no_challenge");
     }
 
     @Test
@@ -94,24 +104,31 @@ class MfaServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
 
         MfaSendCodeResponse sendResponse = mfaService.sendCode(userId);
+
+        String sentCode = extractSentCode();
+        MfaChallengeEntity entity = new MfaChallengeEntity(
+                userId, sendResponse.challengeToken(), LocalDateTime.now().plusMinutes(5));
+        entity.setCodeHash(passwordEncoder.encode(sentCode));
+        when(mfaChallengeRepository.findByChallengeToken(sendResponse.challengeToken()))
+                .thenReturn(Optional.of(entity));
+
         MfaVerifyResponse response = mfaService.verifyCode(sendResponse.challengeToken(), "000000");
 
         assertFalse(response.valid());
-        assertEquals("error.mfa.invalid_code", response.error());
+        assertThat(response.error()).isEqualTo("error.mfa.invalid_code");
     }
 
     @Test
     void verifyCodeExceedsMaxAttempts() {
-        MfaSettingEntity setting = new MfaSettingEntity(user);
-        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+        String token = "test-token";
+        MfaChallengeEntity entity = new MfaChallengeEntity(
+                userId, token, LocalDateTime.now().plusMinutes(5));
+        entity.setCodeHash(passwordEncoder.encode("123456"));
 
-        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
-        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
-
-        MfaSendCodeResponse sendResponse = mfaService.sendCode(userId);
-        String token = sendResponse.challengeToken();
+        when(mfaChallengeRepository.findByChallengeToken(token)).thenReturn(Optional.of(entity));
 
         mfaService.verifyCode(token, "000000");
         mfaService.verifyCode(token, "000000");
@@ -119,11 +136,11 @@ class MfaServiceTest {
 
         MfaVerifyResponse exceeded = mfaService.verifyCode(token, "000000");
         assertFalse(exceeded.valid());
-        assertEquals("error.mfa.max_attempts", exceeded.error());
+        assertThat(exceeded.error()).isEqualTo("error.mfa.max_attempts");
 
         MfaVerifyResponse gone = mfaService.verifyCode(token, "000000");
         assertFalse(gone.valid());
-        assertEquals("error.mfa.no_challenge", gone.error());
+        assertThat(gone.error()).isEqualTo("error.mfa.no_challenge");
     }
 
     @Test
@@ -167,5 +184,11 @@ class MfaServiceTest {
 
         assertNotNull(response);
         assertFalse(response.enabled());
+    }
+
+    private String extractSentCode() {
+        var codeCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService).sendMfaCode(eq("test@example.com"), codeCaptor.capture());
+        return codeCaptor.getValue();
     }
 }

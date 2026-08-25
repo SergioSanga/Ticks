@@ -8,6 +8,7 @@ import com.ticks.auth.dto.response.MfaSendCodeResponse;
 import com.ticks.auth.dto.response.MfaStatusResponse;
 import com.ticks.auth.dto.response.MfaVerifyResponse;
 import com.ticks.auth.dto.response.UserResponse;
+import com.ticks.auth.service.UserEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -71,6 +72,9 @@ class MfaFlowIT {
     @MockBean
     private JavaMailSender mailSender;
 
+    @MockBean
+    private UserEventPublisher userEventPublisher;
+
     private static final String TEST_USERNAME = "mfa_flow_test";
     private static final String TEST_EMAIL = "mfa_flow@test.com";
     private static final String TEST_PASSWORD = "TestPass123!";
@@ -78,6 +82,7 @@ class MfaFlowIT {
 
     @BeforeEach
     void setUp() {
+        jdbcTemplate.execute("DELETE FROM mfa_challenges");
         jdbcTemplate.execute("DELETE FROM mfa_settings");
         jdbcTemplate.execute("DELETE FROM users");
         doNothing().when(mailSender).send(any(SimpleMailMessage.class));
