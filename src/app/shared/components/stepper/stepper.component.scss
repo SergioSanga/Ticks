@@ -25,27 +25,27 @@
   justify-content: center;
   font-size: 14px;
   font-weight: 600;
-  background: var(--color-bg-tertiary, #404249);
-  color: var(--color-text-secondary, #b9bbbe);
+  background: var(--syn-panel-muted);
+  color: var(--syn-graphite-muted);
 }
 
 .step.active .step-number {
-  background: var(--color-primary, #5865f2);
+  background: var(--syn-pulse);
   color: white;
 }
 
 .step.completed .step-number {
-  background: var(--color-success, #3ba55c);
+  background: var(--syn-go);
   color: white;
 }
 
 .step-label {
   font-size: 12px;
-  color: var(--color-text-secondary, #b9bbbe);
+  color: var(--syn-graphite-muted);
 }
 
 .step.active .step-label {
-  color: var(--color-text-primary, #dcddde);
+  color: var(--syn-graphite);
   font-weight: 500;
 }
 
