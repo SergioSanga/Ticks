@@ -1,11 +1,13 @@
 package com.ticks.auth.service;
 
 import com.ticks.auth.config.JwtProperties;
+import com.ticks.auth.config.LockoutProperties;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.UserStatus;
+import com.ticks.auth.exception.AccountLockedException;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
@@ -52,6 +54,9 @@ class AuthServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private LockoutProperties lockoutProperties;
+
     private AuthService authService;
 
     private static final UUID USER_ID = UUID.randomUUID();
@@ -69,7 +74,8 @@ class AuthServiceTest {
                 refreshTokenRepository,
                 userRepository,
                 jwtProperties,
-                userMapper
+                userMapper,
+                lockoutProperties
         );
     }
 
@@ -85,6 +91,7 @@ class AuthServiceTest {
 
         UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
 
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
@@ -109,17 +116,22 @@ class AuthServiceTest {
 
     @Test
     void login_deletedUser_throwsBadCredentials() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
+
         LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
 
         Authentication authentication = mock(Authentication.class);
         when(authentication.getName()).thenReturn(USER_ID.toString());
 
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenReturn(authentication);
 
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
         assertThrows(BadCredentialsException.class, () -> authService.login(request));
+        assertEquals(0, user.getFailedLoginAttempts());
+        verify(userRepository, never()).save(any());
         verify(refreshTokenRepository, never()).save(any());
     }
 
@@ -132,6 +144,83 @@ class AuthServiceTest {
 
         assertThrows(BadCredentialsException.class, () -> authService.login(request));
         verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void login_lockedAccount_throwsAccountLocked() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
+        user.lockAccount(java.time.Duration.ofMinutes(15));
+
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+
+        LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
+
+        assertThrows(AccountLockedException.class, () -> authService.login(request));
+        verify(authenticationManager, never()).authenticate(any());
+    }
+
+    @Test
+    void login_invalidCredentials_incrementsFailedAttempts() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
+
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
+
+        assertThrows(BadCredentialsException.class, () -> authService.login(request));
+        assertEquals(1, user.getFailedLoginAttempts());
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void login_invalidCredentials_locksAccountAfterMaxAttempts() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
+        user.incrementFailedLoginAttempts();
+        user.incrementFailedLoginAttempts();
+        user.incrementFailedLoginAttempts();
+        user.incrementFailedLoginAttempts();
+
+        when(lockoutProperties.maxAttempts()).thenReturn(5);
+        when(lockoutProperties.lockDurationMinutes()).thenReturn(15);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenThrow(new BadCredentialsException("Bad credentials"));
+
+        LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
+
+        assertThrows(BadCredentialsException.class, () -> authService.login(request));
+        assertTrue(user.isAccountLocked());
+        assertEquals(5, user.getFailedLoginAttempts());
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void login_success_resetsFailedAttempts() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", null, "Test User", null, UserStatus.OFFLINE);
+        user.incrementFailedLoginAttempts();
+        user.incrementFailedLoginAttempts();
+
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn(USER_ID.toString());
+
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
+                .thenReturn(authentication);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(jwtService.generateAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
+        when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
+        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
+        when(userMapper.toAuthResponse(any(), any(), any(), anyLong()))
+                .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
+
+        LoginRequest request = new LoginRequest(EMAIL, PASSWORD);
+
+        authService.login(request);
+
+        assertEquals(0, user.getFailedLoginAttempts());
+        assertNull(user.getLockedUntil());
     }
 
     @Test
