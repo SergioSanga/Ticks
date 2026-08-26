@@ -1,0 +1,179 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { WorkspaceService } from '../services/workspace.service';
+import { WorkspaceStore } from './workspace.store';
+
+describe('WorkspaceStore', () => {
+  let store: InstanceType<typeof WorkspaceStore>;
+  let workspaceService: WorkspaceService;
+  let router: Router;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: WorkspaceService,
+          useValue: {
+            getWorkspaceByInviteCode: jest.fn(),
+            joinWorkspace: jest.fn(),
+          },
+        },
+        {
+          provide: Router,
+          useValue: {
+            navigate: jest.fn().mockResolvedValue(true),
+          },
+        },
+      ],
+    });
+
+    store = TestBed.inject(WorkspaceStore);
+    workspaceService = TestBed.inject(WorkspaceService);
+    router = TestBed.inject(Router);
+  });
+
+  it('loads invite data for a valid code', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+
+    await store.loadInvite('acme-invite');
+
+    expect(workspaceService.getWorkspaceByInviteCode).toHaveBeenCalledWith('acme-invite');
+    expect(store.workspace()?.name).toBe('Acme');
+    expect(store.isLoading()).toBe(false);
+    expect(store.error()).toBeNull();
+  });
+
+  it('handles a missing invite code', async () => {
+    await store.loadInvite(null);
+
+    expect(store.error()).toBe('No se encontró un código de invitación válido.');
+    expect(store.isLoading()).toBe(false);
+    expect(store.workspace()).toBeNull();
+  });
+
+  it('joins successfully and flips the joined state', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+      })
+    );
+
+    await store.loadInvite('acme-invite');
+    const joined = await store.joinWorkspace();
+
+    expect(joined).toBe(true);
+    expect(store.isJoined()).toBe(true);
+    expect(store.isJoining()).toBe(false);
+  });
+
+  it('blocks continue until join succeeds', async () => {
+    const navigateSpy = jest.spyOn(router, 'navigate');
+
+    await store.continueToChat();
+    expect(navigateSpy).not.toHaveBeenCalled();
+
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+      })
+    );
+
+    await store.loadInvite('acme-invite');
+    await store.joinWorkspace();
+    await store.continueToChat();
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/workspace', 'chat']);
+  });
+
+  it('copies the invite url successfully', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: jest.fn().mockResolvedValue(undefined),
+      },
+    });
+
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+
+    await store.loadInvite('acme-invite');
+    const copied = await store.copyInviteLink();
+
+    expect(copied).toBe(true);
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+      'http://localhost/workspace/join/acme-invite'
+    );
+    expect(store.copyState()).toBe('copied');
+  });
+
+  it('maps http errors consistently', async () => {
+    jest
+      .spyOn(workspaceService, 'getWorkspaceByInviteCode')
+      .mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status: 404, statusText: 'Not Found' }))
+      );
+
+    await store.loadInvite('acme-invite');
+
+    expect(store.error()).toBe('No pudimos encontrar este workspace con el código proporcionado.');
+  });
+
+  it('keeps localized backend join errors', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 400,
+            statusText: 'Bad Request',
+            error: { message: 'Ya eres miembro de este workspace' },
+          })
+      )
+    );
+
+    await store.loadInvite('acme-invite');
+    await store.joinWorkspace();
+
+    expect(store.error()).toBe('Ya eres miembro de este workspace');
+  });
+});

@@ -1,0 +1,89 @@
+<main class="join-page">
+  <div class="join-page__container">
+    <header class="join-page__hero">
+      <div class="join-page__mark" aria-hidden="true">
+        <i class="syn-icon-check" aria-hidden="true"></i>
+      </div>
+
+      <h1 class="join-page__title">¡Workspace creado!</h1>
+    </header>
+
+    <section class="join-page__card">
+      <div class="join-page__card-head">
+        <div class="join-page__card-icon" aria-hidden="true">
+          <i class="syn-icon-users" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h2 class="join-page__card-title">Invitar a tu equipo</h2>
+          <p class="join-page__card-copy">
+            Comparte el enlace público del workspace para que el equipo pueda revisarlo.
+          </p>
+        </div>
+      </div>
+
+      @if (isLoading()) {
+        <div class="join-page__state">
+          <p class="join-page__state-copy">Cargando los datos de la invitación...</p>
+        </div>
+      } @else if (error()) {
+        <div class="join-page__state join-page__state--error">
+          <h3 class="join-page__state-title">No pudimos cargar la invitación</h3>
+          <p class="join-page__state-copy">{{ error() }}</p>
+          <div class="join-page__actions">
+            <app-button type="button" variant="secondary" (click)="retry()">Reintentar</app-button>
+          </div>
+        </div>
+      } @else if (workspace()) {
+        <div class="join-page__workspace">
+          <div class="join-page__workspace-summary">
+            <div class="join-page__avatar">{{ workspaceInitial() }}</div>
+            <div class="join-page__workspace-copy">
+              <p class="join-page__workspace-name">{{ workspace()?.name }}</p>
+              <p class="join-page__workspace-meta">
+                {{ memberCountLabel() }} · Código de invitación público
+              </p>
+            </div>
+            <app-button
+              type="button"
+              size="lg"
+              variant="secondary"
+              class="join-page__join-button"
+              [disabled]="isJoining()"
+              [loading]="isJoining()"
+              (click)="onJoin()"
+            >
+              Unirse
+            </app-button>
+          </div>
+
+          <div class="join-page__invite">
+            <div class="join-page__invite-icon" aria-hidden="true">
+              <i class="syn-icon-link" aria-hidden="true"></i>
+            </div>
+
+            <div class="join-page__invite-body">
+              <p class="join-page__invite-label">Enlace de invitación</p>
+              <p class="join-page__invite-url">{{ inviteUrl() }}</p>
+            </div>
+
+            <button type="button" class="join-page__copy" (click)="onCopyInviteLink()">
+              {{ copyState() === 'copied' ? 'Copiado' : 'Copiar' }}
+            </button>
+          </div>
+
+          <div class="join-page__actions">
+            <app-button
+              type="button"
+              size="lg"
+              [fullWidth]="true"
+              [disabled]="!canContinue()"
+              (click)="onContinue()"
+            >
+              Continuar
+            </app-button>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+</main>

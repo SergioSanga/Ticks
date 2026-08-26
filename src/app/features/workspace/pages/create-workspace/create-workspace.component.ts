@@ -57,8 +57,18 @@ export class CreateWorkspaceComponent {
       .createWorkspace({ name: this.workspaceName().trim() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          void this.router.navigate([`/${ROUTES.WORKSPACE.ROOT}`, ROUTES.WORKSPACE.CHAT]);
+        next: response => {
+          const inviteCode = response.inviteCode?.trim();
+          if (inviteCode) {
+            void this.router.navigate([
+              `/${ROUTES.WORKSPACE.ROOT}`,
+              ROUTES.WORKSPACE.JOIN,
+              inviteCode,
+            ]);
+            return;
+          }
+
+          void this.router.navigate([`/${ROUTES.WORKSPACE.ROOT}`, ROUTES.WORKSPACE.JOIN]);
         },
         error: (err: HttpErrorResponse) => {
           this.isLoading.set(false);
