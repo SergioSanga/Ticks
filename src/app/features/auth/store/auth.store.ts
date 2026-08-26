@@ -5,7 +5,6 @@ import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import {
-  AuthProvider,
   AuthResponse,
   ChangePasswordRequest,
   ForgotPasswordRequest,
@@ -104,11 +103,16 @@ export const AuthStore = signalStore(
         }
       },
 
-      async socialLogin(provider: AuthProvider): Promise<void> {
+      async socialLogin(idToken: string): Promise<void> {
         if (!startRequest()) {
           return;
         }
-        await Promise.resolve(provider);
+        try {
+          applyAuthResponse(await firstValueFrom(authService.loginWithGoogle(idToken)));
+          await router.navigate([FULL_ROUTES.WORKSPACE_CHAT]);
+        } catch (error) {
+          failRequest(error);
+        }
       },
 
       async logout(): Promise<void> {

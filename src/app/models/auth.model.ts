@@ -48,6 +48,10 @@ export interface ResetPasswordRequest {
 
 export type AuthProvider = 'google';
 
+export interface GoogleAuthRequest {
+  token: string;
+}
+
 export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;

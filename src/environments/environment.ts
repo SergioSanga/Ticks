@@ -6,4 +6,7 @@ export const environment = {
   version: '1.0.0',
   enableDevTools: true,
   logLevel: 'debug',
+  // Google OAuth Client ID (público). Rellenar via variable de entorno / pipeline.
+  // Debe coincidir con GOOGLE_CLIENT_ID del backend.
+  googleClientId: '',
 };

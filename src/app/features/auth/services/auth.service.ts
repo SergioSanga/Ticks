@@ -7,6 +7,7 @@ import {
   AuthResponse,
   ChangePasswordRequest,
   ForgotPasswordRequest,
+  GoogleAuthRequest,
   LoginRequest,
   RegisterRequest,
   LogoutRequest,
@@ -28,6 +29,13 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGIN}`, request)
+      .pipe(tap(response => this.storeTokens(response)));
+  }
+
+  loginWithGoogle(idToken: string): Observable<AuthResponse> {
+    const request: GoogleAuthRequest = { token: idToken };
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.OAUTH2_GOOGLE}`, request)
       .pipe(tap(response => this.storeTokens(response)));
   }
 

@@ -6,4 +6,5 @@ export const environment = {
   version: '1.0.0',
   enableDevTools: true,
   logLevel: 'debug',
+  googleClientId: '',
 };
