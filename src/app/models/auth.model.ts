@@ -46,7 +46,7 @@ export interface ResetPasswordRequest {
   newPassword: string;
 }
 
-export type AuthProvider = 'google' | 'github' | 'microsoft';
+export type AuthProvider = 'google';
 
 export interface ChangePasswordRequest {
   currentPassword: string;
