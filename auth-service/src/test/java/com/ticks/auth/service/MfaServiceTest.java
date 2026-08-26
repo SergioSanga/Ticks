@@ -9,6 +9,7 @@ import com.ticks.auth.entity.MfaSettingEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.MfaException;
+import com.ticks.auth.exception.NotFoundException;
 import com.ticks.auth.mapper.MfaMapper;
 import com.ticks.auth.repository.MfaChallengeRepository;
 import com.ticks.auth.repository.MfaSettingRepository;
@@ -23,6 +24,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -43,6 +45,11 @@ class MfaServiceTest {
     @Mock private EmailService emailService;
     @Mock private MfaMapper mapper;
 
+    private static final int CODE_LENGTH = 6;
+    private static final int CODE_EXPIRATION_MINUTES = 5;
+    private static final int MAX_ATTEMPTS_PER_CHALLENGE = 3;
+    private static final int RESEND_COOLDOWN_SECONDS = 60;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private MfaService mfaService;
 
@@ -54,7 +61,7 @@ class MfaServiceTest {
         mfaService = new MfaServiceImpl(
                 mfaSettingRepository, mfaChallengeRepository, userRepository,
                 emailService, mapper, passwordEncoder,
-                new MfaProperties(6, 5, 3, 60)
+                new MfaProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS)
         );
         userId = UUID.randomUUID();
         user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserStatus.ONLINE);
@@ -68,6 +75,7 @@ class MfaServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
         when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
 
         MfaSendCodeResponse response = mfaService.sendCode(userId);
@@ -88,6 +96,62 @@ class MfaServiceTest {
     }
 
     @Test
+    void sendCode_shouldThrow_whenChallengeSentRecently() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        MfaChallengeEntity recent = new MfaChallengeEntity(
+                userId, "token", LocalDateTime.now().plusMinutes(5));
+        ReflectionTestUtils.setField(recent, "createdAt", LocalDateTime.now());
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.of(recent));
+
+        MfaException ex = assertThrows(MfaException.class, () -> mfaService.sendCode(userId));
+
+        assertThat(ex.getCode()).isEqualTo("error.mfa.resend_cooldown");
+        verify(emailService, never()).sendMfaCode(anyString(), anyString());
+        verify(mfaChallengeRepository, never()).save(any());
+    }
+
+    @Test
+    void sendCode_shouldProceed_whenLastChallengeIsOlderThanCooldown() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        MfaChallengeEntity old = new MfaChallengeEntity(
+                userId, "token", LocalDateTime.now().plusMinutes(5));
+        ReflectionTestUtils.setField(old, "createdAt", LocalDateTime.now().minusMinutes(2));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.of(old));
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
+
+        MfaSendCodeResponse response = mfaService.sendCode(userId);
+
+        assertThat(response).isNotNull();
+        verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
+    }
+
+    @Test
+    void sendCode_shouldProceed_whenNoPreviousChallenge() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
+
+        MfaSendCodeResponse response = mfaService.sendCode(userId);
+
+        assertThat(response).isNotNull();
+        verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
+    }
+
+    @Test
     void verifyCodeFailsWithInvalidToken() {
         when(mfaChallengeRepository.findByChallengeToken("nonexistent")).thenReturn(Optional.empty());
 
@@ -104,6 +168,7 @@ class MfaServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
         when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
 
         MfaSendCodeResponse sendResponse = mfaService.sendCode(userId);
@@ -184,6 +249,52 @@ class MfaServiceTest {
 
         assertNotNull(response);
         assertFalse(response.enabled());
+    }
+
+    @Test
+    void verifyCode_shouldReturnExpired_whenCodeExpired() {
+        MfaService expiredService = new MfaServiceImpl(
+                mfaSettingRepository, mfaChallengeRepository, userRepository,
+                emailService, mapper, passwordEncoder,
+                new MfaProperties(CODE_LENGTH, 0, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS)
+        );
+
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "test@example.com");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
+
+        MfaSendCodeResponse sendResponse = expiredService.sendCode(userId);
+        String sentCode = extractSentCode();
+
+        MfaChallengeEntity entity = new MfaChallengeEntity(
+                userId, sendResponse.challengeToken(), LocalDateTime.now().minusMinutes(1));
+        entity.setCodeHash(passwordEncoder.encode(sentCode));
+        when(mfaChallengeRepository.findByChallengeToken(sendResponse.challengeToken()))
+                .thenReturn(Optional.of(entity));
+
+        MfaVerifyResponse response = expiredService.verifyCode(sendResponse.challengeToken(), "000000");
+
+        assertFalse(response.valid());
+        assertEquals("error.mfa.code_expired", response.error());
+    }
+
+    @Test
+    void sendCode_shouldThrow_whenUserNotFound() {
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> mfaService.sendCode(userId));
+        verify(emailService, never()).sendMfaCode(anyString(), anyString());
+    }
+
+    @Test
+    void enableMfa_shouldThrow_whenUserNotFound() {
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> mfaService.enableMfa(userId, "test@example.com", null));
     }
 
     private String extractSentCode() {

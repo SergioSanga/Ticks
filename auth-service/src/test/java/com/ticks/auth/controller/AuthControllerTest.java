@@ -300,6 +300,17 @@ class AuthControllerTest {
     }
 
     @Test
+    void forgotPassword_emailNotFound_returns200WithNullToken() throws Exception {
+        when(forgotPasswordCommand.execute(any())).thenReturn(new ResetChallengeResponse(null));
+
+        mockMvc.perform(post("/auth/forgot-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"unknown@test.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.challengeToken").doesNotExist());
+    }
+
+    @Test
     void verifyResetCode_returns200() throws Exception {
         mockMvc.perform(post("/auth/verify-reset-code")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -313,6 +324,16 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void verifyResetCode_invalidCode_returns401() throws Exception {
+        when(verifyResetCodeCommand.execute(any())).thenThrow(new InvalidTokenException("error.reset.invalid_code"));
+
+        mockMvc.perform(post("/auth/verify-reset-code")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeToken\":\"bad-token\",\"code\":\"000000\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -337,6 +358,16 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"newPassword\":\"newPassword123\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void resetPassword_invalidChallenge_returns401() throws Exception {
+        when(resetPasswordCommand.execute(any())).thenThrow(new InvalidTokenException("error.reset.not_found"));
+
+        mockMvc.perform(post("/auth/reset-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"challengeToken\":\"bad-token\",\"newPassword\":\"newPassword123\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
