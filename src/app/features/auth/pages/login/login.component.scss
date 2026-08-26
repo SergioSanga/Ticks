@@ -1,59 +1,76 @@
-@use '../../../../../styles/themes/variables' as vars;
-
 .login {
   width: 100%;
 
+  &__brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--syn-space-2);
+    margin-bottom: var(--syn-space-6);
+
+    .syn-logo {
+      align-items: center;
+    }
+  }
+
+  &__tagline {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--syn-graphite-muted);
+  }
+
   &__card {
-    background: vars.$dark-bg-secondary;
-    border: 1px solid rgba(vars.$dark-text-primary, 0.08);
-    border-radius: vars.$border-radius-lg;
-    padding: 28px;
-    box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.5);
+    background: var(--syn-panel);
+    border: 1px solid var(--syn-border-subtle);
+    border-radius: var(--syn-radius-lg);
+    padding: var(--syn-space-6);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   }
 
   &__tabs {
     display: flex;
-    gap: vars.$spacing-xs;
-    background: rgba(vars.$dark-text-primary, 0.04);
-    border-radius: 10px;
-    padding: vars.$spacing-xs;
-    margin-bottom: vars.$spacing-lg;
+    gap: var(--syn-space-1);
+    background: var(--syn-panel-inset);
+    border-radius: var(--syn-radius-md);
+    padding: var(--syn-space-1);
+    margin-bottom: var(--syn-space-6);
   }
 
   &__tab {
     flex: 1;
-    padding: 10px vars.$spacing-md;
-    border-radius: vars.$border-radius-md;
+    padding: var(--syn-space-2) var(--syn-space-4);
+    border-radius: var(--syn-radius-md);
     border: none;
     background: transparent;
-    color: vars.$dark-text-secondary;
-    font-size: vars.$font-size-xs;
+    color: var(--syn-graphite-secondary);
+    font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
     font-family: inherit;
 
     &--active {
-      background: vars.$primary-color;
-      color: vars.$dark-text-primary;
+      background: var(--syn-pulse);
+      color: var(--syn-neutral-0);
     }
 
     &:hover:not(&--active) {
-      color: vars.$dark-text-primary;
+      color: var(--syn-graphite);
     }
   }
 
   &__error {
     display: flex;
     align-items: center;
-    gap: vars.$spacing-sm;
-    padding: vars.$spacing-sm vars.$spacing-md;
-    background: rgba(vars.$error-color, 0.1);
-    border: 1px solid rgba(vars.$error-color, 0.3);
-    border-radius: vars.$border-radius-md;
-    color: vars.$error-color;
-    font-size: vars.$font-size-sm;
-    margin: 0 0 vars.$spacing-md;
+    gap: var(--syn-space-2);
+    padding: var(--syn-space-2) var(--syn-space-4);
+    background: var(--syn-danger-soft);
+    border: 1px solid var(--syn-danger);
+    border-radius: var(--syn-radius-md);
+    color: var(--syn-danger);
+    font-size: var(--syn-font-size-sm, 14px);
+    margin: 0 0 var(--syn-space-4);
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 
     i {
       font-size: 20px;
@@ -67,7 +84,7 @@
 
   &__field {
     position: relative;
-    margin-bottom: vars.$spacing-md;
+    margin-bottom: var(--syn-space-4);
 
     > .syn-field__label {
       grid-row: 1;
@@ -102,7 +119,7 @@
     align-self: center;
     margin-left: 14px;
     font-size: 18px;
-    color: vars.$dark-text-secondary;
+    color: var(--syn-graphite-muted);
     pointer-events: none;
   }
 
@@ -113,16 +130,16 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: vars.$spacing-xs;
+    padding: var(--syn-space-1);
     border: none;
     background: transparent;
-    color: vars.$dark-text-secondary;
+    color: var(--syn-graphite-muted);
     cursor: pointer;
-    border-radius: vars.$border-radius-sm;
+    border-radius: var(--syn-radius-sm);
 
     &:hover {
-      color: vars.$dark-text-primary;
-      background: rgba(255, 255, 255, 0.08);
+      color: var(--syn-graphite);
+      background: var(--syn-panel-muted);
     }
 
     i {
@@ -136,8 +153,8 @@
     margin-right: 14px;
     width: 14px;
     height: 14px;
-    border: 2px solid rgba(vars.$dark-text-primary, 0.25);
-    border-top-color: vars.$dark-text-primary;
+    border: 2px solid var(--syn-border);
+    border-top-color: var(--syn-graphite-secondary);
     border-radius: 50%;
     animation: login-spin 0.8s linear infinite;
   }
@@ -149,11 +166,11 @@
     font-size: 16px;
 
     &--ok {
-      color: vars.$success-color;
+      color: var(--syn-go);
     }
 
     &--error {
-      color: vars.$error-color;
+      color: var(--syn-danger);
     }
   }
 
@@ -163,15 +180,15 @@
     align-items: center;
     justify-content: space-between;
     padding: 0;
-    margin: 0 0 vars.$spacing-lg;
+    margin: 0 0 var(--syn-space-6);
   }
 
   &__forgot-link {
     background: none;
     border: none;
     padding: 0;
-    color: lighten(vars.$primary-color, 20%);
-    font-size: vars.$font-size-xs;
+    color: var(--syn-pulse);
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     font-family: inherit;
@@ -182,14 +199,14 @@
   }
 
   &__terms {
-    font-size: vars.$font-size-xs;
-    color: vars.$dark-text-secondary;
+    font-size: 12px;
+    color: var(--syn-graphite-muted);
     line-height: 1.5;
-    margin: 0 0 vars.$spacing-md;
+    margin: 0 0 var(--syn-space-4);
   }
 
   &__link {
-    color: lighten(vars.$primary-color, 20%);
+    color: var(--syn-pulse);
     text-decoration: none;
 
     &:hover {
@@ -199,76 +216,33 @@
 
   &__bottom {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    gap: vars.$spacing-md;
-    margin: vars.$spacing-lg 0;
+    gap: var(--syn-space-4);
+    margin: var(--syn-space-6) 0;
   }
 
-  &__divider-line {
-    flex: 1;
-    border: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    margin: 0;
-  }
-
-  &__divider-text {
-    font-size: vars.$font-size-xs;
-    color: vars.$dark-text-secondary;
-    white-space: nowrap;
-  }
-
-  &__social {
-    list-style: none;
+  &__google {
     display: flex;
-    gap: vars.$spacing-sm;
-    width: 100%;
-    padding: 0;
-    margin: 0;
-
-    li {
-      display: flex;
-      flex: 1;
-    }
-  }
-
-  &__social-btn {
-    flex: 1;
-    height: 44px;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
     justify-content: center;
-    transition: all 0.15s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.15);
-    }
-
-    svg {
-      display: block;
-    }
+    width: 100%;
   }
 
   &__footer {
     text-align: center;
-    margin-top: vars.$spacing-lg;
-    font-size: vars.$font-size-xs;
-    color: vars.$dark-text-secondary;
+    margin-top: var(--syn-space-6);
+    font-size: 12px;
+    color: var(--syn-graphite-muted);
   }
 
   &__switch {
     background: none;
     border: none;
     padding: 0;
-    color: lighten(vars.$primary-color, 20%);
+    color: var(--syn-pulse);
     font-weight: 600;
     cursor: pointer;
-    font-size: vars.$font-size-xs;
+    font-size: 12px;
     font-family: inherit;
 
     &:hover {

@@ -1,19 +1,17 @@
-@use '../../../../styles/themes/variables' as vars;
-
 .app-button {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: vars.$spacing-sm;
+  gap: var(--syn-space-2);
   min-height: 40px;
-  padding: 0 vars.$spacing-md;
+  padding: 0 var(--syn-space-4);
   font-family: inherit;
-  font-size: vars.$font-size-sm;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1;
   border: 1px solid transparent;
-  border-radius: vars.$border-radius-md;
+  border-radius: var(--syn-radius-md);
   cursor: pointer;
   transition:
     background-color 200ms var(--syn-ease),
@@ -33,30 +31,30 @@
   }
 
   &--secondary {
-    background-color: vars.$secondary-color;
-    color: vars.$dark-text-primary;
+    background-color: var(--syn-go);
+    color: white;
 
     &:hover:not(:disabled) {
-      background-color: color-mix(in srgb, vars.$secondary-color 88%, black);
+      background-color: var(--syn-go-strong);
     }
   }
 
   &--danger {
-    background-color: vars.$error-color;
-    color: vars.$dark-text-primary;
+    background-color: var(--syn-danger);
+    color: white;
 
     &:hover:not(:disabled) {
-      background-color: color-mix(in srgb, vars.$error-color 88%, black);
+      background-color: oklch(0.46 0.19 24);
     }
   }
 
   &--ghost {
     background-color: transparent;
-    color: vars.$dark-text-primary;
-    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--syn-graphite);
+    border-color: var(--syn-border);
 
     &:hover:not(:disabled) {
-      background-color: rgba(255, 255, 255, 0.08);
+      background-color: var(--syn-panel-muted);
     }
   }
 
@@ -88,8 +86,8 @@
   margin: auto;
   width: 18px;
   height: 18px;
-  border: 2px solid rgba(vars.$dark-text-primary, 0.3);
-  border-top-color: vars.$dark-text-primary;
+  border: 2px solid var(--syn-border);
+  border-top-color: var(--syn-graphite-secondary);
   border-radius: 50%;
   animation: app-button-spin 0.8s linear infinite;
 }

@@ -1,11 +1,20 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  inject,
+  signal,
+  computed,
+  AfterViewInit,
+  viewChild,
+  ElementRef,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthStore } from '../../store/auth.store';
-import { AuthProvider } from '../../../../models';
 import { AuthService } from '../../services/auth.service';
+import { GoogleSignInService } from '../../services/google-sign-in.service';
 import { usernameAvailableValidator } from '../../../../shared/validators/username-available.validator';
 import {
   PASSWORDS_MISMATCH,
@@ -30,10 +39,14 @@ const RegisterControl = {
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LoginComponent {
+export class LoginComponent implements AfterViewInit {
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly authStore = inject(AuthStore);
+  private readonly googleSignIn = inject(GoogleSignInService);
+
+  readonly googleButtonRef = viewChild<ElementRef<HTMLDivElement>>('googleButton');
+  readonly googleEnabled = this.googleSignIn.enabled;
 
   readonly isLoading = this.authStore.isLoading;
   readonly error = this.authStore.error;
@@ -122,8 +135,16 @@ export class LoginComponent {
     }
   }
 
-  onSocialLogin(provider: AuthProvider): void {
-    void this.authStore.socialLogin(provider);
+  onSocialLogin(idToken: string): void {
+    void this.authStore.socialLogin(idToken);
+  }
+
+  ngAfterViewInit(): void {
+    const container = this.googleButtonRef()?.nativeElement;
+    if (!container) {
+      return;
+    }
+    this.googleSignIn.renderButton(container, idToken => this.onSocialLogin(idToken));
   }
 
   hasError(form: FormGroup, field: string, error: string): boolean {

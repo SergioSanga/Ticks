@@ -1,12 +1,10 @@
-@use '../../../styles/themes/variables' as vars;
-
 .auth-layout {
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: vars.$spacing-lg;
-  background: vars.$dark-bg;
+  padding: var(--syn-space-6);
+  background: var(--syn-canvas);
   position: relative;
   overflow: hidden;
 
@@ -26,7 +24,7 @@
       left: -10%;
       width: 50%;
       height: 50%;
-      background: radial-gradient(circle, rgba(vars.$primary-color, 0.15) 0%, transparent 70%);
+      background: radial-gradient(circle, var(--syn-pulse-soft) 0%, transparent 70%);
     }
 
     &--secondary {
@@ -34,7 +32,7 @@
       right: -10%;
       width: 50%;
       height: 50%;
-      background: radial-gradient(circle, rgba(vars.$secondary-color, 0.12) 0%, transparent 70%);
+      background: radial-gradient(circle, var(--syn-relay-soft) 0%, transparent 70%);
     }
   }
 

@@ -1,5 +1,3 @@
-@use './styles/themes/variables' as vars;
-
 @use './styles/syncro/tokens';
 @use './styles/syncro/reset';
 @use './styles/syncro/base';
@@ -22,12 +20,6 @@ body {
   font-family: 'Inter', sans-serif;
 }
 
-body {
-  margin: 0;
-  background-color: vars.$dark-bg;
-  color: vars.$dark-text-primary;
-}
-
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -38,10 +30,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--syn-border);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--syn-border-strong);
 }
