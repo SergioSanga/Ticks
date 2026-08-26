@@ -7,11 +7,11 @@ export const API_ENDPOINTS = {
     FORGOT_PASSWORD: '/auth/forgot-password',
     VERIFY_RESET_CODE: '/auth/verify-reset-code',
     RESET_PASSWORD: '/auth/reset-password',
-    ME: '/auth/me',
   },
   USERS: {
     ROOT: '/users',
     PROFILE: '/users/profile',
+    ME: '/users/me',
     CHECK_USERNAME: '/users/check-username',
     ME_PASSWORD: '/users/me/password',
   },

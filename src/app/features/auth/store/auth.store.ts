@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { FULL_ROUTES } from '../../../core/constants';
+import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import {
   AuthProvider,
   AuthResponse,
@@ -192,6 +192,20 @@ export const AuthStore = signalStore(
         } catch (error) {
           failRequest(error);
           return false;
+        }
+      },
+
+      async hydrate(): Promise<void> {
+        const token = authService.getAccessToken();
+        if (!token) return;
+
+        try {
+          const user = await firstValueFrom(authService.getMe());
+          patchState(store, { user, isAuthenticated: true });
+        } catch {
+          patchState(store, initialAuthState);
+          localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+          localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
         }
       },
     };
