@@ -111,6 +111,8 @@ public class MfaServiceImpl implements MfaService {
                 .filter(MfaSettingEntity::isEnabled)
                 .orElseThrow(() -> new MfaException("error.mfa.not_enabled"));
 
+        enforceResendCooldown(userId);
+
         invalidatePreviousChallenges(userId);
 
         String challengeToken = UUID.randomUUID().toString();
@@ -169,6 +171,13 @@ public class MfaServiceImpl implements MfaService {
     private void invalidatePreviousChallenges(UUID userId) {
         mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)
                 .forEach(MfaChallengeEntity::markVerified);
+    }
+
+    private void enforceResendCooldown(UUID userId) {
+        mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)
+                .filter(challenge -> challenge.getCreatedAt()
+                        .isAfter(LocalDateTime.now().minusSeconds(properties.resendCooldownSeconds())))
+                .ifPresent(challenge -> { throw new MfaException("error.mfa.resend_cooldown"); });
     }
 
     private String generateCode() {

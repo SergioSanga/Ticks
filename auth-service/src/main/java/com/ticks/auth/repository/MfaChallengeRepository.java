@@ -13,5 +13,7 @@ public interface MfaChallengeRepository extends JpaRepository<MfaChallengeEntity
 
     Optional<MfaChallengeEntity> findByChallengeToken(String challengeToken);
 
+    Optional<MfaChallengeEntity> findFirstByUserIdOrderByCreatedAtDesc(UUID userId);
+
     List<MfaChallengeEntity> findByUserIdAndVerifiedFalse(UUID userId);
 }
