@@ -8,6 +8,13 @@ export const WORKSPACE_ROUTES: Routes = [
     pathMatch: 'full',
   },
   {
+    path: ROUTES.WORKSPACE.CREATE,
+    loadComponent: () =>
+      import('./pages/create-workspace/create-workspace.component').then(
+        m => m.CreateWorkspaceComponent
+      ),
+  },
+  {
     path: ROUTES.WORKSPACE.CHAT,
     loadComponent: () => import('./pages/chat/chat.component').then(m => m.ChatComponent),
   },

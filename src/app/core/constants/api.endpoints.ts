@@ -17,5 +17,6 @@ export const API_ENDPOINTS = {
   },
   WORKSPACES: {
     ROOT: '/workspaces',
+    CREATE: '/workspaces',
   },
 } as const;
