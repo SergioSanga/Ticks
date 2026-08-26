@@ -36,6 +36,10 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PasswordResetServiceTest {
 
+    private static final int CODE_LENGTH = 6;
+    private static final int CODE_EXPIRATION_MINUTES = 10;
+    private static final int MAX_ATTEMPTS = 3;
+
     @Mock private UserRepository userRepository;
     @Mock private PasswordResetTokenRepository tokenRepository;
     @Mock private EmailService emailService;
@@ -51,7 +55,7 @@ class PasswordResetServiceTest {
     void setUp() {
         service = new PasswordResetServiceImpl(
                 userRepository, tokenRepository, emailService, passwordEncoder,
-                new PasswordResetProperties(6, 10, 3));
+                new PasswordResetProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS));
         user = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test", null, UserStatus.OFFLINE);
         lenient().when(tokenRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     }
@@ -86,7 +90,7 @@ class PasswordResetServiceTest {
         String capturedCode = extractCode();
 
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(10));
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
         entity.setCodeHash(passwordEncoder.encode(capturedCode));
         when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
 
@@ -112,7 +116,7 @@ class PasswordResetServiceTest {
         String capturedCode = extractCode();
 
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(10));
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
         entity.setCodeHash(passwordEncoder.encode(capturedCode));
         when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
 
@@ -128,11 +132,11 @@ class PasswordResetServiceTest {
         String capturedCode = extractCode();
 
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(10));
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
         entity.setCodeHash(passwordEncoder.encode(capturedCode));
         when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < MAX_ATTEMPTS; i++) {
             entity.incrementAttempts();
         }
 
@@ -149,7 +153,7 @@ class PasswordResetServiceTest {
         String newPassword = "newSecurePass123";
 
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(10));
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
         entity.setCodeHash(passwordEncoder.encode(capturedCode));
         entity.markVerified();
         when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
@@ -177,7 +181,7 @@ class PasswordResetServiceTest {
         String capturedCode = extractCode();
 
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(10));
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
         entity.setCodeHash(passwordEncoder.encode(capturedCode));
         when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
 
@@ -193,7 +197,7 @@ class PasswordResetServiceTest {
         String capturedCode = extractCode();
 
         PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
-                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(10));
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
         entity.setCodeHash(passwordEncoder.encode(capturedCode));
         entity.markVerified();
         when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
@@ -202,6 +206,89 @@ class PasswordResetServiceTest {
         assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "pass1234"))
                 .isInstanceOf(InvalidTokenException.class)
                 .hasMessageContaining("error.user.not_found");
+    }
+
+    @Test
+    void verifyCode_shouldThrow_whenTokenAlreadyUsed() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        String capturedCode = extractCode();
+
+        PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
+        entity.setCodeHash(passwordEncoder.encode(capturedCode));
+        entity.markUsed();
+        when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
+
+        assertThatThrownBy(() -> service.verifyCode(challenge.challengeToken(), capturedCode))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("error.reset.already_used");
+    }
+
+    @Test
+    void verifyCode_shouldThrow_whenTokenExpired() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        String capturedCode = extractCode();
+
+        PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().minusMinutes(1));
+        entity.setCodeHash(passwordEncoder.encode(capturedCode));
+        when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
+
+        assertThatThrownBy(() -> service.verifyCode(challenge.challengeToken(), capturedCode))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("error.reset.code_expired");
+    }
+
+    @Test
+    void resetPassword_shouldThrow_whenTokenAlreadyUsed() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        String capturedCode = extractCode();
+
+        PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
+        entity.setCodeHash(passwordEncoder.encode(capturedCode));
+        entity.markVerified();
+        entity.markUsed();
+        when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
+
+        assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "newPass123"))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("error.reset.already_used");
+    }
+
+    @Test
+    void resetPassword_shouldThrow_whenTokenExpired() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+        ResetChallengeResponse challenge = service.createChallenge(EMAIL);
+        String capturedCode = extractCode();
+
+        PasswordResetTokenEntity entity = new PasswordResetTokenEntity(
+                USER_ID, challenge.challengeToken(), LocalDateTime.now().minusMinutes(1));
+        entity.setCodeHash(passwordEncoder.encode(capturedCode));
+        entity.markVerified();
+        when(tokenRepository.findByToken(challenge.challengeToken())).thenReturn(Optional.of(entity));
+
+        assertThatThrownBy(() -> service.resetPassword(challenge.challengeToken(), "newPass123"))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessageContaining("error.reset.code_expired");
+    }
+
+    @Test
+    void createChallenge_shouldInvalidatePreviousTokens() {
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
+
+        PasswordResetTokenEntity oldToken = new PasswordResetTokenEntity(
+                USER_ID, "old-token", LocalDateTime.now().plusMinutes(CODE_EXPIRATION_MINUTES));
+        when(tokenRepository.findByUserIdAndUsedFalse(USER_ID)).thenReturn(List.of(oldToken));
+
+        ResetChallengeResponse response = service.createChallenge(EMAIL);
+
+        assertThat(oldToken.isUsed()).isTrue();
+        assertThat(response.challengeToken()).isNotBlank();
+        assertThat(response.challengeToken()).isNotEqualTo("old-token");
     }
 
     private String extractCode() {

@@ -292,6 +292,17 @@ class AuthServiceTest {
     }
 
     @Test
+    void refresh_dbExpiredToken_throwsInvalidToken() {
+        RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().minusMinutes(1));
+
+        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
+        when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
+
+        assertThrows(InvalidTokenException.class, () -> authService.refresh(REFRESH_TOKEN));
+    }
+
+    @Test
     void logout_success() {
         RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
