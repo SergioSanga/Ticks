@@ -8,6 +8,7 @@ public final class ApiRoutes {
     public static final String AUTH = "/auth";
     public static final String REGISTER = "/register";
     public static final String LOGIN = "/login";
+    public static final String OAUTH2_GOOGLE = "/oauth2/google";
     public static final String REFRESH = "/refresh";
     public static final String LOGOUT = "/logout";
 

@@ -1,6 +1,7 @@
 package com.ticks.auth.controller;
 
 import com.ticks.auth.command.auth.ForgotPasswordCommand;
+import com.ticks.auth.command.auth.GoogleLoginCommand;
 import com.ticks.auth.command.auth.LoginCommand;
 import com.ticks.auth.command.auth.LogoutCommand;
 import com.ticks.auth.command.auth.RefreshCommand;
@@ -30,6 +31,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,6 +51,9 @@ class AuthControllerTest {
 
     @MockBean
     private LoginCommand loginCommand;
+
+    @MockBean
+    private GoogleLoginCommand googleLoginCommand;
 
     @MockBean
     private RefreshCommand refreshCommand;
@@ -88,6 +94,34 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.refreshToken").value("refresh-token"))
                 .andExpect(jsonPath("$.email").value("user@test.com"))
                 .andExpect(jsonPath("$.userId").value(userId.toString()));
+    }
+
+    @Test
+    void loginWithGoogle_returns200() throws Exception {
+        UUID userId = UUID.randomUUID();
+        AuthResponse response = new AuthResponse(
+                "access-token", "refresh-token", 900000L,
+                userId, "user@gmail.com", "usergmail", "Google User"
+        );
+
+        when(googleLoginCommand.execute(any())).thenReturn(response);
+
+        mockMvc.perform(post("/auth/oauth2/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"google-id-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").value("access-token"))
+                .andExpect(jsonPath("$.email").value("user@gmail.com"))
+                .andExpect(jsonPath("$.userId").value(userId.toString()));
+    }
+
+    @Test
+    void loginWithGoogle_missingToken_returns400() throws Exception {
+        mockMvc.perform(post("/auth/oauth2/google")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        verify(googleLoginCommand, never()).execute(any());
     }
 
     @Test
