@@ -2,6 +2,7 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { FULL_ROUTES, STORAGE_KEYS } from '../constants';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -9,8 +10,8 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401) {
-        localStorage.removeItem('auth_token');
-        router.navigate(['/login']);
+        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+        router.navigate([FULL_ROUTES.LOGIN]);
       }
 
       return throwError(() => error);

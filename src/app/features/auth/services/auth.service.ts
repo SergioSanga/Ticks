@@ -15,8 +15,8 @@ import {
   ResetPasswordRequest,
   VerifyResetCodeRequest,
   UsernameAvailabilityResponse,
+  User,
 } from '../../../models';
-import { User } from '../../../models';
 
 @Injectable({
   providedIn: 'root',
@@ -73,6 +73,10 @@ export class AuthService {
 
   changePassword(request: ChangePasswordRequest): Observable<void> {
     return this.http.patch<void>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_PASSWORD}`, request);
+  }
+
+  getMe(): Observable<User> {
+    return this.http.get<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME}`);
   }
 
   resetPassword(request: ResetPasswordRequest): Observable<void> {

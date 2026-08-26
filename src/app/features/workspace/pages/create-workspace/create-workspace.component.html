@@ -1,0 +1,60 @@
+<main class="create-workspace">
+  <div class="create-workspace__container">
+    <header class="create-workspace__header">
+      <button type="button" class="create-workspace__back" aria-label="Volver" (click)="onBack()">
+        <svg
+          class="create-workspace__back-icon"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M15.75 19.5L8.25 12l7.5-7.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <h1 class="create-workspace__title">Crear workspace</h1>
+    </header>
+
+    <section class="create-workspace__card">
+      <form class="create-workspace__form" (submit)="onSubmit($event)">
+        <div class="create-workspace__field">
+          <label class="create-workspace__label" for="workspace-name"> Nombre del workspace </label>
+          <input
+            class="create-workspace__input"
+            id="workspace-name"
+            name="workspace-name"
+            type="text"
+            placeholder="ej: Mi equipo"
+            [value]="workspaceName()"
+            (input)="onNameInput($event)"
+          />
+        </div>
+
+        <div class="create-workspace__field">
+          <p class="create-workspace__label">Logo del workspace</p>
+          <div class="create-workspace__logo-row">
+            <div class="create-workspace__avatar">{{ initial() }}</div>
+            <button type="button" class="create-workspace__upload">Subir logo</button>
+          </div>
+        </div>
+
+        @if (error()) {
+          <p class="create-workspace__error">{{ error() }}</p>
+        }
+
+        <div class="create-workspace__actions">
+          <app-button
+            type="submit"
+            size="lg"
+            [fullWidth]="true"
+            [disabled]="isSubmitDisabled()"
+            [loading]="isLoading()"
+          >
+            Crear workspace
+          </app-button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
