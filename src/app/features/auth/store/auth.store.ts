@@ -11,6 +11,8 @@ import {
   LoginRequest,
   RegisterRequest,
   ResetPasswordRequest,
+  UpdateStatusRequest,
+  UpdateUsernameRequest,
   VerifyResetCodeRequest,
   User,
   UserStatus,
@@ -192,6 +194,34 @@ export const AuthStore = signalStore(
         try {
           await firstValueFrom(authService.changePassword(request));
           patchState(store, { isLoading: false });
+          return true;
+        } catch (error) {
+          failRequest(error);
+          return false;
+        }
+      },
+
+      async updateUsername(request: UpdateUsernameRequest): Promise<boolean> {
+        if (!startRequest()) {
+          return false;
+        }
+        try {
+          const user = await firstValueFrom(authService.updateUsername(request));
+          patchState(store, { user: { ...store.user(), ...user }, isLoading: false });
+          return true;
+        } catch (error) {
+          failRequest(error);
+          return false;
+        }
+      },
+
+      async updateStatus(request: UpdateStatusRequest): Promise<boolean> {
+        if (!startRequest()) {
+          return false;
+        }
+        try {
+          const user = await firstValueFrom(authService.updateStatus(request));
+          patchState(store, { user: { ...store.user(), ...user }, isLoading: false });
           return true;
         } catch (error) {
           failRequest(error);

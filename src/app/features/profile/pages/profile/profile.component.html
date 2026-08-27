@@ -1,0 +1,104 @@
+<main class="profile">
+  <header class="profile__card profile__header">
+    <app-avatar class="profile__avatar" [initials]="initials()" [status]="status()" [size]="80" />
+
+    <h1 class="profile__name">{{ user()?.name }}</h1>
+    <p class="profile__username">{{ '@' }}{{ user()?.username }}</p>
+
+    <details #statusDetails class="profile__status">
+      <summary class="profile__status-trigger">
+        <span
+          [class]="'profile__status-dot profile__status-dot--' + status()"
+          aria-hidden="true"
+        ></span>
+        {{ currentStatus().label }}
+        <i class="syn-icon-chevron-down profile__status-chevron" aria-hidden="true"></i>
+      </summary>
+      <ul class="profile__status-list" role="menu">
+        @for (option of statusOptions; track option.value) {
+          <li role="none">
+            <button
+              type="button"
+              role="menuitem"
+              class="profile__status-item"
+              (click)="onStatusSelect(option.value)"
+            >
+              <span
+                [class]="'profile__status-dot profile__status-dot--' + option.value"
+                aria-hidden="true"
+              ></span>
+              <span class="profile__status-item-text">
+                <span class="profile__status-item-label">{{ option.label }}</span>
+                <span class="profile__status-item-desc">{{ option.description }}</span>
+              </span>
+              @if (status() === option.value) {
+                <i class="syn-icon-check profile__status-check" aria-hidden="true"></i>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </details>
+  </header>
+
+  @if (error()) {
+    <p class="profile__error" role="alert">{{ error() }}</p>
+  }
+
+  <section class="profile__card">
+    <header class="profile__card-header">
+      <h2 class="profile__card-title">Información personal</h2>
+      @if (!editMode()) {
+        <button type="button" class="profile__edit" (click)="onEditUsername()">
+          <i class="syn-icon-edit" aria-hidden="true"></i>
+          Editar
+        </button>
+      }
+    </header>
+
+    @if (editMode()) {
+      <form class="profile__form" (ngSubmit)="onSaveUsername()">
+        <label class="syn-field">
+          <span class="syn-field__label">Usuario</span>
+          <input
+            class="syn-input"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            [attr.aria-invalid]="isInvalid() || null"
+          />
+          @if (hasError('required')) {
+            <span class="syn-field__error">El usuario es requerido</span>
+          } @else if (hasError('minlength')) {
+            <span class="syn-field__error">Mínimo 3 caracteres</span>
+          } @else if (hasError('maxlength')) {
+            <span class="syn-field__error">Máximo 50 caracteres</span>
+          } @else if (hasError('pattern')) {
+            <span class="syn-field__error">Solo letras, números, _ y -</span>
+          }
+        </label>
+
+        <footer class="profile__actions">
+          <app-button
+            type="button"
+            variant="ghost"
+            [disabled]="savingUsername()"
+            (click)="onCancelEdit()"
+          >
+            Cancelar
+          </app-button>
+          <app-button type="submit" [loading]="savingUsername()">Guardar cambios</app-button>
+        </footer>
+      </form>
+    } @else {
+      <dl class="profile__fields">
+        <dt class="profile__field-label">Nombre completo</dt>
+        <dd class="profile__field-value">{{ user()?.name }}</dd>
+        <dt class="profile__field-label">Usuario</dt>
+        <dd class="profile__field-value">{{ '@' }}{{ user()?.username }}</dd>
+        <dt class="profile__field-label">Correo electrónico</dt>
+        <dd class="profile__field-value">{{ user()?.email }}</dd>
+      </dl>
+    }
+  </section>
+</main>
