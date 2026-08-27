@@ -130,7 +130,13 @@
   }
 
   &__dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
     width: min(25rem, 90vw);
+    height: fit-content;
+    max-height: min(90vh, 100% - var(--syn-space-8));
+    overflow: auto;
     border: 1px solid var(--syn-border);
     border-radius: var(--syn-radius-lg);
     background: var(--syn-panel);
@@ -138,8 +144,17 @@
     padding: var(--syn-space-6);
     box-shadow: 0 30px 60px -15px oklch(0.17 0.038 255 / 0.4);
 
+    &:not([open]) {
+      display: none;
+    }
+
+    &[open] {
+      display: block;
+    }
+
     &::backdrop {
       background: oklch(0.17 0.038 255 / 0.5);
+      backdrop-filter: blur(6px);
     }
   }
 

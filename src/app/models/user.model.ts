@@ -6,6 +6,7 @@ export interface User {
   avatarUrl?: string;
   status: UserStatus;
   roleName?: string;
+  phone?: string;
   createdAt: string;
   updatedAt: string;
 }

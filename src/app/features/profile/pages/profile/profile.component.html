@@ -49,31 +49,31 @@
     <header class="profile__card-header">
       <h2 class="profile__card-title">Información personal</h2>
       @if (!editMode()) {
-        <button type="button" class="profile__edit" (click)="onEditUsername()">
+        <app-button type="button" variant="ghost" size="md" (click)="onEditUsername()">
           <i class="syn-icon-edit" aria-hidden="true"></i>
           Editar
-        </button>
+        </app-button>
       }
     </header>
 
     @if (editMode()) {
-      <form class="profile__form" (ngSubmit)="onSaveUsername()">
+      <form class="profile__form" [formGroup]="usernameForm" (ngSubmit)="onSaveUsername()">
         <label class="syn-field">
           <span class="syn-field__label">Usuario</span>
           <input
             class="syn-input"
             type="text"
-            formControlName="username"
+            [formControlName]="formFieldNames.USERNAME"
             autocomplete="username"
             [attr.aria-invalid]="isInvalid() || null"
           />
-          @if (hasError('required')) {
+          @if (hasError(validationKeys.REQUIRED)) {
             <span class="syn-field__error">El usuario es requerido</span>
-          } @else if (hasError('minlength')) {
+          } @else if (hasError(validationKeys.MIN_LENGTH)) {
             <span class="syn-field__error">Mínimo 3 caracteres</span>
-          } @else if (hasError('maxlength')) {
+          } @else if (hasError(validationKeys.MAX_LENGTH)) {
             <span class="syn-field__error">Máximo 50 caracteres</span>
-          } @else if (hasError('pattern')) {
+          } @else if (hasError(validationKeys.PATTERN)) {
             <span class="syn-field__error">Solo letras, números, _ y -</span>
           }
         </label>
@@ -98,7 +98,70 @@
         <dd class="profile__field-value">{{ '@' }}{{ user()?.username }}</dd>
         <dt class="profile__field-label">Correo electrónico</dt>
         <dd class="profile__field-value">{{ user()?.email }}</dd>
+        <dt class="profile__field-label">Rol</dt>
+        <dd class="profile__field-value">{{ user()?.roleName ?? '—' }}</dd>
+        <dt class="profile__field-label">Teléfono</dt>
+        <dd class="profile__field-value">{{ user()?.phone ?? '—' }}</dd>
       </dl>
     }
   </section>
+
+  <section class="profile__card">
+    <h2 class="profile__card-title">Cuenta</h2>
+    <ul class="profile__options">
+      @for (option of accountOptions; track option.id) {
+        <li class="profile__option">
+          <button
+            type="button"
+            class="profile__option-btn"
+            [disabled]="!option.enabled"
+            (click)="onAccountSelect(option)"
+          >
+            <span
+              [class]="'profile__option-icon syn-icon-' + option.icon"
+              aria-hidden="true"
+            ></span>
+            <span class="profile__option-text">
+              <span class="profile__option-label">{{ option.label }}</span>
+              <span class="profile__option-desc">{{ option.description }}</span>
+            </span>
+            @if (option.enabled) {
+              <i class="syn-icon-chevron-right profile__option-chevron" aria-hidden="true"></i>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="profile__card profile__card--danger">
+    <header class="profile__danger-header">
+      <h2 class="profile__danger-title">Cerrar sesión</h2>
+      <p class="profile__danger-desc">Salir de tu cuenta en este dispositivo</p>
+    </header>
+    <app-button variant="danger" [loading]="isLoggingOut()" (click)="openLogoutConfirm()">
+      Cerrar sesión
+    </app-button>
+  </section>
+
+  <dialog #logoutDialog class="profile__dialog" aria-labelledby="logout-dialog-title">
+    <header class="profile__dialog-header">
+      <h2 id="logout-dialog-title" class="profile__dialog-title">Cerrar sesión</h2>
+    </header>
+    <p class="profile__dialog-text">
+      ¿Estás seguro que querés cerrar sesión? Tendrás que volver a iniciar sesión para acceder a tu
+      cuenta.
+    </p>
+    <footer class="profile__dialog-actions">
+      <app-button type="button" variant="ghost" (click)="cancelLogout()">Cancelar</app-button>
+      <app-button
+        type="button"
+        variant="danger"
+        [loading]="isLoggingOut()"
+        (click)="confirmLogout()"
+      >
+        Cerrar sesión
+      </app-button>
+    </footer>
+  </dialog>
 </main>
