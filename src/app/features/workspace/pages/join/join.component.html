@@ -21,26 +21,32 @@
         </div>
       </div>
 
-      @if (isLoading()) {
+      @if (store.isLoading()) {
         <div class="join-page__state">
           <p class="join-page__state-copy">Cargando los datos de la invitación...</p>
         </div>
-      } @else if (error()) {
+      } @else if (store.error()) {
         <div class="join-page__state join-page__state--error">
           <h3 class="join-page__state-title">No pudimos cargar la invitación</h3>
-          <p class="join-page__state-copy">{{ error() }}</p>
+          <p class="join-page__state-copy">{{ store.error() }}</p>
           <div class="join-page__actions">
             <app-button type="button" variant="secondary" (click)="retry()">Reintentar</app-button>
           </div>
         </div>
-      } @else if (workspace()) {
+      } @else if (store.workspace()) {
         <div class="join-page__workspace">
+          @if (store.isAlreadyMember()) {
+            <div class="join-page__banner">
+              <p class="join-page__banner-copy">Ya eres miembro de este workspace.</p>
+            </div>
+          }
+
           <div class="join-page__workspace-summary">
-            <div class="join-page__avatar">{{ workspaceInitial() }}</div>
+            <div class="join-page__avatar">{{ store.workspaceInitial() }}</div>
             <div class="join-page__workspace-copy">
-              <p class="join-page__workspace-name">{{ workspace()?.name }}</p>
+              <p class="join-page__workspace-name">{{ store.workspace()?.name }}</p>
               <p class="join-page__workspace-meta">
-                {{ memberCountLabel() }} · Código de invitación público
+                {{ store.memberCountLabel() }} · Código de invitación público
               </p>
             </div>
             <app-button
@@ -48,8 +54,8 @@
               size="lg"
               variant="secondary"
               class="join-page__join-button"
-              [disabled]="isJoining()"
-              [loading]="isJoining()"
+              [disabled]="store.isJoining() || store.isAlreadyMember()"
+              [loading]="store.isJoining()"
               (click)="onJoin()"
             >
               Unirse
@@ -63,11 +69,11 @@
 
             <div class="join-page__invite-body">
               <p class="join-page__invite-label">Enlace de invitación</p>
-              <p class="join-page__invite-url">{{ inviteUrl() }}</p>
+              <p class="join-page__invite-url">{{ store.inviteUrl() }}</p>
             </div>
 
             <button type="button" class="join-page__copy" (click)="onCopyInviteLink()">
-              {{ copyState() === 'copied' ? 'Copiado' : 'Copiar' }}
+              {{ store.copyState() === 'copied' ? 'Copiado' : 'Copiar' }}
             </button>
           </div>
 
@@ -76,7 +82,7 @@
               type="button"
               size="lg"
               [fullWidth]="true"
-              [disabled]="!canContinue()"
+              [disabled]="!store.canContinue()"
               (click)="onContinue()"
             >
               Continuar

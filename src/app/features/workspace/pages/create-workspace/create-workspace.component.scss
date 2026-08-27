@@ -86,8 +86,7 @@
     margin-bottom: var(--syn-space-2);
   }
 
-  &__input,
-  &__textarea {
+  &__input {
     font-family: var(--syn-font-display);
     font-size: 0.875rem;
     color: var(--syn-graphite);
@@ -107,53 +106,6 @@
     &:focus {
       outline: none;
       border-color: var(--syn-pulse);
-      box-shadow: 0 0 0 3px var(--syn-focus);
-    }
-  }
-
-  &__textarea {
-    resize: none;
-  }
-
-  &__logo-row {
-    display: flex;
-    align-items: center;
-    gap: var(--syn-space-6);
-  }
-
-  &__avatar {
-    width: 4rem;
-    height: 4rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--syn-pulse-soft);
-    color: var(--syn-pulse);
-    border-radius: var(--syn-radius-lg);
-    font-family: var(--syn-font-display);
-    font-size: 1.5rem;
-    font-weight: 700;
-    box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
-  }
-
-  &__upload {
-    font-family: var(--syn-font-display);
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--syn-graphite);
-    background: var(--syn-canvas);
-    border: 1px solid var(--syn-border-subtle);
-    border-radius: var(--syn-radius-lg);
-    padding: var(--syn-space-2) var(--syn-space-5);
-    cursor: pointer;
-    transition: background-color 200ms var(--syn-ease);
-
-    &:hover {
-      background: var(--syn-neutral-100);
-    }
-
-    &:focus {
-      outline: none;
       box-shadow: 0 0 0 3px var(--syn-focus);
     }
   }

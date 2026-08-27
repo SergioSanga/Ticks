@@ -36,6 +36,6 @@ export class WelcomeComponent {
   }
 
   onJoinWorkspace(): void {
-    void this.router.navigate(['/workspace', 'join']);
+    void this.router.navigate(['/workspace', 'select']);
   }
 }

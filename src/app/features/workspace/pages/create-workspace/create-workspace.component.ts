@@ -32,11 +32,6 @@ export class CreateWorkspaceComponent {
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
 
-  readonly initial = computed(() => {
-    const name = this.workspaceName();
-    return name.length > 0 ? name.charAt(0).toUpperCase() : 'W';
-  });
-
   readonly isSubmitDisabled = computed(() => {
     return this.workspaceName().trim().length < this.MIN_NAME_LENGTH || this.isLoading();
   });

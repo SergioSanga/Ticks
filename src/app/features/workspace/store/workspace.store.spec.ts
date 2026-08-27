@@ -16,6 +16,7 @@ describe('WorkspaceStore', () => {
         {
           provide: WorkspaceService,
           useValue: {
+            getWorkspaces: jest.fn(),
             getWorkspaceByInviteCode: jest.fn(),
             joinWorkspace: jest.fn(),
           },
@@ -34,6 +35,53 @@ describe('WorkspaceStore', () => {
     router = TestBed.inject(Router);
   });
 
+  it('loads the authenticated workspaces', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(
+      of([
+        {
+          id: 'workspace-1',
+          name: 'Acme',
+          slug: 'acme',
+          ownerId: 'user-1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ])
+    );
+
+    await store.loadWorkspaces();
+
+    expect(workspaceService.getWorkspaces).toHaveBeenCalled();
+    expect(store.workspaces()).toHaveLength(1);
+    expect(store.error()).toBeNull();
+    expect(store.isLoading()).toBe(false);
+  });
+
+  it('handles an empty workspace list', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
+
+    await store.loadWorkspaces();
+
+    expect(store.workspaces()).toEqual([]);
+    expect(store.hasWorkspaces()).toBe(false);
+  });
+
+  it('navigates to chat after a workspace is selected', async () => {
+    const navigateSpy = jest.spyOn(router, 'navigate');
+
+    await store.selectWorkspace({
+      id: 'workspace-1',
+      name: 'Acme',
+      slug: 'acme',
+      ownerId: 'user-1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    expect(store.selectedWorkspace()?.id).toBe('workspace-1');
+    expect(navigateSpy).toHaveBeenCalledWith(['/workspace', 'chat']);
+  });
+
   it('loads invite data for a valid code', async () => {
     jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
       of({
@@ -43,6 +91,7 @@ describe('WorkspaceStore', () => {
         memberCount: 12,
       })
     );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
 
     await store.loadInvite('acme-invite');
 
@@ -69,6 +118,7 @@ describe('WorkspaceStore', () => {
         memberCount: 12,
       })
     );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
     jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
       of({
         id: 'workspace-1',
@@ -98,6 +148,7 @@ describe('WorkspaceStore', () => {
         memberCount: 12,
       })
     );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
     jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
       of({
         id: 'workspace-1',
@@ -128,6 +179,7 @@ describe('WorkspaceStore', () => {
         memberCount: 12,
       })
     );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
 
     await store.loadInvite('acme-invite');
     const copied = await store.copyInviteLink();
@@ -160,6 +212,7 @@ describe('WorkspaceStore', () => {
         memberCount: 12,
       })
     );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
     jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
       throwError(
         () =>
@@ -175,5 +228,64 @@ describe('WorkspaceStore', () => {
     await store.joinWorkspace();
 
     expect(store.error()).toBe('Ya eres miembro de este workspace');
+  });
+
+  it('sets isAlreadyMember when backend returns 409', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
+    jest.spyOn(workspaceService, 'joinWorkspace').mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            statusText: 'Conflict',
+            error: { message: 'Already a member' },
+          })
+      )
+    );
+
+    await store.loadInvite('acme-invite');
+    const joined = await store.joinWorkspace();
+
+    expect(joined).toBe(true);
+    expect(store.isAlreadyMember()).toBe(true);
+    expect(store.isJoined()).toBe(true);
+    expect(store.error()).toBeNull();
+  });
+
+  it('marks the workspace as already joined when it appears in the authenticated workspace list', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(
+      of([
+        {
+          id: 'workspace-1',
+          name: 'Acme',
+          inviteCode: 'acme-invite',
+          ownerId: 'user-1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ])
+    );
+
+    await store.loadInvite('acme-invite');
+
+    expect(store.isJoined()).toBe(true);
+    expect(store.canContinue()).toBe(true);
+    expect(store.selectedWorkspace()?.inviteCode).toBe('acme-invite');
   });
 });

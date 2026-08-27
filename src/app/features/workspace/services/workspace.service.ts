@@ -15,25 +15,29 @@ export interface CreateWorkspaceRequest {
 })
 export class WorkspaceService {
   private readonly http = inject(HttpClient);
-  private readonly apiUrl = environment.apiUrl;
+  private readonly baseUrl = environment.apiUrl;
+
+  private buildUrl(path: string): string {
+    return `${this.baseUrl}${path}`;
+  }
 
   createWorkspace(request: CreateWorkspaceRequest): Observable<Workspace> {
-    return this.http.post<Workspace>(`${this.apiUrl}${API_ENDPOINTS.WORKSPACES.CREATE}`, request);
+    return this.http.post<Workspace>(this.buildUrl(API_ENDPOINTS.WORKSPACES.CREATE), request);
   }
 
   getWorkspaces(): Observable<Workspace[]> {
-    return this.http.get<Workspace[]>(`${this.apiUrl}${API_ENDPOINTS.WORKSPACES.ROOT}`);
+    return this.http.get<Workspace[]>(this.buildUrl(API_ENDPOINTS.WORKSPACES.ROOT));
   }
 
   getWorkspaceByInviteCode(code: string): Observable<WorkspaceInvite> {
     return this.http.get<WorkspaceInvite>(
-      `${this.apiUrl}${API_ENDPOINTS.WORKSPACES.INVITE}/${encodeURIComponent(code)}`
+      this.buildUrl(`${API_ENDPOINTS.WORKSPACES.INVITE}/${encodeURIComponent(code)}`)
     );
   }
 
   joinWorkspace(code: string): Observable<Workspace> {
     return this.http.post<Workspace>(
-      `${this.apiUrl}${API_ENDPOINTS.WORKSPACES.JOIN}/${encodeURIComponent(code)}`,
+      this.buildUrl(`${API_ENDPOINTS.WORKSPACES.JOIN}/${encodeURIComponent(code)}`),
       null
     );
   }

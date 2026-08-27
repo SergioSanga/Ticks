@@ -15,6 +15,11 @@ export const WORKSPACE_ROUTES: Routes = [
       ),
   },
   {
+    path: ROUTES.WORKSPACE.SELECT,
+    loadComponent: () =>
+      import('./pages/select/workspace-select.component').then(m => m.WorkspaceSelectComponent),
+  },
+  {
     path: ROUTES.WORKSPACE.JOIN,
     pathMatch: 'full',
     loadComponent: () => import('./pages/join/join.component').then(m => m.JoinComponent),

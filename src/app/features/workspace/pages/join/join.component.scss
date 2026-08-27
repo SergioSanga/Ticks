@@ -110,6 +110,20 @@
     gap: var(--syn-space-5);
   }
 
+  &__banner {
+    padding: var(--syn-space-3) var(--syn-space-4);
+    border: 1px solid var(--syn-risk-soft);
+    border-radius: var(--syn-radius-lg);
+    background: var(--syn-risk-soft);
+  }
+
+  &__banner-copy {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--syn-graphite);
+  }
+
   &__workspace-summary {
     display: flex;
     align-items: center;

@@ -6,6 +6,16 @@ export const buildInviteUrl = (code: string | null): string =>
 export const formatMemberCountLabel = (count: number | null | undefined): string =>
   count === 1 ? '1 miembro' : `${count ?? 0} miembros`;
 
+const ALREADY_MEMBER_SIGNALS = ['already', 'miembro'] as const;
+
+export const isAlreadyMemberError = (error: unknown): boolean => {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) {
+    return false;
+  }
+  const message = (error.error?.message ?? error.message ?? '').toLowerCase();
+  return ALREADY_MEMBER_SIGNALS.some(signal => message.includes(signal));
+};
+
 export const mapJoinErrorMessage = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 404) {
