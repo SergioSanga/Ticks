@@ -29,6 +29,8 @@ export class ChatHeaderComponent {
   protected readonly secondaryActions: readonly ChatHeaderActionItem[] = [
     { id: ChatHeaderAction.Search, icon: 'search', label: 'Buscar' },
     { id: ChatHeaderAction.Info, icon: 'info', label: 'Información' },
+    { id: ChatHeaderAction.Profile, icon: 'user', label: 'Mi perfil' },
+    { id: ChatHeaderAction.Settings, icon: 'settings', label: 'Configuración' },
     { id: ChatHeaderAction.More, icon: 'more', label: 'Más' },
   ];
 }
