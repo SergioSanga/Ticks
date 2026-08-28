@@ -55,6 +55,22 @@
     margin: 0;
   }
 
+  &__logout {
+    margin-left: auto;
+    background: none;
+    border: none;
+    color: var(--syn-graphite-secondary);
+    font-family: var(--syn-font-display);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 150ms var(--syn-ease);
+
+    &:hover {
+      color: var(--syn-graphite);
+    }
+  }
+
   &__card {
     background: var(--syn-panel);
     border-radius: var(--syn-radius-lg);

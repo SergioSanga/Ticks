@@ -4,8 +4,13 @@ import { ROUTES } from '../../core/constants';
 export const WORKSPACE_ROUTES: Routes = [
   {
     path: '',
-    redirectTo: ROUTES.WORKSPACE.CHAT,
+    redirectTo: ROUTES.WORKSPACE.LIST,
     pathMatch: 'full',
+  },
+  {
+    path: ROUTES.WORKSPACE.LIST,
+    loadComponent: () =>
+      import('./pages/workspace-list/workspace-list.component').then(m => m.WorkspaceListComponent),
   },
   {
     path: ROUTES.WORKSPACE.CREATE,

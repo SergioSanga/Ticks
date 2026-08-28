@@ -3,7 +3,17 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { WorkspaceService } from '../services/workspace.service';
+import { StorageUtils } from '../../../utils/storage.utils';
+import { STORAGE_KEYS } from '../../../core/constants';
 import { WorkspaceStore } from './workspace.store';
+
+jest.mock('../../../utils/storage.utils', () => ({
+  StorageUtils: {
+    set: jest.fn(),
+    get: jest.fn(),
+    remove: jest.fn(),
+  },
+}));
 
 describe('WorkspaceStore', () => {
   let store: InstanceType<typeof WorkspaceStore>;
@@ -19,6 +29,7 @@ describe('WorkspaceStore', () => {
             getWorkspaces: jest.fn(),
             getWorkspaceByInviteCode: jest.fn(),
             joinWorkspace: jest.fn(),
+            deleteWorkspace: jest.fn(),
           },
         },
         {
@@ -66,7 +77,7 @@ describe('WorkspaceStore', () => {
     expect(store.hasWorkspaces()).toBe(false);
   });
 
-  it('navigates to chat after a workspace is selected', async () => {
+  it('navigates to list after a workspace is selected', async () => {
     const navigateSpy = jest.spyOn(router, 'navigate');
 
     await store.selectWorkspace({
@@ -79,7 +90,7 @@ describe('WorkspaceStore', () => {
     });
 
     expect(store.selectedWorkspace()?.id).toBe('workspace-1');
-    expect(navigateSpy).toHaveBeenCalledWith(['/workspace', 'chat']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/workspace', 'list']);
   });
 
   it('loads invite data for a valid code', async () => {
@@ -287,5 +298,79 @@ describe('WorkspaceStore', () => {
     expect(store.isJoined()).toBe(true);
     expect(store.canContinue()).toBe(true);
     expect(store.selectedWorkspace()?.inviteCode).toBe('acme-invite');
+  });
+
+  it('persists selected workspace ID to localStorage on selectWorkspace', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(
+      of([
+        {
+          id: 'workspace-1',
+          name: 'Acme',
+          slug: 'acme',
+          ownerId: 'user-1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ])
+    );
+
+    await store.loadWorkspaces();
+    await store.selectWorkspace({
+      id: 'workspace-1',
+      name: 'Acme',
+      slug: 'acme',
+      ownerId: 'user-1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    expect(StorageUtils.set).toHaveBeenCalledWith(
+      STORAGE_KEYS.SELECTED_WORKSPACE_ID,
+      'workspace-1'
+    );
+  });
+
+  it('restores selected workspace from localStorage on loadWorkspaces', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(
+      of([
+        {
+          id: 'workspace-1',
+          name: 'Acme',
+          slug: 'acme',
+          ownerId: 'user-1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ])
+    );
+    (StorageUtils.get as jest.Mock).mockReturnValue('workspace-1');
+
+    await store.loadWorkspaces();
+
+    expect(store.selectedWorkspace()?.id).toBe('workspace-1');
+    expect(StorageUtils.get).toHaveBeenCalledWith(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+  });
+
+  it('clears localStorage when deleting the selected workspace', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(
+      of([
+        {
+          id: 'workspace-1',
+          name: 'Acme',
+          slug: 'acme',
+          ownerId: 'user-1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ])
+    );
+    (StorageUtils.get as jest.Mock).mockReturnValue('workspace-1');
+    await store.loadWorkspaces();
+
+    jest.spyOn(workspaceService, 'deleteWorkspace').mockReturnValue(of(void 0));
+    await store.deleteWorkspace('workspace-1');
+
+    expect(StorageUtils.remove).toHaveBeenCalledWith(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+    expect(store.selectedWorkspace()).toBeNull();
   });
 });

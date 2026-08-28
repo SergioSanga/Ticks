@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
   WORKSPACES: {
     ROOT: '/workspaces',
     CREATE: '/workspaces',
+    BY_ID: '/workspaces',
     INVITE: '/workspaces/invite',
     JOIN: '/workspaces/join',
   },

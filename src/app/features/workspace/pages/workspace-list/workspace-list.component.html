@@ -1,0 +1,166 @@
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+/>
+
+<main class="ws-list">
+  <header class="ws-list__topbar">
+    <div class="ws-list__topbar-spacer"></div>
+    <div class="ws-list__topbar-actions">
+      <button type="button" class="ws-list__icon-btn" aria-label="Configuración">
+        <i class="syn-icon-settings" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="ws-list__icon-btn" aria-label="Notificaciones">
+        <i class="syn-icon-bell" aria-hidden="true"></i>
+      </button>
+      <button
+        type="button"
+        class="ws-list__icon-btn"
+        aria-label="Cerrar sesión"
+        (click)="onLogout()"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <polyline points="16 17 21 12 16 7" />
+          <line x1="21" y1="12" x2="9" y2="12" />
+        </svg>
+      </button>
+      <div class="ws-list__user">
+        <div class="ws-list__user-avatar">{{ profile().initials }}</div>
+        <div class="ws-list__user-info">
+          <span class="ws-list__user-name">{{ userName() }}</span>
+          <span class="ws-list__user-status">
+            <span class="ws-list__status-dot"></span>
+            {{ userStatus() }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="ws-list__content">
+    <div class="ws-list__header">
+      <div class="ws-list__header-lead">
+        <div class="ws-list__header-icon">
+          <i class="syn-icon-grid" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h1 class="ws-list__title">Workspaces</h1>
+          <p class="ws-list__subtitle">Gestiona tus áreas de trabajo</p>
+        </div>
+      </div>
+      <div class="ws-list__header-actions">
+        <div class="ws-list__search">
+          <i class="syn-icon-search ws-list__search-icon" aria-hidden="true"></i>
+          <input
+            class="ws-list__search-input"
+            type="text"
+            placeholder="Buscar workspace..."
+            [value]="workspaceStore.searchQuery()"
+            (input)="onSearchInput($event)"
+          />
+        </div>
+        <app-button (click)="openCreateModal()">
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+          Crear workspace
+        </app-button>
+      </div>
+    </div>
+
+    <app-table
+      [columns]="tableColumns"
+      [rows]="tableRows()"
+      (actionTriggered)="onActionTriggered($event)"
+    />
+  </div>
+</main>
+
+<app-modal
+  [open]="editModal().open"
+  title="Editar workspace"
+  (closed)="closeEditModal()"
+  (confirmed)="saveEdit()"
+>
+  <label class="ws-list__field">
+    <span class="ws-list__field-label">Nombre del workspace</span>
+    <input
+      class="ws-list__field-input"
+      type="text"
+      placeholder="ej: Mi equipo"
+      [value]="editModal().name"
+      (input)="onEditNameInput($event)"
+    />
+  </label>
+  <div class="ws-list__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeEditModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="editModal().name.trim().length < 2 || editModal().loading"
+      (click)="saveEdit()"
+    >
+      Guardar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteModal().open"
+  title="Eliminar workspace"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (deleteModal().data; as ws) {
+    <p class="ws-list__delete-text">
+      ¿Estás seguro de que quieres eliminar
+      <strong>«{{ ws.name }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  <div class="ws-list__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="createModal().open"
+  title="Crear workspace"
+  (closed)="closeCreateModal()"
+  (confirmed)="confirmCreate()"
+>
+  <label class="ws-list__field">
+    <span class="ws-list__field-label">Nombre del workspace</span>
+    <input
+      class="ws-list__field-input"
+      type="text"
+      placeholder="ej: Mi equipo"
+      [value]="createModal().name"
+      (input)="onCreateNameInput($event)"
+    />
+  </label>
+  @if (createModal().error; as err) {
+    <p class="ws-list__error">{{ err }}</p>
+  }
+  <div class="ws-list__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeCreateModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="createModal().name.trim().length < 2 || createModal().loading"
+      (click)="confirmCreate()"
+    >
+      Crear
+    </app-button>
+  </div>
+</app-modal>
+
+<app-toast [visible]="toastVisible()" [message]="toastMessage()" />

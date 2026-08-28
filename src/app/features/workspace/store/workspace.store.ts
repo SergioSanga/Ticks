@@ -1,15 +1,16 @@
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { firstValueFrom } from 'rxjs';
-import { ROUTES } from '../../../core/constants';
-import { Workspace, WorkspaceInvite } from '../../../models';
+import { firstValueFrom, Observable } from 'rxjs';
+import { ROUTES, STORAGE_KEYS } from '../../../core/constants';
+import { UpdateWorkspaceRequest, Workspace, WorkspaceInvite } from '../../../models';
+import { StorageUtils } from '../../../utils/storage.utils';
 import { WorkspaceService } from '../services/workspace.service';
 import {
   buildInviteUrl,
   formatMemberCountLabel,
   isAlreadyMemberError,
-  mapJoinErrorMessage,
+  mapWorkspaceErrorMessage,
 } from '../utils/join.utils';
 
 export type CopyState = 'idle' | 'copied' | 'error';
@@ -25,6 +26,7 @@ export interface WorkspaceState {
   isAlreadyMember: boolean;
   error: string | null;
   copyState: CopyState;
+  searchQuery: string;
 }
 
 export const initialWorkspaceState: WorkspaceState = {
@@ -38,6 +40,7 @@ export const initialWorkspaceState: WorkspaceState = {
   isAlreadyMember: false,
   error: null,
   copyState: 'idle',
+  searchQuery: '',
 };
 
 const COPY_RESET_DELAY_MS = 1500;
@@ -52,6 +55,11 @@ export const WorkspaceStore = signalStore(
   withState(initialWorkspaceState),
   withComputed(store => ({
     hasWorkspaces: computed(() => store.workspaces().length > 0),
+    filteredWorkspaces: computed(() => {
+      const query = store.searchQuery().toLowerCase();
+      if (!query) return store.workspaces();
+      return store.workspaces().filter(w => w.name.toLowerCase().includes(query));
+    }),
     workspaceInitial: computed(() => {
       const name = store.workspace()?.name ?? '';
       return name.trim().charAt(0).toUpperCase() || 'W';
@@ -67,9 +75,31 @@ export const WorkspaceStore = signalStore(
   withMethods((store, workspaceService = inject(WorkspaceService), router = inject(Router)) => {
     const setErrorState = (error: unknown): void => {
       patchState(store, {
-        error: mapJoinErrorMessage(error),
+        error: mapWorkspaceErrorMessage(error),
         isLoading: false,
       });
+    };
+
+    const mutateWorkspace = async <T>(
+      operation: Observable<T>,
+      onSuccess: (result: T) => Partial<WorkspaceState>
+    ): Promise<boolean> => {
+      try {
+        const result = await firstValueFrom(operation);
+        patchState(store, { ...onSuccess(result), error: null });
+        return true;
+      } catch (error) {
+        patchState(store, { error: mapWorkspaceErrorMessage(error) });
+        return false;
+      }
+    };
+
+    const fetchInviteData = async (code: string): Promise<WorkspaceInvite> => {
+      return firstValueFrom(workspaceService.getWorkspaceByInviteCode(code));
+    };
+
+    const fetchWorkspaces = async (): Promise<Workspace[]> => {
+      return firstValueFrom(workspaceService.getWorkspaces());
     };
 
     const hydrateInvite = async (code: string | null): Promise<void> => {
@@ -89,8 +119,8 @@ export const WorkspaceStore = signalStore(
       });
 
       try {
-        const workspace = await firstValueFrom(workspaceService.getWorkspaceByInviteCode(code));
-        const workspaces = await firstValueFrom(workspaceService.getWorkspaces());
+        const workspace = await fetchInviteData(code);
+        const workspaces = await fetchWorkspaces();
         const selectedWorkspace = workspaces.find(item => item.inviteCode === code) ?? null;
 
         patchState(store, {
@@ -107,15 +137,20 @@ export const WorkspaceStore = signalStore(
     };
 
     const hydrateWorkspaces = async (): Promise<void> => {
+      const currentSelected = store.selectedWorkspace();
       patchState(store, {
         ...initialWorkspaceState,
+        selectedWorkspace: currentSelected,
         isLoading: true,
       });
 
       try {
-        const workspaces = await firstValueFrom(workspaceService.getWorkspaces());
+        const workspaces = await fetchWorkspaces();
+        const savedId = StorageUtils.get<string>(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+        const selected = savedId ? (workspaces.find(w => w.id === savedId) ?? null) : null;
         patchState(store, {
           workspaces,
+          selectedWorkspace: selected,
           isLoading: false,
           error: null,
         });
@@ -147,7 +182,7 @@ export const WorkspaceStore = signalStore(
           return true;
         }
 
-        patchState(store, { isJoining: false, error: mapJoinErrorMessage(error) });
+        patchState(store, { isJoining: false, error: mapWorkspaceErrorMessage(error) });
         return false;
       }
     };
@@ -163,6 +198,33 @@ export const WorkspaceStore = signalStore(
 
       async retry(): Promise<void> {
         await hydrateInvite(store.inviteCode());
+      },
+
+      setSearchQuery(query: string): void {
+        patchState(store, { searchQuery: query });
+      },
+
+      async createWorkspace(name: string): Promise<boolean> {
+        return mutateWorkspace(workspaceService.createWorkspace({ name }), created => ({
+          workspaces: [...store.workspaces(), created],
+        }));
+      },
+
+      async updateWorkspace(id: string, request: UpdateWorkspaceRequest): Promise<boolean> {
+        return mutateWorkspace(workspaceService.updateWorkspace(id, request), updated => ({
+          workspaces: store.workspaces().map(w => (w.id === id ? updated : w)),
+        }));
+      },
+
+      async deleteWorkspace(id: string): Promise<boolean> {
+        const wasSelected = store.selectedWorkspace()?.id === id;
+        return mutateWorkspace(workspaceService.deleteWorkspace(id), () => {
+          if (wasSelected) StorageUtils.remove(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+          return {
+            workspaces: store.workspaces().filter(w => w.id !== id),
+            selectedWorkspace: wasSelected ? null : store.selectedWorkspace(),
+          };
+        });
       },
 
       async copyInviteLink(): Promise<boolean> {
@@ -194,7 +256,8 @@ export const WorkspaceStore = signalStore(
 
       async selectWorkspace(workspace: Workspace): Promise<void> {
         patchState(store, { selectedWorkspace: workspace });
-        await router.navigate(buildWorkspacePath(ROUTES.WORKSPACE.CHAT));
+        StorageUtils.set(STORAGE_KEYS.SELECTED_WORKSPACE_ID, workspace.id);
+        await router.navigate(buildWorkspacePath(ROUTES.WORKSPACE.LIST));
       },
 
       clearError(): void {

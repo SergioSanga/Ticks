@@ -16,14 +16,14 @@ export const isAlreadyMemberError = (error: unknown): boolean => {
   return ALREADY_MEMBER_SIGNALS.some(signal => message.includes(signal));
 };
 
-export const mapJoinErrorMessage = (error: unknown): string => {
+export const mapWorkspaceErrorMessage = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 404) {
       return 'No pudimos encontrar este workspace con el código proporcionado.';
     }
 
-    return error.error?.message ?? error.message ?? 'No pudimos cargar la invitación.';
+    return error.error?.message ?? error.message ?? 'Ocurrió un error inesperado.';
   }
 
-  return 'No pudimos cargar la invitación.';
+  return 'Ocurrió un error inesperado.';
 };

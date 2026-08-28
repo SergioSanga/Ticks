@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants';
-import { Workspace, WorkspaceInvite } from '../../../models';
+import { UpdateWorkspaceRequest, Workspace, WorkspaceInvite } from '../../../models';
 
 export interface CreateWorkspaceRequest {
   name: string;
@@ -27,6 +27,21 @@ export class WorkspaceService {
 
   getWorkspaces(): Observable<Workspace[]> {
     return this.http.get<Workspace[]>(this.buildUrl(API_ENDPOINTS.WORKSPACES.ROOT));
+  }
+
+  getWorkspaceById(id: string): Observable<Workspace> {
+    return this.http.get<Workspace>(this.buildUrl(`${API_ENDPOINTS.WORKSPACES.BY_ID}/${id}`));
+  }
+
+  updateWorkspace(id: string, request: UpdateWorkspaceRequest): Observable<Workspace> {
+    return this.http.patch<Workspace>(
+      this.buildUrl(`${API_ENDPOINTS.WORKSPACES.BY_ID}/${id}`),
+      request
+    );
+  }
+
+  deleteWorkspace(id: string): Observable<void> {
+    return this.http.delete<void>(this.buildUrl(`${API_ENDPOINTS.WORKSPACES.BY_ID}/${id}`));
   }
 
   getWorkspaceByInviteCode(code: string): Observable<WorkspaceInvite> {

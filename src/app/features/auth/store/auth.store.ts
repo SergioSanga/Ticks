@@ -211,7 +211,11 @@ export const AuthStore = signalStore(
           if (!token) return;
 
           try {
-            const user = await firstValueFrom(authService.getMe());
+            const response = await firstValueFrom(authService.getMe());
+            const user: User = {
+              ...response,
+              status: (response.status?.toLowerCase() as UserStatus) ?? UserStatus.ONLINE,
+            };
             patchState(store, { user, isAuthenticated: true });
           } catch {
             patchState(store, initialAuthState);

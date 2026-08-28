@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { WorkspaceStore } from '../../store/workspace.store';
-import { WorkspaceService } from '../../services/workspace.service';
+import { AuthStore } from '../../../auth/store/auth.store';
 import { JoinComponent } from './join.component';
 
 describe('JoinComponent', () => {
@@ -13,6 +14,7 @@ describe('JoinComponent', () => {
     TestBed.configureTestingModule({
       imports: [JoinComponent],
       providers: [
+        provideHttpClient(),
         {
           provide: ActivatedRoute,
           useValue: {
@@ -26,11 +28,8 @@ describe('JoinComponent', () => {
           },
         },
         {
-          provide: WorkspaceService,
-          useValue: {
-            getWorkspaceByInviteCode: jest.fn(),
-            joinWorkspace: jest.fn(),
-          },
+          provide: AuthStore,
+          useValue: { logout: jest.fn().mockResolvedValue(undefined) },
         },
       ],
     });

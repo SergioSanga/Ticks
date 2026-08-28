@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { WelcomeComponent } from './welcome.component';
+import { AuthStore } from '../../../auth/store/auth.store';
 
 describe('WelcomeComponent', () => {
   let router: Router;
@@ -8,7 +10,14 @@ describe('WelcomeComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [WelcomeComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        {
+          provide: AuthStore,
+          useValue: { logout: jest.fn().mockResolvedValue(undefined) },
+        },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);

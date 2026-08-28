@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { WorkspaceService } from '../../services/workspace.service';
+import { AuthStore } from '../../../auth/store/auth.store';
 import { CreateWorkspaceComponent } from './create-workspace.component';
 
 describe('CreateWorkspaceComponent', () => {
@@ -15,7 +17,15 @@ describe('CreateWorkspaceComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [CreateWorkspaceComponent],
-      providers: [provideRouter([]), { provide: WorkspaceService, useValue: workspaceService }],
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        { provide: WorkspaceService, useValue: workspaceService },
+        {
+          provide: AuthStore,
+          useValue: { logout: jest.fn().mockResolvedValue(undefined) },
+        },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);

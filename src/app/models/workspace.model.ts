@@ -11,6 +11,11 @@ export interface Workspace {
   updatedAt: Date;
 }
 
+export interface UpdateWorkspaceRequest {
+  name?: string;
+  icon?: string;
+}
+
 export interface WorkspaceInvite {
   id: string;
   name: string;

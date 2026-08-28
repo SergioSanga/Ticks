@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   REMEMBER_ME: 'remember_me',
   THEME: 'theme',
   LOCALE: 'locale',
+  SELECTED_WORKSPACE_ID: 'selected_workspace_id',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

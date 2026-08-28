@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 import { ButtonComponent } from '@shared/components/button';
+import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../store/workspace.store';
 
 @Component({
@@ -16,6 +17,7 @@ import { WorkspaceStore } from '../../store/workspace.store';
 export class JoinComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authStore = inject(AuthStore);
   readonly store = inject(WorkspaceStore);
 
   ngOnInit(): void {
@@ -42,5 +44,9 @@ export class JoinComponent implements OnInit {
 
   onContinue(): void {
     void this.store.continueToChat();
+  }
+
+  onLogout(): void {
+    void this.authStore.logout();
   }
 }
