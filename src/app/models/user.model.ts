@@ -5,6 +5,8 @@ export interface User {
   name: string;
   avatarUrl?: string;
   status: UserStatus;
+  roleName?: string;
+  phone?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -20,4 +22,12 @@ export interface UserProfile extends User {
   bio?: string;
   timezone?: string;
   locale?: string;
+}
+
+export interface UpdateUsernameRequest {
+  username: string;
+}
+
+export interface UpdateStatusRequest {
+  status: UserStatus;
 }

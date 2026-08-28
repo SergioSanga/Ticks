@@ -1,17 +1,17 @@
 {
-  "/api/v1/auth": {
+  "/api/auth": {
     "target": "http://localhost:8080",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
-  "/api/v1/users": {
+  "/api/users": {
     "target": "http://localhost:8080",
     "secure": false,
     "changeOrigin": true,
     "logLevel": "debug"
   },
-  "/api/v1/workspaces": {
+  "/api/workspaces": {
     "target": "http://localhost:8080",
     "secure": false,
     "changeOrigin": true,

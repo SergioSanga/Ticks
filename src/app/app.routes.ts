@@ -21,6 +21,20 @@ export const routes: Routes = [
       import('./features/workspace/pages/welcome/welcome.component').then(m => m.WelcomeComponent),
   },
   {
+    path: ROUTES.PROFILE,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/pages/profile/profile.component').then(m => m.ProfileComponent),
+  },
+  {
+    path: ROUTES.SETTINGS,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/settings/pages/settings/settings.component').then(
+        m => m.SettingsComponent
+      ),
+  },
+  {
     path: ROUTES.WORKSPACE.ROOT,
     canActivate: [authGuard],
     loadChildren: () =>
