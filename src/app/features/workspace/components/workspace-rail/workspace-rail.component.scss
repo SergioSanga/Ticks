@@ -1,15 +1,13 @@
-@use '../../../../../styles/themes/variables' as vars;
-
 :host {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: vars.$spacing-xs;
+  gap: var(--syn-space-1);
   width: 56px;
   flex-shrink: 0;
   padding: 14px 0;
-  background: vars.$dark-bg;
-  border-right: 1px solid rgba(vars.$dark-text-primary, 0.04);
+  background: var(--syn-canvas);
+  border-right: 1px solid var(--syn-border-subtle);
 }
 
 .rail {
@@ -19,20 +17,20 @@
     justify-content: center;
     width: 40px;
     height: 40px;
-    margin-bottom: vars.$spacing-sm;
-    border-radius: vars.$border-radius-lg;
-    background: vars.$primary-color;
-    color: vars.$dark-text-primary;
+    margin-bottom: var(--syn-space-2);
+    border-radius: var(--syn-radius-lg);
+    background: var(--syn-pulse);
+    color: white;
     font-weight: 700;
-    font-size: vars.$font-size-18;
-    box-shadow: 0 8px 20px -6px rgba(vars.$primary-color, 0.5);
+    font-size: 18px;
+    box-shadow: 0 8px 20px -6px oklch(0.56 0.19 248 / 0.5);
   }
 
   &__nav {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: vars.$spacing-xs;
+    gap: var(--syn-space-1);
   }
 
   &__item {
@@ -45,25 +43,25 @@
     border: none;
     border-radius: 10px;
     background: transparent;
-    color: rgba(vars.$dark-text-primary, 0.45);
+    color: var(--syn-graphite-muted);
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: all 0.15s var(--syn-ease);
 
     i {
-      font-size: vars.$font-size-lg;
+      font-size: 20px;
       width: 20px;
       height: 20px;
     }
 
     &:hover {
-      background: rgba(vars.$dark-text-primary, 0.05);
-      color: rgba(vars.$dark-text-primary, 0.75);
+      background: var(--syn-panel-muted);
+      color: var(--syn-graphite);
     }
 
     &--active,
     &--active:hover {
-      background: rgba(vars.$primary-color, 0.18);
-      color: vars.$primary-color;
+      background: var(--syn-pulse-soft);
+      color: var(--syn-pulse);
     }
   }
 
@@ -78,10 +76,10 @@
     height: 16px;
     padding: 0 4px;
     border-radius: 8px;
-    border: 2px solid vars.$dark-bg;
-    background: vars.$error-color;
-    color: vars.$dark-text-primary;
-    font-size: vars.$font-size-9;
+    border: 2px solid var(--syn-canvas);
+    background: var(--syn-danger);
+    color: white;
+    font-size: 9px;
     font-weight: 700;
   }
 
@@ -91,6 +89,6 @@
     border: none;
     background: transparent;
     cursor: pointer;
-    --avatar-ring: #{vars.$dark-bg};
+    --avatar-ring: var(--syn-canvas);
   }
 }

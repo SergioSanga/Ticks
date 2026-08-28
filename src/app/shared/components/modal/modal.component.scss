@@ -29,18 +29,10 @@
 }
 
 .modal__header h2 {
-  margin: var(--syn-space-1) 0 0;
+  margin: 0;
   font-family: var(--syn-font-display);
   font-size: 1.25rem;
   line-height: 1.2;
-}
-
-.modal__eyebrow {
-  color: var(--syn-pulse-strong);
-  font-family: var(--syn-font-data);
-  font-size: 0.625rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
 }
 
 .modal__body {

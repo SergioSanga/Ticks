@@ -15,7 +15,7 @@ interface Translations {
   providedIn: 'root',
 })
 export class I18nService {
-  private currentLang = signal<Language>('en');
+  private currentLang = signal<Language>(this.getStoredLanguage());
   private translations = signal<Translations>({});
   private translationsSubject = new BehaviorSubject<Translations>({});
 
@@ -27,6 +27,7 @@ export class I18nService {
   }
 
   setLanguage(lang: Language): void {
+    this.currentLang.set(lang);
     this.loadTranslations(lang);
     this.storeLanguage(lang);
   }

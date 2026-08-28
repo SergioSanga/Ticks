@@ -14,6 +14,9 @@
         </svg>
       </button>
       <h1 class="create-workspace__title">Crear workspace</h1>
+      <button type="button" class="create-workspace__logout" (click)="onLogout()">
+        Cerrar sesión
+      </button>
     </header>
 
     <section class="create-workspace__card">
@@ -29,14 +32,6 @@
             [value]="workspaceName()"
             (input)="onNameInput($event)"
           />
-        </div>
-
-        <div class="create-workspace__field">
-          <p class="create-workspace__label">Logo del workspace</p>
-          <div class="create-workspace__logo-row">
-            <div class="create-workspace__avatar">{{ initial() }}</div>
-            <button type="button" class="create-workspace__upload">Subir logo</button>
-          </div>
         </div>
 
         @if (error()) {
