@@ -6,8 +6,6 @@
 @use './styles/syncro/primitives';
 @use './styles/syncro/surfaces';
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
 * {
   margin: 0;
   padding: 0;
@@ -17,7 +15,7 @@
 html,
 body {
   height: 100%;
-  font-family: 'Inter', sans-serif;
+  font-family: var(--syn-font-interface);
 }
 
 ::-webkit-scrollbar {

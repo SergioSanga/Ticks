@@ -1,0 +1,80 @@
+<main class="workspace-select">
+  <header class="workspace-select__header">
+    <div class="workspace-select__user">
+      <div class="workspace-select__avatar">{{ userInitials() }}</div>
+      <span class="workspace-select__name">{{ userName() }}</span>
+    </div>
+    <button type="button" class="workspace-select__logout" (click)="onLogout()">
+      Cerrar sesión
+    </button>
+  </header>
+
+  <div class="workspace-select__container">
+    <section class="workspace-select__hero">
+      <h1 class="workspace-select__title">Seleccionar un workspace</h1>
+      <p class="workspace-select__subtitle">Elegir el workspace al que se desea acceder</p>
+    </section>
+
+    @if (isLoading()) {
+      <div class="workspace-select__state">
+        <p class="workspace-select__state-copy">Cargando tus workspaces...</p>
+      </div>
+    } @else if (error()) {
+      <div class="workspace-select__state workspace-select__state--error">
+        <h2 class="workspace-select__state-title">No pudimos cargar tus workspaces</h2>
+        <p class="workspace-select__state-copy">{{ error() }}</p>
+        <app-button type="button" variant="secondary" (click)="onRetry()"> Reintentar </app-button>
+      </div>
+    } @else if (hasWorkspaces()) {
+      <div class="workspace-select__grid">
+        @for (workspace of workspaces(); track workspace.id) {
+          <button
+            type="button"
+            class="workspace-select__item"
+            (click)="onSelectWorkspace(workspace.id)"
+          >
+            <div class="workspace-select__avatar workspace-select__avatar--workspace">
+              {{ workspace.name.trim().charAt(0).toUpperCase() || 'W' }}
+            </div>
+
+            <div class="workspace-select__body">
+              <p class="workspace-select__workspace-name">{{ workspace.name }}</p>
+              <p class="workspace-select__meta">
+                <span class="workspace-select__members-icon" aria-hidden="true">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                </span>
+                {{ workspace.memberCount ?? 0 }} miembros
+              </p>
+            </div>
+
+            <span
+              class="workspace-select__role"
+              [class.workspace-select__role--owner]="getWorkspaceRole(workspace) === 'Owner'"
+            >
+              {{ getWorkspaceRole(workspace) }}
+            </span>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="workspace-select__state">
+        <h2 class="workspace-select__state-title">Todavía no tienes workspaces</h2>
+        <p class="workspace-select__state-copy">
+          Crea uno nuevo o únete con una invitación para empezar.
+        </p>
+      </div>
+    }
+  </div>
+</main>

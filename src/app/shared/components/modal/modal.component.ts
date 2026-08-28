@@ -9,7 +9,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 })
 export class ModalComponent {
   readonly open = input(false);
-  readonly title = input('Nueva tarea');
+  readonly title = input('Modal');
   readonly closed = output<void>();
   readonly confirmed = output<void>();
 }
