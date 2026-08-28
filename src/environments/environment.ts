@@ -1,6 +1,6 @@
 export const environment = {
   production: false,
-  apiUrl: '/api/v1',
+  apiUrl: '/api',
   wsUrl: 'ws://localhost:8080',
   appName: 'Ticks',
   version: '1.0.0',
