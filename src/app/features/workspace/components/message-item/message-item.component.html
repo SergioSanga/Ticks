@@ -28,7 +28,7 @@
     @for (segment of segments(); track $index) {
       @switch (segment.kind) {
         @case (SegmentKind.Mention) {
-          <span class="message__mention">{{ segment.value }}</span>
+          <span class="syn-link syn-link--mention message__mention">{{ segment.value }}</span>
         }
         @case (SegmentKind.Bold) {
           <strong>{{ segment.value }}</strong>
@@ -40,7 +40,7 @@
     }
 
     @if (message().threadCount; as threadCount) {
-      <button type="button" class="message__thread">
+      <button type="button" class="syn-badge syn-badge--thread message__thread">
         <i class="syn-icon-dm" aria-hidden="true"></i>
         <span>{{ threadCount }}</span>
       </button>
@@ -52,8 +52,8 @@
       @for (reaction of reactions; track reaction.emoji) {
         <button
           type="button"
-          class="message__reaction"
-          [class.message__reaction--active]="reaction.reacted"
+          class="syn-tag message__reaction"
+          [class.syn-tag--active]="reaction.reacted"
         >
           <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
           <span class="message__reaction-count">{{ reaction.count }}</span>
@@ -61,7 +61,7 @@
       }
       <button
         type="button"
-        class="message__reaction message__reaction--add"
+        class="syn-tag message__reaction message__reaction--add"
         aria-label="Añadir reacción"
       >
         <span class="message__reaction-add" aria-hidden="true">😊</span>

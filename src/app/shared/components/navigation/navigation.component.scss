@@ -55,6 +55,10 @@
   color: var(--syn-graphite);
 }
 
+.syn-navigation--muted {
+  color: var(--syn-graphite-muted);
+}
+
 .syn-navigation--active {
   background: var(--syn-pulse-soft);
   color: var(--syn-graphite);
@@ -107,6 +111,31 @@
   color: var(--syn-relay-strong);
 }
 
+.syn-navigation__avatar--relay {
+  background: var(--syn-relay-soft);
+  color: var(--syn-relay-strong);
+}
+
+.syn-navigation__avatar--pulse {
+  background: var(--syn-pulse-soft);
+  color: var(--syn-pulse-strong);
+}
+
+.syn-navigation__avatar--go {
+  background: var(--syn-go-soft);
+  color: var(--syn-go-strong);
+}
+
+.syn-navigation__avatar--risk {
+  background: var(--syn-risk-soft);
+  color: var(--syn-risk-strong);
+}
+
+.syn-navigation__avatar--danger {
+  background: var(--syn-danger-soft);
+  color: var(--syn-danger);
+}
+
 .syn-navigation__initials {
   font-size: 0.5625rem;
   font-weight: 700;
@@ -129,6 +158,10 @@
 
 .syn-navigation__status--away {
   background: var(--syn-risk);
+}
+
+.syn-navigation__status--dnd {
+  background: var(--syn-danger);
 }
 
 .syn-navigation__status--offline {

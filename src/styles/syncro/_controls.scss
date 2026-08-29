@@ -8,7 +8,7 @@
   border: 1px solid transparent;
   border-radius: var(--syn-radius-md);
   background: var(--syn-pulse);
-  color: white;
+  color: var(--syn-on-accent);
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1;
@@ -69,6 +69,32 @@
   min-width: 2.75rem;
   height: 2.75rem;
   padding: 0;
+}
+
+.syn-button--icon-md,
+.syn-button--icon-sm,
+.syn-button--icon-xs {
+  padding: 0;
+  min-height: 0;
+  border-radius: var(--syn-radius-md);
+}
+
+.syn-button--icon-md {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
+}
+
+.syn-button--icon-sm {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+}
+
+.syn-button--icon-xs {
+  width: 1.625rem;
+  min-width: 1.625rem;
+  height: 1.625rem;
 }
 
 .syn-button--small {
@@ -296,6 +322,23 @@
 .syn-toggle__input:disabled ~ .syn-toggle__desc,
 .syn-toggle__input:disabled ~ .syn-toggle__text {
   opacity: 0.4;
+}
+
+.syn-input--bare {
+  width: auto;
+  min-height: 0;
+  padding: 6px var(--syn-space-1);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--syn-text-lg);
+}
+
+.syn-input--bare:hover,
+.syn-input--bare:focus {
+  border: none;
+  background: transparent;
+  box-shadow: none;
 }
 
 .syn-search {

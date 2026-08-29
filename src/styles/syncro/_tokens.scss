@@ -13,6 +13,7 @@
   --syn-neutral-900: oklch(0.17 0.038 255);
   --syn-blue-50: oklch(0.96 0.025 248);
   --syn-blue-100: oklch(0.91 0.055 248);
+  --syn-blue-400: oklch(0.7 0.14 255);
   --syn-blue-500: oklch(0.56 0.19 248);
   --syn-blue-600: oklch(0.49 0.19 248);
   --syn-blue-700: oklch(0.41 0.16 248);
@@ -20,18 +21,22 @@
   --syn-violet-500: oklch(0.58 0.16 292);
   --syn-violet-700: oklch(0.43 0.13 292);
   --syn-green-50: oklch(0.96 0.03 155);
+  --syn-green-400: oklch(0.78 0.14 158);
   --syn-green-500: oklch(0.64 0.15 155);
   --syn-green-700: oklch(0.42 0.115 155);
   --syn-amber-50: oklch(0.97 0.04 82);
+  --syn-amber-400: oklch(0.83 0.16 84);
   --syn-amber-500: oklch(0.76 0.14 82);
   --syn-amber-800: oklch(0.4 0.09 70);
   --syn-red-50: oklch(0.96 0.025 24);
+  --syn-red-400: oklch(0.71 0.16 24);
   --syn-red-600: oklch(0.52 0.19 24);
   --syn-canvas: var(--syn-neutral-50);
   --syn-panel: var(--syn-neutral-0);
   --syn-panel-muted: var(--syn-neutral-100);
   --syn-panel-inset: oklch(0.95 0.009 255);
   --syn-overlay: var(--syn-neutral-0);
+  --syn-on-accent: var(--syn-neutral-0);
   --syn-graphite: var(--syn-neutral-900);
   --syn-graphite-secondary: var(--syn-neutral-700);
   --syn-graphite-tertiary: var(--syn-neutral-500);
@@ -56,9 +61,22 @@
   --syn-border: oklch(0.17 0.038 255 / 0.1);
   --syn-border-strong: oklch(0.17 0.038 255 / 0.18);
   --syn-focus: oklch(0.56 0.19 248 / 0.24);
+  --syn-shadow-sm: 0 1px 2px 0 oklch(0.17 0.038 255 / 0.05);
+  --syn-shadow-md:
+    0 4px 6px -1px oklch(0.17 0.038 255 / 0.1), 0 2px 4px -2px oklch(0.17 0.038 255 / 0.1);
+  --syn-shadow-lg: 0 8px 24px oklch(0.17 0.038 255 / 0.08);
   --syn-font-display: Bahnschrift, 'DIN Alternate', 'Arial Narrow', sans-serif;
   --syn-font-interface: Aptos, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --syn-font-data: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --syn-text-3xs: 0.5625rem;
+  --syn-text-2xs: 0.625rem;
+  --syn-text-xs: 0.6875rem;
+  --syn-text-sm: 0.75rem;
+  --syn-text-md: 0.8125rem;
+  --syn-text-lg: 0.875rem;
+  --syn-text-xl: 1rem;
+  --syn-text-2xl: 1.125rem;
+  --syn-text-3xl: 1.25rem;
   --syn-space-1: 0.25rem;
   --syn-space-2: 0.5rem;
   --syn-space-3: 0.75rem;
@@ -78,4 +96,7 @@
   --syn-z-sidebar: 30;
   --syn-z-modal: 50;
   --syn-z-toast: 70;
+  --syn-rail-width: 3.5rem;
+  --syn-sidebar-width: 15.5rem;
+  --syn-header-height: 3.25rem;
 }

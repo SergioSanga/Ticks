@@ -1,5 +1,3 @@
-@use '../../../../../styles/themes/variables' as vars;
-
 :host {
   display: flex;
   height: 100vh;
@@ -11,5 +9,5 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
-  background: vars.$dark-bg-tertiary;
+  background: var(--syn-canvas);
 }

@@ -1,10 +1,12 @@
-<div class="rail__brand">{{ workspace().initial }}</div>
+<span class="syn-logo rail__brand" [title]="workspace().name">
+  <img class="syn-logo__mark" src="assets/images/logo/ticks-logo.png" alt="Syncro" />
+</span>
 
 <nav class="rail__nav">
   @for (item of items(); track item.id) {
     <button
       type="button"
-      class="rail__item"
+      class="syn-button syn-button--ghost syn-button--icon-md rail__item"
       [class.rail__item--active]="item.id === activeId()"
       [title]="item.label"
       [attr.aria-label]="item.label"
@@ -13,7 +15,7 @@
     >
       <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
       @if (item.badge) {
-        <span class="rail__badge">{{ item.badge }}</span>
+        <span class="syn-badge syn-badge--notification rail__badge">{{ item.badge }}</span>
       }
     </button>
   }

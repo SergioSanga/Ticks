@@ -1,2 +1,2 @@
 export { NavigationComponent } from './navigation.component';
-export type { NavigationItem, NavigationItemStatus } from './navigation.model';
+export type { NavigationItem, NavigationItemColor, NavigationItemStatus } from './navigation.model';

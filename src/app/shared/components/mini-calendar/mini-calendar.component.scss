@@ -72,7 +72,7 @@
 
 .mini-calendar__day--current {
   background: var(--syn-graphite);
-  color: white;
+  color: var(--syn-on-accent);
 }
 
 .mini-calendar__day--current:hover {

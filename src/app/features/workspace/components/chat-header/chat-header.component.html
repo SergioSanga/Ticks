@@ -1,49 +1,46 @@
-<div class="chat-header__channel">
-  <span class="chat-header__icon">
-    <i [class]="channel().isPrivate ? 'syn-icon-lock' : 'syn-icon-hash'" aria-hidden="true"></i>
-  </span>
-  <span class="chat-header__meta">
-    <span class="chat-header__name">{{ channel().name }}</span>
-    <span class="chat-header__description">{{ channel().description }}</span>
-  </span>
-</div>
+<app-header
+  variant="channel"
+  [icon]="channel().isPrivate ? 'lock' : 'hash'"
+  [title]="channel().name"
+  [subtitle]="channel().description"
+>
+  <div class="chat-header__actions" headerActions>
+    @for (item of primaryActions; track item.id) {
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-sm chat-header__btn"
+        [title]="item.label"
+        [attr.aria-label]="item.label"
+        (click)="action.emit(item.id)"
+      >
+        <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
+        @if (item.badge) {
+          <span class="syn-badge syn-badge--accent chat-header__badge">{{ item.badge }}</span>
+        }
+      </button>
+    }
 
-<div class="chat-header__actions">
-  @for (item of primaryActions; track item.id) {
-    <button
-      type="button"
-      class="chat-header__btn"
-      [title]="item.label"
-      [attr.aria-label]="item.label"
-      (click)="action.emit(item.id)"
-    >
-      <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
-      @if (item.badge) {
-        <span class="chat-header__badge">{{ item.badge }}</span>
-      }
-    </button>
-  }
+    <span class="syn-divider syn-divider--vertical chat-header__divider"></span>
 
-  <span class="chat-header__divider"></span>
-
-  <div class="chat-header__members">
-    <div class="chat-header__avatars">
-      @for (member of channel().members; track member.initials) {
-        <app-avatar [initials]="member.initials" [color]="member.color" [size]="20" />
-      }
+    <div class="chat-header__members">
+      <div class="syn-avatar-group chat-header__avatars">
+        @for (member of channel().members; track member.initials) {
+          <app-avatar [initials]="member.initials" [color]="member.color" [size]="20" />
+        }
+      </div>
+      <span class="chat-header__count">{{ channel().memberCount }}</span>
     </div>
-    <span class="chat-header__count">{{ channel().memberCount }}</span>
-  </div>
 
-  @for (item of secondaryActions; track item.id) {
-    <button
-      type="button"
-      class="chat-header__btn"
-      [title]="item.label"
-      [attr.aria-label]="item.label"
-      (click)="action.emit(item.id)"
-    >
-      <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
-    </button>
-  }
-</div>
+    @for (item of secondaryActions; track item.id) {
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-sm chat-header__btn"
+        [title]="item.label"
+        [attr.aria-label]="item.label"
+        (click)="action.emit(item.id)"
+      >
+        <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+</app-header>

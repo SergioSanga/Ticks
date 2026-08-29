@@ -15,7 +15,7 @@
   border: 2px solid var(--syn-canvas);
   border-radius: var(--syn-radius-round);
   background: var(--syn-danger);
-  color: white;
+  color: var(--syn-on-accent);
   font-size: 0.625rem;
   box-sizing: content-box;
 }
@@ -26,7 +26,7 @@
   padding: 0 var(--syn-space-1);
   border-radius: var(--syn-radius-round);
   background: var(--syn-pulse);
-  color: white;
+  color: var(--syn-on-accent);
   font-size: 0.625rem;
 }
 
@@ -54,7 +54,7 @@
   padding: 0 var(--syn-space-1);
   border-radius: var(--syn-radius-round);
   background: var(--syn-danger);
-  color: white;
+  color: var(--syn-on-accent);
   font-size: 0.6875rem;
 }
 
@@ -63,7 +63,7 @@
   padding: 2px var(--syn-space-2);
   border-radius: var(--syn-radius-round);
   background: var(--syn-pulse);
-  color: white;
+  color: var(--syn-on-accent);
   font-size: 0.6875rem;
 }
 
@@ -213,7 +213,7 @@
   width: 36px;
   height: 42px;
   border-radius: 5px;
-  color: white;
+  color: var(--syn-on-accent);
   font-weight: 700;
   font-size: 9px;
   flex-shrink: 0;
@@ -226,19 +226,19 @@
 }
 
 .syn-file-ext--pdf {
-  background: linear-gradient(135deg, #f87171, #dc2626);
+  background: linear-gradient(135deg, var(--syn-red-400), var(--syn-red-600));
 }
 
 .syn-file-ext--xls {
-  background: linear-gradient(135deg, #34d399, #10b981);
+  background: linear-gradient(135deg, var(--syn-green-400), var(--syn-green-500));
 }
 
 .syn-file-ext--skt {
-  background: linear-gradient(135deg, #fbbf24, var(--syn-amber-800));
+  background: linear-gradient(135deg, var(--syn-amber-400), var(--syn-amber-800));
 }
 
 .syn-file-ext--doc {
-  background: linear-gradient(135deg, #60a5fa, var(--syn-blue-700));
+  background: linear-gradient(135deg, var(--syn-blue-400), var(--syn-blue-700));
 }
 
 .syn-skeleton {

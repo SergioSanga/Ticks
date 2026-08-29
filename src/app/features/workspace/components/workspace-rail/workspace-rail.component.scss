@@ -3,27 +3,18 @@
   flex-direction: column;
   align-items: center;
   gap: var(--syn-space-1);
-  width: 56px;
+  width: var(--syn-rail-width);
   flex-shrink: 0;
-  padding: 14px 0;
-  background: var(--syn-canvas);
+  padding: var(--syn-space-3) 0;
+  background: var(--syn-panel-inset);
   border-right: 1px solid var(--syn-border-subtle);
+  --avatar-ring: var(--syn-panel-inset);
 }
 
 .rail {
+  // tamano del logo: .syn-logo
   &__brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
     margin-bottom: var(--syn-space-2);
-    border-radius: var(--syn-radius-lg);
-    background: var(--syn-pulse);
-    color: white;
-    font-weight: 700;
-    font-size: 18px;
-    box-shadow: 0 8px 20px -6px oklch(0.56 0.19 248 / 0.5);
   }
 
   &__nav {
@@ -33,54 +24,29 @@
     gap: var(--syn-space-1);
   }
 
+  // tamano, fondo, color y hover: .syn-button--ghost + .syn-button--icon-md
   &__item {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 10px;
-    background: transparent;
-    color: var(--syn-graphite-muted);
-    cursor: pointer;
-    transition: all 0.15s var(--syn-ease);
 
     i {
-      font-size: 20px;
+      font-size: var(--syn-text-3xl);
       width: 20px;
       height: 20px;
-    }
-
-    &:hover {
-      background: var(--syn-panel-muted);
-      color: var(--syn-graphite);
     }
 
     &--active,
     &--active:hover {
       background: var(--syn-pulse-soft);
-      color: var(--syn-pulse);
+      color: var(--syn-pulse-strong);
     }
   }
 
+  // forma y color: .syn-badge--notification
   &__badge {
     position: absolute;
     top: 2px;
     right: 2px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    border: 2px solid var(--syn-canvas);
-    background: var(--syn-danger);
-    color: white;
-    font-size: 9px;
-    font-weight: 700;
+    border-color: var(--syn-panel-inset);
   }
 
   &__profile {
@@ -89,6 +55,5 @@
     border: none;
     background: transparent;
     cursor: pointer;
-    --avatar-ring: var(--syn-canvas);
   }
 }

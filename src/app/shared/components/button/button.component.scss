@@ -21,7 +21,7 @@
 
   &--primary {
     background-color: var(--syn-pulse);
-    color: white;
+    color: var(--syn-on-accent);
     box-shadow: 0 4px 12px -2px oklch(0.56 0.19 248 / 0.1);
 
     &:hover:not(:disabled) {
@@ -32,7 +32,7 @@
 
   &--secondary {
     background-color: var(--syn-go);
-    color: white;
+    color: var(--syn-on-accent);
 
     &:hover:not(:disabled) {
       background-color: var(--syn-go-strong);
@@ -41,7 +41,7 @@
 
   &--danger {
     background-color: var(--syn-danger);
-    color: white;
+    color: var(--syn-on-accent);
 
     &:hover:not(:disabled) {
       background-color: oklch(0.46 0.19 24);
