@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { AvatarComponent } from '../avatar/avatar.component';
+import { HeaderComponent } from '../../../../shared/components/header';
 import {
   ChannelHeader,
   ChatHeaderAction,
@@ -10,7 +11,7 @@ import {
   selector: 'app-chat-header',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, HeaderComponent],
   templateUrl: './chat-header.component.html',
   styleUrl: './chat-header.component.scss',
   host: { class: 'chat-header' },

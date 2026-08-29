@@ -7,36 +7,20 @@
   <i class="syn-icon-chevron-down sidebar__workspace-chevron" aria-hidden="true"></i>
 </button>
 
-<div class="sidebar__search">
-  <i class="syn-icon-search" aria-hidden="true"></i>
+<div class="syn-search syn-search--sm sidebar__search">
+  <i class="syn-icon-search syn-search__icon" aria-hidden="true"></i>
   <span class="sidebar__search-label">Buscar</span>
   <kbd class="sidebar__search-key">Ctrl K</kbd>
 </div>
 
 <div class="sidebar__scroll">
-  @for (section of sections(); track section.title) {
-    <p class="sidebar__section-label">{{ section.title }}</p>
-
-    @for (channel of section.channels; track channel.id) {
-      <button
-        type="button"
-        class="sidebar__channel"
-        [class.sidebar__channel--active]="channel.id === activeChannelId()"
-        [class.sidebar__channel--muted]="channel.muted"
-        [class.sidebar__channel--unread]="channel.unreadCount"
-        (click)="selectChannel.emit(channel.id)"
-      >
-        <i
-          class="sidebar__channel-icon"
-          [class]="channel.isPrivate ? 'syn-icon-lock' : 'syn-icon-hash'"
-          aria-hidden="true"
-        ></i>
-        <span class="sidebar__channel-name">{{ channel.name }}</span>
-        @if (channel.unreadCount) {
-          <span class="sidebar__badge">{{ channel.unreadCount }}</span>
-        }
-      </button>
-    }
+  @for (section of navigationSections(); track section.title) {
+    <app-navigation
+      [heading]="section.title"
+      [items]="section.items"
+      [active]="activeChannelId()"
+      (selected)="selectChannel.emit($event)"
+    />
   }
 
   <button type="button" class="sidebar__add" (click)="addChannel.emit()">
@@ -44,17 +28,11 @@
     <span>Añadir canal</span>
   </button>
 
-  <p class="sidebar__section-label">Mensajes directos</p>
-
-  @for (dm of directMessages(); track dm.id) {
-    <button type="button" class="sidebar__dm" (click)="selectDirectMessage.emit(dm.id)">
-      <app-avatar [initials]="dm.initials" [color]="dm.color" [status]="dm.status" [size]="24" />
-      <span class="sidebar__dm-name">{{ dm.name }}</span>
-      @if (dm.unreadCount) {
-        <span class="sidebar__badge">{{ dm.unreadCount }}</span>
-      }
-    </button>
-  }
+  <app-navigation
+    heading="Mensajes directos"
+    [items]="directMessageItems()"
+    (selected)="selectDirectMessage.emit($event)"
+  />
 
   <button type="button" class="sidebar__add" (click)="addMember.emit()">
     <i class="syn-icon-plus" aria-hidden="true"></i>

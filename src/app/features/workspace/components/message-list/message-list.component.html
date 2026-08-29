@@ -1,6 +1,6 @@
 @for (group of groups(); track group.id) {
-  <div class="message-list__divider">
-    <span class="message-list__divider-label">{{ group.label }}</span>
+  <div class="syn-divider syn-divider--labeled message-list__divider">
+    <span class="syn-divider__label message-list__divider-label">{{ group.label }}</span>
   </div>
 
   @for (message of group.messages; track message.id) {

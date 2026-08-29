@@ -8,50 +8,47 @@
 }
 
 <div class="composer__box">
-  <div class="composer__toolbar">
-    @for (tool of formatTools; track tool.label) {
-      <button
-        type="button"
-        class="composer__tool"
-        [title]="tool.label"
-        [attr.aria-label]="tool.label"
-      >
-        <span
-          class="composer__symbol"
-          [class.composer__symbol--bold]="tool.modifier === 'bold'"
-          [class.composer__symbol--italic]="tool.modifier === 'italic'"
-          [class.composer__symbol--strike]="tool.modifier === 'strike'"
-          [class.composer__symbol--mono]="tool.modifier === 'mono'"
-          >{{ tool.symbol }}</span
-        >
-      </button>
-    }
-  </div>
+  <app-toolbar [commands]="formatCommands" />
 
   <div class="composer__row">
     <div class="composer__attach">
-      <button type="button" class="composer__tool" title="Añadir" aria-label="Añadir">
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+        title="Añadir"
+        aria-label="Añadir"
+      >
         <i class="syn-icon-plus" aria-hidden="true"></i>
       </button>
       <button
         type="button"
-        class="composer__tool"
+        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
         title="Adjuntar archivo"
         aria-label="Adjuntar archivo"
       >
         <i class="syn-icon-files" aria-hidden="true"></i>
       </button>
-      <button type="button" class="composer__tool" title="Imagen" aria-label="Imagen">
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+        title="Imagen"
+        aria-label="Imagen"
+      >
         <i class="syn-icon-file-preview" aria-hidden="true"></i>
       </button>
-      <button type="button" class="composer__tool" title="Emoji" aria-label="Emoji">
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+        title="Emoji"
+        aria-label="Emoji"
+      >
         <span class="composer__emoji">😊</span>
       </button>
     </div>
 
     <input
       #input
-      class="composer__input"
+      class="syn-input syn-input--bare composer__input"
       [value]="text()"
       [placeholder]="'Mensaje a #' + channelName()"
       aria-label="Escribe un mensaje"
@@ -59,14 +56,18 @@
       (keyup.enter)="submit()"
     />
 
-    <button type="button" class="composer__tool" title="Audio" aria-label="Mensaje de audio">
-      <span class="composer__emoji">🎙️</span>
+    <button
+      type="button"
+      class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+      title="Audio"
+      aria-label="Mensaje de audio"
+    >
+      <i class="syn-icon-mic" aria-hidden="true"></i>
     </button>
 
     <button
       type="button"
-      class="composer__send"
-      [class.composer__send--active]="text().trim()"
+      class="syn-button syn-button--icon-sm composer__send"
       [disabled]="!text().trim()"
       aria-label="Enviar mensaje"
       (click)="submit()"

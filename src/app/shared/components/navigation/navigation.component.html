@@ -29,7 +29,7 @@
           @if (item.icon) {
             <span [class]="'syn-navigation__icon syn-icon-' + item.icon" aria-hidden="true"></span>
           } @else if (item.initials) {
-            <span class="syn-navigation__avatar">
+            <span class="syn-navigation__avatar" [class]="avatarClass(item)">
               <span class="syn-navigation__initials">{{ item.initials }}</span>
               @if (item.status) {
                 <span

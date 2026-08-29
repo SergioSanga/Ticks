@@ -1,15 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-
-interface ComposerTool {
-  readonly symbol: string;
-  readonly modifier: string;
-  readonly label: string;
-}
+import { ToolbarComponent, ToolbarCommand } from '../../../../shared/components/toolbar';
 
 @Component({
   selector: 'app-message-composer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ToolbarComponent],
   templateUrl: './message-composer.component.html',
   styleUrl: './message-composer.component.scss',
   host: { class: 'composer' },
@@ -21,14 +17,14 @@ export class MessageComposerComponent {
 
   protected readonly text = signal('');
 
-  protected readonly formatTools: readonly ComposerTool[] = [
-    { symbol: 'B', modifier: 'bold', label: 'Negrita' },
-    { symbol: 'I', modifier: 'italic', label: 'Cursiva' },
-    { symbol: 'S', modifier: 'strike', label: 'Tachado' },
-    { symbol: '</>', modifier: 'mono', label: 'Código' },
-    { symbol: '❝', modifier: '', label: 'Cita' },
-    { symbol: '≡', modifier: '', label: 'Lista' },
-    { symbol: '1.', modifier: 'mono', label: 'Lista numerada' },
+  protected readonly formatCommands: (ToolbarCommand | '|')[] = [
+    { id: 'bold', glyph: 'B', style: 'bold', label: 'Negrita' },
+    { id: 'italic', glyph: 'I', style: 'italic', label: 'Cursiva' },
+    { id: 'strike', glyph: 'S', style: 'strike', label: 'Tachado' },
+    { id: 'code', glyph: '</>', style: 'code', label: 'Código' },
+    { id: 'quote', glyph: '❝', label: 'Cita' },
+    { id: 'list', glyph: '≡', label: 'Lista' },
+    { id: 'ordered-list', glyph: '1.', style: 'code', label: 'Lista numerada' },
   ];
 
   protected submit(): void {

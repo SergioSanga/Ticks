@@ -1,29 +1,26 @@
-@use '../../../../../styles/themes/variables' as vars;
-
 :host {
   display: flex;
   flex-direction: column;
-  width: 248px;
+  width: var(--syn-sidebar-width);
   flex-shrink: 0;
-  background: vars.$dark-bg-secondary;
-  border-right: 1px solid rgba(vars.$dark-text-primary, 0.04);
-  --avatar-ring: #{vars.$dark-bg-secondary};
+  background: var(--syn-panel-muted);
+  border-right: 1px solid var(--syn-border-subtle);
 }
 
 .sidebar {
   &__workspace {
     display: flex;
     align-items: center;
-    gap: vars.$spacing-sm;
-    padding: 14px vars.$spacing-md;
+    gap: var(--syn-space-2);
+    padding: var(--syn-space-3) var(--syn-space-4);
     border: none;
-    border-bottom: 1px solid rgba(vars.$dark-text-primary, 0.04);
+    border-bottom: 1px solid var(--syn-border-subtle);
     background: transparent;
     cursor: pointer;
     text-align: left;
 
     &:hover {
-      background: rgba(vars.$dark-text-primary, 0.03);
+      background: var(--syn-panel-inset);
     }
   }
 
@@ -33,11 +30,11 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border-radius: vars.$border-radius-md;
-    background: vars.$primary-color;
-    color: vars.$dark-text-primary;
+    border-radius: var(--syn-radius-md);
+    background: var(--syn-pulse);
+    color: var(--syn-on-accent);
     font-weight: 700;
-    font-size: vars.$font-size-sm;
+    font-size: var(--syn-text-lg);
   }
 
   &__workspace-meta {
@@ -48,161 +45,74 @@
   }
 
   &__workspace-name {
-    color: vars.$dark-text-primary;
+    color: var(--syn-graphite);
     font-weight: 600;
-    font-size: vars.$font-size-sm;
+    font-size: var(--syn-text-lg);
   }
 
   &__workspace-members {
-    color: rgba(vars.$dark-text-primary, 0.45);
-    font-size: vars.$font-size-11;
+    color: var(--syn-graphite-tertiary);
+    font-size: var(--syn-text-xs);
   }
 
   &__workspace-chevron {
-    color: rgba(vars.$dark-text-primary, 0.45);
+    color: var(--syn-graphite-tertiary);
   }
 
+  // flex, padding, borde, fondo y :focus-within: .syn-search
   &__search {
-    display: flex;
-    align-items: center;
-    gap: vars.$spacing-sm;
-    margin: 10px vars.$spacing-md;
-    padding: 6px 10px;
-    border-radius: 7px;
-    background: rgba(vars.$dark-text-primary, 0.04);
-    border: 1px solid rgba(vars.$dark-text-primary, 0.06);
-    color: rgba(vars.$dark-text-primary, 0.45);
+    width: auto;
+    margin: var(--syn-space-3) var(--syn-space-4);
+    color: var(--syn-graphite-tertiary);
 
     i {
-      font-size: vars.$font-size-md;
+      font-size: var(--syn-text-xl);
       width: 16px;
       height: 16px;
     }
   }
 
   &__search-label {
-    font-size: vars.$font-size-13;
+    font-size: var(--syn-text-md);
   }
 
   &__search-key {
     margin-left: auto;
     padding: 1px 5px;
-    border-radius: vars.$border-radius-sm;
-    background: rgba(vars.$dark-text-primary, 0.06);
-    font-size: vars.$font-size-10;
-    font-family: ui-monospace, monospace;
+    border-radius: var(--syn-radius-sm);
+    background: var(--syn-panel-inset);
+    font-size: var(--syn-text-2xs);
+    font-family: var(--syn-font-data);
   }
 
   &__scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 0 6px 16px;
-  }
-
-  &__section-label {
-    margin: 0;
-    padding: 12px 10px 4px;
-    color: rgba(vars.$dark-text-primary, 0.38);
-    font-size: vars.$font-size-11;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  &__channel,
-  &__dm {
-    display: flex;
-    align-items: center;
-    gap: vars.$spacing-sm;
-    width: 100%;
-    padding: 7px 10px;
-    border: none;
-    border-radius: vars.$border-radius-md;
-    background: transparent;
-    color: rgba(vars.$dark-text-primary, 0.72);
-    font-size: vars.$font-size-sm;
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.12s ease;
-
-    &:hover {
-      background: rgba(vars.$dark-text-primary, 0.04);
-    }
-  }
-
-  &__channel-icon {
-    flex-shrink: 0;
-    color: rgba(vars.$dark-text-primary, 0.45);
-    font-size: vars.$font-size-md;
-    width: 16px;
-    height: 16px;
-  }
-
-  &__channel-name,
-  &__dm-name {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__channel {
-    &--muted {
-      color: rgba(vars.$dark-text-primary, 0.42);
-    }
-
-    &--unread {
-      color: vars.$dark-text-primary;
-      font-weight: 600;
-    }
-
-    &--active,
-    &--active:hover {
-      background: rgba(vars.$primary-color, 0.25);
-      color: vars.$dark-text-primary;
-
-      .sidebar__channel-icon {
-        color: vars.$dark-text-primary;
-      }
-    }
-  }
-
-  &__badge {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    border-radius: 9px;
-    background: vars.$error-color;
-    color: vars.$dark-text-primary;
-    font-size: vars.$font-size-11;
-    font-weight: 700;
+    padding: 0 6px var(--syn-space-4);
   }
 
   &__add {
     display: flex;
     align-items: center;
-    gap: vars.$spacing-sm;
+    gap: var(--syn-space-2);
     width: 100%;
     padding: 6px 10px;
     border: none;
-    border-radius: vars.$border-radius-md;
+    border-radius: var(--syn-radius-md);
     background: transparent;
-    color: rgba(vars.$dark-text-primary, 0.38);
-    font-size: vars.$font-size-13;
+    color: var(--syn-graphite-muted);
+    font-size: var(--syn-text-md);
     text-align: left;
     cursor: pointer;
 
     i {
-      font-size: vars.$font-size-sm;
+      font-size: var(--syn-text-lg);
       width: 14px;
       height: 14px;
     }
 
     &:hover {
-      color: rgba(vars.$dark-text-primary, 0.6);
+      color: var(--syn-graphite-secondary);
     }
   }
 }

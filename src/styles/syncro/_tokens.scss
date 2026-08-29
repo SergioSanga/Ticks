@@ -32,6 +32,7 @@
   --syn-panel-muted: var(--syn-neutral-100);
   --syn-panel-inset: oklch(0.95 0.009 255);
   --syn-overlay: var(--syn-neutral-0);
+  --syn-on-accent: var(--syn-neutral-0);
   --syn-graphite: var(--syn-neutral-900);
   --syn-graphite-secondary: var(--syn-neutral-700);
   --syn-graphite-tertiary: var(--syn-neutral-500);
@@ -59,6 +60,15 @@
   --syn-font-display: Bahnschrift, 'DIN Alternate', 'Arial Narrow', sans-serif;
   --syn-font-interface: Aptos, 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
   --syn-font-data: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+  --syn-text-3xs: 0.5625rem;
+  --syn-text-2xs: 0.625rem;
+  --syn-text-xs: 0.6875rem;
+  --syn-text-sm: 0.75rem;
+  --syn-text-md: 0.8125rem;
+  --syn-text-lg: 0.875rem;
+  --syn-text-xl: 1rem;
+  --syn-text-2xl: 1.125rem;
+  --syn-text-3xl: 1.25rem;
   --syn-space-1: 0.25rem;
   --syn-space-2: 0.5rem;
   --syn-space-3: 0.75rem;
@@ -78,4 +88,7 @@
   --syn-z-sidebar: 30;
   --syn-z-modal: 50;
   --syn-z-toast: 70;
+  --syn-rail-width: 3.5rem;
+  --syn-sidebar-width: 15.5rem;
+  --syn-header-height: 3.25rem;
 }

@@ -1,88 +1,51 @@
-@use '../../../../../styles/themes/variables' as vars;
-
 :host {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: vars.$spacing-xs;
-  width: 56px;
+  gap: var(--syn-space-1);
+  width: var(--syn-rail-width);
   flex-shrink: 0;
-  padding: 14px 0;
-  background: vars.$dark-bg;
-  border-right: 1px solid rgba(vars.$dark-text-primary, 0.04);
+  padding: var(--syn-space-3) 0;
+  background: var(--syn-panel-inset);
+  border-right: 1px solid var(--syn-border-subtle);
+  --avatar-ring: var(--syn-panel-inset);
 }
 
 .rail {
   &__brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    margin-bottom: vars.$spacing-sm;
-    border-radius: vars.$border-radius-lg;
-    background: vars.$primary-color;
-    color: vars.$dark-text-primary;
-    font-weight: 700;
-    font-size: vars.$font-size-18;
-    box-shadow: 0 8px 20px -6px rgba(vars.$primary-color, 0.5);
+    margin-bottom: var(--syn-space-2);
   }
 
   &__nav {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: vars.$spacing-xs;
+    gap: var(--syn-space-1);
   }
 
+  // tamano, fondo, color y hover: .syn-button--icon-md
   &__item {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 10px;
-    background: transparent;
-    color: rgba(vars.$dark-text-primary, 0.45);
-    cursor: pointer;
-    transition: all 0.15s ease;
 
     i {
-      font-size: vars.$font-size-lg;
+      font-size: var(--syn-text-3xl);
       width: 20px;
       height: 20px;
     }
 
-    &:hover {
-      background: rgba(vars.$dark-text-primary, 0.05);
-      color: rgba(vars.$dark-text-primary, 0.75);
-    }
-
     &--active,
     &--active:hover {
-      background: rgba(vars.$primary-color, 0.18);
-      color: vars.$primary-color;
+      background: var(--syn-pulse-soft);
+      color: var(--syn-pulse-strong);
     }
   }
 
+  // forma y color: .syn-badge--notification
   &__badge {
     position: absolute;
     top: 2px;
     right: 2px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    border: 2px solid vars.$dark-bg;
-    background: vars.$error-color;
-    color: vars.$dark-text-primary;
-    font-size: vars.$font-size-9;
-    font-weight: 700;
+    border-color: var(--syn-panel-inset);
   }
 
   &__profile {
@@ -91,6 +54,5 @@
     border: none;
     background: transparent;
     cursor: pointer;
-    --avatar-ring: #{vars.$dark-bg};
   }
 }
