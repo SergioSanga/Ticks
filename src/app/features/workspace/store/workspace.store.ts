@@ -1,0 +1,268 @@
+import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { firstValueFrom, Observable } from 'rxjs';
+import { ROUTES, STORAGE_KEYS } from '../../../core/constants';
+import { UpdateWorkspaceRequest, Workspace, WorkspaceInvite } from '../../../models';
+import { StorageUtils } from '../../../utils/storage.utils';
+import { WorkspaceService } from '../services/workspace.service';
+import {
+  buildInviteUrl,
+  formatMemberCountLabel,
+  isAlreadyMemberError,
+  mapWorkspaceErrorMessage,
+} from '../utils/join.utils';
+
+export type CopyState = 'idle' | 'copied' | 'error';
+
+export interface WorkspaceState {
+  workspaces: Workspace[];
+  selectedWorkspace: Workspace | null;
+  workspace: WorkspaceInvite | null;
+  inviteCode: string | null;
+  isLoading: boolean;
+  isJoining: boolean;
+  isJoined: boolean;
+  isAlreadyMember: boolean;
+  error: string | null;
+  copyState: CopyState;
+  searchQuery: string;
+}
+
+export const initialWorkspaceState: WorkspaceState = {
+  workspaces: [],
+  selectedWorkspace: null,
+  workspace: null,
+  inviteCode: null,
+  isLoading: true,
+  isJoining: false,
+  isJoined: false,
+  isAlreadyMember: false,
+  error: null,
+  copyState: 'idle',
+  searchQuery: '',
+};
+
+const COPY_RESET_DELAY_MS = 1500;
+
+const buildWorkspacePath = (...segments: string[]): string[] => [
+  `/${ROUTES.WORKSPACE.ROOT}`,
+  ...segments,
+];
+
+export const WorkspaceStore = signalStore(
+  { providedIn: 'root' },
+  withState(initialWorkspaceState),
+  withComputed(store => ({
+    hasWorkspaces: computed(() => store.workspaces().length > 0),
+    filteredWorkspaces: computed(() => {
+      const query = store.searchQuery().toLowerCase();
+      if (!query) return store.workspaces();
+      return store.workspaces().filter(w => w.name.toLowerCase().includes(query));
+    }),
+    workspaceInitial: computed(() => {
+      const name = store.workspace()?.name ?? '';
+      return name.trim().charAt(0).toUpperCase() || 'W';
+    }),
+    selectedWorkspaceInitial: computed(() => {
+      const name = store.selectedWorkspace()?.name ?? '';
+      return name.trim().charAt(0).toUpperCase() || 'W';
+    }),
+    inviteUrl: computed(() => buildInviteUrl(store.inviteCode())),
+    memberCountLabel: computed(() => formatMemberCountLabel(store.workspace()?.memberCount)),
+    canContinue: computed(() => store.isJoined()),
+  })),
+  withMethods((store, workspaceService = inject(WorkspaceService), router = inject(Router)) => {
+    const setErrorState = (error: unknown): void => {
+      patchState(store, {
+        error: mapWorkspaceErrorMessage(error),
+        isLoading: false,
+      });
+    };
+
+    const mutateWorkspace = async <T>(
+      operation: Observable<T>,
+      onSuccess: (result: T) => Partial<WorkspaceState>
+    ): Promise<boolean> => {
+      try {
+        const result = await firstValueFrom(operation);
+        patchState(store, { ...onSuccess(result), error: null });
+        return true;
+      } catch (error) {
+        patchState(store, { error: mapWorkspaceErrorMessage(error) });
+        return false;
+      }
+    };
+
+    const fetchInviteData = async (code: string): Promise<WorkspaceInvite> => {
+      return firstValueFrom(workspaceService.getWorkspaceByInviteCode(code));
+    };
+
+    const fetchWorkspaces = async (): Promise<Workspace[]> => {
+      return firstValueFrom(workspaceService.getWorkspaces());
+    };
+
+    const hydrateInvite = async (code: string | null): Promise<void> => {
+      if (!code) {
+        patchState(store, {
+          ...initialWorkspaceState,
+          isLoading: false,
+          error: 'No se encontró un código de invitación válido.',
+        });
+        return;
+      }
+
+      patchState(store, {
+        ...initialWorkspaceState,
+        inviteCode: code,
+        isLoading: true,
+      });
+
+      try {
+        const workspace = await fetchInviteData(code);
+        const workspaces = await fetchWorkspaces();
+        const selectedWorkspace = workspaces.find(item => item.inviteCode === code) ?? null;
+
+        patchState(store, {
+          workspace,
+          workspaces,
+          selectedWorkspace,
+          isLoading: false,
+          isJoined: Boolean(selectedWorkspace),
+          error: null,
+        });
+      } catch (error) {
+        setErrorState(error);
+      }
+    };
+
+    const hydrateWorkspaces = async (): Promise<void> => {
+      const currentSelected = store.selectedWorkspace();
+      patchState(store, {
+        ...initialWorkspaceState,
+        selectedWorkspace: currentSelected,
+        isLoading: true,
+      });
+
+      try {
+        const workspaces = await fetchWorkspaces();
+        const savedId = StorageUtils.get<string>(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+        const selected = savedId ? (workspaces.find(w => w.id === savedId) ?? null) : null;
+        patchState(store, {
+          workspaces,
+          selectedWorkspace: selected,
+          isLoading: false,
+          error: null,
+        });
+      } catch (error) {
+        setErrorState(error);
+      }
+    };
+
+    const executeJoin = async (): Promise<boolean> => {
+      const code = store.inviteCode();
+      if (!code || store.isJoining()) {
+        return false;
+      }
+
+      patchState(store, { isJoining: true, error: null });
+
+      try {
+        await firstValueFrom(workspaceService.joinWorkspace(code));
+        patchState(store, { isJoining: false, isJoined: true });
+        return true;
+      } catch (error) {
+        if (isAlreadyMemberError(error)) {
+          patchState(store, {
+            isJoining: false,
+            isJoined: true,
+            isAlreadyMember: true,
+            error: null,
+          });
+          return true;
+        }
+
+        patchState(store, { isJoining: false, error: mapWorkspaceErrorMessage(error) });
+        return false;
+      }
+    };
+
+    return {
+      async loadWorkspaces(): Promise<void> {
+        await hydrateWorkspaces();
+      },
+
+      async loadInvite(code: string | null): Promise<void> {
+        await hydrateInvite(code);
+      },
+
+      async retry(): Promise<void> {
+        await hydrateInvite(store.inviteCode());
+      },
+
+      setSearchQuery(query: string): void {
+        patchState(store, { searchQuery: query });
+      },
+
+      async createWorkspace(name: string): Promise<boolean> {
+        return mutateWorkspace(workspaceService.createWorkspace({ name }), created => ({
+          workspaces: [...store.workspaces(), created],
+        }));
+      },
+
+      async updateWorkspace(id: string, request: UpdateWorkspaceRequest): Promise<boolean> {
+        return mutateWorkspace(workspaceService.updateWorkspace(id, request), updated => ({
+          workspaces: store.workspaces().map(w => (w.id === id ? updated : w)),
+        }));
+      },
+
+      async deleteWorkspace(id: string): Promise<boolean> {
+        const wasSelected = store.selectedWorkspace()?.id === id;
+        return mutateWorkspace(workspaceService.deleteWorkspace(id), () => {
+          if (wasSelected) StorageUtils.remove(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+          return {
+            workspaces: store.workspaces().filter(w => w.id !== id),
+            selectedWorkspace: wasSelected ? null : store.selectedWorkspace(),
+          };
+        });
+      },
+
+      async copyInviteLink(): Promise<boolean> {
+        const url = store.inviteUrl();
+        if (!url || !navigator.clipboard?.writeText) {
+          patchState(store, { copyState: 'error' });
+          return false;
+        }
+
+        try {
+          await navigator.clipboard.writeText(url);
+          patchState(store, { copyState: 'copied' });
+          window.setTimeout(() => patchState(store, { copyState: 'idle' }), COPY_RESET_DELAY_MS);
+          return true;
+        } catch {
+          patchState(store, { copyState: 'error' });
+          return false;
+        }
+      },
+
+      async joinWorkspace(): Promise<boolean> {
+        return executeJoin();
+      },
+
+      async continueToChat(): Promise<void> {
+        if (!store.isJoined()) return;
+        await router.navigate(buildWorkspacePath(ROUTES.WORKSPACE.CHAT));
+      },
+
+      async selectWorkspace(workspace: Workspace): Promise<void> {
+        patchState(store, { selectedWorkspace: workspace });
+        StorageUtils.set(STORAGE_KEYS.SELECTED_WORKSPACE_ID, workspace.id);
+        await router.navigate(buildWorkspacePath(ROUTES.WORKSPACE.LIST));
+      },
+
+      clearError(): void {
+        patchState(store, { error: null });
+      },
+    };
+  })
+);

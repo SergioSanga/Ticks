@@ -14,10 +14,15 @@ export const API_ENDPOINTS = {
     PROFILE: '/users/profile',
     ME: '/users/me',
     CHECK_USERNAME: '/users/check-username',
+    ME_USERNAME: '/users/me/username',
     ME_PASSWORD: '/users/me/password',
+    ME_STATUS: '/users/me/status',
   },
   WORKSPACES: {
     ROOT: '/workspaces',
     CREATE: '/workspaces',
+    BY_ID: '/workspaces',
+    INVITE: '/workspaces/invite',
+    JOIN: '/workspaces/join',
   },
 } as const;

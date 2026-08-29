@@ -35,6 +35,11 @@
                 "glob": "**/*",
                 "input": "public"
               },
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets"
+              },
               "src/manifest.webmanifest"
             ],
             "styles": [
@@ -120,6 +125,12 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              }
+              ,
+              {
+                "glob": "**/*",
+                "input": "src/assets",
+                "output": "assets"
               }
             ],
             "styles": [

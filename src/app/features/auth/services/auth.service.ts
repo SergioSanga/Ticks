@@ -14,6 +14,8 @@ import {
   RefreshTokenRequest,
   ResetChallengeResponse,
   ResetPasswordRequest,
+  UpdateStatusRequest,
+  UpdateUsernameRequest,
   VerifyResetCodeRequest,
   UsernameAvailabilityResponse,
   User,
@@ -81,6 +83,14 @@ export class AuthService {
 
   changePassword(request: ChangePasswordRequest): Observable<void> {
     return this.http.patch<void>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_PASSWORD}`, request);
+  }
+
+  updateUsername(request: UpdateUsernameRequest): Observable<User> {
+    return this.http.patch<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_USERNAME}`, request);
+  }
+
+  updateStatus(request: UpdateStatusRequest): Observable<User> {
+    return this.http.patch<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_STATUS}`, request);
   }
 
   getMe(): Observable<User> {

@@ -103,6 +103,8 @@ export enum ChatHeaderAction {
   Search = 'search',
   Info = 'info',
   More = 'more',
+  Profile = 'profile',
+  Settings = 'settings',
 }
 
 export interface ChatHeaderActionItem {

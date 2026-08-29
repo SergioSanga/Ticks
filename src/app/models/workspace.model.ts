@@ -1,11 +1,26 @@
 export interface Workspace {
   id: string;
   name: string;
+  slug?: string;
   description?: string;
   icon?: string;
+  inviteCode?: string;
+  memberCount?: number;
   ownerId: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface UpdateWorkspaceRequest {
+  name?: string;
+  icon?: string;
+}
+
+export interface WorkspaceInvite {
+  id: string;
+  name: string;
+  icon?: string;
+  memberCount: number;
 }
 
 export interface Channel {

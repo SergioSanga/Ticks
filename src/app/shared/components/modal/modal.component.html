@@ -9,10 +9,7 @@
       (keydown.escape)="closed.emit()"
     >
       <header class="modal__header">
-        <div>
-          <span class="modal__eyebrow">SPRINT 14</span>
-          <h2>{{ title() }}</h2>
-        </div>
+        <h2>{{ title() }}</h2>
         <button
           class="syn-button syn-button--ghost syn-button--icon"
           type="button"
@@ -23,34 +20,10 @@
         </button>
       </header>
       <div class="modal__body">
-        <label class="syn-field">
-          <span class="syn-field__label">Título</span>
-          <input class="syn-input" value="Preparar handoff de analítica" />
-        </label>
-        <div class="modal__row">
-          <label class="syn-field">
-            <span class="syn-field__label">Prioridad</span>
-            <select class="syn-select">
-              <option>Media</option>
-              <option>Alta</option>
-              <option>Baja</option>
-            </select>
-          </label>
-          <label class="syn-field">
-            <span class="syn-field__label">Fecha</span>
-            <input class="syn-input syn-data" type="date" value="2026-08-21" />
-          </label>
-        </div>
-        <label class="syn-field">
-          <span class="syn-field__label">Contexto</span>
-          <textarea class="syn-textarea" placeholder="Añade el resultado esperado"></textarea>
-        </label>
+        <ng-content />
       </div>
       <footer class="modal__footer">
-        <button class="syn-button syn-button--secondary" type="button" (click)="closed.emit()">
-          Cancelar
-        </button>
-        <button class="syn-button" type="button" (click)="confirmed.emit()">Crear tarea</button>
+        <ng-content select="[modalFooter]" />
       </footer>
     </section>
   </div>

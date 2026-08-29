@@ -13,7 +13,7 @@
 />
 
 <main class="chat">
-  <app-chat-header [channel]="channelHeader" />
+  <app-chat-header [channel]="channelHeader" (action)="onHeaderAction($event)" />
   <app-message-list [groups]="groups" [currentUserName]="currentUserName" />
   <app-message-composer [channelName]="channelHeader.name" [typingUserName]="typingUserName" />
 </main>

@@ -12,6 +12,7 @@
 }
 
 .rail {
+  // tamano del logo: .syn-logo
   &__brand {
     margin-bottom: var(--syn-space-2);
   }
@@ -23,7 +24,7 @@
     gap: var(--syn-space-1);
   }
 
-  // tamano, fondo, color y hover: .syn-button--icon-md
+  // tamano, fondo, color y hover: .syn-button--ghost + .syn-button--icon-md
   &__item {
     position: relative;
 

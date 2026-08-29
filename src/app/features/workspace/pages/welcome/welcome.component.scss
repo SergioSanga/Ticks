@@ -34,6 +34,25 @@
     }
   }
 
+  &__logout {
+    position: fixed;
+    top: 0;
+    right: 0;
+    background: none;
+    border: none;
+    color: var(--syn-graphite-secondary);
+    font-family: var(--syn-font-display);
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    padding: var(--syn-space-4) var(--syn-space-6);
+    transition: color 150ms var(--syn-ease);
+
+    &:hover {
+      color: var(--syn-graphite);
+    }
+  }
+
   &__container {
     position: relative;
     z-index: 1;
