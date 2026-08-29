@@ -228,7 +228,7 @@
 
 .syn-table__action-btn--warn:hover:not(:disabled) {
   background: var(--syn-risk);
-  color: white;
+  color: var(--syn-on-accent);
 }
 
 .syn-table__action-btn--ghost {
@@ -246,7 +246,7 @@
 .syn-table__action-btn--success {
   background: var(--syn-go);
   border: none;
-  color: white;
+  color: var(--syn-on-accent);
 }
 
 .syn-table__action-btn--success:hover:not(:disabled) {
@@ -256,7 +256,7 @@
 .syn-table__action-btn--primary {
   background: var(--syn-pulse);
   border: none;
-  color: white;
+  color: var(--syn-on-accent);
 }
 
 .syn-table__action-btn--primary:hover:not(:disabled) {

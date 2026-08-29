@@ -21,7 +21,7 @@
   height: 32px;
   border-radius: var(--syn-radius-round);
   background: var(--syn-pulse);
-  color: white;
+  color: var(--syn-on-accent);
   border: none;
   cursor: pointer;
   flex-shrink: 0;
@@ -124,7 +124,7 @@
   padding: 2px var(--syn-space-1);
   border-radius: var(--syn-radius-sm);
   background: oklch(0.17 0.038 255 / 0.6);
-  color: white;
+  color: var(--syn-on-accent);
   font-size: 0.625rem;
   font-variant-numeric: tabular-nums;
 }

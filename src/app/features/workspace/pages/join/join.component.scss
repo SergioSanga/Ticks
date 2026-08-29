@@ -2,8 +2,8 @@
   display: block;
   min-height: 100vh;
   background:
-    radial-gradient(circle at top right, rgba(51, 102, 255, 0.14), transparent 28rem),
-    radial-gradient(circle at bottom left, rgba(216, 227, 251, 0.8), transparent 22rem),
+    radial-gradient(circle at top right, color-mix(in oklch, var(--syn-pulse) 14%, transparent), transparent 28rem),
+    radial-gradient(circle at bottom left, color-mix(in oklch, var(--syn-pulse-soft) 80%, transparent), transparent 22rem),
     var(--syn-canvas);
 }
 
@@ -88,7 +88,7 @@
     border: 1px solid var(--syn-border-subtle);
     border-radius: var(--syn-radius-xl);
     background: var(--syn-panel);
-    box-shadow: 0 8px 24px rgba(30, 41, 59, 0.06);
+    box-shadow: var(--syn-shadow-lg);
   }
 
   &__card-head {
@@ -192,7 +192,7 @@
     padding: var(--syn-space-3);
     border: 1px solid var(--syn-border-subtle);
     border-radius: var(--syn-radius-lg);
-    background: rgba(239, 244, 255, 0.65);
+    background: color-mix(in oklch, var(--syn-pulse-soft) 65%, transparent);
   }
 
   &__invite-icon {
@@ -283,7 +283,7 @@
   }
 
   &__state--error {
-    background: rgba(248, 250, 252, 0.9);
+    background: color-mix(in oklch, var(--syn-canvas) 90%, transparent);
   }
 
   &__state-title {

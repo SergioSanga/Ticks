@@ -73,7 +73,7 @@
     background: var(--syn-panel);
     border-radius: var(--syn-radius-lg);
     border: 1px solid var(--syn-border-subtle);
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    box-shadow: var(--syn-shadow-sm);
     padding: var(--syn-space-6);
 
     @media (min-width: 640px) {
@@ -108,7 +108,7 @@
     border: 1px solid var(--syn-border-subtle);
     border-radius: var(--syn-radius-lg);
     padding: var(--syn-space-3) var(--syn-space-4);
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    box-shadow: var(--syn-shadow-sm);
     transition:
       border-color 200ms var(--syn-ease),
       box-shadow 200ms var(--syn-ease);
