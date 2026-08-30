@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AvatarComponent } from '../avatar/avatar.component';
 import {
   MemberAvatar,
@@ -11,7 +12,7 @@ import {
   selector: 'app-workspace-rail',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, RouterLink, RouterLinkActive],
   templateUrl: './workspace-rail.component.html',
   styleUrl: './workspace-rail.component.scss',
   host: { class: 'rail' },
@@ -22,6 +23,5 @@ export class WorkspaceRailComponent {
   readonly activeId = input.required<RailDestination>();
   readonly profile = input.required<MemberAvatar>();
 
-  readonly select = output<RailDestination>();
   readonly openProfile = output<void>();
 }

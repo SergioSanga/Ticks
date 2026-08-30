@@ -1,0 +1,316 @@
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+/>
+
+<app-channel-filter-sidebar
+  [workspaceName]="railWorkspace().name"
+  [workspaceInitial]="railWorkspace().initial"
+  [filters]="filters()"
+  [activeFilter]="channelsStore.filter()"
+  [searchQuery]="channelsStore.searchQuery()"
+  (filterSelected)="onFilterSelected($event)"
+  (searchChanged)="onSearchChanged($event)"
+  (createChannel)="openCreateModal()"
+/>
+
+<main class="channels-main">
+  <header class="channels-main__topbar">
+    <div class="channels-main__topbar-spacer"></div>
+    <div class="channels-main__topbar-actions">
+      <button type="button" class="channels-main__icon-btn" aria-label="Configuración">
+        <i class="syn-icon-settings" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="channels-main__icon-btn" aria-label="Notificaciones">
+        <i class="syn-icon-bell" aria-hidden="true"></i>
+      </button>
+      <div class="channels-main__user">
+        <div class="channels-main__user-avatar">{{ profile().initials }}</div>
+        <div class="channels-main__user-info">
+          <span class="channels-main__user-name">{{ userName() }}</span>
+          <span class="channels-main__user-status">
+            <span class="channels-main__status-dot"></span>
+            Activo
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="channels-main__content">
+    <div class="channels-main__header">
+      <div class="channels-main__header-lead">
+        <div class="channels-main__header-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1 class="channels-main__title">Canales</h1>
+          <p class="channels-main__subtitle">Gestiona los canales de tu workspace</p>
+        </div>
+      </div>
+      <div class="channels-main__header-actions">
+        <app-button (click)="openCreateModal()">
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+          Crear canal
+        </app-button>
+      </div>
+    </div>
+
+    @if (channelsStore.isLoading()) {
+      <div class="channels-main__loading">
+        <span class="channels-main__loading-spinner"></span>
+        Cargando canales...
+      </div>
+    } @else if (channelsStore.filteredChannels().length === 0) {
+      <div class="channels-main__empty">
+        <p>No se encontraron canales</p>
+      </div>
+    } @else {
+      <div class="channels-main__table-container">
+        <table class="channels-main__table">
+          <thead>
+            <tr class="channels-main__table-header">
+              <th class="channels-main__table-header-cell">Canal</th>
+              <th class="channels-main__table-header-cell">Descripción</th>
+              <th class="channels-main__table-header-cell">Miembros</th>
+              <th class="channels-main__table-header-cell">Tipo</th>
+              <th class="channels-main__table-header-cell channels-main__table-header-cell--right">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody class="channels-main__table-body">
+            @for (channel of channelsStore.filteredChannels(); track channel.id) {
+              <tr class="channels-main__table-row">
+                <td class="channels-main__table-cell">
+                  <div class="channels-main__channel-name">
+                    @if (channel.isPrivate) {
+                      <i class="syn-icon-lock channels-main__channel-icon" aria-hidden="true"></i>
+                    } @else {
+                      <span class="channels-main__channel-hash">#</span>
+                    }
+                    <span class="channels-main__channel-name-text">{{ channel.name }}</span>
+                    @if (channel.isJoined) {
+                      <button
+                        type="button"
+                        class="channels-main__channel-favorite"
+                        [class.channels-main__channel-favorite--active]="channel.isFavorite"
+                        [attr.aria-label]="
+                          channel.isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'
+                        "
+                        (click)="onToggleFavorite(channel); $event.stopPropagation()"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          [attr.fill]="channel.isFavorite ? 'currentColor' : 'none'"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linejoin="round"
+                        >
+                          <polygon
+                            points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                          ></polygon>
+                        </svg>
+                      </button>
+                    }
+                    @if (channel.isJoined) {
+                      <span class="channels-main__badge channels-main__badge--success">Unido</span>
+                    }
+                  </div>
+                </td>
+                <td class="channels-main__table-cell channels-main__table-cell--muted">
+                  {{ channel.description }}
+                </td>
+                <td class="channels-main__table-cell">
+                  <div class="channels-main__members">
+                    <i class="syn-icon-users channels-main__members-icon" aria-hidden="true"></i>
+                    {{ channel.memberCount }}
+                  </div>
+                </td>
+                <td class="channels-main__table-cell">
+                  @if (channel.isPrivate) {
+                    <span class="channels-main__badge channels-main__badge--warning">Privado</span>
+                  } @else {
+                    <span class="channels-main__badge channels-main__badge--info">Público</span>
+                  }
+                </td>
+                <td class="channels-main__table-cell channels-main__table-cell--right">
+                  <div class="channels-main__actions">
+                    @if (channel.isJoined) {
+                      <button
+                        class="channels-main__action-btn channels-main__action-btn--edit"
+                        (click)="onEditChannel(channel)"
+                      >
+                        <i class="syn-icon-edit" aria-hidden="true"></i>
+                        Editar
+                      </button>
+                      <button
+                        class="channels-main__action-btn channels-main__action-btn--danger"
+                        (click)="onLeaveChannel(channel)"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                          <polyline points="16 17 21 12 16 7"></polyline>
+                          <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        Salir
+                      </button>
+                      <button
+                        class="channels-main__action-btn-icon channels-main__action-btn-icon--danger"
+                        (click)="onDeleteChannel(channel)"
+                      >
+                        <i class="syn-icon-trash" aria-hidden="true"></i>
+                      </button>
+                    } @else {
+                      <button
+                        class="channels-main__action-btn channels-main__action-btn--primary"
+                        (click)="onJoinChannel(channel)"
+                      >
+                        <i class="syn-icon-plus" aria-hidden="true"></i>
+                        Unirse
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</main>
+
+<app-modal
+  [open]="createModal().open"
+  title="Crear canal"
+  (closed)="closeCreateModal()"
+  (confirmed)="confirmCreate()"
+>
+  <label class="channels-main__field">
+    <span class="channels-main__field-label">Nombre del canal</span>
+    <input
+      class="channels-main__field-input"
+      type="text"
+      placeholder="ej: mi-equipo"
+      [value]="createModal().name"
+      (input)="onCreateNameInput($event)"
+    />
+  </label>
+  <label class="channels-main__field">
+    <span class="channels-main__field-label">Descripción (opcional)</span>
+    <input
+      class="channels-main__field-input"
+      type="text"
+      placeholder="Descripción breve del canal"
+      [value]="createModal().description"
+      (input)="onCreateDescriptionInput($event)"
+    />
+  </label>
+  <label class="channels-main__checkbox">
+    <input type="checkbox" [checked]="createModal().isPrivate" (change)="onCreatePrivateToggle()" />
+    <span>Canal privado</span>
+  </label>
+  @if (createModal().error; as err) {
+    <p class="channels-main__error">{{ err }}</p>
+  }
+  <div class="channels-main__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeCreateModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="createModal().name.trim().length < 2 || createModal().loading"
+      (click)="confirmCreate()"
+    >
+      Crear
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="editModal().open"
+  title="Editar canal"
+  (closed)="closeEditModal()"
+  (confirmed)="saveEdit()"
+>
+  <label class="channels-main__field">
+    <span class="channels-main__field-label">Nombre del canal</span>
+    <input
+      class="channels-main__field-input"
+      type="text"
+      placeholder="ej: mi-equipo"
+      [value]="editModal().name"
+      (input)="onEditNameInput($event)"
+    />
+  </label>
+  <label class="channels-main__field">
+    <span class="channels-main__field-label">Descripción (opcional)</span>
+    <input
+      class="channels-main__field-input"
+      type="text"
+      placeholder="Descripción breve del canal"
+      [value]="editModal().description"
+      (input)="onEditDescriptionInput($event)"
+    />
+  </label>
+  <label class="channels-main__checkbox">
+    <input type="checkbox" [checked]="editModal().isPrivate" (change)="onEditPrivateToggle()" />
+    <span>Canal privado</span>
+  </label>
+  <div class="channels-main__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeEditModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="editModal().name.trim().length < 2 || editModal().loading"
+      (click)="saveEdit()"
+    >
+      Guardar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="leaveModal().open"
+  title="Salir del canal"
+  (closed)="closeLeaveModal()"
+  (confirmed)="confirmLeave()"
+>
+  @if (leaveModal().data; as channel) {
+    <p class="channels-main__delete-text">
+      ¿Estás seguro de que quieres salir del canal
+      <strong>«{{ channel.name }}»</strong>?
+    </p>
+  }
+  <div class="channels-main__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeLeaveModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="leaveModal().loading" (click)="confirmLeave()">
+      Salir
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteModal().open"
+  title="Eliminar canal"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (deleteModal().data; as channel) {
+    <p class="channels-main__delete-text">
+      ¿Estás seguro de que quieres eliminar el canal
+      <strong>«{{ channel.name }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  <div class="channels-main__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-toast [visible]="toastVisible()" [message]="toastMessage()" />

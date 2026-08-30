@@ -1,0 +1,64 @@
+<div class="channel-sidebar__header">
+  <span class="channel-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
+  <div class="channel-sidebar__workspace-meta">
+    <span class="channel-sidebar__workspace-name">{{ workspaceName() }}</span>
+  </div>
+</div>
+
+<div class="channel-sidebar__search">
+  <i class="syn-icon-search channel-sidebar__search-icon" aria-hidden="true"></i>
+  <input
+    class="channel-sidebar__search-input"
+    type="text"
+    placeholder="Filtrar canales"
+    [value]="searchQuery()"
+    (input)="onSearchInput($event)"
+  />
+</div>
+
+<div class="channel-sidebar__filters">
+  @for (filter of filters(); track filter.id) {
+    <button
+      type="button"
+      class="channel-sidebar__filter"
+      [class.channel-sidebar__filter--active]="filter.id === activeFilter()"
+      (click)="onFilterClick(filter.id)"
+    >
+      <div class="channel-sidebar__filter-content">
+        @switch (filter.icon) {
+          @case ('hash') {
+            <span class="channel-sidebar__filter-icon-hash">#</span>
+          }
+          @case ('star') {
+            <svg
+              class="channel-sidebar__filter-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              ></polygon>
+            </svg>
+          }
+          @case ('check') {
+            <i class="syn-icon-check channel-sidebar__filter-icon" aria-hidden="true"></i>
+          }
+          @case ('lock') {
+            <i class="syn-icon-lock channel-sidebar__filter-icon" aria-hidden="true"></i>
+          }
+        }
+        <span class="channel-sidebar__filter-label">{{ filter.label }}</span>
+      </div>
+      <span class="channel-sidebar__filter-count">{{ filter.count }}</span>
+    </button>
+  }
+</div>
+
+<div class="channel-sidebar__actions">
+  <button type="button" class="channel-sidebar__create-btn" (click)="createChannel.emit()">
+    <i class="syn-icon-plus" aria-hidden="true"></i>
+    Nuevo canal
+  </button>
+</div>

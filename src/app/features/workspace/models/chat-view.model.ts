@@ -8,6 +8,7 @@ export enum AvatarColor {
 }
 
 export enum RailDestination {
+  Workspaces = 'workspaces',
   DirectMessages = 'direct-messages',
   Channels = 'channels',
   Tasks = 'tasks',
@@ -22,6 +23,7 @@ export interface RailItem {
   readonly icon: string;
   readonly label: string;
   readonly badge?: number;
+  readonly route: string;
 }
 
 export interface WorkspaceSummary {

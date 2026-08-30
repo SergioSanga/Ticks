@@ -19,7 +19,7 @@ import { Workspace } from '../../../../models';
 import { UserStatus } from '../../../../models/user.model';
 import { AvatarColor, RailDestination } from '../../models/chat-view.model';
 import { buildInviteUrl } from '../../utils/join.utils';
-import { RAIL_ITEMS } from '../../data/chat.mock';
+import { RAIL_ITEMS } from '../../data/rail-nav';
 
 const TABLE_COLUMNS: TableColumn[] = [
   { id: 'name', label: 'WORKSPACE' },
@@ -98,7 +98,7 @@ export class WorkspaceListComponent implements OnInit {
   }
 
   readonly railItems = RAIL_ITEMS;
-  readonly activeRail = RailDestination.Channels;
+  readonly activeRail = RailDestination.Workspaces;
 
   readonly railWorkspace = computed(() => {
     const ws = this.workspaceStore.selectedWorkspace();

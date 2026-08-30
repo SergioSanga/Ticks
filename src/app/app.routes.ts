@@ -40,4 +40,9 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/workspace/workspace.routes').then(m => m.WORKSPACE_ROUTES),
   },
+  {
+    path: ROUTES.CHANNELS.ROOT,
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/channels/channels.routes').then(m => m.CHANNELS_ROUTES),
+  },
 ];

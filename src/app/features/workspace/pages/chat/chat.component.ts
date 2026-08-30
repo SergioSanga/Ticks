@@ -7,6 +7,7 @@ import { MessageListComponent } from '../../components/message-list/message-list
 import { MessageComposerComponent } from '../../components/message-composer/message-composer.component';
 import { AvatarColor, ChatHeaderAction, MemberAvatar } from '../../models/chat-view.model';
 import { FULL_ROUTES } from '../../../../core/constants';
+import { RAIL_ITEMS } from '../../data/rail-nav';
 import {
   ACTIVE_CHANNEL_ID,
   ACTIVE_RAIL_DESTINATION,
@@ -15,7 +16,6 @@ import {
   CHAT_GROUPS,
   CURRENT_USER_NAME,
   DIRECT_MESSAGES,
-  RAIL_ITEMS,
   WORKSPACE_SUMMARY,
 } from '../../data/chat.mock';
 
