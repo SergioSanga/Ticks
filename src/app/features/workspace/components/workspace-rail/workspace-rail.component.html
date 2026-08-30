@@ -4,20 +4,20 @@
 
 <nav class="rail__nav">
   @for (item of items(); track item.id) {
-    <button
-      type="button"
+    <a
       class="syn-button syn-button--ghost syn-button--icon-md rail__item"
       [class.rail__item--active]="item.id === activeId()"
+      [routerLink]="item.route"
+      routerLinkActive="rail__item--active"
       [title]="item.label"
       [attr.aria-label]="item.label"
       [attr.aria-current]="item.id === activeId() ? 'page' : null"
-      (click)="select.emit(item.id)"
     >
       <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
       @if (item.badge) {
         <span class="syn-badge syn-badge--notification rail__badge">{{ item.badge }}</span>
       }
-    </button>
+    </a>
   }
 </nav>
 

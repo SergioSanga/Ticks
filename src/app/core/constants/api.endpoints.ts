@@ -25,4 +25,13 @@ export const API_ENDPOINTS = {
     INVITE: '/workspaces/invite',
     JOIN: '/workspaces/join',
   },
+  CHANNELS: {
+    ROOT: '/channels',
+    BY_ID: '/channels',
+    JOIN: '/channels',
+    LEAVE: '/channels',
+    FAVORITE: '/channels',
+    MEMBERS: '/channels',
+    VISIBILITY: '/channels',
+  },
 } as const;
