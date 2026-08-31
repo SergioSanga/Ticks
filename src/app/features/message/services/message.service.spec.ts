@@ -1,0 +1,124 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { MessageService } from './message.service';
+import { MessageResponseDto, MessageType, WorkspaceMemberDto } from '../models/message-dto.model';
+
+const dto: MessageResponseDto = {
+  id: 'msg-1',
+  conversationId: 'channel-1',
+  workspaceId: 'workspace-1',
+  userId: 'user-1',
+  parentId: null,
+  content: 'Hola',
+  messageType: MessageType.Text,
+  edited: false,
+  pinned: false,
+  contentDeleted: false,
+  createdAt: '2024-06-01T10:00:00.000Z',
+  updatedAt: '2024-06-01T10:00:00.000Z',
+  replyCount: 0,
+  files: [],
+};
+
+const member: WorkspaceMemberDto = {
+  id: 'member-1',
+  userId: 'user-1',
+  username: 'ana',
+  name: 'Ana',
+  roleName: 'ADMIN',
+  createdAt: '2024-01-01T00:00:00.000Z',
+  isActive: true,
+};
+
+describe('MessageService', () => {
+  let service: MessageService;
+  let httpMock: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    service = TestBed.inject(MessageService);
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+  });
+
+  it('gets messages with the workspace header', () => {
+    service.getMessages('workspace-1', 'channel-1').subscribe(messages => {
+      expect(messages).toEqual([dto]);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush([dto]);
+  });
+
+  it('sends a text message', () => {
+    service.sendMessage('workspace-1', 'channel-1', 'Hola mundo').subscribe(result => {
+      expect(result).toEqual(dto);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ content: 'Hola mundo', messageType: MessageType.Text });
+    req.flush(dto);
+  });
+
+  it('updates a message', () => {
+    service.updateMessage('workspace-1', 'channel-1', 'msg-1', 'Editado').subscribe(result => {
+      expect(result).toEqual(dto);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages/msg-1');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ content: 'Editado' });
+    req.flush(dto);
+  });
+
+  it('deletes a message', () => {
+    service.deleteMessage('workspace-1', 'channel-1', 'msg-1').subscribe(result => {
+      expect(result).toEqual(dto);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages/msg-1');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(dto);
+  });
+
+  it('gets message replies', () => {
+    service.getMessageReplies('workspace-1', 'channel-1', 'msg-1').subscribe(replies => {
+      expect(replies).toEqual([dto]);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages/msg-1/replies');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush([dto]);
+  });
+
+  it('sends a reply', () => {
+    service.sendReply('workspace-1', 'channel-1', 'msg-1', 'Respuesta').subscribe(result => {
+      expect(result).toEqual(dto);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages/msg-1/replies');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ content: 'Respuesta', messageType: MessageType.Text });
+    req.flush(dto);
+  });
+
+  it('gets workspace members', () => {
+    service.getWorkspaceMembers('workspace-1').subscribe(members => {
+      expect(members).toEqual([member]);
+    });
+
+    const req = httpMock.expectOne('/api/v1/workspaces/workspace-1/members');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush([member]);
+  });
+});

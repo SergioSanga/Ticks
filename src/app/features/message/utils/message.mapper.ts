@@ -1,0 +1,130 @@
+import { AvatarColor } from '../../workspace/models/chat-view.model';
+import { ChatAuthor, ChatDateGroup, ChatMessage } from '../models/chat-view.model';
+import { MessageResponseDto } from '../models/message-dto.model';
+
+export interface MemberIdentity {
+  readonly name: string;
+  readonly initials: string;
+}
+
+const COLORS: readonly AvatarColor[] = [
+  AvatarColor.Blurple,
+  AvatarColor.Green,
+  AvatarColor.Amber,
+  AvatarColor.Red,
+];
+
+const DEFAULT_AUTHOR: MemberIdentity = { name: 'Usuario', initials: 'U' };
+
+const identityFromId = (id: string | undefined): MemberIdentity => {
+  if (!id) {
+    return DEFAULT_AUTHOR;
+  }
+  return { name: `Usuario ${id.slice(0, 4)}`, initials: 'U' };
+};
+
+export const toAuthorIdentity = (
+  userId: string,
+  currentUserId: string | null,
+  members: ReadonlyMap<string, MemberIdentity>
+): MemberIdentity => {
+  const member = members.get(userId);
+  if (member) {
+    return member;
+  }
+  if (currentUserId && userId === currentUserId) {
+    return { name: 'Tú', initials: 'TU' };
+  }
+  return identityFromId(userId);
+};
+
+const colorFor = (userId: string): AvatarColor => {
+  let hash = 0;
+  for (let i = 0; i < userId.length; i += 1) {
+    hash = (hash * 31 + userId.charCodeAt(i)) | 0;
+  }
+  return COLORS[Math.abs(hash) % COLORS.length];
+};
+
+export const toChatMessage = (
+  dto: MessageResponseDto,
+  author: MemberIdentity,
+  accentSeed: string
+): ChatMessage => ({
+  id: dto.id,
+  author: {
+    name: author.name,
+    initials: author.initials,
+    color: colorFor(accentSeed),
+  } as ChatAuthor,
+  time: formatTime(dto.createdAt),
+  body: dto.content,
+  edited: dto.edited,
+  threadCount: dto.replyCount > 0 ? dto.replyCount : undefined,
+  grouped: false,
+});
+
+export type MessageFlat = ChatMessage & { readonly createdAt: string };
+
+export const toFlatMessages = (
+  dtos: readonly MessageResponseDto[],
+  currentUserId: string | null,
+  members: ReadonlyMap<string, MemberIdentity>,
+  accentSeeds: ReadonlyMap<string, string>
+): MessageFlat[] =>
+  dtos
+    .filter(dto => !dto.contentDeleted)
+    .map(dto => {
+      const seed = accentSeeds.get(dto.userId) ?? dto.userId;
+      const author = toAuthorIdentity(dto.userId, currentUserId, members);
+      return { ...toChatMessage(dto, author, seed), createdAt: dto.createdAt };
+    });
+
+export const groupByDate = (messages: readonly MessageFlat[]): ChatDateGroup[] => {
+  const byDay = new Map<string, { label: string; messages: MessageFlat[] }>();
+
+  for (const message of messages) {
+    const day = new Date(message.createdAt);
+    const key = day.toDateString();
+    const existing = byDay.get(key);
+    const label = day.toLocaleDateString(undefined, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+
+    if (existing) {
+      existing.messages.push(message);
+    } else {
+      byDay.set(key, {
+        label: label.charAt(0).toUpperCase() + label.slice(1),
+        messages: [message],
+      });
+    }
+  }
+
+  return Array.from(byDay.values()).map(group => ({
+    id: group.label,
+    label: group.label,
+    messages: group.messages,
+  }));
+};
+
+export const formatTime = (iso: string): string =>
+  new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+export type RealtimeMessageType = 'MESSAGE_CREATED' | 'MESSAGE_UPDATED' | 'MESSAGE_DELETED';
+
+export interface RealtimeMessageEvent {
+  readonly type: RealtimeMessageType;
+  readonly workspaceId: string;
+  readonly conversationId: string;
+  readonly payload: MessageResponseDto;
+  readonly occurredAt: string;
+}
+
+export const toFlatMessage = (
+  dto: MessageResponseDto,
+  currentUserId: string | null,
+  members: ReadonlyMap<string, MemberIdentity>
+): MessageFlat => toFlatMessages([dto], currentUserId, members, new Map())[0];

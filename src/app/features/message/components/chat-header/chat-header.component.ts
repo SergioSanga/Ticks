@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { AvatarComponent } from '../avatar/avatar.component';
+import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { HeaderComponent } from '../../../../shared/components/header';
 import {
   ChannelHeader,

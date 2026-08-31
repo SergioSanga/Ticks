@@ -6,13 +6,8 @@ import {
   NavigationItemStatus,
 } from '../../../../shared/components/navigation';
 import { UserStatus } from '../../../../models';
-import {
-  AvatarColor,
-  ChannelListItem,
-  ChannelSection,
-  DirectMessageItem,
-  WorkspaceSummary,
-} from '../../models/chat-view.model';
+import { AvatarColor, WorkspaceSummary } from '../../../workspace/models/chat-view.model';
+import { ChannelListItem, ChannelSection, DirectMessageItem } from '../../models/chat-view.model';
 
 const AVATAR_COLOR_TO_NAVIGATION: Record<AvatarColor, NavigationItemColor> = {
   [AvatarColor.Blurple]: 'pulse',
@@ -56,7 +51,7 @@ export class ChannelSidebarComponent {
   readonly workspace = input.required<WorkspaceSummary>();
   readonly sections = input.required<readonly ChannelSection[]>();
   readonly directMessages = input.required<readonly DirectMessageItem[]>();
-  readonly activeChannelId = input.required<string>();
+  readonly activeChannelId = input<string | null>(null);
 
   readonly selectChannel = output<string>();
   readonly selectDirectMessage = output<string>();

@@ -41,6 +41,11 @@ export const routes: Routes = [
       import('./features/workspace/workspace.routes').then(m => m.WORKSPACE_ROUTES),
   },
   {
+    path: ROUTES.MESSAGE.ROOT,
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/message/message.routes').then(m => m.MESSAGE_ROUTES),
+  },
+  {
     path: ROUTES.CHANNELS.ROOT,
     canActivate: [authGuard],
     loadChildren: () => import('./features/channels/channels.routes').then(m => m.CHANNELS_ROUTES),

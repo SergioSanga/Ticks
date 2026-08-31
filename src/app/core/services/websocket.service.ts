@@ -1,66 +1,77 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
-import { io, Socket } from 'socket.io-client';
+import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import { environment } from '../../../environments/environment';
+import { WEBSOCKET_ROUTES } from '../constants';
 
 @Injectable({
   providedIn: 'root',
 })
 export class WebSocketService {
-  private socket: Socket;
+  private client: Client;
+  private pending = new Set<() => void>();
 
   constructor() {
-    this.socket = io(environment.wsUrl, {
-      transports: ['websocket', 'polling'],
-      autoConnect: false,
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-      timeout: 20000,
+    this.client = new Client({
+      brokerURL: this.brokerUrl(''),
+      reconnectDelay: 5000,
+      heartbeatIncoming: 10000,
+      heartbeatOutgoing: 10000,
     });
+
+    this.client.onConnect = () => {
+      const pending = Array.from(this.pending);
+      this.pending.clear();
+      pending.forEach(subscribe => subscribe());
+    };
   }
 
-  connect(): void {
-    this.socket.connect();
+  private brokerUrl(token: string): string {
+    const query = token ? `?token=${encodeURIComponent(token)}` : '';
+    return `${environment.wsUrl}${WEBSOCKET_ROUTES.API_PREFIX}${query}`;
+  }
+
+  connect(token: string): void {
+    // The backend authenticates the WebSocket at two layers, each reading the
+    // token from a different place: the HTTP handshake from the URL query and
+    // the STOMP CONNECT frame from an Authorization header. Keep both in sync.
+    this.client.connectHeaders = { Authorization: `Bearer ${token}` };
+    this.client.brokerURL = this.brokerUrl(token);
+    if (!this.client.active) {
+      this.client.activate();
+    }
   }
 
   disconnect(): void {
-    this.socket.disconnect();
+    this.pending.clear();
+    void this.client.deactivate();
   }
 
-  emit<T>(event: string, data: T): void {
-    this.socket.emit(event, data);
-  }
+  subscribe<T>(topic: string, onMessage: (payload: T) => void): () => void {
+    let subscription: StompSubscription | undefined;
 
-  on<T>(event: string): Observable<T> {
-    return new Observable(observer => {
-      this.socket.on(event, (data: T) => {
-        observer.next(data);
+    const doSubscribe = (): void => {
+      subscription = this.client.subscribe(topic, (frame: IMessage) => {
+        if (!frame.body) {
+          return;
+        }
+        const payload = JSON.parse(frame.body) as T;
+        onMessage(payload);
       });
+    };
 
-      return () => {
-        this.socket.off(event);
-      };
-    });
-  }
+    if (this.client.connected) {
+      doSubscribe();
+    } else {
+      this.pending.add(doSubscribe);
+    }
 
-  once<T>(event: string): Observable<T> {
-    return new Observable(observer => {
-      this.socket.once(event, (data: T) => {
-        observer.next(data);
-        observer.complete();
-      });
-    });
+    return () => {
+      this.pending.delete(doSubscribe);
+      subscription?.unsubscribe();
+    };
   }
 
   get isConnected(): boolean {
-    return this.socket.connected;
-  }
-
-  get connectionStatus(): Observable<boolean> {
-    return new Observable(observer => {
-      this.socket.on('connect', () => observer.next(true));
-      this.socket.on('disconnect', () => observer.next(false));
-    });
+    return this.client.connected;
   }
 }

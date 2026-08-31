@@ -33,8 +33,4 @@ export const WORKSPACE_ROUTES: Routes = [
     path: `${ROUTES.WORKSPACE.JOIN}/:code`,
     loadComponent: () => import('./pages/join/join.component').then(m => m.JoinComponent),
   },
-  {
-    path: ROUTES.WORKSPACE.CHAT,
-    loadComponent: () => import('./pages/chat/chat.component').then(m => m.ChatComponent),
-  },
 ];
