@@ -29,3 +29,14 @@
     />
   }
 </main>
+
+@if (showSearch()) {
+  <div
+    class="chat__search-overlay"
+    tabindex="0"
+    (click)="onCloseSearch()"
+    (keydown.escape)="onCloseSearch()"
+  >
+    <app-message-search (closed)="onCloseSearch()" />
+  </div>
+}

@@ -34,6 +34,10 @@ export const API_ENDPOINTS = {
     MEMBERS: '/channels',
     VISIBILITY: '/channels',
   },
+  CONVERSATIONS: {
+    MESSAGES: '/conversations',
+    MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
+  },
   NOTIFICATIONS: {
     ROOT: '/notifications',
     MARK_READ: '/notifications/read',

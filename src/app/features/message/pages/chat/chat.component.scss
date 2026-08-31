@@ -11,3 +11,15 @@
   min-width: 0;
   background: var(--syn-canvas);
 }
+
+.chat__search-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--syn-z-index-panel, 1000);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: var(--syn-space-6, 24px);
+  background: color-mix(in srgb, var(--syn-canvas, #fff) 60%, transparent);
+  backdrop-filter: blur(2px);
+}
