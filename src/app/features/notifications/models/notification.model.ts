@@ -44,11 +44,6 @@ export interface Notification {
   readonly read: boolean;
 }
 
-export interface NotificationFilterState {
-  readonly activeFilter: NotificationFilter;
-  readonly searchQuery: string;
-}
-
 export interface NotificationGroupData {
   readonly label: string;
   readonly id: NotificationGroup;
@@ -84,6 +79,14 @@ const AVATAR_COLORS: readonly AvatarColor[] = [
   AvatarColor.Red,
 ];
 
+export const DEFAULT_USER_LABEL = 'Usuario';
+
+export const GROUP_LABELS = {
+  Today: 'Hoy',
+  Yesterday: 'Ayer',
+  ThisWeek: 'Esta semana',
+} as const;
+
 export function avatarColorFromInitials(initials: string): AvatarColor {
   let hash = 0;
   for (let i = 0; i < initials.length; i++) {
@@ -95,7 +98,7 @@ export function avatarColorFromInitials(initials: string): AvatarColor {
 export function mapBackendNotification(dto: BackendNotificationDto): Notification {
   const type = mapBackendType(dto.type);
   const user: NotificationUser = {
-    name: dto.title.split(' ')[0] ?? 'Usuario',
+    name: dto.title.split(' ')[0] ?? DEFAULT_USER_LABEL,
     initials: dto.title.charAt(0).toUpperCase(),
     color: avatarColorFromInitials(dto.title.charAt(0).toUpperCase()),
   };

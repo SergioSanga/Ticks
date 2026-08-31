@@ -1,6 +1,5 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy } from '@angular/core';
 import { NotificationFilter } from '../../models/notification.model';
 import { NotificationsStore } from '../../store/notifications.store';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';

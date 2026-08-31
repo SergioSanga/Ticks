@@ -8,6 +8,7 @@ import {
   NotificationFilter,
   NotificationGroup,
   NotificationCounts,
+  GROUP_LABELS,
 } from '../models/notification.model';
 import { NotificationsService } from '../services/notifications.service';
 
@@ -17,6 +18,41 @@ export interface NotificationsState {
   readonly searchQuery: string;
   readonly isLoading: boolean;
   readonly error: string | null;
+}
+
+function filterNotifications(
+  items: readonly Notification[],
+  filter: NotificationFilter,
+  searchQuery: string
+): readonly Notification[] {
+  let filtered = items;
+
+  switch (filter) {
+    case NotificationFilter.Unread:
+      filtered = filtered.filter(n => !n.read);
+      break;
+    case NotificationFilter.Mentions:
+      filtered = filtered.filter(n => n.type === NotificationType.Mention);
+      break;
+    case NotificationFilter.Tasks:
+      filtered = filtered.filter(
+        n => n.type === NotificationType.Task || n.type === NotificationType.TaskUpdate
+      );
+      break;
+  }
+
+  if (searchQuery) {
+    const query = searchQuery.toLowerCase();
+    filtered = filtered.filter(
+      n =>
+        n.user.name.toLowerCase().includes(query) ||
+        n.preview?.toLowerCase().includes(query) ||
+        n.channel?.toLowerCase().includes(query) ||
+        n.task?.toLowerCase().includes(query)
+    );
+  }
+
+  return filtered;
 }
 
 const MOCK_NOTIFICATIONS: readonly Notification[] = [
@@ -123,68 +159,14 @@ export const NotificationsStore = signalStore(
   withState(initialNotificationsState),
   withComputed(store => ({
     filteredItems: computed(() => {
-      const items = store.items();
-      const filter = store.activeFilter();
-      const searchQuery = store.searchQuery().toLowerCase();
-
-      let filtered = items;
-
-      switch (filter) {
-        case NotificationFilter.Unread:
-          filtered = filtered.filter(n => !n.read);
-          break;
-        case NotificationFilter.Mentions:
-          filtered = filtered.filter(n => n.type === NotificationType.Mention);
-          break;
-        case NotificationFilter.Tasks:
-          filtered = filtered.filter(
-            n => n.type === NotificationType.Task || n.type === NotificationType.TaskUpdate
-          );
-          break;
-      }
-
-      if (searchQuery) {
-        filtered = filtered.filter(
-          n =>
-            n.user.name.toLowerCase().includes(searchQuery) ||
-            n.preview?.toLowerCase().includes(searchQuery) ||
-            n.channel?.toLowerCase().includes(searchQuery) ||
-            n.task?.toLowerCase().includes(searchQuery)
-        );
-      }
-
-      return filtered;
+      return filterNotifications(store.items(), store.activeFilter(), store.searchQuery());
     }),
     groupedItems: computed(() => {
-      const items = store.items();
-      const filter = store.activeFilter();
-      const searchQuery = store.searchQuery().toLowerCase();
-
-      let filtered = items;
-
-      switch (filter) {
-        case NotificationFilter.Unread:
-          filtered = filtered.filter(n => !n.read);
-          break;
-        case NotificationFilter.Mentions:
-          filtered = filtered.filter(n => n.type === NotificationType.Mention);
-          break;
-        case NotificationFilter.Tasks:
-          filtered = filtered.filter(
-            n => n.type === NotificationType.Task || n.type === NotificationType.TaskUpdate
-          );
-          break;
-      }
-
-      if (searchQuery) {
-        filtered = filtered.filter(
-          n =>
-            n.user.name.toLowerCase().includes(searchQuery) ||
-            n.preview?.toLowerCase().includes(searchQuery) ||
-            n.channel?.toLowerCase().includes(searchQuery) ||
-            n.task?.toLowerCase().includes(searchQuery)
-        );
-      }
+      const filtered = filterNotifications(
+        store.items(),
+        store.activeFilter(),
+        store.searchQuery()
+      );
 
       const now = new Date();
       const yesterday = new Date(now);
@@ -210,14 +192,18 @@ export const NotificationsStore = signalStore(
       }
 
       return [
-        { label: 'Hoy', id: NotificationGroup.Today, items: groups[NotificationGroup.Today] },
         {
-          label: 'Ayer',
+          label: GROUP_LABELS.Today,
+          id: NotificationGroup.Today,
+          items: groups[NotificationGroup.Today],
+        },
+        {
+          label: GROUP_LABELS.Yesterday,
           id: NotificationGroup.Yesterday,
           items: groups[NotificationGroup.Yesterday],
         },
         {
-          label: 'Esta semana',
+          label: GROUP_LABELS.ThisWeek,
           id: NotificationGroup.ThisWeek,
           items: groups[NotificationGroup.ThisWeek],
         },
