@@ -1,0 +1,130 @@
+.notifications__item {
+  display: flex;
+  gap: var(--syn-space-3);
+  padding: var(--syn-space-3) var(--syn-space-4);
+  border-radius: var(--syn-radius-lg);
+  border-left: 3px solid transparent;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover {
+    background: var(--syn-panel-muted);
+  }
+}
+
+.notifications__item--unread {
+  background: var(--syn-pulse-soft);
+  border-left-color: var(--syn-pulse);
+}
+
+.notifications__item-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--syn-radius-md);
+  background: var(--syn-panel-inset);
+  color: var(--syn-on-accent);
+  font-size: var(--syn-text-sm);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.notifications__item-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--syn-space-1);
+}
+
+.notifications__item-header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--syn-space-1);
+  flex-wrap: wrap;
+}
+
+.notifications__item-name {
+  font-size: var(--syn-text-sm);
+  font-weight: 600;
+  color: var(--syn-graphite);
+}
+
+.notifications__item-type {
+  font-size: var(--syn-text-xs);
+  color: var(--syn-graphite-secondary);
+}
+
+.notifications__item-channel {
+  font-size: var(--syn-text-xs);
+  color: var(--syn-pulse-strong);
+}
+
+.notifications__item-body {
+  font-size: var(--syn-text-sm);
+  color: var(--syn-graphite-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notifications__item-task {
+  color: var(--syn-go-strong);
+}
+
+.notifications__item-emoji {
+  margin-right: var(--syn-space-1);
+}
+
+.notifications__item-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-2);
+}
+
+.notifications__item-time {
+  font-size: var(--syn-text-xs);
+  color: var(--syn-graphite-muted);
+}
+
+.notifications__item-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--syn-pulse);
+}
+
+.notifications__item-actions {
+  display: flex;
+  gap: var(--syn-space-1);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.notifications__item:hover .notifications__item-actions {
+  opacity: 1;
+}
+
+.notifications__action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: var(--syn-radius-sm);
+  background: var(--syn-panel-inset);
+  color: var(--syn-graphite-secondary);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+
+  &:hover {
+    background: var(--syn-border-subtle);
+    color: var(--syn-graphite);
+  }
+}

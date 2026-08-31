@@ -25,6 +25,9 @@ export const ROUTES = {
     ROOT: 'channels',
     MANAGEMENT: 'manage',
   },
+  NOTIFICATIONS: {
+    ROOT: 'notifications',
+  },
 } as const;
 
 export const FULL_ROUTES = {
@@ -41,4 +44,5 @@ export const FULL_ROUTES = {
   WORKSPACE_CHAT: `/${ROUTES.WORKSPACE.ROOT}/${ROUTES.WORKSPACE.CHAT}`,
   WORKSPACE_LIST: `/${ROUTES.WORKSPACE.ROOT}/${ROUTES.WORKSPACE.LIST}`,
   CHANNELS_MANAGE: `/${ROUTES.CHANNELS.ROOT}/${ROUTES.CHANNELS.MANAGEMENT}`,
+  NOTIFICATIONS: `/${ROUTES.NOTIFICATIONS.ROOT}`,
 } as const;

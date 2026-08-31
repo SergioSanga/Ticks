@@ -27,6 +27,14 @@ export const routes: Routes = [
       import('./features/profile/pages/profile/profile.component').then(m => m.ProfileComponent),
   },
   {
+    path: ROUTES.NOTIFICATIONS.ROOT,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/notifications/pages/notifications/notifications.component').then(
+        m => m.NotificationsComponent
+      ),
+  },
+  {
     path: ROUTES.SETTINGS,
     canActivate: [authGuard],
     loadComponent: () =>
