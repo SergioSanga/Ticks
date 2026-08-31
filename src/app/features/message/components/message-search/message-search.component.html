@@ -37,17 +37,27 @@
   } @else if (hasResults()) {
     <ul class="message-search__results">
       @for (message of results(); track message.id) {
-        <li class="message-search__result">
+        <li
+          class="message-search__result"
+          tabindex="0"
+          (click)="onResultClick(message)"
+          (keyup.enter)="onResultClick(message)"
+        >
           <app-avatar
             [initials]="message.authorInitials ?? initialsOf(message.userId)"
-            [color]="AvatarColor.Blurple"
+            [color]="message.authorColor ?? AvatarColor.Blurple"
             [size]="32"
           />
           <div class="message-search__result-body">
-            <div class="message-search__result-author">{{ authorName(message) }}</div>
+            <div class="message-search__result-head">
+              <span class="message-search__result-author">{{ authorName(message) }}</span>
+              <span class="message-search__result-channel">#{{ channelName() }}</span>
+            </div>
             <p class="message-search__result-content" [innerHTML]="highlight(message)"></p>
+            <span class="message-search__result-date">
+              {{ formatDate(message.createdAt) }} · {{ formatTime(message.createdAt) }}
+            </span>
           </div>
-          <span class="message-search__result-time">{{ formatTime(message.createdAt) }}</span>
         </li>
       }
     </ul>

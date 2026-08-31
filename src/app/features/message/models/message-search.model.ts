@@ -1,11 +1,12 @@
 import { MessageResponseDto } from './message-dto.model';
+import { AvatarColor } from '../../workspace/models/chat-view.model';
 
 export type MessageAuthorFilter = 'all' | 'me';
 
 export interface MessageSearchResult extends MessageResponseDto {
   authorName?: string;
   authorInitials?: string;
-  authorColor?: string;
+  authorColor?: AvatarColor;
 }
 
 export interface MessageSearchOptions {

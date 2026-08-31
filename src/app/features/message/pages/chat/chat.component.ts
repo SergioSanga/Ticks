@@ -139,6 +139,23 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.showSearch.set(false);
   }
 
+  protected onResultClicked(messageId: string, conversationId: string): void {
+    this.showSearch.set(false);
+    if (conversationId !== this.store.activeChannelId()) {
+      const channel = this.store.channels().find(c => c.id === conversationId);
+      if (channel) {
+        void this.store.selectChannel(channel);
+      }
+    }
+    void this.scrollToMessage(messageId);
+  }
+
+  private async scrollToMessage(messageId: string): Promise<void> {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const element = document.querySelector(`[data-message-id="${messageId}"]`);
+    element?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   protected openProfile(): void {
     void this.router.navigate([FULL_ROUTES.PROFILE]);
   }
