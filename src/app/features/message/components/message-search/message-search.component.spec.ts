@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { MessageSearchComponent } from './message-search.component';
 import { MessageSearchStore } from '../../store/message-search.store';
-import { MessageAuthorFilter } from '../../models/message-search.model';
+import { MessageAuthorFilter, MessageSearchResult } from '../../models/message-search.model';
+import { AvatarColor } from '../../../workspace/models/chat-view.model';
 import { provideHttpClient } from '@angular/common/http';
 
 describe('MessageSearchComponent', () => {
@@ -37,11 +38,30 @@ describe('MessageSearchComponent', () => {
     expect(store.author()).toBe('me' as MessageAuthorFilter);
   });
 
-  it('should emit closed when close action is triggered', () => {
-    const store = TestBed.inject(MessageSearchStore);
-    store.setQuery('hola');
-    expect(store.query()).toBe('hola');
-    fixture.componentInstance.onClear();
-    expect(store.query()).toBe('');
+  it('should emit resultClicked with messageId and conversationId when result is clicked', () => {
+    const emitSpy = jest.spyOn(fixture.componentInstance.resultClicked, 'emit');
+    const mockMessage: MessageSearchResult = {
+      id: 'msg-123',
+      conversationId: 'channel-456',
+      userId: 'user-1',
+      workspaceId: 'ws-1',
+      parentId: null,
+      content: 'test message',
+      messageType: 'TEXT' as const,
+      edited: false,
+      pinned: false,
+      contentDeleted: false,
+      createdAt: '2024-06-01T10:00:00.000Z',
+      updatedAt: '2024-06-01T10:00:00.000Z',
+      replyCount: 0,
+      files: [],
+      authorName: 'Juan',
+      authorInitials: 'JN',
+      authorColor: AvatarColor.Blurple,
+    };
+
+    fixture.componentInstance.onResultClick(mockMessage);
+
+    expect(emitSpy).toHaveBeenCalledWith({ messageId: 'msg-123', conversationId: 'channel-456' });
   });
 });

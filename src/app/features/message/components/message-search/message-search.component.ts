@@ -43,6 +43,9 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   @Output()
   readonly closed = new EventEmitter<void>();
 
+  @Output()
+  readonly resultClicked = new EventEmitter<{ messageId: string; conversationId: string }>();
+
   protected searchQuery = '';
   protected readonly authorOptions = AUTHOR_FILTER_OPTIONS;
   protected readonly AvatarColor = AvatarColor;
@@ -56,6 +59,7 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   protected readonly isEmpty = computed(() => this.store.isEmpty());
   protected readonly totalElements = computed(() => this.store.totalElements());
   protected readonly author = computed(() => this.store.author());
+  protected readonly channelName = computed(() => this.store.activeChannelName());
 
   protected readonly highlight = (msg: MessageSearchResult): string => {
     const q = this.query().trim().toLowerCase();
@@ -96,6 +100,21 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
       minute: '2-digit',
     });
   };
+
+  protected readonly formatDate = (createdAt: string): string => {
+    if (!createdAt) {
+      return '';
+    }
+    return new Date(createdAt).toLocaleDateString('es-AR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  };
+
+  protected onResultClick(message: MessageSearchResult): void {
+    this.resultClicked.emit({ messageId: message.id, conversationId: message.conversationId });
+  }
 
   protected onQueryChange(value: string): void {
     this.searchQuery = value;

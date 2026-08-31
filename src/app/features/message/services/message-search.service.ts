@@ -1,10 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
+import { MessageService } from './message.service';
 import { MessageResponseDto } from '../models/message-dto.model';
-import { MessageAuthorFilter, MessageSearchPage } from '../models/message-search.model';
+import {
+  MessageAuthorFilter,
+  MessageSearchResult,
+  MessageSearchPage,
+} from '../models/message-search.model';
+import { AvatarColor } from '../../workspace/models/chat-view.model';
+import { TextUtils } from '../../../utils';
 
 export interface SearchParams {
   readonly query: string;
@@ -17,10 +24,26 @@ export interface SearchParams {
 
 export const DEFAULT_SEARCH_SIZE = 20;
 
+const AUTHOR_COLORS: readonly AvatarColor[] = [
+  AvatarColor.Blurple,
+  AvatarColor.Green,
+  AvatarColor.Amber,
+  AvatarColor.Red,
+];
+
+const colorForUserId = (userId: string): AvatarColor => {
+  let hash = 0;
+  for (let i = 0; i < userId.length; i += 1) {
+    hash = (hash * 31 + userId.charCodeAt(i)) | 0;
+  }
+  return AUTHOR_COLORS[Math.abs(hash) % AUTHOR_COLORS.length];
+};
+
 @Injectable({ providedIn: 'root' })
 export class MessageSearchService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
+  private readonly messageService = inject(MessageService);
 
   search(
     workspaceId: string,
@@ -40,7 +63,6 @@ export class MessageSearchService {
     if (params.author === 'me') {
       httpParams = httpParams.set('author', 'me');
     }
-
     if (params.from) {
       httpParams = httpParams.set('from', params.from);
     }
@@ -48,21 +70,34 @@ export class MessageSearchService {
       httpParams = httpParams.set('to', params.to);
     }
 
-    return this.http.get<MessageSearchPage>(url, { headers, params: httpParams });
+    return this.http
+      .get<MessageSearchPage>(url, { headers, params: httpParams })
+      .pipe(switchMap(page => this.enrichPage(workspaceId, page)));
   }
 
-  getAuthorParam(author: MessageAuthorFilter): string {
-    return author === 'me' ? 'me' : '';
+  private enrichPage(workspaceId: string, page: MessageSearchPage): Observable<MessageSearchPage> {
+    return this.messageService.getWorkspaceMembers(workspaceId).pipe(
+      map(members => {
+        const memberMap = new Map(members.map(m => [m.userId, m]));
+        return {
+          ...page,
+          content: page.content.map(dto => this.enrichResult(dto, memberMap)),
+        };
+      })
+    );
   }
 
-  mapToPage(dtos: MessageResponseDto[]): MessageSearchPage {
-    // Backend returns a flat list inside an array; we wrap for UI pagination
+  private enrichResult(
+    dto: MessageResponseDto,
+    memberMap: Map<string, { name?: string; username?: string }>
+  ): MessageSearchResult {
+    const member = memberMap.get(dto.userId);
+    const name = member?.name ?? member?.username ?? 'Usuario';
     return {
-      content: dtos,
-      totalElements: dtos.length,
-      totalPages: 1,
-      pageNumber: 0,
-      last: true,
+      ...dto,
+      authorName: name,
+      authorInitials: TextUtils.initialsOf(name),
+      authorColor: colorForUserId(dto.userId),
     };
   }
 }

@@ -37,6 +37,9 @@
     (click)="onCloseSearch()"
     (keydown.escape)="onCloseSearch()"
   >
-    <app-message-search (closed)="onCloseSearch()" />
+    <app-message-search
+      (closed)="onCloseSearch()"
+      (resultClicked)="onResultClicked($event.messageId, $event.conversationId)"
+    />
   </div>
 }

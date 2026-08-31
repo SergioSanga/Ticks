@@ -14,6 +14,7 @@ import { parseMessageBody } from '../../utils/message-body.util';
     class: 'message',
     '[class.message--self]': 'self()',
     '[class.message--grouped]': 'message().grouped',
+    '[attr.data-message-id]': 'message().id',
   },
 })
 export class MessageItemComponent {

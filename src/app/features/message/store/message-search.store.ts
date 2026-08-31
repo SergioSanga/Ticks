@@ -37,10 +37,14 @@ const initialMessageSearchState: MessageSearchState = {
 export const MessageSearchStore = signalStore(
   { providedIn: 'root' },
   withState<MessageSearchState>(initialMessageSearchState),
-  withComputed(store => ({
-    hasResults: computed(() => store.results().length > 0),
-    isEmpty: computed(() => !store.isLoading() && store.results().length === 0),
-  })),
+  withComputed(store => {
+    const messageStore = inject(MessageStore);
+    return {
+      hasResults: computed(() => store.results().length > 0),
+      isEmpty: computed(() => !store.isLoading() && store.results().length === 0),
+      activeChannelName: computed(() => messageStore.activeChannelName()),
+    };
+  }),
   withMethods(
     (
       store,
