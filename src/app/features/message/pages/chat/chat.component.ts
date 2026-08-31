@@ -1,10 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  OnDestroy,
   OnInit,
+  OnDestroy,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
@@ -13,6 +14,7 @@ import { ChatHeaderComponent } from '../../components/chat-header/chat-header.co
 import { MessageListComponent } from '../../components/message-list/message-list.component';
 import { MessageComposerComponent } from '../../components/message-composer/message-composer.component';
 import { ThreadPanelComponent } from '../../components/thread-panel/thread-panel.component';
+import { MessageSearchComponent } from '../../components/message-search/message-search.component';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { ChannelSection, ChatHeaderAction, ChatMessage } from '../../models/chat-view.model';
 import {
@@ -37,6 +39,7 @@ import { TextUtils } from '../../../../utils';
     MessageListComponent,
     MessageComposerComponent,
     ThreadPanelComponent,
+    MessageSearchComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
@@ -47,6 +50,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly authStore = inject(AuthStore);
 
   protected readonly store = inject(MessageStore);
+  protected readonly showSearch = signal(false);
 
   protected readonly railItems = RAIL_ITEMS;
   protected readonly activeRail = RailDestination.Channels;
@@ -122,11 +126,17 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   protected onHeaderAction(action: string): void {
-    if (action === ChatHeaderAction.Profile) {
+    if (action === ChatHeaderAction.Search) {
+      this.showSearch.set(true);
+    } else if (action === ChatHeaderAction.Profile) {
       void this.router.navigate([FULL_ROUTES.PROFILE]);
     } else if (action === ChatHeaderAction.Settings) {
       void this.router.navigate([FULL_ROUTES.SETTINGS]);
     }
+  }
+
+  protected onCloseSearch(): void {
+    this.showSearch.set(false);
   }
 
   protected openProfile(): void {

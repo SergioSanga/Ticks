@@ -1,0 +1,70 @@
+<form
+  class="message-search__form"
+  role="search"
+  [attr.aria-busy]="isLoading()"
+  (ngSubmit)="$event.preventDefault()"
+>
+  <div class="message-search__controls">
+    <label class="message-search__input-wrapper">
+      <i class="syn-icon-search message-search__icon" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="message-search__input"
+        placeholder="Buscar en este canal…"
+        [(ngModel)]="searchQuery"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="onQueryChange($event)"
+        autocomplete="off"
+      />
+    </label>
+
+    <app-view-toggle
+      class="message-search__author-toggle"
+      [options]="authorOptions"
+      [active]="author()"
+      (changed)="onAuthorChange($event)"
+    />
+  </div>
+
+  @if (error()) {
+    <p class="message-search__error syn-tag--danger">
+      {{ error() }}
+    </p>
+  }
+
+  @if (isEmpty() && !error()) {
+    <p class="message-search__empty">No hay mensajes que coincidan con la búsqueda.</p>
+  } @else if (hasResults()) {
+    <ul class="message-search__results">
+      @for (message of results(); track message.id) {
+        <li class="message-search__result">
+          <app-avatar
+            [initials]="message.authorInitials ?? initialsOf(message.userId)"
+            [color]="AvatarColor.Blurple"
+            [size]="32"
+          />
+          <div class="message-search__result-body">
+            <div class="message-search__result-author">{{ authorName(message) }}</div>
+            <p class="message-search__result-content" [innerHTML]="highlight(message)"></p>
+          </div>
+          <span class="message-search__result-time">{{ formatTime(message.createdAt) }}</span>
+        </li>
+      }
+    </ul>
+
+    @if (hasNext()) {
+      <button
+        type="button"
+        class="message-search__load-more app-button app-button--ghost"
+        [disabled]="isLoading()"
+        (click)="onLoadMore()"
+      >
+        @if (isLoading()) {
+          <span class="app-button__spinner" aria-hidden="true"></span>
+        } @else {
+          Cargar más
+        }
+      </button>
+    }
+  }
+</form>

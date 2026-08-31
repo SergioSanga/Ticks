@@ -1,0 +1,128 @@
+:host {
+  --message-search-radius: var(--syn-radius-md);
+  display: block;
+  width: 100%;
+  max-width: 560px;
+}
+
+.message-search {
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--syn-space-3);
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-2);
+  }
+
+  &__input-wrapper {
+    position: relative;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    background: var(--syn-panel-inset, var(--syn-panel-muted));
+    border: 1px solid var(--syn-border);
+    border-radius: var(--message-search-radius);
+    padding-inline: var(--syn-space-2);
+    padding-block: var(--syn-space-1);
+  }
+
+  &__icon {
+    font-size: 1rem;
+    color: var(--syn-graphite-muted);
+    margin-right: var(--syn-space-1);
+    pointer-events: none;
+  }
+
+  &__input {
+    all: unset;
+    flex: 1;
+    font: inherit;
+    font-size: 0.875rem;
+    color: var(--syn-graphite);
+    outline: none;
+    background: transparent;
+  }
+
+  &__input::placeholder {
+    color: var(--syn-graphite-muted);
+  }
+
+  &__input:focus-within {
+    border-color: var(--syn-pulse);
+  }
+
+  &__author-toggle {
+    flex-shrink: 0;
+  }
+
+  &__error {
+    margin: 0;
+  }
+
+  &__empty {
+    margin: var(--syn-space-3) 0;
+    color: var(--syn-graphite-muted);
+    font-size: 0.875rem;
+  }
+
+  &__results {
+    display: flex;
+    flex-direction: column;
+    gap: var(--syn-space-1);
+    margin: 0;
+    padding: 0;
+  }
+
+  &__result {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: var(--syn-space-2);
+    padding: var(--syn-space-2);
+    border-radius: var(--message-search-radius);
+    background: var(--syn-panel-inset, var(--syn-panel-muted));
+    border: 1px solid var(--syn-border);
+  }
+
+  &__result-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--syn-space-1);
+    min-width: 0;
+  }
+
+  &__result-author {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--syn-graphite-secondary);
+  }
+
+  &__result-content {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--syn-graphite);
+    line-height: 1.4;
+
+    :global(strong) {
+      color: var(--syn-pulse-soft);
+    }
+  }
+
+  &__result-time {
+    font-size: 0.75rem;
+    color: var(--syn-graphite-muted);
+  }
+
+  &__load-more {
+    align-self: center;
+  }
+
+  &__load-more[aria-busy='true'] {
+    opacity: 0.7;
+    pointer-events: none;
+  }
+}
