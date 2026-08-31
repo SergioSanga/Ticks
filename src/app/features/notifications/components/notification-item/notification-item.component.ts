@@ -6,53 +6,7 @@ import { Notification, NotificationType } from '../../models/notification.model'
   selector: 'app-notification-item',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="notifications__item" [class.notifications__item--unread]="!item().read">
-      <div class="notifications__item-avatar">
-        {{ item().user.initials }}
-      </div>
-      <div class="notifications__item-content">
-        <div class="notifications__item-header">
-          <span class="notifications__item-name">{{ item().user.name }}</span>
-          <span class="notifications__item-type">{{ typeLabel() }}</span>
-          @if (item().channel) {
-            <span class="notifications__item-channel">#{{ item().channel }}</span>
-          }
-        </div>
-        <div class="notifications__item-body">
-          @if (item().preview) {
-            <span class="notifications__item-preview">{{ item().preview }}</span>
-          }
-          @if (item().task) {
-            <span class="notifications__item-task">{{ item().task }}</span>
-          }
-          @if (item().emoji && item().message) {
-            <span class="notifications__item-emoji">{{ item().emoji }}</span>
-            <span class="notifications__item-message">{{ item().message }}</span>
-          }
-        </div>
-        <div class="notifications__item-meta">
-          <span class="notifications__item-time">{{ relativeTime() }}</span>
-          @if (!item().read) {
-            <span class="notifications__item-dot"></span>
-          }
-        </div>
-      </div>
-      <div class="notifications__item-actions">
-        <button type="button" class="notifications__action-btn" aria-label="Ver">
-          <i class="syn-icon-arrow-right" aria-hidden="true"></i>
-        </button>
-        <button
-          type="button"
-          class="notifications__action-btn"
-          aria-label="Marcar como leído"
-          (click)="markRead.emit(item().id)"
-        >
-          <i class="syn-icon-check" aria-hidden="true"></i>
-        </button>
-      </div>
-    </div>
-  `,
+  templateUrl: './notification-item.component.html',
   styleUrl: './notification-item.component.scss',
 })
 export class NotificationItemComponent {

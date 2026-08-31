@@ -1,27 +1,12 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NotificationFilter } from '../../models/notification.model';
-import { NotificationCounts } from '../../models/notification.model';
+import { NotificationCounts, NotificationFilter } from '../../models/notification.model';
 
 @Component({
   selector: 'app-notification-filters',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="notifications__filters">
-      @for (f of filters; track f.value) {
-        <button
-          type="button"
-          class="notifications__filter"
-          [class.notifications__filter--active]="f.value === activeFilter()"
-          (click)="filterSelected.emit(f.value)"
-        >
-          {{ f.label }}
-          <span class="notifications__filter-count">{{ counts()[f.value] }}</span>
-        </button>
-      }
-    </div>
-  `,
+  templateUrl: './notification-filters.component.html',
   styleUrl: './notification-filters.component.scss',
 })
 export class NotificationFiltersComponent {

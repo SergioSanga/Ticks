@@ -4,8 +4,11 @@ import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants';
-import { mapBackendNotification } from '../models/notification.model';
-import { BackendNotificationDto, Notification } from '../models/notification.model';
+import {
+  BackendNotificationDto,
+  Notification,
+  mapBackendNotification,
+} from '../models/notification.model';
 
 @Injectable({
   providedIn: 'root',

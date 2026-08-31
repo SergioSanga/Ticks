@@ -1,15 +1,15 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
-import { NotificationType } from '../models/notification.model';
-import { AvatarColor } from '../../workspace/models/chat-view.model';
 import {
+  GROUP_LABELS,
   Notification,
+  NotificationCounts,
   NotificationFilter,
   NotificationGroup,
-  NotificationCounts,
-  GROUP_LABELS,
+  NotificationType,
 } from '../models/notification.model';
+import { AvatarColor } from '../../workspace/models/chat-view.model';
 import { NotificationsService } from '../services/notifications.service';
 
 export interface NotificationsState {
