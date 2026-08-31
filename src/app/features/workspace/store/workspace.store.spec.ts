@@ -171,7 +171,7 @@ describe('WorkspaceStore', () => {
     await store.joinWorkspace();
     await store.continueToChat();
 
-    expect(navigateSpy).toHaveBeenCalledWith(['/workspace', 'chat']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/messages']);
   });
 
   it('copies the invite url successfully', async () => {

@@ -12,7 +12,7 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     id: RailDestination.DirectMessages,
     icon: 'dm',
     label: 'Mensajes',
-    route: FULL_ROUTES.WORKSPACE_CHAT,
+    route: FULL_ROUTES.MESSAGES,
   },
   {
     id: RailDestination.Channels,

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { AvatarComponent } from '../avatar/avatar.component';
+import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
 

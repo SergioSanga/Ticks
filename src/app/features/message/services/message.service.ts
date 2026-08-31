@@ -1,0 +1,106 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { MessageResponseDto, MessageType, WorkspaceMemberDto } from '../models/message-dto.model';
+
+@Injectable({
+  providedIn: 'root',
+})
+export class MessageService {
+  private readonly http = inject(HttpClient);
+  private readonly baseUrl = environment.apiUrl;
+
+  private buildConversationUrl(conversationId: string): string {
+    return `${this.baseUrl}/conversations/${conversationId}/messages`;
+  }
+
+  private buildHeaders(workspaceId: string): HttpHeaders {
+    return new HttpHeaders({ 'X-Workspace-Id': workspaceId });
+  }
+
+  getMessages(
+    workspaceId: string,
+    conversationId: string,
+    options: { before?: string; limit?: number } = {}
+  ): Observable<MessageResponseDto[]> {
+    let params = new HttpParams();
+    if (options.before) {
+      params = params.set('before', options.before);
+    }
+    if (options.limit) {
+      params = params.set('limit', String(options.limit));
+    }
+    return this.http.get<MessageResponseDto[]>(this.buildConversationUrl(conversationId), {
+      headers: this.buildHeaders(workspaceId),
+      params,
+    });
+  }
+
+  sendMessage(
+    workspaceId: string,
+    conversationId: string,
+    content: string
+  ): Observable<MessageResponseDto> {
+    return this.http.post<MessageResponseDto>(
+      this.buildConversationUrl(conversationId),
+      { content, messageType: MessageType.Text },
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  updateMessage(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string,
+    content: string
+  ): Observable<MessageResponseDto> {
+    return this.http.patch<MessageResponseDto>(
+      `${this.buildConversationUrl(conversationId)}/${messageId}`,
+      { content },
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  deleteMessage(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<MessageResponseDto> {
+    return this.http.delete<MessageResponseDto>(
+      `${this.buildConversationUrl(conversationId)}/${messageId}`,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  getMessageReplies(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<MessageResponseDto[]> {
+    return this.http.get<MessageResponseDto[]>(
+      `${this.buildConversationUrl(conversationId)}/${messageId}/replies`,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  sendReply(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string,
+    content: string
+  ): Observable<MessageResponseDto> {
+    return this.http.post<MessageResponseDto>(
+      `${this.buildConversationUrl(conversationId)}/${messageId}/replies`,
+      { content, messageType: MessageType.Text },
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  getWorkspaceMembers(workspaceId: string): Observable<WorkspaceMemberDto[]> {
+    return this.http.get<WorkspaceMemberDto[]>(
+      `${this.baseUrl}/workspaces/${workspaceId}/members`,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+}

@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
-import { ROUTES, STORAGE_KEYS } from '../../../core/constants';
+import { FULL_ROUTES, ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import { UpdateWorkspaceRequest, Workspace, WorkspaceInvite } from '../../../models';
 import { StorageUtils } from '../../../utils/storage.utils';
 import { WorkspaceService } from '../services/workspace.service';
@@ -251,7 +251,7 @@ export const WorkspaceStore = signalStore(
 
       async continueToChat(): Promise<void> {
         if (!store.isJoined()) return;
-        await router.navigate(buildWorkspacePath(ROUTES.WORKSPACE.CHAT));
+        await router.navigate([FULL_ROUTES.MESSAGES]);
       },
 
       async selectWorkspace(workspace: Workspace): Promise<void> {

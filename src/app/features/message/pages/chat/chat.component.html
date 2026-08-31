@@ -1,0 +1,31 @@
+<app-workspace-rail
+  [workspace]="workspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+  (openProfile)="openProfile()"
+/>
+
+<app-channel-sidebar
+  [workspace]="workspace()"
+  [sections]="sections()"
+  [directMessages]="[]"
+  [activeChannelId]="store.activeChannelId()"
+  (selectChannel)="onSelectChannel($event)"
+/>
+
+<main class="chat">
+  <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />
+  <app-message-list [groups]="store.messageGroups()" [currentUserName]="currentUserName()" />
+  <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
+
+  @if (store.threadRoot(); as root) {
+    <app-thread-panel
+      [rootMessage]="root"
+      [replies]="store.threadReplies()"
+      [channelName]="store.activeChannelName()"
+      (closed)="onCloseThread()"
+      (replySent)="onSendReply($event)"
+    />
+  }
+</main>

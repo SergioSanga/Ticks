@@ -1,0 +1,52 @@
+export enum MessageType {
+  Text = 'TEXT',
+  Image = 'IMAGE',
+  File = 'FILE',
+  Audio = 'AUDIO',
+  Video = 'VIDEO',
+  System = 'SYSTEM',
+}
+
+export interface MessageFileResponseDto {
+  readonly fileItemId: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly fileSize: number;
+  readonly orderIndex: number;
+}
+
+export interface MessageResponseDto {
+  readonly id: string;
+  readonly conversationId: string;
+  readonly workspaceId: string;
+  readonly userId: string;
+  readonly parentId: string | null;
+  readonly content: string;
+  readonly messageType: MessageType;
+  readonly edited: boolean;
+  readonly pinned: boolean;
+  readonly contentDeleted: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly replyCount: number;
+  readonly files: MessageFileResponseDto[];
+}
+
+export interface CreateMessageRequest {
+  readonly content: string;
+  readonly messageType?: MessageType;
+}
+
+export interface UpdateMessageRequest {
+  readonly content: string;
+}
+
+export interface WorkspaceMemberDto {
+  readonly id: string;
+  readonly userId: string;
+  readonly username: string;
+  readonly name: string;
+  readonly roleName: string;
+  readonly createdAt: string;
+  readonly isActive: boolean;
+}
