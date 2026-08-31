@@ -20,4 +20,10 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     label: 'Canales',
     route: FULL_ROUTES.CHANNELS_MANAGE,
   },
+  {
+    id: RailDestination.Notifications,
+    icon: 'bell',
+    label: 'Notificaciones',
+    route: FULL_ROUTES.NOTIFICATIONS,
+  },
 ];

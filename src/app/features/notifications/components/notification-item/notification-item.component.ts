@@ -1,0 +1,43 @@
+import { Component, input, output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Notification, NotificationType } from '../../models/notification.model';
+
+@Component({
+  selector: 'app-notification-item',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './notification-item.component.html',
+  styleUrl: './notification-item.component.scss',
+})
+export class NotificationItemComponent {
+  readonly item = input.required<Notification>();
+  readonly markRead = output<string>();
+
+  typeLabel(): string {
+    const type = this.item().type;
+    const labels: Record<NotificationType, string> = {
+      [NotificationType.Mention]: 'te mencionó',
+      [NotificationType.Reaction]: 'reaccionó a tu mensaje',
+      [NotificationType.Reply]: 'respondió en',
+      [NotificationType.Task]: '',
+      [NotificationType.TaskUpdate]: 'actualizó',
+      [NotificationType.Dm]: 'te envió un mensaje',
+      [NotificationType.ChannelInvite]: 'te invitó a',
+    };
+    return labels[type] ?? '';
+  }
+
+  relativeTime(): string {
+    const created = new Date(this.item().createdAt);
+    const now = new Date();
+    const diffMs = now.getTime() - created.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return 'Ahora';
+    if (diffMin < 60) return `Hace ${diffMin} min`;
+    const diffH = Math.floor(diffMs / 3600000);
+    if (diffH < 24) return `Hace ${diffH} h`;
+    const diffD = Math.floor(diffMs / 86400000);
+    if (diffD < 7) return `Hace ${diffD} d`;
+    return created.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  }
+}

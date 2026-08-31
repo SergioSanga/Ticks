@@ -1,0 +1,8 @@
+<div class="notifications__group">
+  <h3 class="notifications__group-title">{{ group().label }}</h3>
+  <div class="notifications__group-items">
+    @for (notif of group().items; track notif.id) {
+      <app-notification-item [item]="notif" />
+    }
+  </div>
+</div>

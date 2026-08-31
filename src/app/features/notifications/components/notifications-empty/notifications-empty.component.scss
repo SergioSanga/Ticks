@@ -1,0 +1,36 @@
+.notifications__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--syn-space-8) var(--syn-space-4);
+  text-align: center;
+}
+
+.notifications__empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--syn-radius-xl);
+  background: var(--syn-panel-muted);
+  border: 1px solid var(--syn-border-subtle);
+  margin-bottom: var(--syn-space-4);
+  color: var(--syn-graphite-muted);
+  font-size: 28px;
+}
+
+.notifications__empty-title {
+  font-size: var(--syn-text-lg);
+  font-weight: 600;
+  color: var(--syn-graphite);
+  margin: 0 0 var(--syn-space-2);
+}
+
+.notifications__empty-desc {
+  font-size: var(--syn-text-sm);
+  color: var(--syn-graphite-secondary);
+  margin: 0;
+  max-width: 280px;
+}
