@@ -38,6 +38,7 @@
     (keydown.escape)="onCloseSearch()"
   >
     <app-message-search
+      (click)="$event.stopPropagation()"
       (closed)="onCloseSearch()"
       (resultClicked)="onResultClicked($event.messageId, $event.conversationId)"
     />

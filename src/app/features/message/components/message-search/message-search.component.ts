@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
-import { debounceTime, takeUntil } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { MessageSearchStore } from '../../store/message-search.store';
 import { MessageAuthorFilter, MessageSearchResult } from '../../models/message-search.model';
 import { ViewToggleComponent } from '../../../../shared/components/view-toggle/view-toggle.component';
@@ -63,26 +63,22 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
 
   protected readonly highlight = (msg: MessageSearchResult): string => {
     const q = this.query().trim().toLowerCase();
-    const body = TextUtils.truncate(msg.content, 200);
+    const escapedContent = TextUtils.escapeHtml(TextUtils.truncate(msg.content, 200));
     if (!q) {
-      return body;
+      return escapedContent;
     }
-    const idx = body.toLowerCase().indexOf(q);
+    const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const idx = escapedContent.toLowerCase().indexOf(q);
     if (idx === -1) {
-      return body;
+      return escapedContent;
     }
     const before = Math.max(0, idx - 25);
-    const after = Math.min(body.length, idx + q.length + 50);
+    const after = Math.min(escapedContent.length, idx + q.length + 50);
     const prefix = before > 0 ? '…' : '';
-    const suffix = after < body.length ? '…' : '';
-    const slice = body.slice(before, after);
+    const suffix = after < escapedContent.length ? '…' : '';
+    const slice = escapedContent.slice(before, after);
     return (
-      prefix +
-      slice.replace(
-        new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'),
-        '<strong>$1</strong>'
-      ) +
-      suffix
+      prefix + slice.replace(new RegExp(`(${escapedQuery})`, 'gi'), '<strong>$1</strong>') + suffix
     );
   };
 
@@ -95,7 +91,11 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
     if (!createdAt) {
       return '';
     }
-    return new Date(createdAt).toLocaleTimeString('es-AR', {
+    const date = new Date(createdAt);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return date.toLocaleTimeString('es-AR', {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -105,7 +105,11 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
     if (!createdAt) {
       return '';
     }
-    return new Date(createdAt).toLocaleDateString('es-AR', {
+    const date = new Date(createdAt);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    return date.toLocaleDateString('es-AR', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -139,15 +143,15 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.queryChanges
-      .pipe(debounceTime(QUERY_DEBOUNCE_MS), takeUntil(this.destroyed))
+      .pipe(debounceTime(QUERY_DEBOUNCE_MS), distinctUntilChanged(), takeUntil(this.destroyed))
       .subscribe(value => {
         this.store.setQuery(value);
-        void this.store.search(0);
       });
   }
 
   ngOnDestroy(): void {
     this.destroyed.next();
     this.destroyed.complete();
+    this.queryChanges.complete();
   }
 }

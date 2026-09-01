@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
 import { MessageService } from './message.service';
@@ -56,9 +56,12 @@ export class MessageSearchService {
 
     const headers = new HttpHeaders({ 'X-Workspace-Id': workspaceId });
     let httpParams = new HttpParams()
-      .set('query', params.query)
       .set('page', String(params.page))
       .set('size', String(params.size));
+
+    if (params.query.trim().length > 0) {
+      httpParams = httpParams.set('query', params.query.trim());
+    }
 
     if (params.author === 'me') {
       httpParams = httpParams.set('author', 'me');
@@ -71,19 +74,32 @@ export class MessageSearchService {
     }
 
     return this.http
-      .get<MessageSearchPage>(url, { headers, params: httpParams })
+      .get<MessageSearchPage | MessageResponseDto[]>(url, { headers, params: httpParams })
       .pipe(switchMap(page => this.enrichPage(workspaceId, page)));
   }
 
-  private enrichPage(workspaceId: string, page: MessageSearchPage): Observable<MessageSearchPage> {
+  private enrichPage(
+    workspaceId: string,
+    page: MessageSearchPage | MessageResponseDto[]
+  ): Observable<MessageSearchPage> {
+    const normalized: MessageSearchPage = Array.isArray(page)
+      ? {
+          content: page as MessageSearchResult[],
+          totalElements: page.length,
+          totalPages: 1,
+          pageNumber: 0,
+          last: true,
+        }
+      : page;
     return this.messageService.getWorkspaceMembers(workspaceId).pipe(
       map(members => {
         const memberMap = new Map(members.map(m => [m.userId, m]));
         return {
-          ...page,
-          content: page.content.map(dto => this.enrichResult(dto, memberMap)),
+          ...normalized,
+          content: normalized.content.map(dto => this.enrichResult(dto, memberMap)),
         };
-      })
+      }),
+      catchError(() => of(normalized))
     );
   }
 
@@ -92,7 +108,8 @@ export class MessageSearchService {
     memberMap: Map<string, { name?: string; username?: string }>
   ): MessageSearchResult {
     const member = memberMap.get(dto.userId);
-    const name = member?.name ?? member?.username ?? 'Usuario';
+    const rawName = member?.name || member?.username || '';
+    const name = rawName.trim().length > 0 ? rawName.trim() : 'Usuario';
     return {
       ...dto,
       authorName: name,
