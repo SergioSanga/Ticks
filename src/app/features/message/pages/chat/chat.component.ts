@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { ChannelSidebarComponent } from '../../components/channel-sidebar/channel-sidebar.component';
 import { ChatHeaderComponent } from '../../components/chat-header/chat-header.component';
@@ -15,6 +16,13 @@ import { MessageListComponent } from '../../components/message-list/message-list
 import { MessageComposerComponent } from '../../components/message-composer/message-composer.component';
 import { ThreadPanelComponent } from '../../components/thread-panel/thread-panel.component';
 import { MessageSearchComponent } from '../../components/message-search/message-search.component';
+import { ChannelDetailsPanelComponent } from '../../../channels/components/channel-details-panel/channel-details-panel.component';
+import { ButtonComponent } from '../../../../shared/components/button/button.component';
+import { ModalComponent } from '../../../../shared/components/modal/modal.component';
+import { ToastComponent } from '../../../../shared/components/toast/toast.component';
+import { ChannelsService, WorkspaceMemberDto } from '../../../channels/services/channels.service';
+import { ChannelMemberDetail } from '../../../channels/models/channel.model';
+import { resolveChannelMembers } from '../../../channels/utils/member-resolver';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { ChannelSection, ChatHeaderAction, ChatMessage } from '../../models/chat-view.model';
 import {
@@ -26,7 +34,8 @@ import { MessageStore } from '../../store/message.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { FULL_ROUTES } from '../../../../core/constants';
-import { TextUtils } from '../../../../utils';
+import { TextUtils, assignColor } from '../../../../utils';
+import { toErrorMessage } from '../../../channels/utils/api-error.util';
 
 @Component({
   selector: 'app-chat',
@@ -40,6 +49,10 @@ import { TextUtils } from '../../../../utils';
     MessageComposerComponent,
     ThreadPanelComponent,
     MessageSearchComponent,
+    ChannelDetailsPanelComponent,
+    ButtonComponent,
+    ModalComponent,
+    ToastComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
@@ -48,9 +61,30 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
+  private readonly channelsService = inject(ChannelsService);
 
   protected readonly store = inject(MessageStore);
   protected readonly showSearch = signal(false);
+  protected readonly showDetails = signal(false);
+  protected readonly channelMembers = signal<readonly ChannelMemberDetail[]>([]);
+  protected readonly isMembersLoading = signal(false);
+
+  protected readonly addMemberModalOpen = signal(false);
+  protected readonly addMemberSearchQuery = signal('');
+  protected readonly selectedMemberIds = signal<Set<string>>(new Set());
+  protected readonly addMemberModalLoading = signal(false);
+  private readonly workspaceMembers = signal<readonly WorkspaceMemberDto[]>([]);
+
+  protected readonly leaveModalOpen = signal(false);
+  protected readonly leaveModalLoading = signal(false);
+  protected readonly leaveModalError = signal<string | null>(null);
+  protected readonly deleteModalOpen = signal(false);
+  protected readonly deleteModalLoading = signal(false);
+  protected readonly deleteModalError = signal<string | null>(null);
+
+  protected readonly toastVisible = signal(false);
+  protected readonly toastMessage = signal('');
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly railItems = RAIL_ITEMS;
   protected readonly activeRail = RailDestination.Channels;
@@ -74,6 +108,8 @@ export class ChatComponent implements OnInit, OnDestroy {
   });
 
   protected readonly currentUserName = computed(() => this.authStore.user()?.name ?? '');
+
+  protected readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
 
   protected readonly sections = computed<readonly ChannelSection[]>(() => {
     const channels = this.store.channels();
@@ -128,11 +164,175 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected onHeaderAction(action: string): void {
     if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
+    } else if (action === ChatHeaderAction.Info) {
+      this.openDetailsPanel();
     } else if (action === ChatHeaderAction.Profile) {
       void this.router.navigate([FULL_ROUTES.PROFILE]);
     } else if (action === ChatHeaderAction.Settings) {
       void this.router.navigate([FULL_ROUTES.SETTINGS]);
     }
+  }
+
+  protected onCloseDetails(): void {
+    this.showDetails.set(false);
+    this.channelMembers.set([]);
+    this.workspaceMembers.set([]);
+  }
+
+  protected onPanelLeave(): void {
+    this.showDetails.set(false);
+    this.channelMembers.set([]);
+    this.leaveModalOpen.set(true);
+    this.leaveModalError.set(null);
+  }
+
+  protected onPanelDelete(): void {
+    this.showDetails.set(false);
+    this.channelMembers.set([]);
+    this.deleteModalOpen.set(true);
+    this.deleteModalError.set(null);
+  }
+
+  protected closeLeaveModal(): void {
+    this.leaveModalOpen.set(false);
+    this.leaveModalError.set(null);
+  }
+
+  protected closeDeleteModal(): void {
+    this.deleteModalOpen.set(false);
+    this.deleteModalError.set(null);
+  }
+
+  protected async confirmLeave(): Promise<void> {
+    const channel = this.store.activeChannel();
+    const wsId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!channel || !wsId) return;
+
+    this.leaveModalLoading.set(true);
+    try {
+      await firstValueFrom(this.channelsService.leaveChannel(wsId, channel.id));
+      this.leaveModalOpen.set(false);
+      this.leaveModalError.set(null);
+      this.showToast('Has salido del canal');
+      void this.store.loadChannels();
+    } catch (error) {
+      this.leaveModalLoading.set(false);
+      this.leaveModalError.set(toErrorMessage(error));
+    }
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const channel = this.store.activeChannel();
+    const wsId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!channel || !wsId) return;
+
+    this.deleteModalLoading.set(true);
+    try {
+      await firstValueFrom(this.channelsService.deleteChannel(wsId, channel.id));
+      this.deleteModalOpen.set(false);
+      this.deleteModalError.set(null);
+      this.showToast('Canal eliminado');
+      void this.store.loadChannels();
+    } catch (error) {
+      this.deleteModalLoading.set(false);
+      this.deleteModalError.set(toErrorMessage(error));
+    }
+  }
+
+  protected readonly filteredWorkspaceMembers = computed(() => {
+    const query = this.addMemberSearchQuery().toLowerCase();
+    const currentMemberIds = new Set(this.channelMembers().map(m => m.userId));
+    let available = this.workspaceMembers().filter(m => !currentMemberIds.has(m.userId));
+    if (query) {
+      available = available.filter(
+        m => m.name.toLowerCase().includes(query) || m.username.toLowerCase().includes(query)
+      );
+    }
+    return available.map(m => ({
+      userId: m.userId,
+      name: m.name,
+      username: m.username,
+      initials: m.name
+        .split(' ')
+        .map(p => p.charAt(0).toUpperCase())
+        .slice(0, 2)
+        .join(''),
+      color: assignColor(m.userId),
+    }));
+  });
+
+  protected onPanelAddMember(): void {
+    const wsId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!wsId) return;
+    this.showDetails.set(false);
+    this.addMemberModalOpen.set(true);
+    this.addMemberSearchQuery.set('');
+    this.selectedMemberIds.set(new Set());
+    void firstValueFrom(this.channelsService.getWorkspaceMembers(wsId)).then(members => {
+      this.workspaceMembers.set(members);
+    });
+  }
+
+  protected closeAddMemberModal(): void {
+    this.addMemberModalOpen.set(false);
+  }
+
+  protected onAddMemberSearch(event: Event): void {
+    this.addMemberSearchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected toggleMemberSelection(userId: string): void {
+    this.selectedMemberIds.update(ids => {
+      const next = new Set(ids);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  }
+
+  protected async confirmAddMembers(): Promise<void> {
+    const channel = this.store.activeChannel();
+    const wsId = this.workspaceStore.selectedWorkspace()?.id;
+    const memberIds = Array.from(this.selectedMemberIds());
+    if (!channel || !wsId || memberIds.length === 0) return;
+
+    this.addMemberModalLoading.set(true);
+    try {
+      await firstValueFrom(this.channelsService.addMembers(wsId, channel.id, { memberIds }));
+      this.addMemberModalLoading.set(false);
+      this.addMemberModalOpen.set(false);
+      this.openDetailsPanel();
+    } catch {
+      this.addMemberModalLoading.set(false);
+    }
+  }
+
+  private openDetailsPanel(): void {
+    const channel = this.store.activeChannel();
+    if (!channel) return;
+    this.showDetails.set(true);
+    this.channelMembers.set([]);
+    this.isMembersLoading.set(true);
+    const wsId = this.workspaceStore.selectedWorkspace()?.id ?? '';
+    if (!wsId) {
+      this.isMembersLoading.set(false);
+      return;
+    }
+    Promise.all([
+      firstValueFrom(this.channelsService.getChannelMembers(wsId, channel.id)),
+      firstValueFrom(this.channelsService.getWorkspaceMembers(wsId)),
+    ])
+      .then(([channelMembers, workspaceMembers]) => {
+        const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
+        this.channelMembers.set(resolved);
+        this.isMembersLoading.set(false);
+      })
+      .catch(() => {
+        this.isMembersLoading.set(false);
+      });
   }
 
   protected onCloseSearch(): void {
@@ -160,7 +360,15 @@ export class ChatComponent implements OnInit, OnDestroy {
     void this.router.navigate([FULL_ROUTES.PROFILE]);
   }
 
+  private showToast(message: string): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastMessage.set(message);
+    this.toastVisible.set(true);
+    this.toastTimer = setTimeout(() => this.toastVisible.set(false), 2000);
+  }
+
   ngOnDestroy(): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
     this.store.disconnectRealtime();
   }
 }

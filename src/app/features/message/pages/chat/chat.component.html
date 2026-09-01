@@ -55,3 +55,113 @@
     />
   </div>
 }
+
+<app-channel-details-panel
+  [open]="showDetails()"
+  [channel]="store.activeChannel()"
+  [members]="channelMembers()"
+  [isLoading]="isMembersLoading()"
+  [isMember]="store.activeChannel()?.isJoined ?? false"
+  [currentUserId]="currentUserId()"
+  [workspaceName]="workspace().name"
+  (closed)="onCloseDetails()"
+  (leaveRequested)="onPanelLeave()"
+  (deleteRequested)="onPanelDelete()"
+  (addMemberRequested)="onPanelAddMember()"
+/>
+
+<app-modal
+  [open]="addMemberModalOpen()"
+  title="Añadir miembros"
+  (closed)="closeAddMemberModal()"
+  (confirmed)="confirmAddMembers()"
+>
+  <div class="chat__add-member-search">
+    <i class="syn-icon-search chat__add-member-search-icon" aria-hidden="true"></i>
+    <input
+      class="chat__add-member-search-input"
+      type="text"
+      placeholder="Buscar miembros del workspace..."
+      [value]="addMemberSearchQuery()"
+      (input)="onAddMemberSearch($event)"
+    />
+  </div>
+  <div class="chat__add-member-list">
+    @for (member of filteredWorkspaceMembers(); track member.userId) {
+      <label class="chat__add-member-item">
+        <input
+          type="checkbox"
+          [checked]="selectedMemberIds().has(member.userId)"
+          (change)="toggleMemberSelection(member.userId)"
+        />
+        <div class="chat__add-member-avatar" [attr.data-color]="member.color">
+          {{ member.initials }}
+        </div>
+        <div class="chat__add-member-info">
+          <span class="chat__add-member-name">{{ member.name }}</span>
+          <span class="chat__add-member-username">{{ '@' + member.username }}</span>
+        </div>
+      </label>
+    }
+    @if (filteredWorkspaceMembers().length === 0) {
+      <p class="chat__add-member-empty">No se encontraron miembros</p>
+    }
+  </div>
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeAddMemberModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="selectedMemberIds().size === 0 || addMemberModalLoading()"
+      (click)="confirmAddMembers()"
+    >
+      Añadir
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="leaveModalOpen()"
+  title="Salir del canal"
+  (closed)="closeLeaveModal()"
+  (confirmed)="confirmLeave()"
+>
+  @if (store.activeChannel(); as channel) {
+    <p class="chat__modal-text">
+      ¿Estás seguro de que quieres salir del canal
+      <strong>«{{ channel.name }}»</strong>?
+    </p>
+  }
+  @if (leaveModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeLeaveModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="leaveModalLoading()" (click)="confirmLeave()">
+      Salir
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteModalOpen()"
+  title="Eliminar canal"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (store.activeChannel(); as channel) {
+    <p class="chat__modal-text">
+      ¿Estás seguro de que quieres eliminar el canal
+      <strong>«{{ channel.name }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  @if (deleteModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModalLoading()" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-toast [visible]="toastVisible()" [message]="toastMessage()" />

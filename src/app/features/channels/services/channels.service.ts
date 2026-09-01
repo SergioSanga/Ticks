@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants';
 import { AuthStore } from '../../auth/store/auth.store';
 import {
+  AddMembersRequest,
   Channel,
   ChannelMember,
   ChannelVisibility,
@@ -13,11 +14,22 @@ import {
   UpdateChannelRequest,
 } from '../models/channel.model';
 
+export interface WorkspaceMemberDto {
+  readonly id: string;
+  readonly userId: string;
+  readonly username: string;
+  readonly name: string;
+  readonly roleName: string;
+  readonly createdAt: string;
+  readonly isActive: boolean;
+}
+
 interface BackendChannelDto {
   readonly id: string;
   readonly name: string;
   readonly description: string;
   readonly visibility: ChannelVisibility;
+  readonly createdBy: string;
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly favorite?: boolean;
@@ -39,6 +51,13 @@ export class ChannelsService {
     const url = this.buildUrl(`${API_ENDPOINTS.CHANNELS.MEMBERS}/${channelId}/members`);
     return this.http
       .get<ChannelMember[]>(url, { headers: this.buildHeaders(workspaceId) })
+      .pipe(catchError(() => of([])));
+  }
+
+  getWorkspaceMembers(workspaceId: string): Observable<WorkspaceMemberDto[]> {
+    const url = this.buildUrl(`${API_ENDPOINTS.WORKSPACES.ROOT}/${workspaceId}/members`);
+    return this.http
+      .get<WorkspaceMemberDto[]>(url, { headers: this.buildHeaders(workspaceId) })
       .pipe(catchError(() => of([])));
   }
 
@@ -134,6 +153,14 @@ export class ChannelsService {
       .pipe(map(dto => this.toChannel(dto)));
   }
 
+  addMembers(workspaceId: string, channelId: string, request: AddMembersRequest): Observable<void> {
+    return this.http.post<void>(
+      this.buildUrl(`${API_ENDPOINTS.CHANNELS.MEMBERS}/${channelId}/members`),
+      request,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
   private toChannel(dto: BackendChannelDto, members: ChannelMember[] = []): Channel {
     const currentUserId = this.authStore.user()?.id;
     return {
@@ -144,6 +171,7 @@ export class ChannelsService {
       isPrivate: dto.visibility === 'PRIVATE',
       isFavorite: dto.favorite ?? false,
       isJoined: !!currentUserId && members.some(member => member.userId === currentUserId),
+      createdBy: dto.createdBy,
       createdAt: dto.createdAt,
       updatedAt: dto.updatedAt,
     };

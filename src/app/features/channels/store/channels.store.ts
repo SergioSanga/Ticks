@@ -2,12 +2,16 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import {
+  AddMembersRequest,
   Channel,
   ChannelFilter,
+  ChannelMemberDetail,
   CreateChannelRequest,
   UpdateChannelRequest,
 } from '../models/channel.model';
 import { ChannelsService } from '../services/channels.service';
+import { resolveChannelMembers } from '../utils/member-resolver';
+import { toErrorMessage } from '../utils/api-error.util';
 
 export interface ChannelsState {
   readonly channels: Channel[];
@@ -16,6 +20,10 @@ export interface ChannelsState {
   readonly searchQuery: string;
   readonly isLoading: boolean;
   readonly error: string | null;
+  readonly isDetailsPanelOpen: boolean;
+  readonly selectedChannelForDetails: Channel | null;
+  readonly channelMembers: ChannelMemberDetail[];
+  readonly isMembersLoading: boolean;
 }
 
 const initialChannelsState: ChannelsState = {
@@ -25,6 +33,10 @@ const initialChannelsState: ChannelsState = {
   searchQuery: '',
   isLoading: false,
   error: null,
+  isDetailsPanelOpen: false,
+  selectedChannelForDetails: null,
+  channelMembers: [],
+  isMembersLoading: false,
 };
 
 export const ChannelsStore = signalStore(
@@ -81,7 +93,7 @@ export const ChannelsStore = signalStore(
         const channels = await firstValueFrom(channelsService.loadWithMembership(workspaceId));
         patchState(store, { channels, isLoading: false });
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
       }
     },
 
@@ -109,7 +121,7 @@ export const ChannelsStore = signalStore(
         }));
         return true;
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
         return false;
       }
     },
@@ -134,7 +146,7 @@ export const ChannelsStore = signalStore(
         }));
         return true;
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
         return false;
       }
     },
@@ -149,7 +161,7 @@ export const ChannelsStore = signalStore(
         }));
         return true;
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
         return false;
       }
     },
@@ -170,7 +182,7 @@ export const ChannelsStore = signalStore(
         }));
         return true;
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
         return false;
       }
     },
@@ -187,7 +199,7 @@ export const ChannelsStore = signalStore(
         }));
         return true;
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
         return false;
       }
     },
@@ -210,7 +222,62 @@ export const ChannelsStore = signalStore(
         }));
         return true;
       } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
+        patchState(store, { error: toErrorMessage(error), isLoading: false });
+        return false;
+      }
+    },
+
+    async openDetailsPanel(workspaceId: string, channel: Channel): Promise<void> {
+      patchState(store, {
+        isDetailsPanelOpen: true,
+        selectedChannelForDetails: channel,
+        channelMembers: [],
+        isMembersLoading: true,
+      });
+      try {
+        const [channelMembers, workspaceMembers] = await Promise.all([
+          firstValueFrom(channelsService.getChannelMembers(workspaceId, channel.id)),
+          firstValueFrom(channelsService.getWorkspaceMembers(workspaceId)),
+        ]);
+        const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
+        patchState(store, { channelMembers: resolved, isMembersLoading: false });
+      } catch {
+        patchState(store, { isMembersLoading: false });
+      }
+    },
+
+    closeDetailsPanel(): void {
+      patchState(store, {
+        isDetailsPanelOpen: false,
+        selectedChannelForDetails: null,
+        channelMembers: [],
+      });
+    },
+
+    setChannelMembers(members: ChannelMemberDetail[]): void {
+      patchState(store, { channelMembers: members });
+    },
+
+    async addMembers(
+      workspaceId: string,
+      channelId: string,
+      request: AddMembersRequest
+    ): Promise<boolean> {
+      try {
+        await firstValueFrom(channelsService.addMembers(workspaceId, channelId, request));
+        const [channelMembers, workspaceMembers] = await Promise.all([
+          firstValueFrom(channelsService.getChannelMembers(workspaceId, channelId)),
+          firstValueFrom(channelsService.getWorkspaceMembers(workspaceId)),
+        ]);
+        const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
+        patchState(store, state => ({
+          channelMembers: resolved,
+          channels: state.channels.map(ch =>
+            ch.id === channelId ? { ...ch, memberCount: resolved.length } : ch
+          ),
+        }));
+        return true;
+      } catch {
         return false;
       }
     },
