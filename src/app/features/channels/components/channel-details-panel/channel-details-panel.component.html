@@ -1,0 +1,255 @@
+@if (open()) {
+  <div
+    class="panel-backdrop"
+    role="button"
+    tabindex="-1"
+    (click)="onClose()"
+    (keydown.escape)="onClose()"
+  ></div>
+  <aside class="channel-panel" role="dialog" aria-label="Información del canal">
+    <header class="channel-panel__header">
+      <h2 class="channel-panel__header-title">Información del canal</h2>
+      <button
+        type="button"
+        class="channel-panel__close-btn"
+        aria-label="Cerrar"
+        (click)="onClose()"
+      >
+        <i class="syn-icon-close" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="channel-panel__body">
+      @if (channel(); as ch) {
+        <section class="channel-panel__info">
+          <div class="channel-panel__icon">
+            <span>#</span>
+          </div>
+          <h1 class="channel-panel__name">{{ ch.name }}</h1>
+          <p class="channel-panel__meta">
+            Canal del equipo · {{ ch.memberCount }} miembros ·
+            {{ ch.isPrivate ? 'Privado' : 'Público' }}
+          </p>
+          @if (ch.description) {
+            <p class="channel-panel__description">{{ ch.description }}</p>
+          }
+        </section>
+
+        <div class="channel-panel__actions">
+          @if (channel()?.isPrivate && isOwner()) {
+            <button
+              type="button"
+              class="channel-panel__action-btn channel-panel__action-btn--add"
+              (click)="onAddMember()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <line x1="19" x2="19" y1="8" y2="14"></line>
+                <line x1="22" x2="16" y1="11" y2="11"></line>
+              </svg>
+              Añadir
+            </button>
+          }
+          @if (isMember()) {
+            <button
+              type="button"
+              class="channel-panel__action-btn channel-panel__action-btn--leave"
+              (click)="onLeave()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" x2="9" y1="12" y2="12"></line>
+              </svg>
+              Salir del canal
+            </button>
+          }
+          @if (isOwner()) {
+            <button
+              type="button"
+              class="channel-panel__action-btn channel-panel__action-btn--delete"
+              (click)="onDelete()"
+            >
+              <i class="syn-icon-trash" aria-hidden="true"></i>
+              Eliminar canal
+            </button>
+          }
+        </div>
+
+        <nav class="channel-panel__tabs">
+          @for (tab of tabs; track tab.id) {
+            <button
+              type="button"
+              class="channel-panel__tab"
+              [class.channel-panel__tab--active]="activeTab() === tab.id"
+              (click)="setTab(tab.id)"
+            >
+              {{ tab.id === 'members' ? memberTabLabel() : tab.label }}
+            </button>
+          }
+        </nav>
+
+        <div class="channel-panel__tab-content">
+          @if (activeTab() === 'about') {
+            <section class="channel-panel__about">
+              <h3 class="channel-panel__section-title">Acerca del canal</h3>
+              @if (ch.description) {
+                <p class="channel-panel__about-text">{{ ch.description }}</p>
+              } @else {
+                <p class="channel-panel__about-text channel-panel__about-text--muted">
+                  Sin descripción
+                </p>
+              }
+              <div class="channel-panel__about-meta">
+                @if (workspaceName()) {
+                  <div class="channel-panel__about-row">
+                    <i class="syn-icon-folder" aria-hidden="true"></i>
+                    <span>{{ workspaceName() }}</span>
+                  </div>
+                }
+                <div class="channel-panel__about-row">
+                  <i class="syn-icon-calendar" aria-hidden="true"></i>
+                  <span>Creado el {{ ch.createdAt | date: "d 'de' MMMM, yyyy" }}</span>
+                </div>
+                @if (creatorName()) {
+                  <div class="channel-panel__about-row">
+                    <i class="syn-icon-user" aria-hidden="true"></i>
+                    <span>Creado por {{ creatorName() }}</span>
+                  </div>
+                }
+                <div class="channel-panel__about-row">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"
+                    ></path>
+                  </svg>
+                  <span>Canal {{ ch.isPrivate ? 'privado' : 'público' }}</span>
+                </div>
+              </div>
+            </section>
+          }
+
+          @if (activeTab() === 'members') {
+            <section class="channel-panel__members">
+              <div class="channel-panel__members-search">
+                <i
+                  class="syn-icon-search channel-panel__members-search-icon"
+                  aria-hidden="true"
+                ></i>
+                <input
+                  class="channel-panel__members-search-input"
+                  type="text"
+                  placeholder="Buscar miembro..."
+                  [value]="memberSearchQuery()"
+                  (input)="onMemberSearch($event)"
+                />
+              </div>
+
+              @if (isLoading()) {
+                <div class="channel-panel__members-loading">
+                  <span class="channel-panel__spinner"></span>
+                </div>
+              } @else {
+                @if (adminMembers().length > 0) {
+                  <div class="channel-panel__member-group">
+                    <h3 class="channel-panel__member-group-title">
+                      ADMINS · {{ adminMembers().length }}
+                    </h3>
+                    @for (member of adminMembers(); track member.userId) {
+                      <div class="channel-panel__member-item">
+                        <div class="channel-panel__member-avatar" [attr.data-color]="member.color">
+                          {{ member.initials }}
+                        </div>
+                        <div class="channel-panel__member-info">
+                          <p class="channel-panel__member-name">
+                            {{ member.name }}
+                            @if (member.userId === currentUserId()) {
+                              <span class="channel-panel__member-you">(tú)</span>
+                            }
+                          </p>
+                          <p class="channel-panel__member-role">
+                            {{ getRoleLabel(member.role) }} · {{ getStatusLabel(member) }}
+                          </p>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (regularMembers().length > 0) {
+                  <div class="channel-panel__member-group">
+                    <h3 class="channel-panel__member-group-title">
+                      MIEMBROS · {{ regularMembers().length }}
+                    </h3>
+                    @for (member of regularMembers(); track member.userId) {
+                      <div class="channel-panel__member-item">
+                        <div class="channel-panel__member-avatar" [attr.data-color]="member.color">
+                          {{ member.initials }}
+                        </div>
+                        <div class="channel-panel__member-info">
+                          <p class="channel-panel__member-name">
+                            {{ member.name }}
+                            @if (member.userId === currentUserId()) {
+                              <span class="channel-panel__member-you">(tú)</span>
+                            }
+                          </p>
+                          <p class="channel-panel__member-role">
+                            {{ getRoleLabel(member.role) }} · {{ getStatusLabel(member) }}
+                          </p>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (filteredMembers().length === 0) {
+                  <p class="channel-panel__members-empty">No se encontraron miembros</p>
+                }
+              }
+            </section>
+          }
+
+          @if (activeTab() === 'files') {
+            <section class="channel-panel__placeholder">
+              <p>Próximamente</p>
+            </section>
+          }
+
+          @if (activeTab() === 'media') {
+            <section class="channel-panel__placeholder">
+              <p>Próximamente</p>
+            </section>
+          }
+        </div>
+      }
+    </div>
+  </aside>
+}

@@ -8,19 +8,23 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { ChannelsStore } from '../../store/channels.store';
 import { ROUTES } from '../../../../core/constants';
+import { assignColor } from '../../../../utils';
 import { ChannelFilterSidebarComponent } from '../../components/channel-filter-sidebar/channel-filter-sidebar.component';
 import { FilterOption } from '../../components/channel-filter-sidebar/channel-filter-sidebar.component';
+import { ChannelDetailsPanelComponent } from '../../components/channel-details-panel/channel-details-panel.component';
 import { Channel, ChannelFilter } from '../../models/channel.model';
+import { ChannelsService, WorkspaceMemberDto } from '../../services/channels.service';
+import { resolveChannelMembers } from '../../utils/member-resolver';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
-import { RailDestination } from '../../../workspace/models/chat-view.model';
-import { AvatarColor } from '../../../workspace/models/chat-view.model';
+import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 
 interface ModalState<T> {
@@ -49,6 +53,7 @@ const initialModalState = <T>(): ModalState<T> => ({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ChannelFilterSidebarComponent,
+    ChannelDetailsPanelComponent,
     ButtonComponent,
     ModalComponent,
     ToastComponent,
@@ -62,12 +67,18 @@ export class ChannelsManagementComponent implements OnInit {
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly router = inject(Router);
   readonly channelsStore = inject(ChannelsStore);
+  private readonly channelsService = inject(ChannelsService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly createModal = signal<ModalState<Channel>>(initialModalState());
   readonly editModal = signal<ModalState<Channel>>(initialModalState());
   readonly deleteModal = signal<ModalState<Channel>>(initialModalState());
   readonly leaveModal = signal<ModalState<Channel>>(initialModalState());
+
+  readonly addMemberModal = signal<ModalState<Channel>>(initialModalState());
+  readonly addMemberSearchQuery = signal('');
+  readonly selectedMemberIds = signal<Set<string>>(new Set());
+  readonly workspaceMembers = signal<readonly WorkspaceMemberDto[]>([]);
 
   readonly toastVisible = signal(false);
   readonly toastMessage = signal('');
@@ -102,6 +113,8 @@ export class ChannelsManagementComponent implements OnInit {
 
   readonly userName = computed(() => this.authStore.user()?.name ?? '');
 
+  readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
+
   readonly filters = computed<FilterOption[]>(() => {
     const counts = this.channelsStore.channelCounts();
     return [
@@ -111,6 +124,29 @@ export class ChannelsManagementComponent implements OnInit {
       { id: 'public', label: 'Públicos', icon: 'hash', count: counts.public },
       { id: 'private', label: 'Privados', icon: 'lock', count: counts.private },
     ];
+  });
+
+  readonly filteredWorkspaceMembers = computed(() => {
+    const query = this.addMemberSearchQuery().toLowerCase();
+    const currentMembers = this.channelsStore.channelMembers();
+    const currentMemberIds = new Set(currentMembers.map(m => m.userId));
+    let available = this.workspaceMembers().filter(m => !currentMemberIds.has(m.userId));
+    if (query) {
+      available = available.filter(
+        m => m.name.toLowerCase().includes(query) || m.username.toLowerCase().includes(query)
+      );
+    }
+    return available.map(m => ({
+      userId: m.userId,
+      name: m.name,
+      username: m.username,
+      initials: m.name
+        .split(' ')
+        .map(p => p.charAt(0).toUpperCase())
+        .slice(0, 2)
+        .join(''),
+      color: assignColor(m.userId),
+    }));
   });
 
   async ngOnInit(): Promise<void> {
@@ -277,7 +313,11 @@ export class ChannelsManagementComponent implements OnInit {
       this.closeLeaveModal();
       this.showToast('Has salido del canal');
     } else {
-      this.leaveModal.update(m => ({ ...m, loading: false }));
+      this.leaveModal.update(m => ({
+        ...m,
+        loading: false,
+        error: this.channelsStore.error(),
+      }));
     }
   }
 
@@ -309,7 +349,11 @@ export class ChannelsManagementComponent implements OnInit {
       this.closeDeleteModal();
       this.showToast('Canal eliminado');
     } else {
-      this.deleteModal.update(m => ({ ...m, loading: false }));
+      this.deleteModal.update(m => ({
+        ...m,
+        loading: false,
+        error: this.channelsStore.error(),
+      }));
     }
   }
 
@@ -322,6 +366,94 @@ export class ChannelsManagementComponent implements OnInit {
     const workspaceId = this.workspaceStore.selectedWorkspace()?.id ?? '';
     if (!workspaceId || !channel.isJoined) return;
     void this.channelsStore.setFavorite(workspaceId, channel.id, !channel.isFavorite);
+  }
+
+  onViewDetails(channel: Channel): void {
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id ?? '';
+    if (!workspaceId) return;
+    void this.channelsStore.openDetailsPanel(workspaceId, channel);
+  }
+
+  onCloseDetailsPanel(): void {
+    this.channelsStore.closeDetailsPanel();
+  }
+
+  onPanelLeave(): void {
+    const channel = this.channelsStore.selectedChannelForDetails();
+    this.channelsStore.closeDetailsPanel();
+    if (channel) this.onLeaveChannel(channel);
+  }
+
+  onPanelDelete(): void {
+    const channel = this.channelsStore.selectedChannelForDetails();
+    this.channelsStore.closeDetailsPanel();
+    if (channel) this.onDeleteChannel(channel);
+  }
+
+  onPanelAddMember(): void {
+    const channel = this.channelsStore.selectedChannelForDetails();
+    if (!channel) return;
+    const wsId = this.workspaceStore.selectedWorkspace()?.id ?? '';
+    if (!wsId) return;
+
+    this.channelsStore.closeDetailsPanel();
+    this.addMemberModal.set({
+      open: true,
+      data: channel,
+      name: '',
+      description: '',
+      isPrivate: false,
+      loading: false,
+      error: null,
+    });
+    this.addMemberSearchQuery.set('');
+    this.selectedMemberIds.set(new Set());
+
+    void Promise.all([
+      firstValueFrom(this.channelsService.getWorkspaceMembers(wsId)),
+      firstValueFrom(this.channelsService.getChannelMembers(wsId, channel.id)),
+    ]).then(([workspaceMembers, channelMembers]) => {
+      this.workspaceMembers.set(workspaceMembers);
+      const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
+      this.channelsStore.setChannelMembers(resolved);
+    });
+  }
+
+  closeAddMemberModal(): void {
+    this.addMemberModal.set(initialModalState());
+  }
+
+  onAddMemberSearch(event: Event): void {
+    this.addMemberSearchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  toggleMemberSelection(userId: string): void {
+    this.selectedMemberIds.update(ids => {
+      const next = new Set(ids);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  }
+
+  async confirmAddMembers(): Promise<void> {
+    const channel = this.addMemberModal().data;
+    const memberIds = Array.from(this.selectedMemberIds());
+    if (!channel || memberIds.length === 0) return;
+
+    this.addMemberModal.update(m => ({ ...m, loading: true }));
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id ?? '';
+    const success = await this.channelsStore.addMembers(workspaceId, channel.id, { memberIds });
+
+    if (success) {
+      this.closeAddMemberModal();
+      this.showToast('Miembros añadidos');
+    } else {
+      this.addMemberModal.update(m => ({ ...m, loading: false }));
+    }
   }
 
   private showToast(message: string): void {

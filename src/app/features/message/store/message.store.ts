@@ -15,7 +15,7 @@ import {
   toFlatMessage,
   toFlatMessages,
 } from '../utils/message.mapper';
-import { TextUtils } from '../../../utils';
+import { TextUtils, assignColor } from '../../../utils';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { STORAGE_KEYS, conversationTopic } from '../../../core/constants';
 
@@ -25,6 +25,7 @@ export interface MessageState {
   readonly channels: Channel[];
   readonly activeChannel: Channel | null;
   readonly messages: StoredMessage[];
+  readonly channelMembers: MemberAvatar[];
   readonly threadRoot: ChatMessage | null;
   readonly threadReplies: ChatMessage[];
   readonly isLoading: boolean;
@@ -35,16 +36,12 @@ const initialMessageState: MessageState = {
   channels: [],
   activeChannel: null,
   messages: [],
+  channelMembers: [],
   threadRoot: null,
   threadReplies: [],
   isLoading: false,
   error: null,
 };
-
-const toMemberAvatar = (message: ChatMessage): MemberAvatar => ({
-  initials: message.author.initials,
-  color: message.author.color,
-});
 
 const upsertMessage = <T extends { readonly id: string }>(list: readonly T[], message: T): T[] => {
   const index = list.findIndex(m => m.id === message.id);
@@ -70,17 +67,12 @@ export const MessageStore = signalStore(
     messageGroups: computed<ChatDateGroup[]>(() => groupByDate(store.messages())),
     channelHeader: computed<ChannelHeader>(() => {
       const channel = store.activeChannel();
-      const uniqueAuthors = new Map<string, ChatMessage>();
-      for (const message of store.messages()) {
-        uniqueAuthors.set(message.author.name, message);
-      }
-      const members = Array.from(uniqueAuthors.values()).map(toMemberAvatar).slice(0, 3);
       return {
         name: channel?.name ?? '',
         description: channel?.description ?? '',
         memberCount: channel?.memberCount ?? 0,
         isPrivate: channel?.isPrivate ?? false,
-        members,
+        members: store.channelMembers(),
       };
     }),
   })),
@@ -200,15 +192,28 @@ export const MessageStore = signalStore(
           const wsId = workspaceId();
           if (!wsId) {
             stopListening();
-            patchState(store, { isLoading: false, messages: [] });
+            patchState(store, { isLoading: false, messages: [], channelMembers: [] });
             return;
           }
           try {
             const members = await ensureMembers(wsId);
-            const dtos = await firstValueFrom(messageService.getMessages(wsId, channel.id));
+            const [dtos, channelMemberDtos] = await Promise.all([
+              firstValueFrom(messageService.getMessages(wsId, channel.id)),
+              firstValueFrom(channelsService.getChannelMembers(wsId, channel.id)),
+            ]);
             const messages = toFlatMessages(dtos, currentUserId(), members, new Map());
+            const channelMembers: MemberAvatar[] = channelMemberDtos
+              .map(m => {
+                const identity = members.get(m.userId);
+                const name = identity?.name ?? 'Unknown';
+                return {
+                  initials: identity?.initials ?? TextUtils.initialsOf(name),
+                  color: assignColor(m.userId),
+                };
+              })
+              .slice(0, 3);
             listenToChannel(wsId, channel.id);
-            patchState(store, { messages, isLoading: false });
+            patchState(store, { messages, channelMembers, isLoading: false });
           } catch (error) {
             patchState(store, { isLoading: false, error: String(error) });
           }

@@ -86,7 +86,10 @@ describe('MessageStore', () => {
         },
         {
           provide: ChannelsService,
-          useValue: { loadWithMembership: jest.fn() },
+          useValue: {
+            loadWithMembership: jest.fn(),
+            getChannelMembers: jest.fn().mockReturnValue(of([])),
+          },
         },
         {
           provide: MessageService,
