@@ -8,6 +8,17 @@
       </hgroup>
     </section>
     <button
+      class="syn-thread__follow"
+      type="button"
+      [disabled]="isFollowLoading()"
+      [attr.aria-pressed]="isFollowing()"
+      [attr.aria-label]="isFollowing() ? 'Dejar de seguir hilo' : 'Seguir hilo'"
+      (click)="followToggled.emit()"
+    >
+      <i [class]="isFollowing() ? 'syn-icon-bell-filled' : 'syn-icon-bell'" aria-hidden="true"></i>
+      <span>{{ isFollowing() ? 'Siguiendo' : 'Seguir' }}</span>
+    </button>
+    <button
       class="syn-button syn-button--ghost syn-button--icon syn-button--small"
       type="button"
       aria-label="Cerrar hilo"

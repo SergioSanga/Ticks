@@ -53,6 +53,7 @@ export interface ChatMessage {
   readonly grouped?: boolean;
   readonly reactions?: readonly ChatReaction[];
   readonly threadCount?: number;
+  readonly isFollowing?: boolean;
 }
 
 export interface ChatDateGroup {
