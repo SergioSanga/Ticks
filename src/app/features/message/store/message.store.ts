@@ -32,6 +32,20 @@ const toMessageError = (error: unknown): string => {
   return typeof error === 'string' && error.trim().length > 0 ? error : FALLBACK_MESSAGE_ERROR;
 };
 
+const resolveFollowing = (value: unknown, fallback: boolean): boolean => {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (
+    value !== null &&
+    typeof value === 'object' &&
+    'following' in (value as Record<string, unknown>)
+  ) {
+    return Boolean((value as { following: boolean }).following);
+  }
+  return fallback;
+};
+
 type StoredMessage = ChatMessage & { readonly createdAt: string };
 
 export interface MessageState {
@@ -40,6 +54,8 @@ export interface MessageState {
   readonly messages: StoredMessage[];
   readonly threadRoot: ChatMessage | null;
   readonly threadReplies: ChatMessage[];
+  readonly threadIsFollowing: boolean | null;
+  readonly isFollowLoading: boolean;
   readonly isLoading: boolean;
   readonly error: string | null;
 }
@@ -50,6 +66,8 @@ const initialMessageState: MessageState = {
   messages: [],
   threadRoot: null,
   threadReplies: [],
+  threadIsFollowing: null,
+  isFollowLoading: false,
   isLoading: false,
   error: null,
 };
@@ -226,6 +244,8 @@ export const MessageStore = signalStore(
             activeChannel: channel,
             threadRoot: null,
             threadReplies: [],
+            threadIsFollowing: null,
+            isFollowLoading: false,
             isLoading: true,
             error: null,
           });
@@ -271,9 +291,12 @@ export const MessageStore = signalStore(
           const wsId = workspaceId();
           const conversationId = store.activeChannel()?.id;
           if (!wsId || !conversationId) return;
+          const fallbackFollowing = message.isFollowing ?? false;
           patchState(store, {
             threadRoot: message,
             threadReplies: [],
+            threadIsFollowing: message.isFollowing ?? null,
+            isFollowLoading: true,
             isLoading: true,
             error: null,
           });
@@ -284,13 +307,31 @@ export const MessageStore = signalStore(
             );
             const replies = toFlatMessages(dtos, currentUserId(), members, new Map());
             patchState(store, { threadReplies: replies, isLoading: false });
+            try {
+              const followRaw = await firstValueFrom(
+                messageService.isFollowing(wsId, conversationId, message.id)
+              );
+              const following = resolveFollowing(followRaw, fallbackFollowing);
+              patchState(store, { threadIsFollowing: following, isFollowLoading: false });
+            } catch {
+              patchState(store, { threadIsFollowing: fallbackFollowing, isFollowLoading: false });
+            }
           } catch (error) {
-            patchState(store, { isLoading: false, error: toMessageError(error) });
+            patchState(store, {
+              isLoading: false,
+              isFollowLoading: false,
+              error: toMessageError(error),
+            });
           }
         },
 
         closeThread(): void {
-          patchState(store, { threadRoot: null, threadReplies: [] });
+          patchState(store, {
+            threadRoot: null,
+            threadReplies: [],
+            threadIsFollowing: null,
+            isFollowLoading: false,
+          });
         },
 
         async sendReply(content: string): Promise<boolean> {
@@ -309,12 +350,66 @@ export const MessageStore = signalStore(
               messages: state.messages.map(m =>
                 m.id === root.id ? { ...m, threadCount: (m.threadCount ?? 0) + 1 } : m
               ),
+              threadIsFollowing: true,
+              isFollowLoading: false,
               error: null,
             }));
             return true;
           } catch (error) {
             patchState(store, { error: toMessageError(error) });
             return false;
+          }
+        },
+
+        async followThread(): Promise<void> {
+          const wsId = workspaceId();
+          const conversationId = store.activeChannel()?.id;
+          const root = store.threadRoot();
+          if (!wsId || !conversationId || !root) return;
+          patchState(store, { isFollowLoading: true, error: null });
+          try {
+            await firstValueFrom(messageService.followThread(wsId, conversationId, root.id));
+            patchState(store, { threadIsFollowing: true, isFollowLoading: false });
+          } catch (error) {
+            patchState(store, { isFollowLoading: false, error: toMessageError(error) });
+          }
+        },
+
+        async unfollowThread(): Promise<void> {
+          const wsId = workspaceId();
+          const conversationId = store.activeChannel()?.id;
+          const root = store.threadRoot();
+          if (!wsId || !conversationId || !root) return;
+          patchState(store, { isFollowLoading: true, error: null });
+          try {
+            await firstValueFrom(messageService.unfollowThread(wsId, conversationId, root.id));
+            patchState(store, { threadIsFollowing: false, isFollowLoading: false });
+          } catch (error) {
+            patchState(store, { isFollowLoading: false, error: toMessageError(error) });
+          }
+        },
+
+        async toggleFollow(): Promise<void> {
+          const wsId = workspaceId();
+          const conversationId = store.activeChannel()?.id;
+          const root = store.threadRoot();
+          if (!wsId || !conversationId || !root) return;
+          const current = store.threadIsFollowing();
+          const next = !(current ?? false);
+          patchState(store, { threadIsFollowing: next, isFollowLoading: true, error: null });
+          try {
+            if (next) {
+              await firstValueFrom(messageService.followThread(wsId, conversationId, root.id));
+            } else {
+              await firstValueFrom(messageService.unfollowThread(wsId, conversationId, root.id));
+            }
+            patchState(store, { threadIsFollowing: next, isFollowLoading: false });
+          } catch (error) {
+            patchState(store, {
+              threadIsFollowing: current ?? false,
+              isFollowLoading: false,
+              error: toMessageError(error),
+            });
           }
         },
 

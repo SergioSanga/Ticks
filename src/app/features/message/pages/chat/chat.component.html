@@ -31,8 +31,11 @@
         [rootMessage]="root"
         [replies]="store.threadReplies()"
         [channelName]="store.activeChannelName()"
+        [isFollowing]="store.threadIsFollowing()"
+        [isFollowLoading]="store.isFollowLoading()"
         (closed)="onCloseThread()"
         (replySent)="onSendReply($event)"
+        (followToggled)="store.toggleFollow()"
       />
     }
   </section>

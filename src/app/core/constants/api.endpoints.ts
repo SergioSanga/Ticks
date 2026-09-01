@@ -37,6 +37,7 @@ export const API_ENDPOINTS = {
   CONVERSATIONS: {
     MESSAGES: '/conversations',
     MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
+    THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
   },
   NOTIFICATIONS: {
     ROOT: '/notifications',
