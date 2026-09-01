@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
@@ -20,7 +20,12 @@ import { parseMessageBody } from '../../utils/message-body.util';
 export class MessageItemComponent {
   readonly message = input.required<ChatMessage>();
   readonly self = input(false);
+  readonly threadOpen = output<ChatMessage>();
 
   protected readonly SegmentKind = MessageSegmentKind;
   protected readonly segments = computed(() => parseMessageBody(this.message().body));
+
+  protected onOpenThread(): void {
+    this.threadOpen.emit(this.message());
+  }
 }

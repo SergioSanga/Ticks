@@ -92,6 +92,13 @@
   background: var(--syn-border-subtle);
 }
 
+.syn-thread__empty {
+  padding: var(--syn-space-3) var(--syn-space-4);
+  color: var(--syn-graphite-muted);
+  font-size: var(--syn-text-sm);
+  font-style: italic;
+}
+
 .syn-thread__composer {
   padding: var(--syn-space-4);
   border-block-start: 1px solid var(--syn-border-subtle);

@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../auth/store/auth.store';
@@ -18,6 +19,18 @@ import {
 import { TextUtils } from '../../../utils';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { STORAGE_KEYS, conversationTopic } from '../../../core/constants';
+
+const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
+
+const toMessageError = (error: unknown): string => {
+  if (error instanceof HttpErrorResponse) {
+    return error.error?.message ?? error.message ?? FALLBACK_MESSAGE_ERROR;
+  }
+  if (error instanceof Error) {
+    return error.message || FALLBACK_MESSAGE_ERROR;
+  }
+  return typeof error === 'string' && error.trim().length > 0 ? error : FALLBACK_MESSAGE_ERROR;
+};
 
 type StoredMessage = ChatMessage & { readonly createdAt: string };
 
@@ -126,18 +139,31 @@ export const MessageStore = signalStore(
         }
       };
 
+      const bumpThreadCount = (parentId: string): void => {
+        patchState(store, state => ({
+          messages: state.messages.map(m =>
+            m.id === parentId ? { ...m, threadCount: (m.threadCount ?? 0) + 1 } : m
+          ),
+        }));
+      };
+
       const routeCreatedMessage = (event: RealtimeMessageEvent, message: StoredMessage): void => {
-        const isReplyToOpenThread =
-          event.payload.parentId != null && event.payload.parentId === store.threadRoot()?.id;
+        const parentId = event.payload.parentId;
+        const isReplyToOpenThread = parentId != null && parentId === store.threadRoot()?.id;
         if (isReplyToOpenThread) {
           patchState(store, state => ({
             threadReplies: upsertMessage(state.threadReplies, message),
           }));
-        } else if (event.payload.parentId == null) {
-          patchState(store, state => ({
-            messages: upsertMessage(state.messages, message),
-          }));
+          bumpThreadCount(parentId as string);
+          return;
         }
+        if (parentId != null) {
+          bumpThreadCount(parentId);
+          return;
+        }
+        patchState(store, state => ({
+          messages: upsertMessage(state.messages, message),
+        }));
       };
 
       const applyRealtimeEvent = (
@@ -191,12 +217,18 @@ export const MessageStore = signalStore(
             const channels = await firstValueFrom(channelsService.loadWithMembership(wsId));
             patchState(store, { channels, isLoading: false });
           } catch (error) {
-            patchState(store, { isLoading: false, error: String(error) });
+            patchState(store, { isLoading: false, error: toMessageError(error) });
           }
         },
 
         async selectChannel(channel: Channel): Promise<void> {
-          patchState(store, { activeChannel: channel, isLoading: true, error: null });
+          patchState(store, {
+            activeChannel: channel,
+            threadRoot: null,
+            threadReplies: [],
+            isLoading: true,
+            error: null,
+          });
           const wsId = workspaceId();
           if (!wsId) {
             stopListening();
@@ -210,7 +242,7 @@ export const MessageStore = signalStore(
             listenToChannel(wsId, channel.id);
             patchState(store, { messages, isLoading: false });
           } catch (error) {
-            patchState(store, { isLoading: false, error: String(error) });
+            patchState(store, { isLoading: false, error: toMessageError(error) });
           }
         },
 
@@ -230,7 +262,7 @@ export const MessageStore = signalStore(
             });
             return true;
           } catch (error) {
-            patchState(store, { error: String(error) });
+            patchState(store, { error: toMessageError(error) });
             return false;
           }
         },
@@ -239,7 +271,12 @@ export const MessageStore = signalStore(
           const wsId = workspaceId();
           const conversationId = store.activeChannel()?.id;
           if (!wsId || !conversationId) return;
-          patchState(store, { threadRoot: message, threadReplies: [], isLoading: true });
+          patchState(store, {
+            threadRoot: message,
+            threadReplies: [],
+            isLoading: true,
+            error: null,
+          });
           try {
             const members = await ensureMembers(wsId);
             const dtos = await firstValueFrom(
@@ -248,7 +285,7 @@ export const MessageStore = signalStore(
             const replies = toFlatMessages(dtos, currentUserId(), members, new Map());
             patchState(store, { threadReplies: replies, isLoading: false });
           } catch (error) {
-            patchState(store, { isLoading: false, error: String(error) });
+            patchState(store, { isLoading: false, error: toMessageError(error) });
           }
         },
 
@@ -276,7 +313,7 @@ export const MessageStore = signalStore(
             }));
             return true;
           } catch (error) {
-            patchState(store, { error: String(error) });
+            patchState(store, { error: toMessageError(error) });
             return false;
           }
         },
