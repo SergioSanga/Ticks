@@ -22,6 +22,47 @@
   display: flex;
   align-items: center;
   gap: var(--syn-space-3);
+  flex: 1;
+  min-width: 0;
+}
+
+.syn-thread__follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.syn-thread__follow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.syn-thread__follow[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.syn-icon-bell::before {
+  content: '🔔';
+  font-size: 0.75rem;
+}
+
+.syn-icon-bell-filled::before {
+  content: '🔔';
+  font-size: 0.75rem;
 }
 
 .syn-thread__node {
@@ -90,6 +131,13 @@
   flex: 1;
   height: 1px;
   background: var(--syn-border-subtle);
+}
+
+.syn-thread__empty {
+  padding: var(--syn-space-3) var(--syn-space-4);
+  color: var(--syn-graphite-muted);
+  font-size: var(--syn-text-sm);
+  font-style: italic;
 }
 
 .syn-thread__composer {

@@ -62,6 +62,7 @@ export const toChatMessage = (
   edited: dto.edited,
   threadCount: dto.replyCount > 0 ? dto.replyCount : undefined,
   grouped: false,
+  isFollowing: dto.following,
 });
 
 export type MessageFlat = ChatMessage & { readonly createdAt: string };

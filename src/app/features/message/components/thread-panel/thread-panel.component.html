@@ -1,12 +1,23 @@
 <aside class="syn-thread" aria-labelledby="thread-title">
   <header class="syn-thread__header">
-    <div class="syn-thread__heading">
+    <section class="syn-thread__heading">
       <span class="syn-thread__node" aria-hidden="true"></span>
-      <div>
+      <hgroup>
         <p class="syn-thread__eyebrow">Contexto enlazado</p>
         <h2 class="syn-thread__title" id="thread-title">Hilo</h2>
-      </div>
-    </div>
+      </hgroup>
+    </section>
+    <button
+      class="syn-thread__follow"
+      type="button"
+      [disabled]="isFollowLoading()"
+      [attr.aria-pressed]="isFollowing()"
+      [attr.aria-label]="isFollowing() ? 'Dejar de seguir hilo' : 'Seguir hilo'"
+      (click)="followToggled.emit()"
+    >
+      <i [class]="isFollowing() ? 'syn-icon-bell-filled' : 'syn-icon-bell'" aria-hidden="true"></i>
+      <span>{{ isFollowing() ? 'Siguiendo' : 'Seguir' }}</span>
+    </button>
     <button
       class="syn-button syn-button--ghost syn-button--icon syn-button--small"
       type="button"
@@ -16,18 +27,21 @@
       ×
     </button>
   </header>
-  <div class="syn-thread__messages">
+  <section class="syn-thread__messages" aria-label="Mensajes del hilo">
     <p class="syn-thread__label">Mensaje original</p>
     <app-message-item [message]="rootMessage()" />
-    <div class="syn-thread__divider">
-      <span></span>
+    <header class="syn-thread__divider">
+      <span aria-hidden="true"></span>
       <p>{{ replies().length }} respuestas</p>
-    </div>
+    </header>
+    @if (replies().length === 0) {
+      <p class="syn-thread__empty">Sé el primero en responder</p>
+    }
     @for (reply of replies(); track reply.id) {
       <app-message-item [message]="reply" />
     }
-  </div>
-  <div class="syn-thread__composer">
+  </section>
+  <footer class="syn-thread__composer">
     <app-message-composer [channelName]="channelName()" (send)="replySent.emit($event)" />
-  </div>
+  </footer>
 </aside>

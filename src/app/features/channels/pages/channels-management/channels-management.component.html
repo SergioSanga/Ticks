@@ -43,12 +43,7 @@
     <div class="channels-main__header">
       <div class="channels-main__header-lead">
         <div class="channels-main__header-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="3" y="3" width="7" height="7"></rect>
-            <rect x="14" y="3" width="7" height="7"></rect>
-            <rect x="14" y="14" width="7" height="7"></rect>
-            <rect x="3" y="14" width="7" height="7"></rect>
-          </svg>
+          <i class="syn-icon-grid" aria-hidden="true"></i>
         </div>
         <div>
           <h1 class="channels-main__title">Canales</h1>
@@ -144,6 +139,10 @@
                 <td class="channels-main__table-cell channels-main__table-cell--right">
                   <div class="channels-main__actions">
                     @if (channel.isJoined) {
+                      <button class="channels-main__action-btn" (click)="onViewDetails(channel)">
+                        <i class="syn-icon-info" aria-hidden="true"></i>
+                        Detalles
+                      </button>
                       <button
                         class="channels-main__action-btn channels-main__action-btn--edit"
                         (click)="onEditChannel(channel)"
@@ -285,6 +284,9 @@
       <strong>«{{ channel.name }}»</strong>?
     </p>
   }
+  @if (leaveModal().error; as err) {
+    <p class="channels-main__error">{{ err }}</p>
+  }
   <div class="channels-main__modal-footer" modalFooter>
     <app-button variant="secondary" (click)="closeLeaveModal()">Cancelar</app-button>
     <app-button variant="danger" [disabled]="leaveModal().loading" (click)="confirmLeave()">
@@ -305,10 +307,75 @@
       <strong>«{{ channel.name }}»</strong>? Esta acción no se puede deshacer.
     </p>
   }
+  @if (deleteModal().error; as err) {
+    <p class="channels-main__error">{{ err }}</p>
+  }
   <div class="channels-main__modal-footer" modalFooter>
     <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
     <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
       Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-channel-details-panel
+  [open]="channelsStore.isDetailsPanelOpen()"
+  [channel]="channelsStore.selectedChannelForDetails()"
+  [members]="channelsStore.channelMembers()"
+  [isLoading]="channelsStore.isMembersLoading()"
+  [isMember]="channelsStore.selectedChannelForDetails()?.isJoined ?? false"
+  [currentUserId]="currentUserId()"
+  [workspaceName]="railWorkspace().name"
+  (closed)="onCloseDetailsPanel()"
+  (leaveRequested)="onPanelLeave()"
+  (deleteRequested)="onPanelDelete()"
+  (addMemberRequested)="onPanelAddMember()"
+/>
+
+<app-modal
+  [open]="addMemberModal().open"
+  title="Añadir miembros"
+  (closed)="closeAddMemberModal()"
+  (confirmed)="confirmAddMembers()"
+>
+  <div class="channels-main__add-member-search">
+    <i class="syn-icon-search channels-main__add-member-search-icon" aria-hidden="true"></i>
+    <input
+      class="channels-main__add-member-search-input"
+      type="text"
+      placeholder="Buscar miembros del workspace..."
+      [value]="addMemberSearchQuery()"
+      (input)="onAddMemberSearch($event)"
+    />
+  </div>
+  <div class="channels-main__add-member-list">
+    @for (member of filteredWorkspaceMembers(); track member.userId) {
+      <label class="channels-main__add-member-item">
+        <input
+          type="checkbox"
+          [checked]="selectedMemberIds().has(member.userId)"
+          (change)="toggleMemberSelection(member.userId)"
+        />
+        <div class="channels-main__add-member-avatar" [attr.data-color]="member.color">
+          {{ member.initials }}
+        </div>
+        <div class="channels-main__add-member-info">
+          <span class="channels-main__add-member-name">{{ member.name }}</span>
+          <span class="channels-main__add-member-username">{{ '@' + member.username }}</span>
+        </div>
+      </label>
+    }
+    @if (filteredWorkspaceMembers().length === 0) {
+      <p class="channels-main__add-member-empty">No se encontraron miembros</p>
+    }
+  </div>
+  <div class="channels-main__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeAddMemberModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="selectedMemberIds().size === 0 || addMemberModal().loading"
+      (click)="confirmAddMembers()"
+    >
+      Añadir
     </app-button>
   </div>
 </app-modal>

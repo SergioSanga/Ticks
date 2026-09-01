@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
 import { MessageResponseDto, MessageType, WorkspaceMemberDto } from '../models/message-dto.model';
 
 @Injectable({
@@ -17,6 +18,16 @@ export class MessageService {
 
   private buildHeaders(workspaceId: string): HttpHeaders {
     return new HttpHeaders({ 'X-Workspace-Id': workspaceId });
+  }
+
+  private buildFollowUrl(conversationId: string, threadId: string): string {
+    return (
+      this.baseUrl +
+      API_ENDPOINTS.CONVERSATIONS.THREAD_FOLLOW.replace('{conversationId}', conversationId).replace(
+        '{threadId}',
+        threadId
+      )
+    );
   }
 
   getMessages(
@@ -102,5 +113,29 @@ export class MessageService {
       `${this.baseUrl}/workspaces/${workspaceId}/members`,
       { headers: this.buildHeaders(workspaceId) }
     );
+  }
+
+  followThread(workspaceId: string, conversationId: string, threadId: string): Observable<void> {
+    return this.http.post<void>(
+      this.buildFollowUrl(conversationId, threadId),
+      {},
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  unfollowThread(workspaceId: string, conversationId: string, threadId: string): Observable<void> {
+    return this.http.delete<void>(this.buildFollowUrl(conversationId, threadId), {
+      headers: this.buildHeaders(workspaceId),
+    });
+  }
+
+  isFollowing(
+    workspaceId: string,
+    conversationId: string,
+    threadId: string
+  ): Observable<{ following: boolean }> {
+    return this.http.get<{ following: boolean }>(this.buildFollowUrl(conversationId, threadId), {
+      headers: this.buildHeaders(workspaceId),
+    });
   }
 }

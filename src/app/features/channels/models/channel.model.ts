@@ -14,8 +14,20 @@ export interface Channel {
   readonly isPrivate: boolean;
   readonly isFavorite: boolean;
   readonly isJoined: boolean;
+  readonly createdBy: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export interface ChannelMemberDetail {
+  readonly userId: string;
+  readonly name: string;
+  readonly username: string;
+  readonly role: string;
+  readonly joinedAt: string;
+  readonly isActive: boolean;
+  readonly initials: string;
+  readonly color: string;
 }
 
 export interface CreateChannelRequest {
@@ -31,3 +43,7 @@ export interface UpdateChannelRequest {
 }
 
 export type ChannelFilter = 'all' | 'favorites' | 'joined' | 'public' | 'private';
+
+export interface AddMembersRequest {
+  readonly memberIds: readonly string[];
+}
