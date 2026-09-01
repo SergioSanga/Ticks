@@ -1,9 +1,13 @@
 @for (group of groups(); track group.id) {
-  <div class="syn-divider syn-divider--labeled message-list__divider">
+  <p class="syn-divider syn-divider--labeled message-list__divider">
     <span class="syn-divider__label message-list__divider-label">{{ group.label }}</span>
-  </div>
+  </p>
 
   @for (message of group.messages; track message.id) {
-    <app-message-item [message]="message" [self]="message.author.name === currentUserName()" />
+    <app-message-item
+      [message]="message"
+      [self]="message.author.name === currentUserName()"
+      (threadOpen)="threadOpen.emit($event)"
+    />
   }
 }

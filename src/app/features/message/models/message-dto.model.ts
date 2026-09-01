@@ -30,6 +30,7 @@ export interface MessageResponseDto {
   readonly updatedAt: string;
   readonly replyCount: number;
   readonly files: MessageFileResponseDto[];
+  readonly following?: boolean;
 }
 
 export interface CreateMessageRequest {

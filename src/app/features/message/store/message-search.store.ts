@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom } from 'rxjs';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
@@ -13,6 +14,18 @@ import {
   MessageSearchResult,
   MessageSearchPage,
 } from '../models/message-search.model';
+
+const FALLBACK_SEARCH_ERROR = 'Ocurrió un error inesperado.';
+
+const toSearchErrorMessage = (error: unknown): string => {
+  if (error instanceof HttpErrorResponse) {
+    return error.error?.message ?? error.message ?? FALLBACK_SEARCH_ERROR;
+  }
+  if (error instanceof Error) {
+    return error.message || FALLBACK_SEARCH_ERROR;
+  }
+  return typeof error === 'string' && error.trim().length > 0 ? error : FALLBACK_SEARCH_ERROR;
+};
 
 export interface MessageSearchState {
   readonly query: string;
@@ -41,7 +54,9 @@ export const MessageSearchStore = signalStore(
     const messageStore = inject(MessageStore);
     return {
       hasResults: computed(() => store.results().length > 0),
-      isEmpty: computed(() => !store.isLoading() && store.results().length === 0),
+      isEmpty: computed(
+        () => !store.isLoading() && store.query().trim().length > 0 && store.results().length === 0
+      ),
       activeChannelName: computed(() => messageStore.activeChannelName()),
     };
   }),
@@ -61,6 +76,16 @@ export const MessageSearchStore = signalStore(
         const convId = conversationId();
         if (!wsId || !convId) {
           patchState(store, { error: 'No hay workspace ni conversación activa' });
+          return false;
+        }
+        if (store.query().trim().length === 0) {
+          patchState(store, {
+            results: [],
+            totalElements: 0,
+            hasNext: false,
+            isLoading: false,
+            error: null,
+          });
           return false;
         }
 
@@ -96,23 +121,31 @@ export const MessageSearchStore = signalStore(
           });
           return true;
         } catch (error) {
-          patchState(store, { isLoading: false, error: String(error) });
+          patchState(store, { isLoading: false, error: toSearchErrorMessage(error) });
           return false;
         }
       };
 
       return {
         setQuery(query: string): void {
-          patchState(store, { query, results: [], totalElements: 0, hasNext: false });
+          patchState(store, { query, results: [], totalElements: 0, hasNext: false, error: null });
+          if (query.trim().length === 0) {
+            patchState(store, { isLoading: false });
+            return;
+          }
           void runSearch(0);
         },
 
         setAuthor(author: MessageAuthorFilter): void {
           const isSame = store.author() === author;
-          patchState(store, { author });
-          if (!isSame) {
-            void runSearch(0);
+          if (isSame) {
+            return;
           }
+          patchState(store, { author, results: [], totalElements: 0, hasNext: false, error: null });
+          if (store.query().trim().length === 0) {
+            return;
+          }
+          void runSearch(0);
         },
 
         toggleAuthor(): void {

@@ -16,18 +16,29 @@
 
 <main class="chat">
   <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />
-  <app-message-list [groups]="store.messageGroups()" [currentUserName]="currentUserName()" />
-  <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
-
-  @if (store.threadRoot(); as root) {
-    <app-thread-panel
-      [rootMessage]="root"
-      [replies]="store.threadReplies()"
-      [channelName]="store.activeChannelName()"
-      (closed)="onCloseThread()"
-      (replySent)="onSendReply($event)"
-    />
-  }
+  <section class="chat__body">
+    <section class="chat__main">
+      <app-message-list
+        [groups]="store.messageGroups()"
+        [currentUserName]="currentUserName()"
+        (threadOpen)="onOpenThread($event)"
+      />
+      <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
+    </section>
+    @if (store.threadRoot(); as root) {
+      <app-thread-panel
+        class="chat__thread"
+        [rootMessage]="root"
+        [replies]="store.threadReplies()"
+        [channelName]="store.activeChannelName()"
+        [isFollowing]="store.threadIsFollowing()"
+        [isFollowLoading]="store.isFollowLoading()"
+        (closed)="onCloseThread()"
+        (replySent)="onSendReply($event)"
+        (followToggled)="store.toggleFollow()"
+      />
+    }
+  </section>
 </main>
 
 @if (showSearch()) {
@@ -38,6 +49,7 @@
     (keydown.escape)="onCloseSearch()"
   >
     <app-message-search
+      (click)="$event.stopPropagation()"
       (closed)="onCloseSearch()"
       (resultClicked)="onResultClicked($event.messageId, $event.conversationId)"
     />
