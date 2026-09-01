@@ -3,7 +3,12 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
-import { MessageResponseDto, MessageType, WorkspaceMemberDto } from '../models/message-dto.model';
+import {
+  ConversationResponseDto,
+  MessageResponseDto,
+  MessageType,
+  WorkspaceMemberDto,
+} from '../models/message-dto.model';
 
 @Injectable({
   providedIn: 'root',
@@ -111,6 +116,28 @@ export class MessageService {
   getWorkspaceMembers(workspaceId: string): Observable<WorkspaceMemberDto[]> {
     return this.http.get<WorkspaceMemberDto[]>(
       `${this.baseUrl}/workspaces/${workspaceId}/members`,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  listDirectConversations(workspaceId: string): Observable<ConversationResponseDto[]> {
+    return this.http.get<ConversationResponseDto[]>(
+      `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.DIRECT}`,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  openDirectConversation(
+    workspaceId: string,
+    targetUserId: string
+  ): Observable<ConversationResponseDto> {
+    const url = `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.DIRECT_TARGET.replace(
+      '{targetUserId}',
+      targetUserId
+    )}`;
+    return this.http.post<ConversationResponseDto>(
+      url,
+      {},
       { headers: this.buildHeaders(workspaceId) }
     );
   }

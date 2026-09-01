@@ -42,6 +42,14 @@ export interface UpdateMessageRequest {
   readonly content: string;
 }
 
+export interface ConversationResponseDto {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly participantIds: readonly string[];
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
 export interface WorkspaceMemberDto {
   readonly id: string;
   readonly userId: string;

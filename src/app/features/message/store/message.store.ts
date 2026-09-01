@@ -7,7 +7,14 @@ import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { ChannelsService } from '../../channels/services/channels.service';
 import { Channel } from '../../channels/models/channel.model';
 import { MessageService } from '../services/message.service';
-import { ChatDateGroup, ChatMessage, ChannelHeader } from '../models/chat-view.model';
+import {
+  ChatDateGroup,
+  ChatMessage,
+  ChannelHeader,
+  DirectMessageItem,
+} from '../models/chat-view.model';
+import { ConversationResponseDto, WorkspaceMemberDto } from '../models/message-dto.model';
+import { UserStatus } from '../../../models';
 import { MemberAvatar } from '../../workspace/models/chat-view.model';
 import {
   MemberIdentity,
@@ -50,6 +57,8 @@ type StoredMessage = ChatMessage & { readonly createdAt: string };
 
 export interface MessageState {
   readonly channels: Channel[];
+  readonly directMessages: DirectMessageItem[];
+  readonly directChannels: Channel[];
   readonly activeChannel: Channel | null;
   readonly messages: StoredMessage[];
   readonly channelMembers: MemberAvatar[];
@@ -63,6 +72,8 @@ export interface MessageState {
 
 const initialMessageState: MessageState = {
   channels: [],
+  directMessages: [],
+  directChannels: [],
   activeChannel: null,
   messages: [],
   channelMembers: [],
@@ -217,6 +228,72 @@ export const MessageStore = signalStore(
         );
       };
 
+      const dmPartnerByConversation = new Map<string, string>();
+
+      const toDirectChannel = (
+        dto: ConversationResponseDto,
+        partnerName: string,
+        partnerUsername: string
+      ): Channel => ({
+        id: dto.id,
+        name: partnerName,
+        description: partnerUsername ? `@${partnerUsername}` : '',
+        memberCount: dto.participantIds?.length ?? 0,
+        isPrivate: true,
+        isFavorite: false,
+        isJoined: true,
+        createdBy: '',
+        createdAt: dto.createdAt,
+        updatedAt: dto.updatedAt,
+      });
+
+      const toDirectItem = (
+        conversationId: string,
+        partnerId: string,
+        partner: WorkspaceMemberDto | undefined
+      ): DirectMessageItem => ({
+        id: conversationId,
+        name: partner?.name ?? 'Unknown',
+        initials: partner ? TextUtils.initialsOf(partner.name) : '?',
+        color: partner ? assignColor(partner.userId) : assignColor(partnerId || conversationId),
+        status: UserStatus.OFFLINE,
+      });
+
+      const activateDirect = async (conversationId: string): Promise<void> => {
+        const wsId = workspaceId();
+        const channel = store.directChannels().find(c => c.id === conversationId);
+        if (!wsId || !channel) return;
+        patchState(store, {
+          activeChannel: channel,
+          threadRoot: null,
+          threadReplies: [],
+          threadIsFollowing: null,
+          isFollowLoading: false,
+          isLoading: true,
+          error: null,
+        });
+        try {
+          const members = await ensureMembers(wsId);
+          const dtos = await firstValueFrom(messageService.getMessages(wsId, conversationId));
+          const messages = toFlatMessages(dtos, currentUserId(), members, new Map());
+          const partnerId = dmPartnerByConversation.get(conversationId) ?? '';
+          const identity = partnerId ? members.get(partnerId) : undefined;
+          const partnerName = identity?.name ?? 'Unknown';
+          const channelMembers: MemberAvatar[] = partnerId
+            ? [
+                {
+                  initials: identity?.initials ?? TextUtils.initialsOf(partnerName),
+                  color: assignColor(partnerId),
+                },
+              ]
+            : [];
+          listenToChannel(wsId, conversationId);
+          patchState(store, { messages, channelMembers, isLoading: false });
+        } catch (error) {
+          patchState(store, { isLoading: false, error: toMessageError(error) });
+        }
+      };
+
       return {
         async loadChannels(): Promise<void> {
           const wsId = workspaceId();
@@ -228,6 +305,62 @@ export const MessageStore = signalStore(
             patchState(store, { channels, isLoading: false });
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
+          }
+        },
+
+        async loadDirectMessages(): Promise<void> {
+          const wsId = workspaceId();
+          const me = currentUserId();
+          if (!wsId) return;
+          try {
+            await ensureMembers(wsId);
+            const [members, conversations] = await Promise.all([
+              firstValueFrom(messageService.getWorkspaceMembers(wsId)),
+              firstValueFrom(messageService.listDirectConversations(wsId)),
+            ]);
+            const memberById = new Map(members.map(m => [m.userId, m]));
+            const items: DirectMessageItem[] = [];
+            const channels: Channel[] = [];
+            conversations.forEach(dto => {
+              const participants = dto.participantIds ?? [];
+              const partnerId = participants.find(id => id !== me) ?? participants[0] ?? '';
+              const partner = memberById.get(partnerId);
+              dmPartnerByConversation.set(dto.id, partnerId);
+              items.push(toDirectItem(dto.id, partnerId, partner));
+              channels.push(
+                toDirectChannel(dto, partner?.name ?? 'Unknown', partner?.username ?? '')
+              );
+            });
+            patchState(store, { directMessages: items, directChannels: channels });
+          } catch (error) {
+            patchState(store, { error: toMessageError(error) });
+          }
+        },
+
+        async selectDirectMessage(conversationId: string): Promise<void> {
+          await activateDirect(conversationId);
+        },
+
+        async startDirectMessage(userId: string): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId) return false;
+          try {
+            await ensureMembers(wsId);
+            const dto = await firstValueFrom(messageService.openDirectConversation(wsId, userId));
+            const members = await firstValueFrom(messageService.getWorkspaceMembers(wsId));
+            const partner = members.find(m => m.userId === userId);
+            dmPartnerByConversation.set(dto.id, userId);
+            const item = toDirectItem(dto.id, userId, partner);
+            const channel = toDirectChannel(dto, item.name, partner?.username ?? '');
+            patchState(store, state => ({
+              directMessages: [item, ...state.directMessages.filter(dm => dm.id !== dto.id)],
+              directChannels: [channel, ...state.directChannels.filter(c => c.id !== dto.id)],
+            }));
+            await activateDirect(dto.id);
+            return true;
+          } catch (error) {
+            patchState(store, { error: toMessageError(error) });
+            return false;
           }
         },
 
@@ -282,7 +415,7 @@ export const MessageStore = signalStore(
             );
             const created = toFlatMessages([dto], currentUserId(), members, new Map());
             patchState(store, {
-              messages: [...store.messages(), ...created],
+              messages: created.reduce((acc, m) => upsertMessage(acc, m), store.messages()),
               error: null,
             });
             return true;
@@ -351,7 +484,7 @@ export const MessageStore = signalStore(
             );
             const created = toFlatMessages([dto], currentUserId(), members, new Map());
             patchState(store, state => ({
-              threadReplies: [...state.threadReplies, ...created],
+              threadReplies: created.reduce((acc, m) => upsertMessage(acc, m), state.threadReplies),
               messages: state.messages.map(m =>
                 m.id === root.id ? { ...m, threadCount: (m.threadCount ?? 0) + 1 } : m
               ),

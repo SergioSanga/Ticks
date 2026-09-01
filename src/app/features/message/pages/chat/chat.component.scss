@@ -122,6 +122,15 @@
   }
 }
 
+.chat__dm-member {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
 .chat__add-member-avatar {
   width: 2rem;
   height: 2rem;

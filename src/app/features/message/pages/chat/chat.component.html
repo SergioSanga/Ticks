@@ -9,9 +9,11 @@
 <app-channel-sidebar
   [workspace]="workspace()"
   [sections]="sections()"
-  [directMessages]="[]"
+  [directMessages]="store.directMessages()"
   [activeChannelId]="store.activeChannelId()"
   (selectChannel)="onSelectChannel($event)"
+  (selectDirectMessage)="onSelectDirectMessage($event)"
+  (addDirectMessage)="onNewDirectMessage()"
 />
 
 <main class="chat">
@@ -161,6 +163,42 @@
     <app-button variant="danger" [disabled]="deleteModalLoading()" (click)="confirmDelete()">
       Eliminar
     </app-button>
+  </div>
+</app-modal>
+
+<app-modal [open]="dmModalOpen()" title="Nuevo mensaje directo" (closed)="closeDmModal()">
+  <div class="chat__add-member-search">
+    <i class="syn-icon-search chat__add-member-search-icon" aria-hidden="true"></i>
+    <input
+      class="chat__add-member-search-input"
+      type="text"
+      placeholder="Buscar miembros del workspace..."
+      [value]="dmSearchQuery()"
+      (input)="onDmSearch($event)"
+    />
+  </div>
+  <div class="chat__add-member-list">
+    @for (member of filteredDmMembers(); track member.userId) {
+      <button
+        type="button"
+        class="chat__add-member-item chat__dm-member"
+        (click)="onDmMemberClick(member.userId)"
+      >
+        <div class="chat__add-member-avatar" [attr.data-color]="member.color">
+          {{ member.initials }}
+        </div>
+        <div class="chat__add-member-info">
+          <span class="chat__add-member-name">{{ member.name }}</span>
+          <span class="chat__add-member-username">{{ '@' + member.username }}</span>
+        </div>
+      </button>
+    }
+    @if (filteredDmMembers().length === 0) {
+      <p class="chat__add-member-empty">No se encontraron miembros</p>
+    }
+  </div>
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDmModal()">Cancelar</app-button>
   </div>
 </app-modal>
 
