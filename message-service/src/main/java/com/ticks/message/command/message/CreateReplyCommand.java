@@ -4,6 +4,8 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.CreateReplyInput;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.entity.ThreadFollowerEntity;
+import com.ticks.message.repository.ThreadFollowerRepository;
 import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
 import com.ticks.message.websocket.constants.WebSocketRoutes;
@@ -11,6 +13,7 @@ import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -23,12 +26,21 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
     private final MessageService messageService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final MessageEventPublisher messageEventPublisher;
+    private final ThreadFollowerRepository threadFollowerRepository;
 
+    @Autowired
     public CreateReplyCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
-                              MessageEventPublisher messageEventPublisher) {
+                              MessageEventPublisher messageEventPublisher,
+                              ThreadFollowerRepository threadFollowerRepository) {
         this.messageService = messageService;
         this.realtimeEventPublisher = realtimeEventPublisher;
         this.messageEventPublisher = messageEventPublisher;
+        this.threadFollowerRepository = threadFollowerRepository;
+    }
+
+    public CreateReplyCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
+                              MessageEventPublisher messageEventPublisher) {
+        this(messageService, realtimeEventPublisher, messageEventPublisher, null);
     }
 
     @Override
@@ -45,6 +57,11 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
             input.request().fileItemIds()
         );
         MessageResponseDto response = messageService.sendMessage(input.conversationId(), input.userId(), requestWithParent);
+        if (threadFollowerRepository != null
+            && !threadFollowerRepository.existsByThreadIdAndUserId(input.messageId(), input.userId())) {
+            threadFollowerRepository.save(new ThreadFollowerEntity(input.messageId(), input.userId(), input.conversationId()));
+            log.info("Auto-followed thread {} for user {}", input.messageId(), input.userId());
+        }
         RealtimeEvent<Object> event = RealtimeEvent.now(
             RealtimeEventTypeEnum.MESSAGE_CREATED,
             response.workspaceId().toString(),

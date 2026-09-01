@@ -4,17 +4,23 @@ package com.ticks.message.controller;
 import com.ticks.message.command.input.CreateReplyInput;
 import com.ticks.message.command.input.DeleteMessageInput;
 import com.ticks.message.command.input.EditMessageInput;
+import com.ticks.message.command.input.FollowThreadInput;
+import com.ticks.message.command.input.GetFollowStatusInput;
 import com.ticks.message.command.input.GetMessagesInput;
 import com.ticks.message.command.input.GetThreadRepliesInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendMessageInput;
+import com.ticks.message.command.input.UnfollowThreadInput;
 import com.ticks.message.command.message.CreateReplyCommand;
 import com.ticks.message.command.message.DeleteMessageCommand;
 import com.ticks.message.command.message.EditMessageCommand;
+import com.ticks.message.command.message.FollowThreadCommand;
+import com.ticks.message.command.message.GetFollowStatusCommand;
 import com.ticks.message.command.message.GetMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
 import com.ticks.message.command.message.SearchMessagesCommand;
 import com.ticks.message.command.message.SendMessageCommand;
+import com.ticks.message.command.message.UnfollowThreadCommand;
 import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.constants.SecurityConstants;
@@ -38,8 +44,10 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -72,7 +80,39 @@ public class MessageController {
 	private final GetThreadRepliesCommand getThreadRepliesCommand;
 	private final EditMessageCommand editMessageCommand;
 	private final DeleteMessageCommand deleteMessageCommand;
+	private final FollowThreadCommand followThreadCommand;
+	private final UnfollowThreadCommand unfollowThreadCommand;
+	private final GetFollowStatusCommand getFollowStatusCommand;
 
+	@Autowired
+	public MessageController(
+		SendMessageCommand sendMessageCommand,
+		GetMessagesCommand getMessagesCommand,
+		SearchMessagesCommand searchMessagesCommand,
+		CreateReplyCommand createReplyCommand,
+		GetThreadRepliesCommand getThreadRepliesCommand,
+		EditMessageCommand editMessageCommand,
+		DeleteMessageCommand deleteMessageCommand,
+		FollowThreadCommand followThreadCommand,
+		UnfollowThreadCommand unfollowThreadCommand,
+		GetFollowStatusCommand getFollowStatusCommand) {
+		this.sendMessageCommand = sendMessageCommand;
+		this.getMessagesCommand = getMessagesCommand;
+		this.searchMessagesCommand = searchMessagesCommand;
+		this.createReplyCommand = createReplyCommand;
+		this.getThreadRepliesCommand = getThreadRepliesCommand;
+		this.editMessageCommand = editMessageCommand;
+		this.deleteMessageCommand = deleteMessageCommand;
+		this.followThreadCommand = followThreadCommand;
+		this.unfollowThreadCommand = unfollowThreadCommand;
+		this.getFollowStatusCommand = getFollowStatusCommand;
+	}
+
+	/**
+	 * Legacy constructor for backward compatibility with existing tests that instantiate controller with 7 args.
+	 * Delegates to full constructor with null follow commands (not used in those tests).
+	 */
+	@SuppressWarnings("unused")
 	public MessageController(
 		SendMessageCommand sendMessageCommand,
 		GetMessagesCommand getMessagesCommand,
@@ -81,13 +121,8 @@ public class MessageController {
 		GetThreadRepliesCommand getThreadRepliesCommand,
 		EditMessageCommand editMessageCommand,
 		DeleteMessageCommand deleteMessageCommand) {
-		this.sendMessageCommand = sendMessageCommand;
-		this.getMessagesCommand = getMessagesCommand;
-		this.searchMessagesCommand = searchMessagesCommand;
-		this.createReplyCommand = createReplyCommand;
-		this.getThreadRepliesCommand = getThreadRepliesCommand;
-		this.editMessageCommand = editMessageCommand;
-		this.deleteMessageCommand = deleteMessageCommand;
+		this(sendMessageCommand, getMessagesCommand, searchMessagesCommand, createReplyCommand,
+			getThreadRepliesCommand, editMessageCommand, deleteMessageCommand, null, null, null);
 	}
 
 	@PostMapping
@@ -186,6 +221,54 @@ public class MessageController {
 	) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(
 			createReplyCommand.execute(new CreateReplyInput(conversationId, messageId, userId, request)));
+	}
+
+	@PostMapping(ApiRoutes.THREAD_FOLLOW)
+	@Operation(summary = "Follow a thread")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Thread followed successfully"),
+		@ApiResponse(responseCode = "404", description = "Thread or conversation not found"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
+	})
+	public ResponseEntity<Void> follow(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Thread message ID") @PathVariable UUID messageId
+	) {
+		followThreadCommand.execute(new FollowThreadInput(conversationId, messageId, userId));
+		return ResponseEntity.ok().build();
+	}
+
+	@DeleteMapping(ApiRoutes.THREAD_FOLLOW)
+	@Operation(summary = "Unfollow a thread")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Thread unfollowed successfully"),
+		@ApiResponse(responseCode = "404", description = "Thread or conversation not found"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
+	})
+	public ResponseEntity<Void> unfollow(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Thread message ID") @PathVariable UUID messageId
+	) {
+		unfollowThreadCommand.execute(new UnfollowThreadInput(conversationId, messageId, userId));
+		return ResponseEntity.ok().build();
+	}
+
+	@GetMapping(ApiRoutes.THREAD_FOLLOW)
+	@Operation(summary = "Get thread follow status")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Follow status returned successfully"),
+		@ApiResponse(responseCode = "404", description = "Thread or conversation not found"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
+	})
+	public ResponseEntity<Map<String, Boolean>> isFollowing(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Thread message ID") @PathVariable UUID messageId
+	) {
+		boolean following = getFollowStatusCommand.execute(new GetFollowStatusInput(conversationId, messageId, userId));
+		return ResponseEntity.ok(Map.of("following", following));
 	}
 
 	@GetMapping(ApiRoutes.MESSAGES_SEARCH)
