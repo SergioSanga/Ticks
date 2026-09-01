@@ -58,4 +58,9 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadChildren: () => import('./features/channels/channels.routes').then(m => m.CHANNELS_ROUTES),
   },
+  {
+    path: ROUTES.TASKS.ROOT,
+    canActivate: [authGuard],
+    loadChildren: () => import('./features/tasks/tasks.routes').then(m => m.TASKS_ROUTES),
+  },
 ];
