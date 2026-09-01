@@ -24,7 +24,7 @@
     </div>
   }
 
-  <div class="message__bubble">
+  <section class="message__bubble">
     @for (segment of segments(); track $index) {
       @switch (segment.kind) {
         @case (SegmentKind.Mention) {
@@ -40,12 +40,31 @@
     }
 
     @if (message().threadCount; as threadCount) {
-      <button type="button" class="syn-badge syn-badge--thread message__thread">
+      <button
+        type="button"
+        class="syn-badge syn-badge--thread message__thread"
+        [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
+        (click)="onOpenThread(); $event.stopPropagation()"
+      >
         <i class="syn-icon-dm" aria-hidden="true"></i>
         <span>{{ threadCount }}</span>
       </button>
     }
-  </div>
+
+    <menu class="message__actions" aria-label="Acciones del mensaje">
+      <li>
+        <button
+          type="button"
+          class="message__action"
+          aria-label="Responder en hilo"
+          title="Responder en hilo"
+          (click)="onOpenThread(); $event.stopPropagation()"
+        >
+          <i class="syn-icon-reply" aria-hidden="true"></i>
+        </button>
+      </li>
+    </menu>
+  </section>
 
   @if (message().reactions; as reactions) {
     <div class="message__reactions">

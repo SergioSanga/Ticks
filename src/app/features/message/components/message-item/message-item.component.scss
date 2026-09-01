@@ -95,6 +95,44 @@
     }
   }
 
+  &__actions {
+    position: absolute;
+    top: -14px;
+    right: 12px;
+    display: none;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    margin: 0;
+    list-style: none;
+    background: var(--syn-panel);
+    border: 1px solid var(--syn-border);
+    border-radius: var(--syn-radius-md);
+    box-shadow: var(--syn-shadow-card, 0 8px 20px -8px rgba(0, 0, 0, 0.5));
+  }
+
+  &:hover &__actions {
+    display: flex;
+  }
+
+  &__action {
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--syn-radius-sm);
+    background: transparent;
+    color: var(--syn-graphite-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--syn-panel-muted);
+      color: var(--syn-graphite);
+    }
+  }
+
   &__reactions {
     display: flex;
     flex-wrap: wrap;
