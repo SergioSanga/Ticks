@@ -4,7 +4,9 @@
   align-items: center;
   gap: var(--syn-space-1);
   width: var(--syn-rail-width);
+  height: 100vh;
   flex-shrink: 0;
+  overflow: hidden;
   padding: var(--syn-space-3) 0;
   background: var(--syn-panel-inset);
   border-right: 1px solid var(--syn-border-subtle);
