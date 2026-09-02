@@ -21,6 +21,12 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     route: FULL_ROUTES.CHANNELS_MANAGE,
   },
   {
+    id: RailDestination.Tasks,
+    icon: 'tasks',
+    label: 'Tareas',
+    route: FULL_ROUTES.TASKS,
+  },
+  {
     id: RailDestination.Notifications,
     icon: 'bell',
     label: 'Notificaciones',

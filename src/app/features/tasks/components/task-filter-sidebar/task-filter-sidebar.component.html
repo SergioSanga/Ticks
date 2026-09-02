@@ -1,0 +1,89 @@
+<div class="task-sidebar__header">
+  <span class="task-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
+  <div class="task-sidebar__workspace-meta">
+    <span class="task-sidebar__workspace-name">{{ workspaceName() }}</span>
+    <span class="task-sidebar__workspace-sub">Tareas</span>
+  </div>
+</div>
+
+<div class="task-sidebar__search">
+  <i class="syn-icon-search task-sidebar__search-icon" aria-hidden="true"></i>
+  <input
+    class="task-sidebar__search-input"
+    type="text"
+    placeholder="Buscar tareas"
+    aria-label="Buscar tareas"
+    [value]="searchQuery()"
+    (input)="onSearchInput($event)"
+  />
+</div>
+
+<div class="task-sidebar__groups">
+  <div class="task-sidebar__group" role="group" aria-labelledby="vistas-title">
+    <span id="vistas-title" class="task-sidebar__group-title">Vistas</span>
+    <button
+      type="button"
+      class="task-sidebar__filter"
+      [class.task-sidebar__filter--active]="activeFilter() === 'my'"
+      [attr.aria-pressed]="activeFilter() === 'my'"
+      (click)="onFilterClick('my')"
+    >
+      <span class="task-sidebar__filter-label">Mis tareas</span>
+      <span class="task-sidebar__filter-count">{{ counts().my }}</span>
+    </button>
+    <button
+      type="button"
+      class="task-sidebar__filter"
+      [class.task-sidebar__filter--active]="activeFilter() === 'all'"
+      [attr.aria-pressed]="activeFilter() === 'all'"
+      (click)="onFilterClick('all')"
+    >
+      <span class="task-sidebar__filter-label">Todas las tareas</span>
+      <span class="task-sidebar__filter-count">{{ counts().all }}</span>
+    </button>
+  </div>
+
+  <div class="task-sidebar__group" role="group" aria-labelledby="estado-title">
+    <span id="estado-title" class="task-sidebar__group-title">Por estado</span>
+    <button
+      type="button"
+      class="task-sidebar__filter"
+      [class.task-sidebar__filter--active]="activeFilter() === 'todo'"
+      [attr.aria-pressed]="activeFilter() === 'todo'"
+      (click)="onFilterClick('todo')"
+    >
+      <span class="task-sidebar__filter-dot task-sidebar__filter-dot--todo"></span>
+      <span class="task-sidebar__filter-label">Por hacer</span>
+      <span class="task-sidebar__filter-count">{{ counts().todo }}</span>
+    </button>
+    <button
+      type="button"
+      class="task-sidebar__filter"
+      [class.task-sidebar__filter--active]="activeFilter() === 'in_progress'"
+      [attr.aria-pressed]="activeFilter() === 'in_progress'"
+      (click)="onFilterClick('in_progress')"
+    >
+      <span class="task-sidebar__filter-dot task-sidebar__filter-dot--progress"></span>
+      <span class="task-sidebar__filter-label">En progreso</span>
+      <span class="task-sidebar__filter-count">{{ counts().in_progress }}</span>
+    </button>
+    <button
+      type="button"
+      class="task-sidebar__filter"
+      [class.task-sidebar__filter--active]="activeFilter() === 'done'"
+      [attr.aria-pressed]="activeFilter() === 'done'"
+      (click)="onFilterClick('done')"
+    >
+      <span class="task-sidebar__filter-dot task-sidebar__filter-dot--done"></span>
+      <span class="task-sidebar__filter-label">Completadas</span>
+      <span class="task-sidebar__filter-count">{{ counts().done }}</span>
+    </button>
+  </div>
+</div>
+
+<div class="task-sidebar__actions">
+  <button type="button" class="task-sidebar__create-btn" (click)="createTask.emit()">
+    <i class="syn-icon-plus" aria-hidden="true"></i>
+    Nueva tarea
+  </button>
+</div>

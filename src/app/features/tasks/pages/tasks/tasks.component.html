@@ -1,0 +1,123 @@
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+/>
+
+<app-task-filter-sidebar
+  [workspaceName]="railWorkspace().name"
+  [workspaceInitial]="railWorkspace().initial"
+  [activeFilter]="tasksStore.filter()"
+  [searchQuery]="tasksStore.searchQuery()"
+  [counts]="tasksStore.counts()"
+  (filterSelected)="onFilterSelected($event)"
+  (searchChanged)="onSearchChanged($event)"
+  (createTask)="onCreateTask()"
+/>
+
+<main class="tasks-main">
+  <header class="tasks-main__topbar">
+    <div class="tasks-main__topbar-spacer"></div>
+    <div class="tasks-main__topbar-actions">
+      <button type="button" class="tasks-main__icon-btn" aria-label="Configuración">
+        <i class="syn-icon-settings" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="tasks-main__icon-btn" aria-label="Notificaciones">
+        <i class="syn-icon-bell" aria-hidden="true"></i>
+      </button>
+      <div class="tasks-main__user">
+        <div class="tasks-main__user-avatar">{{ profile().initials }}</div>
+        <div class="tasks-main__user-info">
+          <span class="tasks-main__user-name">{{ userName() }}</span>
+          <span class="tasks-main__user-status">
+            <span class="tasks-main__status-dot"></span>
+            Activo
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="tasks-main__content">
+    <div class="tasks-main__header">
+      <div class="tasks-main__header-lead">
+        <div class="tasks-main__header-icon">
+          <i class="syn-icon-tasks" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h1 class="tasks-main__title">Tareas</h1>
+          <p class="tasks-main__subtitle">Gestiona las tareas de tu workspace</p>
+        </div>
+      </div>
+      <div class="tasks-main__header-actions">
+        <app-button (click)="onCreateTask()">
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+          Nueva tarea
+        </app-button>
+      </div>
+    </div>
+
+    @if (tasksStore.filteredTasks().length === 0) {
+      <div class="tasks-main__empty">
+        <p>No se encontraron tareas</p>
+      </div>
+    } @else {
+      <div class="tasks-main__table-container">
+        <table class="tasks-main__table">
+          <caption class="syn-sr-only">Listado de tareas</caption>
+          <thead>
+            <tr class="tasks-main__table-header">
+              <th scope="col" class="tasks-main__table-header-cell">ID</th>
+              <th scope="col" class="tasks-main__table-header-cell">Nombre</th>
+              <th scope="col" class="tasks-main__table-header-cell">Estado</th>
+              <th scope="col" class="tasks-main__table-header-cell">Prioridad</th>
+              <th scope="col" class="tasks-main__table-header-cell">Fecha</th>
+              <th scope="col" class="tasks-main__table-header-cell">Responsables</th>
+              <th scope="col" class="tasks-main__table-header-cell tasks-main__table-header-cell--right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of tasksStore.filteredTasks(); track task.id) {
+              <tr class="tasks-main__table-row">
+                <td class="tasks-main__table-cell tasks-main__table-cell--mono">{{ task.id }}</td>
+                <td class="tasks-main__table-cell">
+                  <span class="tasks-main__task-title">{{ task.title }}</span>
+                </td>
+                <td class="tasks-main__table-cell">
+                  <span class="tasks-main__badge tasks-main__badge--status" [attr.data-status]="task.status">
+                    <span class="tasks-main__badge-dot" [attr.data-status]="task.status"></span>
+                    {{ statusLabel(task.status) }}
+                  </span>
+                </td>
+                <td class="tasks-main__table-cell">
+                  <span class="tasks-main__badge tasks-main__badge--priority" [attr.data-priority]="task.priority">
+                    {{ priorityLabel(task.priority) }}
+                  </span>
+                </td>
+                <td class="tasks-main__table-cell tasks-main__table-cell--muted">{{ task.dueDate | taskDate }}</td>
+                <td class="tasks-main__table-cell">
+                  <div class="tasks-main__assignees">
+                    @for (assignee of task.assignees; track assignee.id) {
+                      <span class="tasks-main__assignee" [title]="assignee.name">{{ assignee.initials }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="tasks-main__table-cell tasks-main__table-cell--right">
+                  <button
+                    type="button"
+                    class="tasks-main__action-btn"
+                    aria-label="Ver tarea"
+                    (click)="onViewTask(task)"
+                  >
+                    <i class="syn-icon-eye" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</main>
