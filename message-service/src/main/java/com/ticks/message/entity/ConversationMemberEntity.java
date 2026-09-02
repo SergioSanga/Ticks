@@ -45,6 +45,9 @@ public class ConversationMemberEntity extends Audit {
     @Column(nullable = false)
     private Boolean favorite = false;
 
+    @Column(nullable = false)
+    private Boolean pinned = false;
+
     @Column(name = "last_read_at")
     private LocalDateTime lastReadAt;
 
@@ -73,6 +76,9 @@ public class ConversationMemberEntity extends Audit {
 
     public Boolean getFavorite() { return favorite; }
     public void setFavorite(Boolean favorite) { this.favorite = favorite; }
+
+    public Boolean getPinned() { return pinned; }
+    public void setPinned(Boolean pinned) { this.pinned = pinned; }
 
     public LocalDateTime getLastReadAt() { return lastReadAt; }
     public void setLastReadAt(LocalDateTime lastReadAt) { this.lastReadAt = lastReadAt; }

@@ -5,8 +5,10 @@ import java.util.UUID;
 
 import com.ticks.message.command.direct.GetDirectConversationsCommand;
 import com.ticks.message.command.direct.OpenDirectConversationCommand;
+import com.ticks.message.command.direct.SetDirectConversationPinnedCommand;
 import com.ticks.message.command.input.GetDirectConversationsInput;
 import com.ticks.message.command.input.OpenDirectConversationInput;
+import com.ticks.message.command.input.SetConversationPinnedInput;
 import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.constants.SecurityConstants;
@@ -20,6 +22,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,13 +36,16 @@ public class DirectConversationController {
 
 	private final OpenDirectConversationCommand openDirectConversationCommand;
 	private final GetDirectConversationsCommand getDirectConversationsCommand;
+	private final SetDirectConversationPinnedCommand setDirectConversationPinnedCommand;
 
 	public DirectConversationController(
 		OpenDirectConversationCommand openDirectConversationCommand,
-		GetDirectConversationsCommand getDirectConversationsCommand
+		GetDirectConversationsCommand getDirectConversationsCommand,
+		SetDirectConversationPinnedCommand setDirectConversationPinnedCommand
 	) {
 		this.openDirectConversationCommand = openDirectConversationCommand;
 		this.getDirectConversationsCommand = getDirectConversationsCommand;
+		this.setDirectConversationPinnedCommand = setDirectConversationPinnedCommand;
 	}
 
 	@PostMapping(ApiRoutes.DIRECT_CONVERSATION_OPEN)
@@ -72,5 +78,43 @@ public class DirectConversationController {
 	) {
 		return ResponseEntity.ok(getDirectConversationsCommand
 			.execute(new GetDirectConversationsInput(workspaceId, userId)));
+	}
+
+	@PostMapping(ApiRoutes.CONVERSATION_PIN)
+	@Operation(summary = "Pin a direct-message conversation", description = "Marks a conversation as pinned for the current user.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Conversation pinned"),
+		@ApiResponse(responseCode = "403", description = "User is not a participant of this conversation"),
+		@ApiResponse(responseCode = "404", description = "Conversation not found")
+	})
+	public ResponseEntity<ConversationResponseDto> pin(
+		@Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
+	) {
+		ConversationResponseDto response = setDirectConversationPinnedCommand
+			.execute(new SetConversationPinnedInput(workspaceId, conversationId, userId, true));
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
+	}
+
+	@DeleteMapping(ApiRoutes.CONVERSATION_PIN)
+	@Operation(summary = "Unpin a direct-message conversation", description = "Removes the pinned mark from a conversation for the current user.")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Conversation unpinned"),
+		@ApiResponse(responseCode = "403", description = "User is not a participant of this conversation"),
+		@ApiResponse(responseCode = "404", description = "Conversation not found")
+	})
+	public ResponseEntity<ConversationResponseDto> unpin(
+		@Parameter(in = ParameterIn.HEADER, description = "Workspace identifier", required = true)
+		@RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId
+	) {
+		ConversationResponseDto response = setDirectConversationPinnedCommand
+			.execute(new SetConversationPinnedInput(workspaceId, conversationId, userId, false));
+
+		return ResponseEntity.status(HttpStatus.OK).body(response);
 	}
 }

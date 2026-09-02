@@ -50,7 +50,7 @@ spring:
         - id: message-service
           uri: lb://message-service
           predicates:
-            - Path=/api/v1/channels/**,/api/v1/messages/**,/api/v1/direct-messages/**,/api/v1/files/**,/api/v1/status/**,/api/v1/conversations/**
+            - Path=/api/v1/channels/**,/api/v1/messages/**,/api/v1/direct-messages/**,/api/v1/files/**,/api/v1/status/**,/api/v1/conversations/**,/api/v1/blocks/**
           filters:
             - StripPrefix=2
             - PrefixPath=/api/v1

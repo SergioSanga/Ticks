@@ -7,10 +7,12 @@ import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.dto.response.ConversationResponseDto;
 import com.ticks.message.entity.ConversationEntity;
 import com.ticks.message.entity.ConversationMemberEntity;
+import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.mapper.ConversationMapper;
 import com.ticks.message.repository.ConversationRepository;
 import com.ticks.message.service.DirectConversationService;
 
+import java.util.Comparator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,7 +38,7 @@ public class DirectConversationServiceImpl implements DirectConversationService 
 			.findByWorkspaceIdAndTypeAndDirectKeyAndDeletedFalse(workspaceId, ConversationTypeEnum.DIRECT, directKey)
 			.orElseGet(() -> createConversation(workspaceId, requesterId, targetUserId, directKey));
 
-		return conversationMapper.toResponse(dm);
+		return conversationMapper.toResponse(dm, requesterId);
 	}
 
 	private String buildDirectKey(UUID userA, UUID userB) {
@@ -70,7 +72,25 @@ public class DirectConversationServiceImpl implements DirectConversationService 
 	public List<ConversationResponseDto> getConversations(UUID workspaceId, UUID userId) {
 		return conversationRepository.findAllByWorkspaceIdAndTypeAndMemberUserId(workspaceId, ConversationTypeEnum.DIRECT, userId)
 			.stream()
-			.map(conversationMapper::toResponse)
+			.map(conversation -> conversationMapper.toResponse(conversation, userId))
+			.sorted(Comparator.comparing(ConversationResponseDto::pinned).reversed())
 			.toList();
+	}
+
+	@Override
+	@Transactional
+	public ConversationResponseDto setPinned(UUID workspaceId, UUID conversationId, UUID userId, boolean pinned) {
+		ConversationEntity dm = conversationRepository
+			.findByIdAndWorkspaceIdAndDeletedFalse(conversationId, workspaceId)
+			.orElseThrow(() -> new NotFoundException("error.conversation.notFound"));
+
+		ConversationMemberEntity member = dm.getMembers().stream()
+			.filter(m -> m.getUserId().equals(userId))
+			.findFirst()
+			.orElseThrow(() -> new NotFoundException("error.conversation.notMember"));
+
+		member.setPinned(pinned);
+		conversationRepository.save(dm);
+		return conversationMapper.toResponse(dm, userId);
 	}
 }
