@@ -56,7 +56,7 @@ export class ChannelSidebarComponent {
   readonly selectChannel = output<string>();
   readonly selectDirectMessage = output<string>();
   readonly addChannel = output<void>();
-  readonly addMember = output<void>();
+  readonly addDirectMessage = output<void>();
 
   protected readonly navigationSections = computed(() =>
     this.sections().map(section => ({

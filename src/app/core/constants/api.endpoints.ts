@@ -36,6 +36,8 @@ export const API_ENDPOINTS = {
   },
   CONVERSATIONS: {
     MESSAGES: '/conversations',
+    DIRECT: '/conversations/direct',
+    DIRECT_TARGET: '/conversations/direct/{targetUserId}',
     MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
     THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
   },

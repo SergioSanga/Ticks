@@ -73,6 +73,8 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly addMemberSearchQuery = signal('');
   protected readonly selectedMemberIds = signal<Set<string>>(new Set());
   protected readonly addMemberModalLoading = signal(false);
+  protected readonly dmModalOpen = signal(false);
+  protected readonly dmSearchQuery = signal('');
   private readonly workspaceMembers = signal<readonly WorkspaceMemberDto[]>([]);
 
   protected readonly leaveModalOpen = signal(false);
@@ -133,6 +135,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       return;
     }
     await this.store.loadChannels();
+    void this.store.loadDirectMessages();
     if (this.store.channels().length > 0) {
       await this.store.selectChannel(this.store.channels()[0]);
     }
@@ -147,6 +150,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (channel) {
       void this.store.selectChannel(channel);
     }
+  }
+
+  protected onSelectDirectMessage(conversationId: string): void {
+    void this.store.selectDirectMessage(conversationId);
   }
 
   protected onOpenThread(message: ChatMessage): void {
@@ -272,6 +279,54 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.workspaceMembers.set(members);
     });
   }
+
+  protected onNewDirectMessage(): void {
+    const wsId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!wsId) return;
+    this.dmModalOpen.set(true);
+    this.dmSearchQuery.set('');
+    void firstValueFrom(this.channelsService.getWorkspaceMembers(wsId)).then(members => {
+      this.workspaceMembers.set(members);
+    });
+  }
+
+  protected closeDmModal(): void {
+    this.dmModalOpen.set(false);
+  }
+
+  protected onDmSearch(event: Event): void {
+    this.dmSearchQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected async onDmMemberClick(userId: string): Promise<void> {
+    this.dmModalOpen.set(false);
+    const ok = await this.store.startDirectMessage(userId);
+    if (!ok) {
+      this.showToast(this.store.error() ?? 'No se pudo iniciar la conversación');
+    }
+  }
+
+  protected readonly filteredDmMembers = computed(() => {
+    const me = this.currentUserId();
+    const query = this.dmSearchQuery().toLowerCase();
+    let available = this.workspaceMembers().filter(m => m.userId !== me);
+    if (query) {
+      available = available.filter(
+        m => m.name.toLowerCase().includes(query) || m.username.toLowerCase().includes(query)
+      );
+    }
+    return available.map(m => ({
+      userId: m.userId,
+      name: m.name,
+      username: m.username,
+      initials: m.name
+        .split(' ')
+        .map(p => p.charAt(0).toUpperCase())
+        .slice(0, 2)
+        .join(''),
+      color: assignColor(m.userId),
+    }));
+  });
 
   protected closeAddMemberModal(): void {
     this.addMemberModalOpen.set(false);
