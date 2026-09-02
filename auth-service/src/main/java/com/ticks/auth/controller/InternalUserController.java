@@ -26,4 +26,9 @@ public class InternalUserController {
     public ResponseEntity<List<UserResponse>> getUsersBatch(@RequestBody List<UUID> userIds) {
         return ResponseEntity.ok(userService.getUsersBatch(userIds));
     }
+
+    @PostMapping(ApiRoutes.USERS_BY_USERNAMES)
+    public ResponseEntity<List<UserResponse>> getUsersByUsernames(@RequestBody List<String> usernames) {
+        return ResponseEntity.ok(userService.getUsersByUsernames(usernames));
+    }
 }

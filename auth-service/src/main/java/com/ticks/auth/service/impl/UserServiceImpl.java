@@ -69,6 +69,16 @@ public class UserServiceImpl implements UserService {
 
     @Transactional(readOnly = true)
     @Override
+    public List<UserResponse> getUsersByUsernames(List<String> usernames) {
+        return usernames.stream()
+                .map(userRepository::findByUsername)
+                .flatMap(java.util.Optional::stream)
+                .map(userMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public UserResponse getUserById(UUID userId) {
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("error.user.not_found"));

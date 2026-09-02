@@ -41,4 +41,5 @@ public final class ApiRoutes {
     // Internal
     public static final String API_INTERNAL = "/api/internal";
     public static final String USERS_BATCH = "/batch";
+    public static final String USERS_BY_USERNAMES = "/by-usernames";
 }
