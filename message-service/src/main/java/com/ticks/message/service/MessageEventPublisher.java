@@ -5,6 +5,8 @@ import com.ticks.message.constants.LinkTypeEnum;
 import com.ticks.message.constants.NotificationTypeEnum;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.event.NotificationEvent;
+import com.ticks.message.gateway.authservice.AuthServiceClient;
+import com.ticks.message.gateway.authservice.dto.response.UserResponse;
 import com.ticks.message.i18n.MessageManager;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -13,27 +15,41 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 public class MessageEventPublisher {
 
-    private static final Pattern UUID_MENTION = Pattern.compile("@([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})");
+    private static final Pattern USERNAME_MENTION = Pattern.compile("@([a-zA-Z0-9_-]+)");
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
     private final MessageManager messageManager;
+    private final AuthServiceClient authServiceClient;
 
-    public MessageEventPublisher(KafkaTemplate<String, Object> kafkaTemplate, MessageManager messageManager) {
+    public MessageEventPublisher(KafkaTemplate<String, Object> kafkaTemplate,
+                                  MessageManager messageManager,
+                                  AuthServiceClient authServiceClient) {
         this.kafkaTemplate = kafkaTemplate;
         this.messageManager = messageManager;
+        this.authServiceClient = authServiceClient;
     }
 
     public void publishMentions(MessageResponseDto message, String content) {
-        for (UUID recipientId : extractMentionedUsers(content)) {
+        Set<String> usernames = extractMentionedUsernames(content);
+        if (usernames.isEmpty()) {
+            return;
+        }
+
+        Map<String, UUID> resolvedUsers = resolveUsernames(usernames);
+
+        for (Map.Entry<String, UUID> entry : resolvedUsers.entrySet()) {
+            UUID recipientId = entry.getValue();
             if (!recipientId.equals(message.userId())) {
                 publish(new NotificationEvent(
                         UUID.randomUUID().toString(),
@@ -97,16 +113,30 @@ public class MessageEventPublisher {
                 event.eventId(), event.eventType(), event.recipientUserId());
     }
 
-    private Set<UUID> extractMentionedUsers(String content) {
-        Set<UUID> userIds = new HashSet<>();
+    private Set<String> extractMentionedUsernames(String content) {
+        Set<String> usernames = new HashSet<>();
         if (content == null || content.isBlank()) {
-            return userIds;
+            return usernames;
         }
-        Matcher matcher = UUID_MENTION.matcher(content);
+        Matcher matcher = USERNAME_MENTION.matcher(content);
         while (matcher.find()) {
-            userIds.add(UUID.fromString(matcher.group(1)));
+            usernames.add(matcher.group(1));
         }
-        return userIds;
+        return usernames;
+    }
+
+    private Map<String, UUID> resolveUsernames(Set<String> usernames) {
+        if (usernames.isEmpty()) {
+            return Map.of();
+        }
+        try {
+            List<UserResponse> users = authServiceClient.getUsersByUsernames(List.copyOf(usernames));
+            return users.stream()
+                    .collect(Collectors.toMap(UserResponse::username, UserResponse::id));
+        } catch (Exception e) {
+            log.warn("Failed to resolve usernames for mentions: {}", e.getMessage());
+            return Map.of();
+        }
     }
 
     private String trimContent(String content) {

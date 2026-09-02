@@ -5,6 +5,7 @@ import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
 import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -34,11 +35,14 @@ class EditMessageCommandTest {
     @Mock
     private RealtimeEventPublisher realtimeEventPublisher;
 
+    @Mock
+    private MessageEventPublisher messageEventPublisher;
+
     private EditMessageCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new EditMessageCommand(messageService, realtimeEventPublisher);
+        command = new EditMessageCommand(messageService, realtimeEventPublisher, messageEventPublisher);
     }
 
     @Test
@@ -62,5 +66,6 @@ class EditMessageCommandTest {
             eq(WebSocketRoutes.TOPIC_CONVERSATIONS + channelId),
             any(RealtimeEvent.class)
         );
+        verify(messageEventPublisher).publishMentions(response, "Hello, edited");
     }
 }

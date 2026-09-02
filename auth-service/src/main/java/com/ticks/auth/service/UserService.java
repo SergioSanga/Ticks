@@ -16,6 +16,8 @@ public interface UserService {
 
     List<UserResponse> getUsersBatch(List<UUID> userIds);
 
+    List<UserResponse> getUsersByUsernames(List<String> usernames);
+
     UsernameAvailabilityResponse isUsernameAvailable(String username);
 
     UserResponse createUser(RegisterRequest request);
