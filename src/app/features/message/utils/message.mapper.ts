@@ -5,6 +5,8 @@ import { MessageResponseDto } from '../models/message-dto.model';
 export interface MemberIdentity {
   readonly name: string;
   readonly initials: string;
+  readonly username?: string;
+  readonly roleName?: string;
 }
 
 const COLORS: readonly AvatarColor[] = [
@@ -56,8 +58,12 @@ export const toChatMessage = (
     name: author.name,
     initials: author.initials,
     color: colorFor(accentSeed),
+    userId: dto.userId,
+    username: author.username,
+    roleName: author.roleName,
   } as ChatAuthor,
   time: formatTime(dto.createdAt),
+  createdAt: dto.createdAt,
   body: dto.content,
   edited: dto.edited,
   threadCount: dto.replyCount > 0 ? dto.replyCount : undefined,
@@ -113,6 +119,21 @@ export const groupByDate = (messages: readonly MessageFlat[]): ChatDateGroup[] =
 
 export const formatTime = (iso: string): string =>
   new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+export const formatFullTimestamp = (iso: string): string => {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso;
+  }
+  return date.toLocaleString(undefined, {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 export type RealtimeMessageType = 'MESSAGE_CREATED' | 'MESSAGE_UPDATED' | 'MESSAGE_DELETED';
 

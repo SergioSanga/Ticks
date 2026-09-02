@@ -22,22 +22,25 @@
     <section class="chat__main">
       <app-message-list
         [groups]="store.messageGroups()"
-        [currentUserName]="currentUserName()"
+        [currentUserId]="currentUserId()"
         (threadOpen)="onOpenThread($event)"
+        (authorClick)="onAuthorClick($event)"
+        (editRequested)="onEditRequested($event)"
       />
       <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
     </section>
     @if (store.threadRoot(); as root) {
       <app-thread-panel
-        class="chat__thread"
         [rootMessage]="root"
         [replies]="store.threadReplies()"
         [channelName]="store.activeChannelName()"
+        [currentUserId]="currentUserId()"
         [isFollowing]="store.threadIsFollowing()"
         [isFollowLoading]="store.isFollowLoading()"
         (closed)="onCloseThread()"
         (replySent)="onSendReply($event)"
         (followToggled)="store.toggleFollow()"
+        (editRequested)="onEditRequested($event)"
       />
     }
   </section>
@@ -201,5 +204,19 @@
     <app-button variant="secondary" (click)="closeDmModal()">Cancelar</app-button>
   </div>
 </app-modal>
+
+<app-member-profile-panel
+  [open]="profileMember() !== null"
+  [member]="profileMember()"
+  [isSelf]="isProfileSelf()"
+  [canPin]="canPinActiveDm()"
+  [isPinned]="isActiveDmPinned()"
+  [isBlocked]="isProfileBlocked()"
+  [isBlockLoading]="store.isBlockActionLoading()"
+  (closed)="closeProfilePanel()"
+  (directMessageRequested)="onProfileDm($event)"
+  (pinToggled)="onPinToggled($event)"
+  (blockToggled)="onBlockToggled($event)"
+/>
 
 <app-toast [visible]="toastVisible()" [message]="toastMessage()" />

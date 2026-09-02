@@ -13,6 +13,8 @@ import { ChatDateGroup, ChatMessage } from '../../models/chat-view.model';
 })
 export class MessageListComponent {
   readonly groups = input.required<readonly ChatDateGroup[]>();
-  readonly currentUserName = input.required<string>();
+  readonly currentUserId = input.required<string>();
   readonly threadOpen = output<ChatMessage>();
+  readonly authorClick = output<string>();
+  readonly editRequested = output<{ messageId: string; content: string }>();
 }

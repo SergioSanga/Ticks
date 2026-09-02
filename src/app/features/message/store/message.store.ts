@@ -68,6 +68,8 @@ export interface MessageState {
   readonly isFollowLoading: boolean;
   readonly isLoading: boolean;
   readonly error: string | null;
+  readonly blockedUserIds: readonly string[];
+  readonly isBlockActionLoading: boolean;
 }
 
 const initialMessageState: MessageState = {
@@ -83,6 +85,8 @@ const initialMessageState: MessageState = {
   isFollowLoading: false,
   isLoading: false,
   error: null,
+  blockedUserIds: [],
+  isBlockActionLoading: false,
 };
 
 const upsertMessage = <T extends { readonly id: string }>(list: readonly T[], message: T): T[] => {
@@ -106,6 +110,7 @@ export const MessageStore = signalStore(
   withComputed(store => ({
     activeChannelId: computed(() => store.activeChannel()?.id ?? null),
     activeChannelName: computed(() => store.activeChannel()?.name ?? ''),
+    blockedUserIds: computed<readonly string[]>(() => store.blockedUserIds()),
     messageGroups: computed<ChatDateGroup[]>(() => groupByDate(store.messages())),
     channelHeader: computed<ChannelHeader>(() => {
       const channel = store.activeChannel();
@@ -144,6 +149,8 @@ export const MessageStore = signalStore(
           identities.set(m.userId, {
             name: m.name,
             initials: TextUtils.initialsOf(m.name),
+            username: m.username,
+            roleName: m.roleName,
           })
         );
         membersByWorkspace.set(wsId, identities);
@@ -250,14 +257,19 @@ export const MessageStore = signalStore(
       const toDirectItem = (
         conversationId: string,
         partnerId: string,
-        partner: WorkspaceMemberDto | undefined
+        partner: WorkspaceMemberDto | undefined,
+        pinned = false
       ): DirectMessageItem => ({
         id: conversationId,
         name: partner?.name ?? 'Unknown',
         initials: partner ? TextUtils.initialsOf(partner.name) : '?',
         color: partner ? assignColor(partner.userId) : assignColor(partnerId || conversationId),
         status: UserStatus.OFFLINE,
+        pinned,
       });
+
+      const sortDirectItems = (items: readonly DirectMessageItem[]): DirectMessageItem[] =>
+        [...items].sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false));
 
       const activateDirect = async (conversationId: string): Promise<void> => {
         const wsId = workspaceId();
@@ -326,12 +338,12 @@ export const MessageStore = signalStore(
               const partnerId = participants.find(id => id !== me) ?? participants[0] ?? '';
               const partner = memberById.get(partnerId);
               dmPartnerByConversation.set(dto.id, partnerId);
-              items.push(toDirectItem(dto.id, partnerId, partner));
+              items.push(toDirectItem(dto.id, partnerId, partner, dto.pinned));
               channels.push(
                 toDirectChannel(dto, partner?.name ?? 'Unknown', partner?.username ?? '')
               );
             });
-            patchState(store, { directMessages: items, directChannels: channels });
+            patchState(store, { directMessages: sortDirectItems(items), directChannels: channels });
           } catch (error) {
             patchState(store, { error: toMessageError(error) });
           }
@@ -350,16 +362,39 @@ export const MessageStore = signalStore(
             const members = await firstValueFrom(messageService.getWorkspaceMembers(wsId));
             const partner = members.find(m => m.userId === userId);
             dmPartnerByConversation.set(dto.id, userId);
-            const item = toDirectItem(dto.id, userId, partner);
+            const item = toDirectItem(dto.id, userId, partner, dto.pinned);
             const channel = toDirectChannel(dto, item.name, partner?.username ?? '');
             patchState(store, state => ({
-              directMessages: [item, ...state.directMessages.filter(dm => dm.id !== dto.id)],
+              directMessages: sortDirectItems([
+                item,
+                ...state.directMessages.filter(dm => dm.id !== dto.id),
+              ]),
               directChannels: [channel, ...state.directChannels.filter(c => c.id !== dto.id)],
             }));
             await activateDirect(dto.id);
             return true;
           } catch (error) {
             patchState(store, { error: toMessageError(error) });
+            return false;
+          }
+        },
+
+        async setDirectPinned(conversationId: string, pinned: boolean): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId) return false;
+          const previous = store.directMessages();
+          patchState(store, state => ({
+            directMessages: sortDirectItems(
+              state.directMessages.map(dm => (dm.id === conversationId ? { ...dm, pinned } : dm))
+            ),
+          }));
+          try {
+            await firstValueFrom(
+              messageService.setDirectConversationPinned(wsId, conversationId, pinned)
+            );
+            return true;
+          } catch (error) {
+            patchState(store, { directMessages: previous, error: toMessageError(error) });
             return false;
           }
         },
@@ -417,6 +452,43 @@ export const MessageStore = signalStore(
             patchState(store, {
               messages: created.reduce((acc, m) => upsertMessage(acc, m), store.messages()),
               error: null,
+            });
+            return true;
+          } catch (error) {
+            patchState(store, { error: toMessageError(error) });
+            return false;
+          }
+        },
+
+        async editMessage(messageId: string, content: string): Promise<boolean> {
+          const wsId = workspaceId();
+          const conversationId = store.activeChannel()?.id;
+          if (!wsId || !conversationId || !content.trim()) return false;
+          try {
+            const members = membersFor(wsId);
+            const dto = await firstValueFrom(
+              messageService.updateMessage(wsId, conversationId, messageId, content)
+            );
+            const updated = toFlatMessages([dto], currentUserId(), members, new Map());
+            const replace = <T extends { readonly id: string }>(
+              list: readonly T[],
+              next: readonly T[]
+            ): T[] =>
+              next.reduce(
+                (acc, m) => acc.map(item => (item.id === m.id ? (m as T) : item)),
+                list as T[]
+              );
+            patchState(store, state => {
+              const root = state.threadRoot;
+              const updatedRoot = root
+                ? ((updated.find(m => m.id === root.id) as ChatMessage | undefined) ?? root)
+                : null;
+              return {
+                messages: replace(state.messages, updated),
+                threadReplies: replace(state.threadReplies, updated),
+                threadRoot: updatedRoot,
+                error: null,
+              };
             });
             return true;
           } catch (error) {
@@ -548,6 +620,59 @@ export const MessageStore = signalStore(
               isFollowLoading: false,
               error: toMessageError(error),
             });
+          }
+        },
+
+        async refreshBlockStatus(userId: string): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId || !userId) return false;
+          try {
+            const status = await firstValueFrom(messageService.isUserBlocked(wsId, userId));
+            const blocked = Boolean(status?.blocked);
+            patchState(store, state => {
+              const set = new Set(state.blockedUserIds);
+              if (blocked) {
+                set.add(userId);
+              } else {
+                set.delete(userId);
+              }
+              return { blockedUserIds: Array.from(set) };
+            });
+            return blocked;
+          } catch (error) {
+            patchState(store, { error: toMessageError(error) });
+            return false;
+          }
+        },
+
+        async setBlocked(userId: string, blocked: boolean): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId || !userId) return false;
+          const previous = store.blockedUserIds();
+          patchState(store, state => {
+            const set = new Set(state.blockedUserIds);
+            if (blocked) {
+              set.add(userId);
+            } else {
+              set.delete(userId);
+            }
+            return { blockedUserIds: Array.from(set), isBlockActionLoading: true };
+          });
+          try {
+            if (blocked) {
+              await firstValueFrom(messageService.blockUser(wsId, userId));
+            } else {
+              await firstValueFrom(messageService.unblockUser(wsId, userId));
+            }
+            patchState(store, { isBlockActionLoading: false });
+            return true;
+          } catch (error) {
+            patchState(store, {
+              blockedUserIds: previous,
+              isBlockActionLoading: false,
+              error: toMessageError(error),
+            });
+            return false;
           }
         },
 

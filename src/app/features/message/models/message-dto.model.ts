@@ -48,6 +48,11 @@ export interface ConversationResponseDto {
   readonly participantIds: readonly string[];
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly pinned: boolean;
+}
+
+export interface BlockStatusDto {
+  readonly blocked: boolean;
 }
 
 export interface WorkspaceMemberDto {

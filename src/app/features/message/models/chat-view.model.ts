@@ -21,6 +21,7 @@ export interface DirectMessageItem {
   readonly color: AvatarColor;
   readonly status: UserStatus;
   readonly unreadCount?: number;
+  readonly pinned?: boolean;
 }
 
 export interface ChannelHeader {
@@ -36,6 +37,9 @@ export interface ChatAuthor {
   readonly initials: string;
   readonly color: AvatarColor;
   readonly status?: UserStatus;
+  readonly userId?: string;
+  readonly username?: string;
+  readonly roleName?: string;
 }
 
 export interface ChatReaction {
@@ -49,6 +53,7 @@ export interface ChatMessage {
   readonly author: ChatAuthor;
   readonly time: string;
   readonly body: string;
+  readonly createdAt?: string;
   readonly edited?: boolean;
   readonly grouped?: boolean;
   readonly reactions?: readonly ChatReaction[];

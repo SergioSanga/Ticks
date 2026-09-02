@@ -16,6 +16,10 @@ import { MessageListComponent } from '../../components/message-list/message-list
 import { MessageComposerComponent } from '../../components/message-composer/message-composer.component';
 import { ThreadPanelComponent } from '../../components/thread-panel/thread-panel.component';
 import { MessageSearchComponent } from '../../components/message-search/message-search.component';
+import {
+  MemberProfile,
+  MemberProfilePanelComponent,
+} from '../../components/member-profile-panel/member-profile-panel.component';
 import { ChannelDetailsPanelComponent } from '../../../channels/components/channel-details-panel/channel-details-panel.component';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
@@ -49,6 +53,7 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
     MessageComposerComponent,
     ThreadPanelComponent,
     MessageSearchComponent,
+    MemberProfilePanelComponent,
     ChannelDetailsPanelComponent,
     ButtonComponent,
     ModalComponent,
@@ -75,6 +80,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly addMemberModalLoading = signal(false);
   protected readonly dmModalOpen = signal(false);
   protected readonly dmSearchQuery = signal('');
+  protected readonly profileMember = signal<MemberProfile | null>(null);
   private readonly workspaceMembers = signal<readonly WorkspaceMemberDto[]>([]);
 
   protected readonly leaveModalOpen = signal(false);
@@ -109,12 +115,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     };
   });
 
-  protected readonly currentUserName = computed(() => this.authStore.user()?.name ?? '');
-
   protected readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
 
   protected readonly sections = computed<readonly ChannelSection[]>(() => {
-    const channels = this.store.channels();
+    const channels = this.store.channels().filter(ch => ch.isJoined);
     return [
       {
         title: 'Canales',
@@ -136,13 +140,21 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
     await this.store.loadChannels();
     void this.store.loadDirectMessages();
-    if (this.store.channels().length > 0) {
-      await this.store.selectChannel(this.store.channels()[0]);
+    const firstJoined = this.store.channels().find(ch => ch.isJoined);
+    if (firstJoined) {
+      await this.store.selectChannel(firstJoined);
     }
   }
 
   protected onSend(content: string): void {
     void this.store.sendMessage(content);
+  }
+
+  protected async onEditRequested(event: { messageId: string; content: string }): Promise<void> {
+    const ok = await this.store.editMessage(event.messageId, event.content);
+    if (!ok) {
+      this.showToast(this.store.error() ?? 'No se pudo editar el mensaje');
+    }
   }
 
   protected onSelectChannel(channelId: string): void {
@@ -154,6 +166,80 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected onSelectDirectMessage(conversationId: string): void {
     void this.store.selectDirectMessage(conversationId);
+  }
+
+  protected readonly isProfileSelf = computed(
+    () => this.profileMember()?.userId === this.currentUserId()
+  );
+
+  protected readonly canPinActiveDm = computed(() => {
+    const activeId = this.store.activeChannelId();
+    return !!activeId && this.store.directChannels().some(c => c.id === activeId);
+  });
+
+  protected readonly isActiveDmPinned = computed(() => {
+    const activeId = this.store.activeChannelId();
+    return this.store.directMessages().find(dm => dm.id === activeId)?.pinned ?? false;
+  });
+
+  protected readonly isProfileBlocked = computed(
+    () =>
+      !!this.profileMember() && this.store.blockedUserIds().includes(this.profileMember()!.userId)
+  );
+
+  protected async onPinToggled(pinned: boolean): Promise<void> {
+    const activeId = this.store.activeChannelId();
+    if (!activeId) return;
+    const ok = await this.store.setDirectPinned(activeId, pinned);
+    if (!ok) {
+      this.showToast(this.store.error() ?? 'No se pudo fijar la conversación');
+    }
+  }
+
+  protected async onAuthorClick(userId: string): Promise<void> {
+    const wsId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!wsId) return;
+    if (this.workspaceMembers().length === 0) {
+      try {
+        const members = await firstValueFrom(this.channelsService.getWorkspaceMembers(wsId));
+        this.workspaceMembers.set(members);
+      } catch {
+        return;
+      }
+    }
+    const member = this.workspaceMembers().find(m => m.userId === userId);
+    if (!member) return;
+    this.profileMember.set({
+      userId: member.userId,
+      name: member.name,
+      username: member.username,
+      roleName: member.roleName,
+      isActive: member.isActive,
+      createdAt: member.createdAt,
+      initials: TextUtils.initialsOf(member.name),
+      color: assignColor(member.userId),
+    });
+    void this.store.refreshBlockStatus(userId);
+  }
+
+  protected async onBlockToggled(blocked: boolean): Promise<void> {
+    const member = this.profileMember();
+    if (!member || this.isProfileSelf()) return;
+    const ok = await this.store.setBlocked(member.userId, blocked);
+    if (!ok) {
+      this.showToast(this.store.error() ?? 'No se pudo actualizar el bloqueo');
+    } else {
+      this.showToast(blocked ? 'Usuario bloqueado' : 'Usuario desbloqueado');
+    }
+  }
+
+  protected closeProfilePanel(): void {
+    this.profileMember.set(null);
+  }
+
+  protected onProfileDm(userId: string): void {
+    this.closeProfilePanel();
+    void this.store.startDirectMessage(userId);
   }
 
   protected onOpenThread(message: ChatMessage): void {

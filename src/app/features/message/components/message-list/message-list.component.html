@@ -6,8 +6,10 @@
   @for (message of group.messages; track message.id) {
     <app-message-item
       [message]="message"
-      [self]="message.author.name === currentUserName()"
+      [self]="message.author.userId === currentUserId()"
       (threadOpen)="threadOpen.emit($event)"
+      (authorClick)="authorClick.emit($event)"
+      (editRequested)="editRequested.emit($event)"
     />
   }
 }

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
 import {
+  BlockStatusDto,
   ConversationResponseDto,
   MessageResponseDto,
   MessageType,
@@ -140,6 +141,48 @@ export class MessageService {
       {},
       { headers: this.buildHeaders(workspaceId) }
     );
+  }
+
+  blockUser(workspaceId: string, userId: string): Observable<BlockStatusDto> {
+    const url = `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.BLOCK_BY_USER.replace(
+      '{userId}',
+      userId
+    )}`;
+    return this.http.post<BlockStatusDto>(url, {}, { headers: this.buildHeaders(workspaceId) });
+  }
+
+  unblockUser(workspaceId: string, userId: string): Observable<BlockStatusDto> {
+    const url = `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.BLOCK_BY_USER.replace(
+      '{userId}',
+      userId
+    )}`;
+    return this.http.delete<BlockStatusDto>(url, { headers: this.buildHeaders(workspaceId) });
+  }
+
+  isUserBlocked(workspaceId: string, userId: string): Observable<BlockStatusDto> {
+    const url = `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.BLOCK_BY_USER.replace(
+      '{userId}',
+      userId
+    )}`;
+    return this.http.get<BlockStatusDto>(url, { headers: this.buildHeaders(workspaceId) });
+  }
+
+  setDirectConversationPinned(
+    workspaceId: string,
+    conversationId: string,
+    pinned: boolean
+  ): Observable<ConversationResponseDto> {
+    const url = `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.DIRECT_PIN.replace(
+      '{conversationId}',
+      conversationId
+    )}`;
+    return pinned
+      ? this.http.post<ConversationResponseDto>(
+          url,
+          {},
+          { headers: this.buildHeaders(workspaceId) }
+        )
+      : this.http.delete<ConversationResponseDto>(url, { headers: this.buildHeaders(workspaceId) });
   }
 
   followThread(workspaceId: string, conversationId: string, threadId: string): Observable<void> {

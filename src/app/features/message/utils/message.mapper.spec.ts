@@ -1,5 +1,10 @@
 import { MessageResponseDto, MessageType } from '../models/message-dto.model';
-import { MemberIdentity, toFlatMessage, toFlatMessages } from './message.mapper';
+import {
+  formatFullTimestamp,
+  MemberIdentity,
+  toFlatMessage,
+  toFlatMessages,
+} from './message.mapper';
 
 const dto = (overrides: Partial<MessageResponseDto>): MessageResponseDto => ({
   id: 'msg-1',
@@ -43,5 +48,27 @@ describe('message mapper realtime helpers', () => {
     const result = toFlatMessages([dto({ contentDeleted: true })], 'user-1', members, new Map());
 
     expect(result).toEqual([]);
+  });
+
+  it('carries author identity metadata for the profile panel', () => {
+    const withUsername = new Map<string, MemberIdentity>([
+      ['user-2', { name: 'Bruno', initials: 'BR', username: 'bruno', roleName: 'MEMBER' }],
+    ]);
+    const message = toFlatMessage(dto({}), 'user-1', withUsername);
+
+    expect(message.author.userId).toBe('user-2');
+    expect(message.author.username).toBe('bruno');
+    expect(message.author.roleName).toBe('MEMBER');
+  });
+
+  it('formats a full localized timestamp for hover metadata', () => {
+    const timestamp = formatFullTimestamp('2024-06-01T10:00:00.000Z');
+
+    expect(typeof timestamp).toBe('string');
+    expect(timestamp.length).toBeGreaterThan(0);
+  });
+
+  it('returns the raw value when the timestamp cannot be parsed', () => {
+    expect(formatFullTimestamp('not-a-date')).toBe('not-a-date');
   });
 });
