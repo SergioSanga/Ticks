@@ -1,3 +1,5 @@
+import { UserStatus } from '../../../models';
+
 export enum AvatarColor {
   Blurple = 'blurple',
   Green = 'green',
@@ -33,4 +35,5 @@ export interface WorkspaceSummary {
 export interface MemberAvatar {
   readonly initials: string;
   readonly color: AvatarColor;
+  readonly status?: UserStatus;
 }

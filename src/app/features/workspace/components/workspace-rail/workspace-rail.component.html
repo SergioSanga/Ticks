@@ -28,5 +28,10 @@
   aria-label="Mi perfil"
   (click)="openProfile.emit()"
 >
-  <app-avatar [initials]="profile().initials" [color]="profile().color" [size]="36" />
+  <app-avatar
+    [initials]="profile().initials"
+    [color]="profile().color"
+    [status]="profileStatus()"
+    [size]="36"
+  />
 </button>

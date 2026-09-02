@@ -37,6 +37,7 @@ import {
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
+import { PresenceService } from '../../../../core/services/presence.service';
 import { FULL_ROUTES } from '../../../../core/constants';
 import { TextUtils, assignColor } from '../../../../utils';
 import { toErrorMessage } from '../../../channels/utils/api-error.util';
@@ -67,6 +68,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
   private readonly channelsService = inject(ChannelsService);
+  private readonly presenceService = inject(PresenceService);
 
   protected readonly store = inject(MessageStore);
   protected readonly showSearch = signal(false);
@@ -117,6 +119,8 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
 
+  protected readonly profileStatus = this.presenceService.currentStatus;
+
   protected readonly sections = computed<readonly ChannelSection[]>(() => {
     const channels = this.store.channels().filter(ch => ch.isJoined);
     return [
@@ -132,6 +136,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   });
 
   async ngOnInit(): Promise<void> {
+    this.presenceService.startTracking();
     await this.workspaceStore.loadWorkspaces();
     const wsId = this.workspaceStore.selectedWorkspace()?.id;
     if (!wsId) {
@@ -510,6 +515,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.presenceService.stopTracking();
     this.store.disconnectRealtime();
   }
 }

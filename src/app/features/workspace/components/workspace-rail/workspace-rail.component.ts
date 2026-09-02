@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AvatarComponent } from '../avatar/avatar.component';
+import { UserStatus } from '../../../../models';
 import {
   MemberAvatar,
   RailDestination,
@@ -22,6 +23,7 @@ export class WorkspaceRailComponent {
   readonly items = input.required<readonly RailItem[]>();
   readonly activeId = input.required<RailDestination>();
   readonly profile = input.required<MemberAvatar>();
+  readonly profileStatus = input<UserStatus | null>(null);
 
   readonly openProfile = output<void>();
 }
