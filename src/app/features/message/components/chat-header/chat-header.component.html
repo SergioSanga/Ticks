@@ -25,7 +25,12 @@
     <div class="chat-header__members">
       <div class="syn-avatar-group chat-header__avatars">
         @for (member of channel().members; track member.initials) {
-          <app-avatar [initials]="member.initials" [color]="member.color" [size]="20" />
+          <app-avatar
+            [initials]="member.initials"
+            [color]="member.color"
+            [status]="member.status ?? null"
+            [size]="20"
+          />
         }
       </div>
       <span class="chat-header__count">{{ channel().memberCount }}</span>
