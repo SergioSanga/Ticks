@@ -1,11 +1,6 @@
 export type TaskStatus = 'todo' | 'in_progress' | 'done';
 export type TaskPriority = 'low' | 'medium' | 'high';
-export type TaskFilter =
-  | 'my'
-  | 'all'
-  | 'todo'
-  | 'in_progress'
-  | 'done';
+export type TaskFilter = 'my' | 'all' | 'todo' | 'in_progress' | 'done';
 
 export interface TaskAssignee {
   readonly id: string;
