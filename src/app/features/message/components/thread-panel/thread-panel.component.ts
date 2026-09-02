@@ -15,9 +15,11 @@ export class ThreadPanelComponent {
   readonly rootMessage = input.required<ChatMessage>();
   readonly replies = input.required<ChatMessage[]>();
   readonly channelName = input.required<string>();
+  readonly currentUserId = input<string>('');
   readonly isFollowing = input<boolean | null>(null);
   readonly isFollowLoading = input<boolean>(false);
   readonly closed = output<void>();
   readonly replySent = output<string>();
   readonly followToggled = output<void>();
+  readonly editRequested = output<{ messageId: string; content: string }>();
 }

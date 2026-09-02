@@ -27,26 +27,6 @@
   min-height: 0;
 }
 
-.chat__thread {
-  width: 400px;
-  flex: 0 0 400px;
-  min-height: 0;
-  border-inline-start: 1px solid var(--syn-border);
-  animation: slideInRight 0.25s ease-out;
-}
-
-@keyframes slideInRight {
-  from {
-    transform: translateX(20px);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
 .chat__search-overlay {
   position: fixed;
   inset: 0;

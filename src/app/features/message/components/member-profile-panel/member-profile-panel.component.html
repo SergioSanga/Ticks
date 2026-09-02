@@ -1,0 +1,119 @@
+@if (open()) {
+  <div
+    class="panel-backdrop"
+    role="button"
+    tabindex="-1"
+    (click)="onClose()"
+    (keydown.escape)="onClose()"
+  ></div>
+  <aside class="member-panel" role="dialog" aria-label="Perfil del contacto">
+    <header class="member-panel__header">
+      <h2 class="member-panel__header-title">Perfil del contacto</h2>
+      <button type="button" class="member-panel__close-btn" aria-label="Cerrar" (click)="onClose()">
+        <i class="syn-icon-close" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="member-panel__body">
+      @if (member(); as member) {
+        <section class="member-panel__profile">
+          <app-avatar
+            [initials]="member.initials"
+            [color]="member.color"
+            [status]="status()"
+            [size]="80"
+          />
+          <h1 class="member-panel__name">{{ member.name }}</h1>
+          <p class="member-panel__meta">{{ '@' + member.username }} · {{ member.roleName }}</p>
+          <span class="member-panel__status" [class.member-panel__status--active]="member.isActive">
+            <span class="member-panel__status-dot" aria-hidden="true"></span>
+            {{ statusLabel() }}
+          </span>
+        </section>
+
+        <section class="member-panel__section">
+          <h3 class="member-panel__section-title">Información</h3>
+          <div class="member-panel__row">
+            <span class="member-panel__row-label">Usuario</span>
+            <span class="member-panel__row-value">{{ '@' + member.username }}</span>
+          </div>
+          <div class="member-panel__row">
+            <span class="member-panel__row-label">Rol</span>
+            <span class="member-panel__row-value">{{ member.roleName }}</span>
+          </div>
+          <div class="member-panel__row">
+            <span class="member-panel__row-label">Miembro desde</span>
+            <span class="member-panel__row-value">{{ member.createdAt | date: 'MMM y' }}</span>
+          </div>
+        </section>
+
+        @if (canPin()) {
+          <section class="member-panel__section">
+            <h3 class="member-panel__section-title">Configuración</h3>
+            <div class="member-panel__row">
+              <div class="member-panel__row-label member-panel__row-label--icon">
+                <i class="syn-icon-pin" aria-hidden="true"></i>
+                <span>Fijar conversación</span>
+              </div>
+              <label class="member-panel__toggle">
+                <input type="checkbox" [checked]="isPinned()" (change)="onPinToggled($event)" />
+                <span class="member-panel__toggle-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+          </section>
+        }
+
+        @if (!isSelf()) {
+          <section class="member-panel__section">
+            <h3 class="member-panel__section-title">Acciones</h3>
+            <div class="member-panel__row">
+              <div class="member-panel__row-label member-panel__row-label--icon">
+                <svg
+                  class="member-panel__block-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                </svg>
+                <span>Bloquear usuario</span>
+              </div>
+              <label
+                class="member-panel__toggle"
+                [class.member-panel__toggle--loading]="isBlockLoading()"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isBlocked()"
+                  [disabled]="isBlockLoading()"
+                  (change)="onBlockToggled($event)"
+                />
+                <span class="member-panel__toggle-slider" aria-hidden="true"></span>
+              </label>
+            </div>
+            @if (isBlocked()) {
+              <p class="member-panel__hint">
+                Este usuario no podrá enviarte mensajes directos. Las conversaciones existentes
+                dejarán de aceptar nuevos mensajes.
+              </p>
+            }
+          </section>
+        }
+
+        @if (!isSelf() && !isBlocked()) {
+          <section class="member-panel__section">
+            <button type="button" class="member-panel__dm-btn" (click)="onStartDirectMessage()">
+              <i class="syn-icon-dm" aria-hidden="true"></i>
+              Enviar mensaje directo
+            </button>
+          </section>
+        }
+      }
+    </div>
+  </aside>
+}

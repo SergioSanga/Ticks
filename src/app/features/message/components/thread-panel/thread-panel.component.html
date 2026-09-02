@@ -1,3 +1,10 @@
+<div
+  class="syn-thread__backdrop"
+  role="button"
+  tabindex="-1"
+  (click)="closed.emit()"
+  (keydown.escape)="closed.emit()"
+></div>
 <aside class="syn-thread" aria-labelledby="thread-title">
   <header class="syn-thread__header">
     <section class="syn-thread__heading">
@@ -15,21 +22,25 @@
       [attr.aria-label]="isFollowing() ? 'Dejar de seguir hilo' : 'Seguir hilo'"
       (click)="followToggled.emit()"
     >
-      <i [class]="isFollowing() ? 'syn-icon-bell-filled' : 'syn-icon-bell'" aria-hidden="true"></i>
+      <i class="syn-icon-bell" aria-hidden="true"></i>
       <span>{{ isFollowing() ? 'Siguiendo' : 'Seguir' }}</span>
     </button>
     <button
-      class="syn-button syn-button--ghost syn-button--icon syn-button--small"
+      class="syn-thread__close"
       type="button"
       aria-label="Cerrar hilo"
       (click)="closed.emit()"
     >
-      ×
+      <i class="syn-icon-close" aria-hidden="true"></i>
     </button>
   </header>
   <section class="syn-thread__messages" aria-label="Mensajes del hilo">
     <p class="syn-thread__label">Mensaje original</p>
-    <app-message-item [message]="rootMessage()" />
+    <app-message-item
+      [message]="rootMessage()"
+      [self]="rootMessage().author.userId === currentUserId()"
+      (editRequested)="editRequested.emit($event)"
+    />
     <header class="syn-thread__divider">
       <span aria-hidden="true"></span>
       <p>{{ replies().length }} respuestas</p>
@@ -38,7 +49,11 @@
       <p class="syn-thread__empty">Sé el primero en responder</p>
     }
     @for (reply of replies(); track reply.id) {
-      <app-message-item [message]="reply" />
+      <app-message-item
+        [message]="reply"
+        [self]="reply.author.userId === currentUserId()"
+        (editRequested)="editRequested.emit($event)"
+      />
     }
   </section>
   <footer class="syn-thread__composer">

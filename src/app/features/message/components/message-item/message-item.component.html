@@ -16,8 +16,19 @@
 <div class="message__content">
   @if (!message().grouped) {
     <div class="message__head">
-      <span class="message__author">{{ message().author.name }}</span>
-      <span class="message__time">{{ message().time }}</span>
+      @if (hasAuthorLink()) {
+        <button
+          type="button"
+          class="message__author message__author--link"
+          [title]="'Ver perfil de ' + message().author.name"
+          (click)="onOpenAuthor(); $event.stopPropagation()"
+        >
+          {{ message().author.name }}
+        </button>
+      } @else {
+        <span class="message__author">{{ message().author.name }}</span>
+      }
+      <span class="message__time" [title]="fullTimestamp()">{{ message().time }}</span>
       @if (message().edited) {
         <span class="message__edited">(editado)</span>
       }
@@ -25,45 +36,99 @@
   }
 
   <section class="message__bubble">
-    @for (segment of segments(); track $index) {
-      @switch (segment.kind) {
-        @case (SegmentKind.Mention) {
-          <span class="syn-link syn-link--mention message__mention">{{ segment.value }}</span>
-        }
-        @case (SegmentKind.Bold) {
-          <strong>{{ segment.value }}</strong>
-        }
-        @default {
-          <span>{{ segment.value }}</span>
+    @if (editing()) {
+      <form class="message__edit-form" (submit)="saveEdit(); $event.preventDefault()">
+        <textarea
+          class="syn-input syn-input--bare message__edit-input"
+          [value]="draftText()"
+          aria-label="Editar mensaje"
+          (input)="onDraftInput($event)"
+        ></textarea>
+        <div class="message__edit-actions">
+          <button
+            type="button"
+            class="syn-button syn-button--ghost syn-button--small"
+            (click)="cancelEdit()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="syn-button syn-button--primary syn-button--small"
+            [disabled]="!draftText().trim()"
+          >
+            Guardar
+          </button>
+        </div>
+      </form>
+    } @else {
+      @for (segment of segments(); track $index) {
+        @switch (segment.kind) {
+          @case (SegmentKind.Mention) {
+            <span class="syn-link syn-link--mention message__mention">{{ segment.value }}</span>
+          }
+          @case (SegmentKind.Bold) {
+            <strong>{{ segment.value }}</strong>
+          }
+          @default {
+            <span>{{ segment.value }}</span>
+          }
         }
       }
-    }
 
-    @if (message().threadCount; as threadCount) {
-      <button
-        type="button"
-        class="syn-badge syn-badge--thread message__thread"
-        [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
-        (click)="onOpenThread(); $event.stopPropagation()"
-      >
-        <i class="syn-icon-dm" aria-hidden="true"></i>
-        <span>{{ threadCount }}</span>
-      </button>
-    }
-
-    <menu class="message__actions" aria-label="Acciones del mensaje">
-      <li>
+      @if (message().threadCount; as threadCount) {
         <button
           type="button"
-          class="message__action"
-          aria-label="Responder en hilo"
-          title="Responder en hilo"
+          class="syn-badge syn-badge--thread message__thread"
+          [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
           (click)="onOpenThread(); $event.stopPropagation()"
         >
-          <i class="syn-icon-reply" aria-hidden="true"></i>
+          <i class="syn-icon-dm" aria-hidden="true"></i>
+          <span>{{ threadCount }}</span>
         </button>
-      </li>
-    </menu>
+      }
+
+      <menu class="message__actions" aria-label="Acciones del mensaje">
+        <li>
+          <button
+            type="button"
+            class="message__action"
+            aria-label="Responder en hilo"
+            title="Responder en hilo"
+            (click)="onOpenThread(); $event.stopPropagation()"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="9 14 4 9 9 4"></polyline>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+            </svg>
+          </button>
+        </li>
+        @if (self()) {
+          <li>
+            <button
+              type="button"
+              class="message__action"
+              aria-label="Editar mensaje"
+              title="Editar mensaje"
+              (click)="startEdit(); $event.stopPropagation()"
+            >
+              <i class="syn-icon-edit" aria-hidden="true"></i>
+            </button>
+          </li>
+        }
+      </menu>
+    }
   </section>
 
   @if (message().reactions; as reactions) {

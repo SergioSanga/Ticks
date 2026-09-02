@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
+import { formatFullTimestamp } from '../../utils/message.mapper';
 
 @Component({
   selector: 'app-message-item',
@@ -21,11 +22,48 @@ export class MessageItemComponent {
   readonly message = input.required<ChatMessage>();
   readonly self = input(false);
   readonly threadOpen = output<ChatMessage>();
+  readonly authorClick = output<string>();
+  readonly editRequested = output<{ messageId: string; content: string }>();
+
+  protected readonly editing = signal(false);
+  protected readonly draftText = signal('');
 
   protected readonly SegmentKind = MessageSegmentKind;
   protected readonly segments = computed(() => parseMessageBody(this.message().body));
+  protected readonly fullTimestamp = computed(() => {
+    const createdAt = this.message().createdAt;
+    return createdAt ? formatFullTimestamp(createdAt) : this.message().time;
+  });
+  protected readonly hasAuthorLink = computed(() => !!this.message().author.userId);
 
   protected onOpenThread(): void {
     this.threadOpen.emit(this.message());
+  }
+
+  protected onOpenAuthor(): void {
+    const userId = this.message().author.userId;
+    if (userId) {
+      this.authorClick.emit(userId);
+    }
+  }
+
+  protected onDraftInput(event: Event): void {
+    this.draftText.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected startEdit(): void {
+    this.draftText.set(this.message().body);
+    this.editing.set(true);
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(false);
+  }
+
+  protected saveEdit(): void {
+    const value = this.draftText().trim();
+    if (!value) return;
+    this.editRequested.emit({ messageId: this.message().id, content: value });
+    this.editing.set(false);
   }
 }
