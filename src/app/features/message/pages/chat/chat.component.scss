@@ -1,6 +1,8 @@
 :host {
   display: flex;
   height: 100vh;
+  height: 100dvh;
+  max-width: 100vw;
   overflow: hidden;
 }
 
@@ -9,6 +11,8 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: var(--syn-canvas);
 }
 
@@ -17,6 +21,7 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
+  overflow: hidden;
 }
 
 .chat__main {
@@ -27,16 +32,70 @@
   min-height: 0;
 }
 
+.chat__hamburger {
+  display: none;
+  position: fixed;
+  top: var(--syn-space-2);
+  left: var(--syn-space-2);
+  z-index: 35;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-md);
+  background: var(--syn-panel);
+  color: var(--syn-graphite);
+  cursor: pointer;
+}
+
+.chat__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: oklch(0.17 0.038 255 / 0.32);
+  animation: backdrop-in 140ms var(--syn-ease-enter);
+}
+
 .chat__search-overlay {
   position: fixed;
   inset: 0;
-  z-index: var(--syn-z-index-panel, 1000);
+  z-index: var(--syn-z-overlay, 60);
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: var(--syn-space-6, 24px);
+  padding-top: var(--syn-space-6, 1.5rem);
   background: color-mix(in srgb, var(--syn-canvas, #fff) 60%, transparent);
   backdrop-filter: blur(2px);
+}
+
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 48rem) {
+  .chat__hamburger {
+    display: inline-flex;
+  }
+
+  .chat {
+    padding-left: var(--syn-rail-width);
+  }
+
+  .chat__search-overlay {
+    padding: var(--syn-space-3);
+    align-items: flex-start;
+  }
+
+  .chat__add-member-list {
+    max-height: 50vh;
+  }
 }
 
 .chat__add-member-search {
@@ -76,7 +135,7 @@
 }
 
 .chat__add-member-list {
-  max-height: 240px;
+  max-height: 15rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;

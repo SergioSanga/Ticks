@@ -1,3 +1,13 @@
+<button
+  type="button"
+  class="chat__hamburger"
+  (click)="toggleSidebar()"
+  [attr.aria-expanded]="showSidebar()"
+  aria-label="Abrir menú"
+>
+  <i class="syn-icon-menu" aria-hidden="true"></i>
+</button>
+
 <app-workspace-rail
   [workspace]="workspace()"
   [items]="railItems"
@@ -12,10 +22,21 @@
   [sections]="sections()"
   [directMessages]="store.directMessages()"
   [activeChannelId]="store.activeChannelId()"
+  [class.sidebar--open]="showSidebar()"
   (selectChannel)="onSelectChannel($event)"
   (selectDirectMessage)="onSelectDirectMessage($event)"
   (addDirectMessage)="onNewDirectMessage()"
 />
+
+@if (showSidebar()) {
+  <div
+    class="chat__backdrop"
+    (click)="closeSidebar()"
+    (keydown.escape)="closeSidebar()"
+    tabindex="0"
+    aria-hidden="true"
+  ></div>
+}
 
 <main class="chat">
   <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />

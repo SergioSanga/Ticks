@@ -8,6 +8,8 @@ html {
   min-width: 20rem;
   min-height: 100%;
   background: var(--syn-canvas);
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -25,6 +27,12 @@ select {
 button,
 a {
   -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role='button'] {
+  touch-action: manipulation;
+  user-select: none;
 }
 
 button {

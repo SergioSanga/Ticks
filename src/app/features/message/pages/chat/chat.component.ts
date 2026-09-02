@@ -38,6 +38,7 @@ import { MessageStore } from '../../store/message.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { PresenceService } from '../../../../core/services/presence.service';
+import { BreakpointService } from '../../../../core/services/breakpoint.service';
 import { FULL_ROUTES } from '../../../../core/constants';
 import { TextUtils, assignColor } from '../../../../utils';
 import { toErrorMessage } from '../../../channels/utils/api-error.util';
@@ -71,8 +72,11 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly presenceService = inject(PresenceService);
 
   protected readonly store = inject(MessageStore);
+  private readonly breakpoint = inject(BreakpointService);
   protected readonly showSearch = signal(false);
   protected readonly showDetails = signal(false);
+  protected readonly showSidebar = signal(false);
+  protected readonly isMobile = computed(() => this.breakpoint.isMobile());
   protected readonly channelMembers = signal<readonly ChannelMemberDetail[]>([]);
   protected readonly isMembersLoading = signal(false);
 
@@ -162,15 +166,29 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
   }
 
+  protected toggleSidebar(): void {
+    this.showSidebar.update(v => !v);
+  }
+
+  protected closeSidebar(): void {
+    this.showSidebar.set(false);
+  }
+
   protected onSelectChannel(channelId: string): void {
     const channel = this.store.channels().find(c => c.id === channelId);
     if (channel) {
       void this.store.selectChannel(channel);
+      if (this.isMobile()) {
+        this.closeSidebar();
+      }
     }
   }
 
   protected onSelectDirectMessage(conversationId: string): void {
     void this.store.selectDirectMessage(conversationId);
+    if (this.isMobile()) {
+      this.closeSidebar();
+    }
   }
 
   protected readonly isProfileSelf = computed(
