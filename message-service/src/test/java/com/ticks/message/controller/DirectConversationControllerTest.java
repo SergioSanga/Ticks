@@ -2,8 +2,10 @@ package com.ticks.message.controller;
 
 import com.ticks.message.command.direct.GetDirectConversationsCommand;
 import com.ticks.message.command.direct.OpenDirectConversationCommand;
+import com.ticks.message.command.direct.SetDirectConversationPinnedCommand;
 import com.ticks.message.command.input.GetDirectConversationsInput;
 import com.ticks.message.command.input.OpenDirectConversationInput;
+import com.ticks.message.command.input.SetConversationPinnedInput;
 import com.ticks.message.dto.response.ConversationResponseDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,11 +34,15 @@ class DirectConversationControllerTest {
     @Mock
     private GetDirectConversationsCommand getDirectConversationsCommand;
 
+    @Mock
+    private SetDirectConversationPinnedCommand setDirectConversationPinnedCommand;
+
     private DirectConversationController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new DirectConversationController(openDirectConversationCommand, getDirectConversationsCommand);
+        controller = new DirectConversationController(
+            openDirectConversationCommand, getDirectConversationsCommand, setDirectConversationPinnedCommand);
     }
 
     @Test
@@ -46,7 +52,7 @@ class DirectConversationControllerTest {
         UUID targetUserId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
         ConversationResponseDto expected = new ConversationResponseDto(
-            UUID.randomUUID(), workspaceId, Set.of(userId, targetUserId), now, now);
+            UUID.randomUUID(), workspaceId, Set.of(userId, targetUserId), now, now, false);
 
         when(openDirectConversationCommand.execute(any())).thenReturn(expected);
 
@@ -63,7 +69,7 @@ class DirectConversationControllerTest {
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
         List<ConversationResponseDto> expected = List.of(
-            new ConversationResponseDto(UUID.randomUUID(), workspaceId, Set.of(userId, UUID.randomUUID()), now, now)
+            new ConversationResponseDto(UUID.randomUUID(), workspaceId, Set.of(userId, UUID.randomUUID()), now, now, false)
         );
 
         when(getDirectConversationsCommand.execute(any())).thenReturn(expected);
@@ -73,5 +79,43 @@ class DirectConversationControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
         verify(getDirectConversationsCommand).execute(new GetDirectConversationsInput(workspaceId, userId));
+    }
+
+    @Test
+    void pinExecutesCommandWithPinnedTrueAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID conversationId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        ConversationResponseDto expected = new ConversationResponseDto(
+            conversationId, workspaceId, Set.of(userId, UUID.randomUUID()), now, now, true);
+
+        when(setDirectConversationPinnedCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<ConversationResponseDto> response = controller.pin(workspaceId, conversationId, userId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(setDirectConversationPinnedCommand)
+            .execute(new SetConversationPinnedInput(workspaceId, conversationId, userId, true));
+    }
+
+    @Test
+    void unpinExecutesCommandWithPinnedFalseAndReturnsOkResponse() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID conversationId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        ConversationResponseDto expected = new ConversationResponseDto(
+            conversationId, workspaceId, Set.of(userId, UUID.randomUUID()), now, now, false);
+
+        when(setDirectConversationPinnedCommand.execute(any())).thenReturn(expected);
+
+        ResponseEntity<ConversationResponseDto> response = controller.unpin(workspaceId, conversationId, userId);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(expected);
+        verify(setDirectConversationPinnedCommand)
+            .execute(new SetConversationPinnedInput(workspaceId, conversationId, userId, false));
     }
 }

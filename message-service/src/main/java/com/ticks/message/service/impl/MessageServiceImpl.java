@@ -32,6 +32,7 @@ import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.mapper.MessageMapper;
 import com.ticks.message.entity.ConversationEntity;
+import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.entity.MessageFileEntity;
 import com.ticks.message.repository.ConversationRepository;
@@ -48,19 +49,22 @@ public class MessageServiceImpl implements MessageService {
 	private final WorkspaceServiceClient workspaceServiceClient;
 	private final MessageAttachmentResolver messageAttachmentResolver;
 	private final ConversationAccessGuard conversationAccessGuard;
+	private final com.ticks.message.service.UserBlockService userBlockService;
 
 	public MessageServiceImpl(ConversationRepository conversationRepository,
                               MessageRepository messageRepository,
                               MessageMapper messageMapper,
                               WorkspaceServiceClient workspaceServiceClient,
                               MessageAttachmentResolver messageAttachmentResolver,
-                              ConversationAccessGuard conversationAccessGuard) {
+                              ConversationAccessGuard conversationAccessGuard,
+                              com.ticks.message.service.UserBlockService userBlockService) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
         this.workspaceServiceClient = workspaceServiceClient;
         this.messageAttachmentResolver = messageAttachmentResolver;
         this.conversationAccessGuard = conversationAccessGuard;
+        this.userBlockService = userBlockService;
     }
 
 	@Override
@@ -73,6 +77,7 @@ public class MessageServiceImpl implements MessageService {
 		ConversationEntity conversation = findConversation(conversationId);
 
 		ensureWorkspaceMemberIfChannel(conversation, userId);
+		ensureNotBlockedForDirect(conversation, userId);
 		conversationAccessGuard.ensureVisible(conversation, userId);
 
 		MessageEntity message = messageMapper.toEntity(request);
@@ -210,6 +215,19 @@ public class MessageServiceImpl implements MessageService {
 	private void ensureWorkspaceMemberIfChannel(ConversationEntity conversation, UUID userId) {
 		if (conversation.getType() == ConversationTypeEnum.CHANNEL) {
 			workspaceServiceClient.getWorkspaceMemberRole(conversation.getWorkspaceId(), userId);
+		}
+	}
+
+	private void ensureNotBlockedForDirect(ConversationEntity conversation, UUID userId) {
+		if (conversation.getType() != ConversationTypeEnum.DIRECT) {
+			return;
+		}
+		boolean blocked = conversation.getMembers().stream()
+				.map(ConversationMemberEntity::getUserId)
+				.filter(memberId -> !memberId.equals(userId))
+				.anyMatch(other -> userBlockService.isBlockedBetween(userId, other));
+		if (blocked) {
+			throw new ForbiddenException("error.block.blocked");
 		}
 	}
 

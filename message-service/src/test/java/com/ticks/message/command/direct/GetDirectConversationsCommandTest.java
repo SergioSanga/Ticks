@@ -37,7 +37,7 @@ class GetDirectConversationsCommandTest {
         UUID userId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
         List<ConversationResponseDto> expected = List.of(
-            new ConversationResponseDto(UUID.randomUUID(), workspaceId, Set.of(userId, UUID.randomUUID()), now, now)
+            new ConversationResponseDto(UUID.randomUUID(), workspaceId, Set.of(userId, UUID.randomUUID()), now, now, false)
         );
 
         when(directConversationService.getConversations(workspaceId, userId)).thenReturn(expected);

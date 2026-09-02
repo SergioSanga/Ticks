@@ -6,6 +6,7 @@ import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.entity.ConversationEntity;
+import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
@@ -62,11 +63,14 @@ class MessageServiceImplTest {
     @Mock
     private ConversationAccessGuard conversationAccessGuard;
 
+    @Mock
+    private UserBlockService userBlockService;
+
     private MessageServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard);
+        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard, userBlockService);
     }
 
     @Test
@@ -469,6 +473,43 @@ class MessageServiceImplTest {
 
         assertThat(result.getContent()).containsExactly(dto);
         assertThat(result.getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
+    void createDirectMessageThrowsWhenUsersAreBlocked() {
+        UUID conversationId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID otherUserId = UUID.randomUUID();
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null, null);
+        ConversationEntity dm = direct(conversationId, userId, otherUserId);
+
+        when(conversationRepository.findById(conversationId)).thenReturn(Optional.of(dm));
+        when(userBlockService.isBlockedBetween(userId, otherUserId)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.sendMessage(conversationId, userId, request))
+            .isInstanceOf(ForbiddenException.class)
+            .hasMessageContaining("error.block.blocked");
+
+        verify(messageRepository, never()).save(any());
+    }
+
+    private ConversationEntity direct(UUID workspaceId, UUID user1Id, UUID user2Id) {
+        ConversationEntity dm = new ConversationEntity();
+        dm.setId(workspaceId);
+        dm.setWorkspaceId(workspaceId);
+        dm.setType(ConversationTypeEnum.DIRECT);
+
+        ConversationMemberEntity member1 = new ConversationMemberEntity();
+        member1.setConversation(dm);
+        member1.setUserId(user1Id);
+        dm.getMembers().add(member1);
+
+        ConversationMemberEntity member2 = new ConversationMemberEntity();
+        member2.setConversation(dm);
+        member2.setUserId(user2Id);
+        dm.getMembers().add(member2);
+
+        return dm;
     }
 
     private ConversationEntity channel(UUID workspaceId, UUID channelId) {

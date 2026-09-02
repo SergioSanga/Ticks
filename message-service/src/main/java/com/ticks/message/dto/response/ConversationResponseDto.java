@@ -20,5 +20,8 @@ public record ConversationResponseDto(
     LocalDateTime createdAt,
 
     @Schema(description = "Last update timestamp")
-    LocalDateTime updatedAt
+    LocalDateTime updatedAt,
+
+    @Schema(description = "Whether the conversation is pinned for the requesting user")
+    boolean pinned
 ) {}

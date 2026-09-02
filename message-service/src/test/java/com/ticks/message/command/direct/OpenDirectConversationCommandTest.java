@@ -37,7 +37,7 @@ class OpenDirectConversationCommandTest {
         UUID targetUserId = UUID.randomUUID();
         LocalDateTime now = LocalDateTime.now();
         ConversationResponseDto expected = new ConversationResponseDto(
-                UUID.randomUUID(), workspaceId, Set.of(requesterId, targetUserId), now, now
+                UUID.randomUUID(), workspaceId, Set.of(requesterId, targetUserId), now, now, false
         );
 
         when(directConversationService.openConversation(workspaceId, requesterId, targetUserId)).thenReturn(expected);

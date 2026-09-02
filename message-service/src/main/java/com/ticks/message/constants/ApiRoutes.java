@@ -21,6 +21,11 @@ public final class ApiRoutes {
     public static final String CONVERSATION_MESSAGES = CONVERSATIONS + "/{conversationId}/messages";
     public static final String DIRECT_CONVERSATIONS = CONVERSATIONS + "/direct";
     public static final String DIRECT_CONVERSATION_OPEN = DIRECT_CONVERSATIONS + "/{targetUserId}";
+    public static final String CONVERSATION_PIN = CONVERSATIONS + "/{conversationId}/pin";
+
+    //user blocks (direct-message level)
+    public static final String BLOCKS = API_V1 + "/blocks";
+    public static final String BLOCK_BY_USER = BLOCKS + "/{blockedUserId}";
 
     public static final String MESSAGES_SEARCH = "/search";
     public static final String MESSAGE_BY_ID = "/{messageId}";

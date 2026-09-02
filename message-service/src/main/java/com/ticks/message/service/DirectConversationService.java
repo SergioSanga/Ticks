@@ -17,4 +17,6 @@ public interface DirectConversationService {
 		UUID workspaceId,
 		UUID userId
 	);
+
+	ConversationResponseDto setPinned(UUID workspaceId, UUID conversationId, UUID userId, boolean pinned);
 }
