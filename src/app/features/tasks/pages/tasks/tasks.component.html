@@ -65,7 +65,9 @@
     } @else {
       <div class="tasks-main__table-container">
         <table class="tasks-main__table">
-          <caption class="syn-sr-only">Listado de tareas</caption>
+          <caption class="syn-sr-only">
+            Listado de tareas
+          </caption>
           <thead>
             <tr class="tasks-main__table-header">
               <th scope="col" class="tasks-main__table-header-cell">ID</th>
@@ -74,7 +76,12 @@
               <th scope="col" class="tasks-main__table-header-cell">Prioridad</th>
               <th scope="col" class="tasks-main__table-header-cell">Fecha</th>
               <th scope="col" class="tasks-main__table-header-cell">Responsables</th>
-              <th scope="col" class="tasks-main__table-header-cell tasks-main__table-header-cell--right">Acciones</th>
+              <th
+                scope="col"
+                class="tasks-main__table-header-cell tasks-main__table-header-cell--right"
+              >
+                Acciones
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -85,21 +92,31 @@
                   <span class="tasks-main__task-title">{{ task.title }}</span>
                 </td>
                 <td class="tasks-main__table-cell">
-                  <span class="tasks-main__badge tasks-main__badge--status" [attr.data-status]="task.status">
+                  <span
+                    class="tasks-main__badge tasks-main__badge--status"
+                    [attr.data-status]="task.status"
+                  >
                     <span class="tasks-main__badge-dot" [attr.data-status]="task.status"></span>
                     {{ statusLabel(task.status) }}
                   </span>
                 </td>
                 <td class="tasks-main__table-cell">
-                  <span class="tasks-main__badge tasks-main__badge--priority" [attr.data-priority]="task.priority">
+                  <span
+                    class="tasks-main__badge tasks-main__badge--priority"
+                    [attr.data-priority]="task.priority"
+                  >
                     {{ priorityLabel(task.priority) }}
                   </span>
                 </td>
-                <td class="tasks-main__table-cell tasks-main__table-cell--muted">{{ task.dueDate | taskDate }}</td>
+                <td class="tasks-main__table-cell tasks-main__table-cell--muted">
+                  {{ task.dueDate | taskDate }}
+                </td>
                 <td class="tasks-main__table-cell">
                   <div class="tasks-main__assignees">
                     @for (assignee of task.assignees; track assignee.id) {
-                      <span class="tasks-main__assignee" [title]="assignee.name">{{ assignee.initials }}</span>
+                      <span class="tasks-main__assignee" [title]="assignee.name">{{
+                        assignee.initials
+                      }}</span>
                     }
                   </div>
                 </td>

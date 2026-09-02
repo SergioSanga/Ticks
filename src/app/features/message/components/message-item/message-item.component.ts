@@ -1,8 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
 import { formatFullTimestamp } from '../../utils/message.mapper';
+import { MessageStore } from '../../store/message.store';
 
 @Component({
   selector: 'app-message-item',
@@ -28,8 +37,20 @@ export class MessageItemComponent {
   protected readonly editing = signal(false);
   protected readonly draftText = signal('');
 
+  private readonly messageStore = inject(MessageStore, { optional: true });
+
   protected readonly SegmentKind = MessageSegmentKind;
-  protected readonly segments = computed(() => parseMessageBody(this.message().body));
+  protected readonly mentionMap = computed(() => {
+    const store = this.messageStore;
+    if (!store) {
+      return undefined;
+    }
+    const members = store.workspaceMembers() as readonly { userId: string; username: string }[];
+    return new Map(members.map(m => [m.userId, m.username]));
+  });
+  protected readonly segments = computed(() =>
+    parseMessageBody(this.message().body, this.mentionMap())
+  );
   protected readonly fullTimestamp = computed(() => {
     const createdAt = this.message().createdAt;
     return createdAt ? formatFullTimestamp(createdAt) : this.message().time;

@@ -1,17 +1,25 @@
 @if (typingUserName(); as user) {
-  <div class="composer__typing">
-    <span class="composer__dots"><span></span><span></span><span></span></span>
+  <section class="composer__typing" aria-live="polite">
+    <span class="composer__dots" aria-hidden="true"><span></span><span></span><span></span></span>
     <span
       ><b>{{ user }}</b> está escribiendo…</span
     >
-  </div>
+  </section>
 }
 
-<div class="composer__box">
+<section class="composer__box">
   <app-toolbar [commands]="formatCommands" />
 
-  <div class="composer__row">
-    <div class="composer__attach">
+  @if (showSuggestions()) {
+    <app-mention-suggestions
+      [members]="filteredMembers()"
+      [activeIndex]="activeIndex()"
+      (selected)="selectMember($event)"
+    />
+  }
+
+  <section class="composer__row">
+    <nav class="composer__attach" aria-label="Adjuntos">
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
@@ -44,7 +52,7 @@
       >
         <span class="composer__emoji">😊</span>
       </button>
-    </div>
+    </nav>
 
     <input
       #input
@@ -52,8 +60,12 @@
       [value]="text()"
       [placeholder]="'Mensaje a #' + channelName()"
       aria-label="Escribe un mensaje"
-      (input)="text.set(input.value)"
+      (input)="onInput(input.value)"
+      (keydown)="onKeydown($event)"
       (keyup.enter)="submit()"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="showSuggestions()"
     />
 
     <button
@@ -74,5 +86,5 @@
     >
       <i class="syn-icon-send" aria-hidden="true"></i>
     </button>
-  </div>
-</div>
+  </section>
+</section>

@@ -55,6 +55,7 @@ export const TasksStore = signalStore(
             break;
           default: {
             const _exhaustive: never = filter;
+            void _exhaustive;
             break;
           }
         }

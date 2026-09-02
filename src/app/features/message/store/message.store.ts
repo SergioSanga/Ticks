@@ -70,6 +70,7 @@ export interface MessageState {
   readonly error: string | null;
   readonly blockedUserIds: readonly string[];
   readonly isBlockActionLoading: boolean;
+  readonly workspaceMembers: WorkspaceMemberDto[];
 }
 
 const initialMessageState: MessageState = {
@@ -87,6 +88,7 @@ const initialMessageState: MessageState = {
   error: null,
   blockedUserIds: [],
   isBlockActionLoading: false,
+  workspaceMembers: [],
 };
 
 const upsertMessage = <T extends { readonly id: string }>(list: readonly T[], message: T): T[] => {
@@ -136,11 +138,16 @@ export const MessageStore = signalStore(
       const currentUserId = (): string | null => authStore.user()?.id ?? null;
 
       const membersByWorkspace = new Map<string, Map<string, MemberIdentity>>();
+      const rawMembersByWorkspace = new Map<string, WorkspaceMemberDto[]>();
       let unsubscribeFromChannel: (() => void) | null = null;
 
       const ensureMembers = async (wsId: string): Promise<ReadonlyMap<string, MemberIdentity>> => {
         const cached = membersByWorkspace.get(wsId);
         if (cached) {
+          if (wsId === workspaceId() && store.workspaceMembers().length === 0) {
+            const raw = rawMembersByWorkspace.get(wsId) ?? [];
+            patchState(store, { workspaceMembers: raw });
+          }
           return cached;
         }
         const members = await firstValueFrom(messageService.getWorkspaceMembers(wsId));
@@ -154,6 +161,10 @@ export const MessageStore = signalStore(
           })
         );
         membersByWorkspace.set(wsId, identities);
+        rawMembersByWorkspace.set(wsId, members);
+        if (wsId === workspaceId()) {
+          patchState(store, { workspaceMembers: members });
+        }
         return identities;
       };
 
