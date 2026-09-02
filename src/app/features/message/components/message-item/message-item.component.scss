@@ -125,8 +125,10 @@
   }
 
   &__action {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -135,10 +137,21 @@
     background: transparent;
     color: var(--syn-graphite-muted);
     cursor: pointer;
+    touch-action: manipulation;
 
     &:hover {
       background: var(--syn-panel-muted);
       color: var(--syn-graphite);
+    }
+
+    &:active {
+      background: var(--syn-panel-inset);
+    }
+
+    @media (hover: none) {
+      &:hover {
+        background: transparent;
+      }
     }
   }
 
@@ -203,6 +216,33 @@
 :host(.message):hover .message__actions,
 :host(.message):focus-within .message__actions {
   display: flex;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  :host(.message) .message__time-hover {
+    opacity: 1;
+  }
+
+  :host(.message) .message__actions {
+    position: static;
+    display: flex;
+    margin-top: var(--syn-space-2);
+    box-shadow: none;
+    border: none;
+    background: transparent;
+    padding: 0;
+    opacity: 0.95;
+  }
+}
+
+@media (max-width: 375px) {
+  :host {
+    padding: 0 var(--syn-space-3);
+  }
+
+  .message__content {
+    max-width: 100%;
+  }
 }
 
 :host(.message--self) .message__actions {

@@ -5,6 +5,29 @@
   flex-shrink: 0;
   background: var(--syn-panel-muted);
   border-right: 1px solid var(--syn-border-subtle);
+  height: 100dvh;
+  overflow-y: auto;
+  transition:
+    transform 200ms var(--syn-ease-enter),
+    visibility 200ms;
+}
+
+@media (max-width: 768px) {
+  :host {
+    position: fixed;
+    inset: 0 auto 0 0;
+    left: var(--syn-rail-width);
+    z-index: 31;
+    transform: translateX(-100%);
+    visibility: hidden;
+    box-shadow: 4px 0 24px oklch(0.17 0.038 255 / 0.14);
+    max-width: calc(100vw - var(--syn-rail-width) - 16px);
+  }
+
+  :host(.sidebar--open) {
+    transform: translateX(0);
+    visibility: visible;
+  }
 }
 
 .sidebar {
@@ -88,6 +111,8 @@
   &__scroll {
     flex: 1;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
     padding: 0 6px var(--syn-space-4);
   }
 

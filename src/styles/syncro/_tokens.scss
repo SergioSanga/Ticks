@@ -94,9 +94,14 @@
   --syn-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --syn-ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --syn-z-sidebar: 30;
+  --syn-z-overlay: 60;
   --syn-z-modal: 50;
   --syn-z-toast: 70;
   --syn-rail-width: 3.5rem;
   --syn-sidebar-width: 15.5rem;
   --syn-header-height: 3.25rem;
+  --syn-bp-sm: 640px;
+  --syn-bp-md: 768px;
+  --syn-bp-lg: 1024px;
+  --syn-bp-xl: 1280px;
 }

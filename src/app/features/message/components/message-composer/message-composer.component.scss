@@ -2,6 +2,7 @@
   display: block;
   flex-shrink: 0;
   padding: var(--syn-space-3) var(--syn-space-6) var(--syn-space-5);
+  padding-bottom: max(var(--syn-space-5), env(safe-area-inset-bottom));
 }
 
 .composer {
@@ -46,6 +47,11 @@
     align-items: center;
     gap: var(--syn-space-2);
     padding: var(--syn-space-2) 10px var(--syn-space-2) var(--syn-space-3);
+
+    @media (max-width: 480px) {
+      gap: var(--syn-space-1);
+      padding: var(--syn-space-2);
+    }
   }
 
   &__attach {
@@ -55,6 +61,12 @@
 
   // tamano, fondo, color y hover: .syn-button--icon-xs
   &__tool {
+    @media (pointer: coarse) {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+    }
+
     i {
       font-size: var(--syn-text-xl);
       width: 16px;
@@ -71,11 +83,20 @@
   &__input {
     flex: 1;
     min-width: 0;
+    min-height: 44px;
     font-family: inherit;
+    font-size: 16px;
+    padding: 10px var(--syn-space-1);
   }
 
   // tamano, fondo pulse, color y transicion: .syn-button + .syn-button--icon-sm
   &__send {
+    @media (pointer: coarse) {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+    }
+
     i {
       font-size: var(--syn-text-xl);
       width: 16px;

@@ -8,6 +8,15 @@
   gap: 2px;
   padding: 6px 8px 4px;
   border-bottom: 1px solid var(--syn-border-subtle);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .syn-toolbar__btn {
@@ -27,6 +36,11 @@
   transition:
     background-color 140ms var(--syn-ease),
     color 140ms var(--syn-ease);
+
+  @media (pointer: coarse) {
+    min-width: 44px;
+    height: 44px;
+  }
 }
 
 .syn-toolbar__btn:hover {

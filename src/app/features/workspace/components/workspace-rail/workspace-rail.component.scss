@@ -5,12 +5,23 @@
   gap: var(--syn-space-1);
   width: var(--syn-rail-width);
   height: 100vh;
+  height: 100dvh;
   flex-shrink: 0;
   overflow: hidden;
   padding: var(--syn-space-3) 0;
+  padding-bottom: max(var(--syn-space-3), env(safe-area-inset-bottom));
   background: var(--syn-panel-inset);
   border-right: 1px solid var(--syn-border-subtle);
   --avatar-ring: var(--syn-panel-inset);
+}
+
+@media (max-width: 768px) {
+  :host {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 30;
+  }
 }
 
 .rail {
