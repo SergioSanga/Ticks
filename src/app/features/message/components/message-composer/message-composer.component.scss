@@ -9,9 +9,9 @@
   &__typing {
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 16px;
-    margin-bottom: 6px;
+    gap: 0.375rem;
+    min-height: 1rem;
+    margin-bottom: 0.375rem;
     padding-left: var(--syn-space-1);
     color: var(--syn-graphite-tertiary);
     font-size: var(--syn-text-sm);
@@ -23,11 +23,11 @@
 
   &__dots {
     display: inline-flex;
-    gap: 2px;
+    gap: 0.125rem;
 
     span {
-      width: 3px;
-      height: 3px;
+      width: 0.1875rem;
+      height: 0.1875rem;
       border-radius: var(--syn-radius-round);
       background: var(--syn-graphite-tertiary);
     }
@@ -46,9 +46,9 @@
     display: flex;
     align-items: center;
     gap: var(--syn-space-2);
-    padding: var(--syn-space-2) 10px var(--syn-space-2) var(--syn-space-3);
+    padding: var(--syn-space-2) 0.625rem var(--syn-space-2) var(--syn-space-3);
 
-    @media (max-width: 480px) {
+    @media (max-width: 30rem) {
       gap: var(--syn-space-1);
       padding: var(--syn-space-2);
     }
@@ -56,21 +56,21 @@
 
   &__attach {
     display: flex;
-    gap: 2px;
+    gap: 0.125rem;
   }
 
   // tamano, fondo, color y hover: .syn-button--icon-xs
   &__tool {
     @media (pointer: coarse) {
-      width: 44px;
-      min-width: 44px;
-      height: 44px;
+      width: 2.75rem;
+      min-width: 2.75rem;
+      height: 2.75rem;
     }
 
     i {
       font-size: var(--syn-text-xl);
-      width: 16px;
-      height: 16px;
+      width: 1rem;
+      height: 1rem;
     }
   }
 
@@ -83,24 +83,24 @@
   &__input {
     flex: 1;
     min-width: 0;
-    min-height: 44px;
+    min-height: 2.75rem;
     font-family: inherit;
-    font-size: 16px;
-    padding: 10px var(--syn-space-1);
+    font-size: 1rem;
+    padding: 0.625rem var(--syn-space-1);
   }
 
   // tamano, fondo pulse, color y transicion: .syn-button + .syn-button--icon-sm
   &__send {
     @media (pointer: coarse) {
-      width: 44px;
-      min-width: 44px;
-      height: 44px;
+      width: 2.75rem;
+      min-width: 2.75rem;
+      height: 2.75rem;
     }
 
     i {
       font-size: var(--syn-text-xl);
-      width: 16px;
-      height: 16px;
+      width: 1rem;
+      height: 1rem;
     }
   }
 }

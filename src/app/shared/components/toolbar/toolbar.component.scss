@@ -5,8 +5,8 @@
 .syn-toolbar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 6px 8px 4px;
+  gap: 0.125rem;
+  padding: 0.375rem 8px 0.25rem;
   border-bottom: 1px solid var(--syn-border-subtle);
   flex-wrap: nowrap;
   overflow-x: auto;
@@ -20,9 +20,9 @@
 }
 
 .syn-toolbar__btn {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.375rem;
   border: none;
   border-radius: var(--syn-radius-sm);
   background: transparent;
@@ -38,8 +38,8 @@
     color 140ms var(--syn-ease);
 
   @media (pointer: coarse) {
-    min-width: 44px;
-    height: 44px;
+    min-width: 2.75rem;
+    height: 2.75rem;
   }
 }
 
@@ -71,7 +71,7 @@
 
 .syn-toolbar__btn--wide {
   padding: 0 8px;
-  gap: 4px;
+  gap: 0.25rem;
   width: auto;
 }
 
@@ -81,8 +81,8 @@
 
 .syn-toolbar__divider {
   width: 1px;
-  height: 16px;
+  height: 1rem;
   background: var(--syn-border);
-  margin: 0 4px;
+  margin: 0 0.25rem;
   flex-shrink: 0;
 }

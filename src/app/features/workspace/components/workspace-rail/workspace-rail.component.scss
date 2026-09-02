@@ -15,7 +15,7 @@
   --avatar-ring: var(--syn-panel-inset);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
   :host {
     position: fixed;
     left: 0;
@@ -43,8 +43,8 @@
 
     i {
       font-size: var(--syn-text-3xl);
-      width: 20px;
-      height: 20px;
+      width: 1.25rem;
+      height: 1.25rem;
     }
 
     &--active,
@@ -57,8 +57,8 @@
   // forma y color: .syn-badge--notification
   &__badge {
     position: absolute;
-    top: 2px;
-    right: 2px;
+    top: 0.125rem;
+    right: 0.125rem;
     border-color: var(--syn-panel-inset);
   }
 

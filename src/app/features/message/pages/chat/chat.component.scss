@@ -38,8 +38,8 @@
   top: var(--syn-space-2);
   left: var(--syn-space-2);
   z-index: 35;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--syn-border);
@@ -64,7 +64,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: var(--syn-space-6, 24px);
+  padding-top: var(--syn-space-6, 1.5rem);
   background: color-mix(in srgb, var(--syn-canvas, #fff) 60%, transparent);
   backdrop-filter: blur(2px);
 }
@@ -79,7 +79,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 48rem) {
   .chat__hamburger {
     display: inline-flex;
   }
@@ -135,7 +135,7 @@
 }
 
 .chat__add-member-list {
-  max-height: 240px;
+  max-height: 15rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
