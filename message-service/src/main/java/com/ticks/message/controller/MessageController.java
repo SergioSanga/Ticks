@@ -1,6 +1,7 @@
 package com.ticks.message.controller;
 
 
+import com.ticks.message.command.input.AddReactionInput;
 import com.ticks.message.command.input.CreateReplyInput;
 import com.ticks.message.command.input.DeleteMessageInput;
 import com.ticks.message.command.input.EditMessageInput;
@@ -8,9 +9,12 @@ import com.ticks.message.command.input.FollowThreadInput;
 import com.ticks.message.command.input.GetFollowStatusInput;
 import com.ticks.message.command.input.GetMessagesInput;
 import com.ticks.message.command.input.GetThreadRepliesInput;
+import com.ticks.message.command.input.ListReactionsInput;
+import com.ticks.message.command.input.RemoveReactionInput;
 import com.ticks.message.command.input.SearchMessagesInput;
 import com.ticks.message.command.input.SendMessageInput;
 import com.ticks.message.command.input.UnfollowThreadInput;
+import com.ticks.message.command.message.AddReactionCommand;
 import com.ticks.message.command.message.CreateReplyCommand;
 import com.ticks.message.command.message.DeleteMessageCommand;
 import com.ticks.message.command.message.EditMessageCommand;
@@ -18,15 +22,19 @@ import com.ticks.message.command.message.FollowThreadCommand;
 import com.ticks.message.command.message.GetFollowStatusCommand;
 import com.ticks.message.command.message.GetMessagesCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
+import com.ticks.message.command.message.ListReactionsCommand;
+import com.ticks.message.command.message.RemoveReactionCommand;
 import com.ticks.message.command.message.SearchMessagesCommand;
 import com.ticks.message.command.message.SendMessageCommand;
 import com.ticks.message.command.message.UnfollowThreadCommand;
 import com.ticks.message.config.OpenApiConfig;
 import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.constants.SecurityConstants;
+import com.ticks.message.dto.request.AddReactionRequestDto;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.dto.response.ReactionAggregateDto;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -41,6 +49,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -83,6 +93,9 @@ public class MessageController {
 	private final FollowThreadCommand followThreadCommand;
 	private final UnfollowThreadCommand unfollowThreadCommand;
 	private final GetFollowStatusCommand getFollowStatusCommand;
+	private final AddReactionCommand addReactionCommand;
+	private final RemoveReactionCommand removeReactionCommand;
+	private final ListReactionsCommand listReactionsCommand;
 
 	@Autowired
 	public MessageController(
@@ -95,7 +108,10 @@ public class MessageController {
 		DeleteMessageCommand deleteMessageCommand,
 		FollowThreadCommand followThreadCommand,
 		UnfollowThreadCommand unfollowThreadCommand,
-		GetFollowStatusCommand getFollowStatusCommand) {
+		GetFollowStatusCommand getFollowStatusCommand,
+		AddReactionCommand addReactionCommand,
+		RemoveReactionCommand removeReactionCommand,
+		ListReactionsCommand listReactionsCommand) {
 		this.sendMessageCommand = sendMessageCommand;
 		this.getMessagesCommand = getMessagesCommand;
 		this.searchMessagesCommand = searchMessagesCommand;
@@ -106,6 +122,29 @@ public class MessageController {
 		this.followThreadCommand = followThreadCommand;
 		this.unfollowThreadCommand = unfollowThreadCommand;
 		this.getFollowStatusCommand = getFollowStatusCommand;
+		this.addReactionCommand = addReactionCommand;
+		this.removeReactionCommand = removeReactionCommand;
+		this.listReactionsCommand = listReactionsCommand;
+	}
+
+	/**
+	 * Constructor for backward compatibility with existing tests that instantiate controller with 10 args.
+	 */
+	public MessageController(
+		SendMessageCommand sendMessageCommand,
+		GetMessagesCommand getMessagesCommand,
+		SearchMessagesCommand searchMessagesCommand,
+		CreateReplyCommand createReplyCommand,
+		GetThreadRepliesCommand getThreadRepliesCommand,
+		EditMessageCommand editMessageCommand,
+		DeleteMessageCommand deleteMessageCommand,
+		FollowThreadCommand followThreadCommand,
+		UnfollowThreadCommand unfollowThreadCommand,
+		GetFollowStatusCommand getFollowStatusCommand) {
+		this(sendMessageCommand, getMessagesCommand, searchMessagesCommand, createReplyCommand,
+			getThreadRepliesCommand, editMessageCommand, deleteMessageCommand,
+			followThreadCommand, unfollowThreadCommand, getFollowStatusCommand,
+			null, null, null);
 	}
 
 	/**
@@ -122,7 +161,8 @@ public class MessageController {
 		EditMessageCommand editMessageCommand,
 		DeleteMessageCommand deleteMessageCommand) {
 		this(sendMessageCommand, getMessagesCommand, searchMessagesCommand, createReplyCommand,
-			getThreadRepliesCommand, editMessageCommand, deleteMessageCommand, null, null, null);
+			getThreadRepliesCommand, editMessageCommand, deleteMessageCommand, null, null, null,
+			null, null, null);
 	}
 
 	@PostMapping
@@ -289,5 +329,57 @@ public class MessageController {
 		UUID authorId = "me".equalsIgnoreCase(author) ? userId : null;
 		return ResponseEntity.ok(searchMessagesCommand.execute(
 			new SearchMessagesInput(conversationId, userId, query, from, to, authorId, pageable)));
+	}
+
+	@PostMapping(ApiRoutes.MESSAGE_REACTIONS)
+	@Operation(summary = "Add a reaction to a message")
+	@ApiResponses({
+		@ApiResponse(responseCode = "201", description = "Reaction added successfully"),
+		@ApiResponse(responseCode = "404", description = "Message or conversation not found"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
+	})
+	public ResponseEntity<ReactionAggregateDto> addReaction(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId,
+		@Valid @RequestBody AddReactionRequestDto request
+	) {
+		ReactionAggregateDto response = addReactionCommand.execute(
+			new AddReactionInput(conversationId, messageId, userId, request.emoji()));
+		return ResponseEntity.status(HttpStatus.CREATED).body(response);
+	}
+
+	@DeleteMapping(ApiRoutes.MESSAGE_REACTION_BY_EMOJI)
+	@Operation(summary = "Remove a reaction from a message")
+	@ApiResponses({
+		@ApiResponse(responseCode = "204", description = "Reaction removed successfully"),
+		@ApiResponse(responseCode = "404", description = "Message or reaction not found"),
+		@ApiResponse(responseCode = "403", description = "Not the author of this reaction")
+	})
+	public ResponseEntity<Void> removeReaction(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId,
+		@Parameter(in = ParameterIn.PATH, description = "Emoji") @PathVariable String emoji
+	) {
+		String decodedEmoji = URLDecoder.decode(emoji, StandardCharsets.UTF_8);
+		removeReactionCommand.execute(new RemoveReactionInput(conversationId, messageId, userId, decodedEmoji));
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping(ApiRoutes.MESSAGE_REACTIONS)
+	@Operation(summary = "List reactions for a message")
+	@ApiResponses({
+		@ApiResponse(responseCode = "200", description = "Reactions returned successfully"),
+		@ApiResponse(responseCode = "404", description = "Message or conversation not found"),
+		@ApiResponse(responseCode = "403", description = "Not a member of this conversation")
+	})
+	public ResponseEntity<List<ReactionAggregateDto>> listReactions(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId
+	) {
+		List<ReactionAggregateDto> reactions = listReactionsCommand.execute(new ListReactionsInput(conversationId, messageId, userId));
+		return ResponseEntity.ok(reactions);
 	}
 }

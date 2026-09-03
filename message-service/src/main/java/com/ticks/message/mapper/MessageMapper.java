@@ -24,6 +24,7 @@ public interface MessageMapper {
 	@Mapping(source = "conversation.type", target = "conversationType")
 	@Mapping(source = "parent.id", target = "parentId")
 	@Mapping(target = "replyCount", ignore = true)
+	@Mapping(target = "reactions", ignore = true)
 	@Mapping(target = "files", expression = "java(mapFiles(entity.getFiles()))")
 	MessageResponseDto toResponse(MessageEntity entity);
 

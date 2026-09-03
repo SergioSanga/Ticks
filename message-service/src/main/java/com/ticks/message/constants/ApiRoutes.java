@@ -31,6 +31,8 @@ public final class ApiRoutes {
     public static final String MESSAGE_BY_ID = "/{messageId}";
     public static final String MESSAGE_REPLIES = "/{messageId}/replies";
     public static final String THREAD_FOLLOW = "/{messageId}/follow";
+    public static final String MESSAGE_REACTIONS = "/{messageId}/reactions";
+    public static final String MESSAGE_REACTION_BY_EMOJI = "/{messageId}/reactions/{emoji}";
 
     public static final String PRESENCE = API_V1 + "/status";
 
