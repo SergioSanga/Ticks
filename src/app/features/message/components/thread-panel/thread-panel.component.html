@@ -8,7 +8,6 @@
 <aside class="syn-thread" aria-labelledby="thread-title">
   <header class="syn-thread__header">
     <section class="syn-thread__heading">
-      <span class="syn-thread__node" aria-hidden="true"></span>
       <hgroup>
         <p class="syn-thread__eyebrow">Contexto enlazado</p>
         <h2 class="syn-thread__title" id="thread-title">Hilo</h2>
@@ -39,6 +38,7 @@
     <app-message-item
       [message]="rootMessage()"
       [self]="rootMessage().author.userId === currentUserId()"
+      [inThread]="true"
       (editRequested)="editRequested.emit($event)"
     />
     <header class="syn-thread__divider">
@@ -52,6 +52,7 @@
       <app-message-item
         [message]="reply"
         [self]="reply.author.userId === currentUserId()"
+        [inThread]="true"
         (editRequested)="editRequested.emit($event)"
       />
     }

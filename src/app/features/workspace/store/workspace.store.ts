@@ -6,6 +6,7 @@ import { FULL_ROUTES, ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import { UpdateWorkspaceRequest, Workspace, WorkspaceInvite } from '../../../models';
 import { StorageUtils } from '../../../utils/storage.utils';
 import { WorkspaceService } from '../services/workspace.service';
+import { WorkspaceFilter } from '../models/workspace-filter.model';
 import {
   buildInviteUrl,
   formatMemberCountLabel,
@@ -27,6 +28,7 @@ export interface WorkspaceState {
   error: string | null;
   copyState: CopyState;
   searchQuery: string;
+  filter: WorkspaceFilter;
 }
 
 export const initialWorkspaceState: WorkspaceState = {
@@ -41,6 +43,7 @@ export const initialWorkspaceState: WorkspaceState = {
   error: null,
   copyState: 'idle',
   searchQuery: '',
+  filter: 'all',
 };
 
 const COPY_RESET_DELAY_MS = 1500;
@@ -55,11 +58,6 @@ export const WorkspaceStore = signalStore(
   withState(initialWorkspaceState),
   withComputed(store => ({
     hasWorkspaces: computed(() => store.workspaces().length > 0),
-    filteredWorkspaces: computed(() => {
-      const query = store.searchQuery().toLowerCase();
-      if (!query) return store.workspaces();
-      return store.workspaces().filter(w => w.name.toLowerCase().includes(query));
-    }),
     workspaceInitial: computed(() => {
       const name = store.workspace()?.name ?? '';
       return name.trim().charAt(0).toUpperCase() || 'W';
@@ -202,6 +200,10 @@ export const WorkspaceStore = signalStore(
 
       setSearchQuery(query: string): void {
         patchState(store, { searchQuery: query });
+      },
+
+      setFilter(filter: WorkspaceFilter): void {
+        patchState(store, { filter });
       },
 
       async createWorkspace(name: string): Promise<boolean> {

@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Injector,
   OnInit,
   OnDestroy,
+  afterNextRender,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -73,6 +76,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected readonly store = inject(MessageStore);
   private readonly breakpoint = inject(BreakpointService);
+  private readonly messageListRef = viewChild(MessageListComponent);
   protected readonly showSearch = signal(false);
   protected readonly showDetails = signal(false);
   protected readonly showSidebar = signal(false);
@@ -98,6 +102,8 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected readonly toastVisible = signal(false);
   protected readonly toastMessage = signal('');
+  protected readonly showScrollDown = signal(false);
+  private readonly injector = inject(Injector);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly railItems = RAIL_ITEMS;
@@ -140,7 +146,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   });
 
   async ngOnInit(): Promise<void> {
-    this.presenceService.startTracking();
+    this.store.resetChat();
     await this.workspaceStore.loadWorkspaces();
     const wsId = this.workspaceStore.selectedWorkspace()?.id;
     if (!wsId) {
@@ -156,7 +162,27 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   protected onSend(content: string): void {
-    void this.store.sendMessage(content);
+    void this.store.sendMessage(content).then(() => {
+      afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+    });
+  }
+
+  private scrollHost(): HTMLElement | undefined {
+    return this.messageListRef()?.element.nativeElement;
+  }
+
+  protected scrollToBottom(): void {
+    const el = this.scrollHost();
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+    this.showScrollDown.set(false);
+  }
+
+  protected onMessageListScroll(event: Event): void {
+    const el = event.target as HTMLElement;
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    this.showScrollDown.set(distanceFromBottom > 100);
   }
 
   protected async onEditRequested(event: { messageId: string; content: string }): Promise<void> {
@@ -533,7 +559,6 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
-    this.presenceService.stopTracking();
     this.store.disconnectRealtime();
   }
 }

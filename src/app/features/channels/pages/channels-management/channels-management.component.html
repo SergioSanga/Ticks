@@ -17,27 +17,7 @@
 />
 
 <main class="channels-main">
-  <header class="channels-main__topbar">
-    <div class="channels-main__topbar-spacer"></div>
-    <div class="channels-main__topbar-actions">
-      <button type="button" class="channels-main__icon-btn" aria-label="Configuración">
-        <i class="syn-icon-settings" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="channels-main__icon-btn" aria-label="Notificaciones">
-        <i class="syn-icon-bell" aria-hidden="true"></i>
-      </button>
-      <div class="channels-main__user">
-        <div class="channels-main__user-avatar">{{ profile().initials }}</div>
-        <div class="channels-main__user-info">
-          <span class="channels-main__user-name">{{ userName() }}</span>
-          <span class="channels-main__user-status">
-            <span class="channels-main__status-dot"></span>
-            Activo
-          </span>
-        </div>
-      </div>
-    </div>
-  </header>
+  <app-user-header />
 
   <div class="channels-main__content">
     <div class="channels-main__header">

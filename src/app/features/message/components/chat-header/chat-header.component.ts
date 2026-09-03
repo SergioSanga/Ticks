@@ -21,8 +21,6 @@ export class ChatHeaderComponent {
   readonly action = output<ChatHeaderAction>();
 
   protected readonly primaryActions: readonly ChatHeaderActionItem[] = [
-    { id: ChatHeaderAction.Call, icon: 'phone', label: 'Llamada' },
-    { id: ChatHeaderAction.Video, icon: 'video', label: 'Videollamada' },
     { id: ChatHeaderAction.Pins, icon: 'pin', label: 'Fijados', badge: 2 },
     { id: ChatHeaderAction.Tasks, icon: 'tasks', label: 'Tareas', badge: 3 },
   ];

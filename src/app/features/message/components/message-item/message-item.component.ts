@@ -30,6 +30,7 @@ import { MessageStore } from '../../store/message.store';
 export class MessageItemComponent {
   readonly message = input.required<ChatMessage>();
   readonly self = input(false);
+  readonly inThread = input(false);
   readonly threadOpen = output<ChatMessage>();
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
@@ -39,18 +40,13 @@ export class MessageItemComponent {
 
   private readonly messageStore = inject(MessageStore, { optional: true });
 
-  protected readonly SegmentKind = MessageSegmentKind;
-  protected readonly mentionMap = computed(() => {
+  protected readonly isOwnThreadOpen = computed(() => {
     const store = this.messageStore;
-    if (!store) {
-      return undefined;
-    }
-    const members = store.workspaceMembers() as readonly { userId: string; username: string }[];
-    return new Map(members.map(m => [m.userId, m.username]));
+    return store ? store.threadRoot()?.id === this.message().id : false;
   });
-  protected readonly segments = computed(() =>
-    parseMessageBody(this.message().body, this.mentionMap())
-  );
+
+  protected readonly SegmentKind = MessageSegmentKind;
+  protected readonly segments = computed(() => parseMessageBody(this.message().body));
   protected readonly fullTimestamp = computed(() => {
     const createdAt = this.message().createdAt;
     return createdAt ? formatFullTimestamp(createdAt) : this.message().time;

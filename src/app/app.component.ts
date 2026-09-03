@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthStore } from './features/auth/store/auth.store';
+import { PresenceService } from './core/services/presence.service';
 
 @Component({
   selector: 'app-root',
@@ -12,10 +13,12 @@ import { AuthStore } from './features/auth/store/auth.store';
 })
 export class AppComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
+  private readonly presenceService = inject(PresenceService);
 
   title = 'ticks-app';
 
   ngOnInit(): void {
+    this.presenceService.startTracking();
     void this.authStore.hydrate();
   }
 }

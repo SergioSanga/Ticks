@@ -17,27 +17,7 @@
 />
 
 <main class="tasks-main">
-  <header class="tasks-main__topbar">
-    <div class="tasks-main__topbar-spacer"></div>
-    <div class="tasks-main__topbar-actions">
-      <button type="button" class="tasks-main__icon-btn" aria-label="Configuración">
-        <i class="syn-icon-settings" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="tasks-main__icon-btn" aria-label="Notificaciones">
-        <i class="syn-icon-bell" aria-hidden="true"></i>
-      </button>
-      <div class="tasks-main__user">
-        <div class="tasks-main__user-avatar">{{ profile().initials }}</div>
-        <div class="tasks-main__user-info">
-          <span class="tasks-main__user-name">{{ userName() }}</span>
-          <span class="tasks-main__user-status">
-            <span class="tasks-main__status-dot"></span>
-            Activo
-          </span>
-        </div>
-      </div>
-    </div>
-  </header>
+  <app-user-header />
 
   <div class="tasks-main__content">
     <div class="tasks-main__header">

@@ -125,10 +125,10 @@
   }
 
   &__action {
-    width: 2.75rem;
-    height: 2.75rem;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -216,6 +216,11 @@
 :host(.message):hover .message__actions,
 :host(.message):focus-within .message__actions {
   display: flex;
+}
+
+:host(.message):hover .message__thread,
+:host(.message):focus-within .message__thread {
+  visibility: hidden;
 }
 
 @media (hover: none) and (pointer: coarse) {

@@ -373,4 +373,56 @@ describe('MessageStore', () => {
 
     expect(realtime.disconnect).toHaveBeenCalled();
   });
+
+  it('clears all chat state on resetChat', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(channelsService, 'loadWithMembership').mockReturnValue(of([channel]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    await store.loadChannels();
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+
+    expect(store.channels()).toHaveLength(1);
+    expect(store.activeChannel()).not.toBeNull();
+    expect(store.messages()).toHaveLength(1);
+    expect(store.threadRoot()).not.toBeNull();
+
+    store.resetChat();
+
+    expect(store.channels()).toEqual([]);
+    expect(store.activeChannel()).toBeNull();
+    expect(store.messages()).toEqual([]);
+    expect(store.channelMembers()).toEqual([]);
+    expect(store.threadRoot()).toBeNull();
+    expect(store.threadReplies()).toEqual([]);
+    expect(store.directMessages()).toEqual([]);
+    expect(store.directChannels()).toEqual([]);
+  });
+
+  it('unsubscribes realtime on resetChat', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([]));
+    await store.selectChannel(channel);
+
+    expect(realtimeHandlers.has('/topic/conversations/channel-1')).toBe(true);
+
+    store.resetChat();
+
+    expect(realtimeHandlers.has('/topic/conversations/channel-1')).toBe(false);
+  });
+
+  it('clears existing channels before loading channels for a workspace', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(channelsService, 'loadWithMembership').mockReturnValue(of([channel]));
+    await store.loadChannels();
+    expect(store.channels()).toHaveLength(1);
+
+    (TestBed.inject(WorkspaceStore).selectedWorkspace as jest.Mock).mockReturnValue({
+      id: 'workspace-2',
+    });
+    jest.spyOn(channelsService, 'loadWithMembership').mockReturnValue(of([]));
+    await store.loadChannels();
+
+    expect(store.channels()).toEqual([]);
+  });
 });

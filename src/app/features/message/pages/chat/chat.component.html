@@ -43,13 +43,25 @@
   <section class="chat__body">
     <section class="chat__main">
       <app-message-list
+        #messageList
         [groups]="store.messageGroups()"
         [currentUserId]="currentUserId()"
         (threadOpen)="onOpenThread($event)"
         (authorClick)="onAuthorClick($event)"
         (editRequested)="onEditRequested($event)"
+        (scroll)="onMessageListScroll($event)"
       />
       <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
+      @if (showScrollDown()) {
+        <button
+          type="button"
+          class="chat__scroll-down"
+          aria-label="Ir al final"
+          (click)="scrollToBottom()"
+        >
+          <i class="syn-icon-chevron-down" aria-hidden="true"></i>
+        </button>
+      }
     </section>
     @if (store.threadRoot(); as root) {
       <app-thread-panel
