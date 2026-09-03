@@ -1,30 +1,42 @@
-<div class="syn-reaction-picker" [class.syn-reaction-picker--searching]="searching()">
-  <div class="syn-reaction-picker__search">
+<section
+  class="syn-reaction-picker"
+  [class.syn-reaction-picker--searching]="searching()"
+  aria-label="Selector de reacciones"
+>
+  <section class="syn-reaction-picker__search">
     <span class="syn-reaction-picker__search-icon syn-icon-search" aria-hidden="true"></span>
     <input
+      #searchInput
       class="syn-reaction-picker__search-input"
       type="text"
       placeholder="Buscar..."
       aria-label="Buscar emoji"
       [value]="query()"
-      (input)="onSearch($any($event.target).value)"
+      (input)="onSearch(searchInput.value)"
     />
-  </div>
-  <div class="syn-reaction-picker__body">
+  </section>
+  <section class="syn-reaction-picker__body">
     @for (section of visibleSections(); track section.label) {
       <section
         class="syn-reaction-picker__section"
         [class.syn-reaction-picker__section--visible]="section.visible"
       >
         <span class="syn-reaction-picker__section-label">{{ section.label }}</span>
-        <div class="syn-reaction-picker__grid">
-          @for (emoji of section.emojis; track $index) {
-            <button type="button" class="syn-reaction-picker__emoji" (click)="pick(emoji)">
-              {{ emoji }}
-            </button>
+        <ol class="syn-reaction-picker__grid">
+          @for (emoji of section.emojis; track emoji) {
+            <li>
+              <button
+                type="button"
+                class="syn-reaction-picker__emoji"
+                (click)="pick(emoji)"
+                [attr.aria-label]="'Reaccionar con ' + emoji"
+              >
+                {{ emoji }}
+              </button>
+            </li>
           }
-        </div>
+        </ol>
       </section>
     }
-  </div>
-</div>
+  </section>
+</section>

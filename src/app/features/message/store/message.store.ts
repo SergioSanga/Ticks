@@ -67,6 +67,7 @@ export interface MessageState {
   readonly threadIsFollowing: boolean | null;
   readonly isFollowLoading: boolean;
   readonly isLoading: boolean;
+  readonly isReactionLoading: boolean;
   readonly error: string | null;
   readonly blockedUserIds: readonly string[];
   readonly isBlockActionLoading: boolean;
@@ -85,6 +86,7 @@ const initialMessageState: MessageState = {
   threadIsFollowing: null,
   isFollowLoading: false,
   isLoading: false,
+  isReactionLoading: false,
   error: null,
   blockedUserIds: [],
   isBlockActionLoading: false,
@@ -105,6 +107,48 @@ const removeMessage = <T extends { readonly id: string }>(
   list: readonly T[],
   messageId: string
 ): T[] => list.filter(m => m.id !== messageId);
+
+const patchReaction = (
+  reactions: readonly import('../models/chat-view.model').ChatReaction[] | undefined,
+  emoji: string
+): readonly import('../models/chat-view.model').ChatReaction[] => {
+  const list = reactions ?? [];
+  const idx = list.findIndex(r => r.emoji === emoji);
+  if (idx !== -1) {
+    const existing = list[idx];
+    if (existing.reacted) {
+      const nextCount = existing.count - 1;
+      if (nextCount <= 0) {
+        return list.filter(r => r.emoji !== emoji);
+      }
+      const next = [...list];
+      next[idx] = { ...existing, count: nextCount, reacted: false };
+      return next;
+    }
+    const next = [...list];
+    next[idx] = { ...existing, count: existing.count + 1, reacted: true };
+    return next;
+  }
+  return [...list, { emoji, count: 1, reacted: true }];
+};
+
+const applyReactionToMessages = (
+  messages: readonly StoredMessage[],
+  messageId: string,
+  emoji: string
+): StoredMessage[] =>
+  messages.map(m =>
+    m.id === messageId ? { ...m, reactions: patchReaction(m.reactions, emoji) } : m
+  );
+
+const applyReactionToChatMessages = (
+  messages: readonly ChatMessage[],
+  messageId: string,
+  emoji: string
+): ChatMessage[] =>
+  messages.map(m =>
+    m.id === messageId ? { ...m, reactions: patchReaction(m.reactions, emoji) } : m
+  );
 
 export const MessageStore = signalStore(
   { providedIn: 'root' },
@@ -221,12 +265,24 @@ export const MessageStore = signalStore(
             patchState(store, state => ({
               messages: state.messages.map(m => (m.id === message.id ? message : m)),
               threadReplies: state.threadReplies.map(m => (m.id === message.id ? message : m)),
+              threadRoot:
+                state.threadRoot?.id === message.id ? (message as ChatMessage) : state.threadRoot,
             }));
             break;
           case 'MESSAGE_DELETED':
             patchState(store, state => ({
               messages: removeMessage(state.messages, message.id),
               threadReplies: removeMessage(state.threadReplies, message.id),
+              threadRoot: state.threadRoot?.id === message.id ? null : state.threadRoot,
+            }));
+            break;
+          case 'REACTION_ADDED':
+          case 'REACTION_REMOVED':
+            patchState(store, state => ({
+              messages: state.messages.map(m => (m.id === message.id ? message : m)),
+              threadReplies: state.threadReplies.map(m => (m.id === message.id ? message : m)),
+              threadRoot:
+                state.threadRoot?.id === message.id ? (message as ChatMessage) : state.threadRoot,
             }));
             break;
         }
@@ -291,6 +347,7 @@ export const MessageStore = signalStore(
           threadReplies: [],
           threadIsFollowing: null,
           isFollowLoading: false,
+          isReactionLoading: false,
           isLoading: true,
           error: null,
         });
@@ -330,6 +387,7 @@ export const MessageStore = signalStore(
             threadReplies: [],
             threadIsFollowing: null,
             isFollowLoading: false,
+            isReactionLoading: false,
             error: null,
             blockedUserIds: [],
             workspaceMembers: [],
@@ -436,6 +494,7 @@ export const MessageStore = signalStore(
             threadReplies: [],
             threadIsFollowing: null,
             isFollowLoading: false,
+            isReactionLoading: false,
             isLoading: true,
             error: null,
           });
@@ -537,6 +596,7 @@ export const MessageStore = signalStore(
             threadReplies: [],
             threadIsFollowing: message.isFollowing ?? null,
             isFollowLoading: true,
+            isReactionLoading: false,
             isLoading: true,
             error: null,
           });
@@ -571,6 +631,7 @@ export const MessageStore = signalStore(
             threadReplies: [],
             threadIsFollowing: null,
             isFollowLoading: false,
+            isReactionLoading: false,
           });
         },
 
@@ -650,6 +711,60 @@ export const MessageStore = signalStore(
               isFollowLoading: false,
               error: toMessageError(error),
             });
+          }
+        },
+
+        async toggleReaction(messageId: string, emoji: string): Promise<boolean> {
+          const wsId = workspaceId();
+          const conversationId = store.activeChannel()?.id;
+          if (!wsId || !conversationId || !messageId || !emoji) return false;
+
+          const allMessages = [...store.messages(), ...store.threadReplies()];
+          const threadRoot = store.threadRoot();
+          if (threadRoot?.id === messageId) allMessages.push(threadRoot as StoredMessage);
+          const target = allMessages.find(m => m.id === messageId);
+          const alreadyReacted =
+            target?.reactions?.some(r => r.emoji === emoji && r.reacted) ?? false;
+
+          const prevMessages = store.messages();
+          const prevReplies = store.threadReplies();
+          const prevRoot = store.threadRoot();
+
+          patchState(store, state => ({
+            isReactionLoading: true,
+            error: null,
+            messages: applyReactionToMessages(state.messages, messageId, emoji),
+            threadReplies: applyReactionToChatMessages(state.threadReplies, messageId, emoji),
+            threadRoot:
+              state.threadRoot?.id === messageId
+                ? ({
+                    ...state.threadRoot,
+                    reactions: patchReaction(state.threadRoot.reactions, emoji),
+                  } as ChatMessage)
+                : state.threadRoot,
+          }));
+
+          try {
+            if (alreadyReacted) {
+              await firstValueFrom(
+                messageService.removeReaction(wsId, conversationId, messageId, emoji)
+              );
+            } else {
+              await firstValueFrom(
+                messageService.addReaction(wsId, conversationId, messageId, emoji)
+              );
+            }
+            patchState(store, { isReactionLoading: false });
+            return true;
+          } catch (error) {
+            patchState(store, {
+              messages: prevMessages,
+              threadReplies: prevReplies,
+              threadRoot: prevRoot,
+              isReactionLoading: false,
+              error: toMessageError(error),
+            });
+            return false;
           }
         },
 

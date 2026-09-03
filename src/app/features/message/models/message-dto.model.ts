@@ -15,6 +15,12 @@ export interface MessageFileResponseDto {
   readonly orderIndex: number;
 }
 
+export interface ReactionAggregateDto {
+  readonly emoji: string;
+  readonly count: number;
+  readonly reacted: boolean;
+}
+
 export interface MessageResponseDto {
   readonly id: string;
   readonly conversationId: string;
@@ -31,6 +37,7 @@ export interface MessageResponseDto {
   readonly replyCount: number;
   readonly files: MessageFileResponseDto[];
   readonly following?: boolean;
+  readonly reactions?: readonly ReactionAggregateDto[];
 }
 
 export interface CreateMessageRequest {

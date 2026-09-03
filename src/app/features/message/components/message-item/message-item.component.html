@@ -135,25 +135,43 @@
     }
   </section>
 
-  @if (message().reactions; as reactions) {
-    <div class="message__reactions">
-      @for (reaction of reactions; track reaction.emoji) {
+  <section class="message__reactions" aria-label="Reacciones">
+    <ol class="message__reactions-list">
+      @for (reaction of message().reactions ?? []; track reaction.emoji) {
+        <li>
+          <button
+            type="button"
+            class="syn-tag message__reaction"
+            [class.syn-tag--active]="reaction.reacted"
+            [attr.aria-pressed]="reaction.reacted"
+            [attr.aria-label]="'Reaccionar con ' + reaction.emoji + ' ' + reaction.count"
+            (click)="onToggleReaction(reaction.emoji); $event.stopPropagation()"
+          >
+            <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
+            <span class="message__reaction-count">{{ reaction.count }}</span>
+          </button>
+        </li>
+      }
+      <li>
         <button
           type="button"
-          class="syn-tag message__reaction"
-          [class.syn-tag--active]="reaction.reacted"
+          class="syn-tag message__reaction message__reaction--add"
+          aria-label="Añadir reacción"
+          [attr.aria-expanded]="showPicker()"
+          (click)="togglePicker(); $event.stopPropagation()"
         >
-          <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
-          <span class="message__reaction-count">{{ reaction.count }}</span>
+          <span class="message__reaction-add" aria-hidden="true">😊</span>
         </button>
-      }
-      <button
-        type="button"
-        class="syn-tag message__reaction message__reaction--add"
-        aria-label="Añadir reacción"
-      >
-        <span class="message__reaction-add" aria-hidden="true">😊</span>
-      </button>
-    </div>
-  }
+      </li>
+    </ol>
+    @if (showPicker()) {
+      <section class="message__picker" role="dialog" aria-label="Selector de reacciones">
+        <app-reaction-picker
+          [sections]="reactionSections"
+          (picked)="onPick($event)"
+          (closed)="showPicker.set(false)"
+        />
+      </section>
+    }
+  </section>
 </div>

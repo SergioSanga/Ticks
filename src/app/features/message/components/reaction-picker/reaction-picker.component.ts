@@ -9,8 +9,9 @@ import { ReactionSection } from './reaction-picker.model';
   styleUrl: './reaction-picker.component.scss',
 })
 export class ReactionPickerComponent {
-  readonly sections = input.required<ReactionSection[]>();
+  readonly sections = input.required<readonly ReactionSection[]>();
   readonly picked = output<string>();
+  readonly closed = output<void>();
 
   readonly #query = signal('');
 
@@ -19,14 +20,27 @@ export class ReactionPickerComponent {
   readonly searching = computed(() => this.#query().trim().length > 0);
 
   readonly visibleSections = computed(() => {
-    const query = this.#query().trim().toLowerCase();
+    const query = this.#query().trim();
     if (!query) {
-      return this.sections().map(section => ({ ...section, visible: false }));
+      return this.sections().map(section => ({
+        ...section,
+        emojis: [...section.emojis],
+        visible: true,
+      }));
     }
-    return this.sections().map(section => ({
-      ...section,
-      visible: section.label.toLowerCase().includes(query),
-    }));
+    const lower = query.toLowerCase();
+    return this.sections()
+      .map(section => {
+        const filtered = section.emojis.filter(
+          emoji => emoji.includes(query) || emoji.toLowerCase().includes(lower)
+        );
+        return {
+          ...section,
+          emojis: filtered,
+          visible: filtered.length > 0,
+        };
+      })
+      .filter(section => section.visible);
   });
 
   onSearch(value: string): void {
@@ -35,5 +49,6 @@ export class ReactionPickerComponent {
 
   pick(emoji: string): void {
     this.picked.emit(emoji);
+    this.closed.emit();
   }
 }

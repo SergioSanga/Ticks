@@ -3,12 +3,12 @@
 }
 
 .syn-reaction-picker {
-  width: 352px;
+  width: 22rem;
   max-width: 100%;
   background: var(--syn-panel);
   border: 1px solid var(--syn-border);
   border-radius: var(--syn-radius-lg);
-  box-shadow: 0 8px 24px -4px oklch(0.17 0.038 255 / 0.35);
+  box-shadow: var(--syn-shadow-lg);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -48,7 +48,7 @@
 }
 
 .syn-reaction-picker__body {
-  max-height: 320px;
+  max-height: 20rem;
   overflow-y: auto;
   padding: var(--syn-space-1) var(--syn-space-2) var(--syn-space-2);
   scrollbar-width: thin;
@@ -73,12 +73,21 @@
 .syn-reaction-picker__grid {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  gap: 2px;
+  gap: 0.125rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.syn-reaction-picker__grid li {
+  list-style: none;
 }
 
 .syn-reaction-picker__emoji {
-  width: 36px;
-  height: 36px;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,6 +98,7 @@
   font-size: 1.25rem;
   line-height: 1;
   padding: 0;
+  touch-action: manipulation;
   transition: background-color 140ms var(--syn-ease);
 }
 
