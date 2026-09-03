@@ -1,0 +1,31 @@
+<header class="user-header">
+  <div class="user-header__spacer"></div>
+  <div class="user-header__actions">
+    <button
+      type="button"
+      class="user-header__icon-btn"
+      aria-label="Configuración"
+      (click)="openSettings()"
+    >
+      <i class="syn-icon-settings" aria-hidden="true"></i>
+    </button>
+    <button
+      type="button"
+      class="user-header__icon-btn"
+      aria-label="Notificaciones"
+      (click)="openNotifications()"
+    >
+      <i class="syn-icon-bell" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="user-header__user" (click)="openProfile()">
+      <div class="user-header__user-avatar">{{ userInitials() }}</div>
+      <div class="user-header__user-info">
+        <span class="user-header__user-name">{{ userName() }}</span>
+        <span class="user-header__user-status">
+          <span class="user-header__status-dot"></span>
+          {{ statusLabel() }}
+        </span>
+      </div>
+    </button>
+  </div>
+</header>

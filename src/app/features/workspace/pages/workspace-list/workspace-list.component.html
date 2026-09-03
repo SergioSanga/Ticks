@@ -5,49 +5,19 @@
   [profile]="profile()"
 />
 
+<app-workspace-filter-sidebar
+  [workspaceName]="railWorkspace().name"
+  [workspaceInitial]="railWorkspace().initial"
+  [filters]="filters()"
+  [activeFilter]="workspaceStore.filter()"
+  [searchQuery]="workspaceStore.searchQuery()"
+  (filterSelected)="onFilterSelected($event)"
+  (searchChanged)="onSearchChanged($event)"
+  (createWorkspace)="openCreateModal()"
+/>
+
 <main class="ws-list">
-  <header class="ws-list__topbar">
-    <div class="ws-list__topbar-spacer"></div>
-    <div class="ws-list__topbar-actions">
-      <button type="button" class="ws-list__icon-btn" aria-label="Configuración">
-        <i class="syn-icon-settings" aria-hidden="true"></i>
-      </button>
-      <button type="button" class="ws-list__icon-btn" aria-label="Notificaciones">
-        <i class="syn-icon-bell" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="ws-list__icon-btn"
-        aria-label="Cerrar sesión"
-        (click)="onLogout()"
-      >
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <polyline points="16 17 21 12 16 7" />
-          <line x1="21" y1="12" x2="9" y2="12" />
-        </svg>
-      </button>
-      <div class="ws-list__user">
-        <div class="ws-list__user-avatar">{{ profile().initials }}</div>
-        <div class="ws-list__user-info">
-          <span class="ws-list__user-name">{{ userName() }}</span>
-          <span class="ws-list__user-status">
-            <span class="ws-list__status-dot"></span>
-            {{ userStatus() }}
-          </span>
-        </div>
-      </div>
-    </div>
-  </header>
+  <app-user-header />
 
   <div class="ws-list__content">
     <div class="ws-list__header">
@@ -61,16 +31,6 @@
         </div>
       </div>
       <div class="ws-list__header-actions">
-        <div class="ws-list__search">
-          <i class="syn-icon-search ws-list__search-icon" aria-hidden="true"></i>
-          <input
-            class="ws-list__search-input"
-            type="text"
-            placeholder="Buscar workspace..."
-            [value]="workspaceStore.searchQuery()"
-            (input)="onSearchInput($event)"
-          />
-        </div>
         <app-button (click)="openCreateModal()">
           <i class="syn-icon-plus" aria-hidden="true"></i>
           Crear workspace

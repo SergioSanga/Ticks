@@ -24,6 +24,7 @@ import { ButtonComponent } from '../../../../shared/components/button/button.com
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
+import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 
@@ -58,6 +59,7 @@ const initialModalState = <T>(): ModalState<T> => ({
     ModalComponent,
     ToastComponent,
     WorkspaceRailComponent,
+    UserHeaderComponent,
   ],
   templateUrl: './channels-management.component.html',
   styleUrl: './channels-management.component.scss',
@@ -101,8 +103,7 @@ export class ChannelsManagementComponent implements OnInit {
   });
 
   readonly profile = computed(() => {
-    const user = this.authStore.user();
-    const name = user?.name ?? '';
+    const name = this.authStore.user()?.name ?? '';
     const initials = name
       .split(' ')
       .map(p => p.charAt(0).toUpperCase())
@@ -110,8 +111,6 @@ export class ChannelsManagementComponent implements OnInit {
       .join('');
     return { initials, color: AvatarColor.Blurple };
   });
-
-  readonly userName = computed(() => this.authStore.user()?.name ?? '');
 
   readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
 
@@ -177,10 +176,6 @@ export class ChannelsManagementComponent implements OnInit {
 
   onSearchChanged(query: string): void {
     this.channelsStore.setSearchQuery(query);
-  }
-
-  onLogout(): void {
-    void this.authStore.logout();
   }
 
   openCreateModal(): void {

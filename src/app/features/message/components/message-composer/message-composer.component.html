@@ -54,19 +54,19 @@
       </button>
     </nav>
 
-    <input
-      #input
-      class="syn-input syn-input--bare composer__input"
-      [value]="text()"
-      [placeholder]="'Mensaje a #' + channelName()"
+    <div
+      #editor
+      class="composer__editor"
+      contenteditable="true"
+      role="textbox"
       aria-label="Escribe un mensaje"
-      (input)="onInput(input.value)"
+      [attr.data-placeholder]="'Mensaje a #' + channelName()"
+      (input)="onEditorInput()"
       (keydown)="onKeydown($event)"
-      (keyup.enter)="submit()"
-      autocomplete="off"
+      (paste)="onPaste($event)"
       aria-autocomplete="list"
       [attr.aria-expanded]="showSuggestions()"
-    />
+    ></div>
 
     <button
       type="button"
@@ -80,7 +80,7 @@
     <button
       type="button"
       class="syn-button syn-button--icon-sm composer__send"
-      [disabled]="!text().trim()"
+      [disabled]="!hasContent()"
       aria-label="Enviar mensaje"
       (click)="submit()"
     >

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { MessageItemComponent } from '../message-item/message-item.component';
 import { ChatDateGroup, ChatMessage } from '../../models/chat-view.model';
 
@@ -12,6 +19,8 @@ import { ChatDateGroup, ChatMessage } from '../../models/chat-view.model';
   host: { class: 'message-list' },
 })
 export class MessageListComponent {
+  readonly element = inject(ElementRef<HTMLElement>);
+
   readonly groups = input.required<readonly ChatDateGroup[]>();
   readonly currentUserId = input.required<string>();
   readonly threadOpen = output<ChatMessage>();

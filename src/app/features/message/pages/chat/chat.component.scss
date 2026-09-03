@@ -30,6 +30,34 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  position: relative;
+}
+
+.chat__scroll-down {
+  position: absolute;
+  bottom: 7rem;
+  right: 1.5rem;
+  z-index: 10;
+  width: 2.25rem;
+  height: 2.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-panel);
+  color: var(--syn-graphite);
+  cursor: pointer;
+  box-shadow: var(--syn-shadow-card, 0 4px 12px rgba(0, 0, 0, 0.15));
+  transition: background 150ms var(--syn-ease);
+
+  &:hover {
+    background: var(--syn-panel-muted);
+  }
+
+  i {
+    font-size: var(--syn-text-lg);
+  }
 }
 
 .chat__hamburger {

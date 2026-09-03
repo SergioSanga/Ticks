@@ -1,0 +1,51 @@
+<div class="workspace-sidebar__header">
+  <span class="workspace-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
+  <div class="workspace-sidebar__workspace-meta">
+    <span class="workspace-sidebar__workspace-name">{{ workspaceName() }}</span>
+  </div>
+</div>
+
+<div class="workspace-sidebar__search">
+  <i class="syn-icon-search workspace-sidebar__search-icon" aria-hidden="true"></i>
+  <input
+    class="workspace-sidebar__search-input"
+    type="text"
+    placeholder="Buscar workspaces"
+    [value]="searchQuery()"
+    (input)="onSearchInput($event)"
+  />
+</div>
+
+<div class="workspace-sidebar__filters">
+  @for (filter of filters(); track filter.id) {
+    <button
+      type="button"
+      class="workspace-sidebar__filter"
+      [class.workspace-sidebar__filter--active]="filter.id === activeFilter()"
+      (click)="onFilterClick(filter.id)"
+    >
+      <div class="workspace-sidebar__filter-content">
+        @switch (filter.icon) {
+          @case ('hash') {
+            <i class="syn-icon-grid workspace-sidebar__filter-icon" aria-hidden="true"></i>
+          }
+          @case ('check') {
+            <i class="syn-icon-check workspace-sidebar__filter-icon" aria-hidden="true"></i>
+          }
+          @case ('lock') {
+            <i class="syn-icon-lock workspace-sidebar__filter-icon" aria-hidden="true"></i>
+          }
+        }
+        <span class="workspace-sidebar__filter-label">{{ filter.label }}</span>
+      </div>
+      <span class="workspace-sidebar__filter-count">{{ filter.count }}</span>
+    </button>
+  }
+</div>
+
+<div class="workspace-sidebar__actions">
+  <button type="button" class="workspace-sidebar__create-btn" (click)="createWorkspace.emit()">
+    <i class="syn-icon-plus" aria-hidden="true"></i>
+    Crear workspace
+  </button>
+</div>

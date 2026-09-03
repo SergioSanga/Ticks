@@ -243,7 +243,7 @@ export const AuthStore = signalStore(
             const response = await firstValueFrom(authService.getMe());
             const user: User = {
               ...response,
-              status: (response.status?.toLowerCase() as UserStatus) ?? UserStatus.ONLINE,
+              status: UserStatus.ONLINE,
             };
             patchState(store, { user, isAuthenticated: true });
           } catch {

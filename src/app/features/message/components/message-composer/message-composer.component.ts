@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  HostListener,
   computed,
   inject,
   input,
@@ -26,13 +27,12 @@ import { TextUtils } from '../../../../utils';
 })
 export class MessageComposerComponent {
   private readonly messageStore = inject(MessageStore);
-  private readonly inputRef = viewChild<ElementRef<HTMLInputElement>>('input');
+  private readonly editorRef = viewChild<ElementRef<HTMLElement>>('editor');
 
   readonly channelName = input.required<string>();
   readonly typingUserName = input<string | null>(null);
   readonly send = output<string>();
 
-  protected readonly text = signal('');
   protected readonly mentionQuery = signal<string | null>(null);
   protected readonly mentionStart = signal<number | null>(null);
   protected readonly activeIndex = signal(0);
@@ -68,12 +68,44 @@ export class MessageComposerComponent {
     () => this.mentionQuery() !== null && this.filteredMembers().length > 0
   );
 
-  protected onInput(value: string): void {
-    this.text.set(value);
+  protected readonly hasContent = signal(false);
+
+  private getPlainText(): string {
+    return this.editorRef()?.nativeElement?.textContent ?? '';
+  }
+
+  protected onEditorInput(): void {
+    this.hasContent.set(this.getPlainText().trim().length > 0);
     this.updateMentionState();
   }
 
+  @HostListener('paste', ['$event'])
+  protected onPaste(event: ClipboardEvent): void {
+    event.preventDefault();
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    document.execCommand('insertText', false, text);
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.showSuggestions()) {
+        event.preventDefault();
+        this.clearMention();
+      }
+      return;
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (this.showSuggestions()) {
+        const member = this.filteredMembers()[this.activeIndex()];
+        if (member) {
+          this.selectMember(member);
+        }
+      } else {
+        this.submit();
+      }
+      return;
+    }
     if (!this.showSuggestions()) {
       return;
     }
@@ -90,54 +122,80 @@ export class MessageComposerComponent {
       this.activeIndex.set(prev);
       return;
     }
-    if (event.key === 'Enter' || event.key === 'Tab') {
+    if (event.key === 'Tab') {
       const member = this.filteredMembers()[this.activeIndex()];
       if (member) {
         event.preventDefault();
         this.selectMember(member);
       }
-      return;
-    }
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.clearMention();
     }
   }
 
   protected selectMember(member: WorkspaceMemberDto): void {
+    const el = this.editorRef()?.nativeElement;
+    if (!el) return;
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+
+    const range = selection.getRangeAt(0);
+    const textNode = range.startContainer;
+    if (textNode.nodeType !== Node.TEXT_NODE) return;
+
+    const caret = range.startOffset;
     const start = this.mentionStart();
-    const input = this.inputRef()?.nativeElement;
-    const caret = input?.selectionStart ?? this.text().length;
-    if (start === null || start < 0) {
-      return;
-    }
-    const mention = `@${member.userId}`;
-    const result = TextUtils.replaceMention(this.text(), start, caret, mention);
-    this.text.set(result.text);
+    if (start === null || start < 0) return;
+
+    const span = document.createElement('span');
+    span.className = 'syn-link syn-link--mention';
+    span.contentEditable = 'false';
+    span.textContent = `@${member.username}`;
+
+    const mentionRange = document.createRange();
+    mentionRange.setStart(textNode, start);
+    mentionRange.setEnd(textNode, caret);
+    mentionRange.deleteContents();
+    mentionRange.insertNode(span);
+
+    const space = document.createTextNode('\u00A0');
+    span.after(space);
+    range.setStartAfter(space);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+
     this.clearMention();
-    queueMicrotask(() => {
-      const el = this.inputRef()?.nativeElement;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(result.caret, result.caret);
-      }
-    });
   }
 
   protected submit(): void {
-    const value = this.text().trim();
+    const value = this.getPlainText()
+      .replace(/\u00A0/g, ' ')
+      .trim();
     if (!value) {
       return;
     }
     this.send.emit(value);
-    this.text.set('');
+    this.clearEditor();
     this.clearMention();
   }
 
+  private clearEditor(): void {
+    const el = this.editorRef()?.nativeElement;
+    if (el) {
+      el.textContent = '';
+    }
+  }
+
   private updateMentionState(): void {
-    const input = this.inputRef()?.nativeElement;
-    const caret = input?.selectionStart ?? this.text().length;
-    const result = TextUtils.getMentionQueryAtCaret(this.text(), caret);
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return;
+
+    const range = selection.getRangeAt(0);
+    const textNode = range.startContainer;
+    if (textNode.nodeType !== Node.TEXT_NODE) return;
+
+    const text = textNode.textContent ?? '';
+    const caret = range.startOffset;
+    const result = TextUtils.getMentionQueryAtCaret(text, caret);
     if (result) {
       this.mentionQuery.set(result.query);
       this.mentionStart.set(result.start);

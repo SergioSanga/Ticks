@@ -76,7 +76,7 @@
         }
       }
 
-      @if (message().threadCount; as threadCount) {
+      @if (!inThread() && message().threadCount; as threadCount) {
         <button
           type="button"
           class="syn-badge syn-badge--thread message__thread"
@@ -88,46 +88,50 @@
         </button>
       }
 
-      <menu class="message__actions" aria-label="Acciones del mensaje">
-        <li>
-          <button
-            type="button"
-            class="message__action"
-            aria-label="Responder en hilo"
-            title="Responder en hilo"
-            (click)="onOpenThread(); $event.stopPropagation()"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <polyline points="9 14 4 9 9 4"></polyline>
-              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-            </svg>
-          </button>
-        </li>
-        @if (self()) {
-          <li>
-            <button
-              type="button"
-              class="message__action"
-              aria-label="Editar mensaje"
-              title="Editar mensaje"
-              (click)="startEdit(); $event.stopPropagation()"
-            >
-              <i class="syn-icon-edit" aria-hidden="true"></i>
-            </button>
-          </li>
-        }
-      </menu>
+      @if ((!isOwnThreadOpen() && !inThread()) || self()) {
+        <menu class="message__actions" aria-label="Acciones del mensaje">
+          @if (!isOwnThreadOpen() && !inThread()) {
+            <li>
+              <button
+                type="button"
+                class="message__action"
+                aria-label="Responder en hilo"
+                title="Responder en hilo"
+                (click)="onOpenThread(); $event.stopPropagation()"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 14 4 9 9 4"></polyline>
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                </svg>
+              </button>
+            </li>
+          }
+          @if (self()) {
+            <li>
+              <button
+                type="button"
+                class="message__action"
+                aria-label="Editar mensaje"
+                title="Editar mensaje"
+                (click)="startEdit(); $event.stopPropagation()"
+              >
+                <i class="syn-icon-edit" aria-hidden="true"></i>
+              </button>
+            </li>
+          }
+        </menu>
+      }
     }
   </section>
 

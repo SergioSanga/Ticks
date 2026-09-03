@@ -112,7 +112,6 @@ export const MessageStore = signalStore(
   withComputed(store => ({
     activeChannelId: computed(() => store.activeChannel()?.id ?? null),
     activeChannelName: computed(() => store.activeChannel()?.name ?? ''),
-    blockedUserIds: computed<readonly string[]>(() => store.blockedUserIds()),
     messageGroups: computed<ChatDateGroup[]>(() => groupByDate(store.messages())),
     channelHeader: computed<ChannelHeader>(() => {
       const channel = store.activeChannel();
@@ -318,10 +317,29 @@ export const MessageStore = signalStore(
       };
 
       return {
+        resetChat(): void {
+          stopListening();
+          patchState(store, {
+            channels: [],
+            directMessages: [],
+            directChannels: [],
+            activeChannel: null,
+            messages: [],
+            channelMembers: [],
+            threadRoot: null,
+            threadReplies: [],
+            threadIsFollowing: null,
+            isFollowLoading: false,
+            error: null,
+            blockedUserIds: [],
+            workspaceMembers: [],
+          });
+        },
+
         async loadChannels(): Promise<void> {
           const wsId = workspaceId();
           if (!wsId) return;
-          patchState(store, { isLoading: true, error: null });
+          patchState(store, { channels: [], isLoading: true, error: null });
           try {
             await ensureMembers(wsId);
             const channels = await firstValueFrom(channelsService.loadWithMembership(wsId));
@@ -335,6 +353,7 @@ export const MessageStore = signalStore(
           const wsId = workspaceId();
           const me = currentUserId();
           if (!wsId) return;
+          patchState(store, { directMessages: [], directChannels: [], error: null });
           try {
             await ensureMembers(wsId);
             const [members, conversations] = await Promise.all([

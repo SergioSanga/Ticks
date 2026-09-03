@@ -68,8 +68,6 @@ export interface ChatDateGroup {
 }
 
 export enum ChatHeaderAction {
-  Call = 'call',
-  Video = 'video',
   Pins = 'pins',
   Tasks = 'tasks',
   Search = 'search',

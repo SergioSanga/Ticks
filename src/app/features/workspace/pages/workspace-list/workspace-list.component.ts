@@ -15,9 +15,14 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 import { WorkspaceRailComponent } from '../../components/workspace-rail/workspace-rail.component';
+import {
+  WorkspaceFilterSidebarComponent,
+  FilterOption,
+} from '../../components/workspace-filter-sidebar/workspace-filter-sidebar.component';
+import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
+import { WorkspaceFilter } from '../../models/workspace-filter.model';
 import { Workspace } from '../../../../models';
-import { UserStatus } from '../../../../models/user.model';
-import { AvatarColor, RailDestination } from '../../models/chat-view.model';
+import { RailDestination, AvatarColor } from '../../models/chat-view.model';
 import { buildInviteUrl } from '../../utils/join.utils';
 import { RAIL_ITEMS } from '../../data/rail-nav';
 
@@ -72,6 +77,8 @@ const initialModalState = <T>(): ModalState<T> => ({
     ButtonComponent,
     ToastComponent,
     WorkspaceRailComponent,
+    WorkspaceFilterSidebarComponent,
+    UserHeaderComponent,
   ],
   templateUrl: './workspace-list.component.html',
   styleUrl: './workspace-list.component.scss',
@@ -108,8 +115,7 @@ export class WorkspaceListComponent implements OnInit {
   });
 
   readonly profile = computed(() => {
-    const user = this.authStore.user();
-    const name = user?.name ?? '';
+    const name = this.authStore.user()?.name ?? '';
     const initials = name
       .split(' ')
       .map(p => p.charAt(0).toUpperCase())
@@ -118,22 +124,22 @@ export class WorkspaceListComponent implements OnInit {
     return { initials, color: AvatarColor.Blurple };
   });
 
-  readonly userName = computed(() => this.authStore.user()?.name ?? '');
-
-  readonly userStatus = computed(() => {
-    const status = this.authStore.user()?.status;
-    const labels: Record<string, string> = {
-      [UserStatus.ONLINE]: 'Activo',
-      [UserStatus.AWAY]: 'Ausente',
-      [UserStatus.OFFLINE]: 'Desconectado',
-      [UserStatus.DND]: 'No molestar',
-    };
-    return labels[status ?? ''] ?? 'Desconectado';
+  readonly visibleWorkspaces = computed(() => {
+    const userId = this.authStore.user()?.id;
+    const filter = this.workspaceStore.filter();
+    const query = this.workspaceStore.searchQuery().toLowerCase();
+    return this.workspaceStore.workspaces().filter(w => {
+      if (filter === 'owned' && w.ownerId !== userId) return false;
+      if (filter === 'member' && w.ownerId === userId) return false;
+      if (query && !w.name.toLowerCase().includes(query)) return false;
+      return true;
+    });
   });
 
   readonly tableRows = computed<TableRow[]>(() => {
     const userId = this.authStore.user()?.id;
-    return this.workspaceStore.filteredWorkspaces().map(w => {
+    const selectedId = this.workspaceStore.selectedWorkspace()?.id;
+    return this.visibleWorkspaces().map(w => {
       const isOwner = w.ownerId === userId;
       const cells: TableCell[] = [
         { kind: 'text', value: `#${w.name}`, strong: true },
@@ -141,21 +147,36 @@ export class WorkspaceListComponent implements OnInit {
         { kind: 'text', value: isOwner ? 'Owner' : 'Miembro' },
         isOwner ? OWNER_ACTIONS : MEMBER_ACTIONS,
       ];
-      return { id: w.id, cells };
+      return { id: w.id, cells, selected: w.id === selectedId };
     });
+  });
+
+  readonly filters = computed<FilterOption[]>(() => {
+    const userId = this.authStore.user()?.id;
+    const owned = this.workspaceStore.workspaces().filter(w => w.ownerId === userId).length;
+    const member = this.workspaceStore.workspaces().filter(w => w.ownerId !== userId).length;
+    return [
+      {
+        id: 'all',
+        label: 'Todos los workspaces',
+        icon: 'hash',
+        count: this.workspaceStore.workspaces().length,
+      },
+      { id: 'owned', label: 'Creados por mí', icon: 'check', count: owned },
+      { id: 'member', label: 'Donde soy miembro', icon: 'lock', count: member },
+    ];
   });
 
   ngOnInit(): void {
     void this.workspaceStore.loadWorkspaces();
   }
 
-  onLogout(): void {
-    void this.authStore.logout();
+  onFilterSelected(filter: WorkspaceFilter): void {
+    this.workspaceStore.setFilter(filter);
   }
 
-  onSearchInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.workspaceStore.setSearchQuery(value);
+  onSearchChanged(query: string): void {
+    this.workspaceStore.setSearchQuery(query);
   }
 
   onInviteLink(workspace: Workspace): void {
@@ -182,11 +203,20 @@ export class WorkspaceListComponent implements OnInit {
   }
 
   private readonly actionHandlers: Record<string, (ws: Workspace) => void> = {
-    switch: ws => void this.workspaceStore.selectWorkspace(ws),
+    switch: ws => void this.onSwitchWorkspace(ws),
     invite: ws => this.onInviteLink(ws),
     edit: ws => this.onEditWorkspace(ws),
     delete: ws => this.onDeleteWorkspace(ws),
   };
+
+  private async onSwitchWorkspace(workspace: Workspace): Promise<void> {
+    try {
+      await this.workspaceStore.selectWorkspace(workspace);
+      this.showToast(`Trabajando en ${workspace.name}`);
+    } catch {
+      this.showToast('No se pudo cambiar de workspace');
+    }
+  }
 
   onActionTriggered(event: { row: string; action: string }): void {
     const workspace = this.workspaceStore.workspaces().find(w => w.id === event.row);
