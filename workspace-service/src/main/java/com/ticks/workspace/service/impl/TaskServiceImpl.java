@@ -1,11 +1,13 @@
 package com.ticks.workspace.service.impl;
 
 import com.ticks.workspace.dto.request.CreateTaskRequestDto;
+import com.ticks.workspace.dto.request.UpdateTaskRequestDto;
 import com.ticks.workspace.dto.response.TaskAssigneeDto;
 import com.ticks.workspace.dto.response.TaskResponseDto;
 import com.ticks.workspace.entity.TaskAssigneeEntity;
 import com.ticks.workspace.entity.TaskEntity;
 import com.ticks.workspace.entity.WorkspaceEntity;
+import com.ticks.workspace.enums.TaskStatus;
 import com.ticks.workspace.exception.ForbiddenException;
 import com.ticks.workspace.exception.NotFoundException;
 import com.ticks.workspace.gateway.authservice.AuthServiceClient;
@@ -19,9 +21,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 @Service
@@ -85,6 +90,119 @@ public class TaskServiceImpl implements TaskService {
         }
 
         return buildResponse(saved, userId);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<TaskResponseDto> findAll(UUID workspaceId, UUID userId) {
+        return findAll(workspaceId, userId, com.ticks.workspace.enums.TaskScope.ALL);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<TaskResponseDto> findAll(UUID workspaceId, UUID userId, com.ticks.workspace.enums.TaskScope scope) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.workspace.not_found"));
+        validateMemberAccess(workspace, userId);
+        List<TaskEntity> tasks = scope == com.ticks.workspace.enums.TaskScope.PARTICIPATING
+                ? taskRepository.findParticipatingByWorkspaceId(workspaceId, userId)
+                : taskRepository.findByWorkspaceId(workspaceId);
+        return tasks.stream()
+                .map(task -> buildResponse(task, task.getCreatedBy()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public TaskResponseDto findById(UUID workspaceId, UUID taskId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.workspace.not_found"));
+        validateMemberAccess(workspace, userId);
+        TaskEntity task = taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.task.not_found"));
+        return buildResponse(task, task.getCreatedBy());
+    }
+
+    @Transactional
+    @Override
+    public TaskResponseDto update(UpdateTaskRequestDto dto, UUID workspaceId, UUID taskId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.workspace.not_found"));
+        validateMemberAccess(workspace, userId);
+        TaskEntity task = taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.task.not_found"));
+        authorizeTaskEdit(task, userId);
+        applyFields(task, dto, workspaceId, userId);
+        TaskEntity saved = taskRepository.save(task);
+        return buildResponse(saved, saved.getCreatedBy());
+    }
+
+    private void authorizeTaskEdit(TaskEntity task, UUID userId) {
+        boolean isCreator = task.getCreatedBy().equals(userId);
+        boolean isAssignee = task.getAssignees().stream().anyMatch(a -> a.getUserId().equals(userId));
+        if (!isCreator && !isAssignee) {
+            throw new ForbiddenException("error.task.edit_forbidden");
+        }
+    }
+
+    private void applyFields(TaskEntity task, UpdateTaskRequestDto dto, UUID workspaceId, UUID userId) {
+        if (dto.title() != null) {
+            task.updateTitle(dto.title());
+        }
+        if (dto.description() != null) {
+            task.updateDescription(dto.description());
+        }
+        if (dto.status() != null) {
+            if (dto.status() == TaskStatus.DONE) {
+                task.markCompleted();
+            } else {
+                task.changeStatus(dto.status());
+            }
+        }
+        if (dto.priority() != null) {
+            task.changePriority(dto.priority());
+        }
+        if (dto.dueDate() != null) {
+            task.scheduleDueDate(dto.dueDate());
+        }
+        if (dto.channelId() != null) {
+            task.updateChannelId(dto.channelId());
+        }
+        if (dto.messageId() != null) {
+            task.updateMessageId(dto.messageId());
+        }
+        if (dto.assigneeIds() != null) {
+            syncAssignees(task, new HashSet<>(dto.assigneeIds()), workspaceId, userId);
+        }
+    }
+
+    private void syncAssignees(TaskEntity task, Set<UUID> newIds, UUID workspaceId, UUID userId) {
+        Set<UUID> existingIds = task.getAssignees().stream()
+                .map(TaskAssigneeEntity::getUserId)
+                .collect(Collectors.toSet());
+        task.getAssignees().removeIf(a -> !newIds.contains(a.getUserId()));
+        for (UUID assigneeId : newIds) {
+            if (!existingIds.contains(assigneeId)) {
+                TaskAssigneeEntity assignee = new TaskAssigneeEntity(task, assigneeId);
+                task.addAssignee(assignee);
+                workspaceEventPublisher.publishTaskAssigned(workspaceId, task.getId(), assigneeId, userId, task.getTitle());
+            }
+        }
+    }
+
+    @Transactional
+    @Override
+    public void delete(UUID workspaceId, UUID taskId, UUID userId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.workspace.not_found"));
+        validateMemberAccess(workspace, userId);
+        TaskEntity task = taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.task.not_found"));
+        if (!task.getCreatedBy().equals(userId)) {
+            throw new ForbiddenException("error.task.delete_forbidden");
+        }
+        task.delete();
+        taskRepository.save(task);
     }
 
     private TaskResponseDto buildResponse(TaskEntity task, UUID creatorUserId) {

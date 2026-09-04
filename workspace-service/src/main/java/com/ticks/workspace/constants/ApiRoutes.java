@@ -12,9 +12,11 @@ public final class ApiRoutes {
     public static final String WORKSPACE_JOIN = "/join/{code}";
     public static final String WORKSPACE_INVITE_CODE = "/{workspaceId}/invite-code";
     public static final String WORKSPACE_MEMBERS = "/{id}/members";
+    public static final String WORKSPACE_MEMBERS_SEARCH = "/{id}/members/search";
     public static final String WORKSPACE_MEMBER_BY_ID = "/{id}/members/{userId}";
     public static final String WORKSPACE_MEMBER_ROLE = "/{id}/members/{userId}/role";
     public static final String WORKSPACE_MEMBER_REACTIVATE = "/{id}/members/{userId}/reactivate";
     public static final String INTERNAL_WORKSPACE_MEMBER_ROLE = "/workspaces/{workspaceId}/members/{userId}/role";
     public static final String TASKS = "/{workspaceId}/tasks";
+    public static final String TASK_BY_ID = "/{workspaceId}/tasks/{taskId}";
 }
