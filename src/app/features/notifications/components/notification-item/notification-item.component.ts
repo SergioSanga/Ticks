@@ -26,6 +26,7 @@ export class NotificationItemComponent {
       [NotificationType.TaskUpdate]: 'actualizó',
       [NotificationType.Dm]: 'te envió un mensaje',
       [NotificationType.ChannelInvite]: 'te invitó a',
+      [NotificationType.Profile]: 'actualizó tu perfil',
     };
     return labels[type] ?? '';
   }

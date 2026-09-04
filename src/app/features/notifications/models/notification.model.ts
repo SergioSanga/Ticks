@@ -8,6 +8,7 @@ export enum NotificationType {
   TaskUpdate = 'task_update',
   Dm = 'dm',
   ChannelInvite = 'channel_invite',
+  Profile = 'profile',
 }
 
 export enum NotificationFilter {
@@ -39,6 +40,7 @@ export interface Notification {
   readonly linkId?: string;
   readonly conversationId?: string;
   readonly title: string;
+  readonly titleKey?: string;
   readonly message?: string;
   readonly createdAt: string;
   readonly read: boolean;
@@ -57,7 +59,14 @@ export interface NotificationCounts {
   readonly tasks: number;
 }
 
-export type BackendNotificationType = 'MESSAGE' | 'MENTION' | 'TASK' | 'EVENT' | 'DM' | 'REACTION';
+export type BackendNotificationType =
+  | 'MESSAGE'
+  | 'MENTION'
+  | 'TASK'
+  | 'EVENT'
+  | 'DM'
+  | 'REACTION'
+  | 'PROFILE';
 
 export type BackendLinkType = 'MESSAGE' | 'TASK' | 'EVENT' | 'CHANNEL';
 
@@ -68,6 +77,7 @@ export interface BackendNotificationDto {
   readonly type: BackendNotificationType;
   readonly title: string;
   readonly message: string | null;
+  readonly titleKey: string | null;
   readonly linkType: BackendLinkType | null;
   readonly linkId: string | null;
   readonly conversationId: string | null;
@@ -127,6 +137,7 @@ export function mapBackendNotification(dto: BackendNotificationDto): Notificatio
     linkId: dto.linkId ?? undefined,
     conversationId: dto.conversationId ?? undefined,
     title: dto.title,
+    titleKey: dto.titleKey ?? undefined,
     message: dto.message ?? undefined,
     createdAt: dto.createdAt,
     read: dto.read,
@@ -147,6 +158,8 @@ function mapBackendType(type: BackendNotificationType): NotificationType {
       return NotificationType.ChannelInvite;
     case 'MESSAGE':
       return NotificationType.Reply;
+    case 'PROFILE':
+      return NotificationType.Profile;
     default:
       return NotificationType.Mention;
   }
