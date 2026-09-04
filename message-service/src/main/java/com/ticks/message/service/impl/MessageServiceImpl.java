@@ -255,7 +255,7 @@ public class MessageServiceImpl implements MessageService {
 		return new MessageResponseDto(
 			dto.id(), dto.conversationId(), dto.workspaceId(), dto.userId(), dto.parentId(),
 			dto.content(), dto.messageType(), dto.edited(), dto.pinned(), dto.contentDeleted(),
-			dto.createdAt(), dto.updatedAt(), replyCount, dto.files(), dto.conversationType());
+			dto.createdAt(), dto.updatedAt(), replyCount, dto.files(), dto.conversationType(), dto.reactions());
 	}
 
 	private void attachFiles(MessageEntity message, UUID workspaceId, List<UUID> fileItemIds) {

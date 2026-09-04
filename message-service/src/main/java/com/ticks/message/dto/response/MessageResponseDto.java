@@ -52,5 +52,28 @@ public record MessageResponseDto(
     List<MessageFileResponseDto> files,
 
     @Schema(description = "Type of conversation this message belongs to")
-    ConversationTypeEnum conversationType
-) {}
+    ConversationTypeEnum conversationType,
+
+    @Schema(description = "Reactions aggregated by emoji")
+    List<ReactionAggregateDto> reactions
+) {
+    public MessageResponseDto(
+        UUID id,
+        UUID conversationId,
+        UUID workspaceId,
+        UUID userId,
+        UUID parentId,
+        String content,
+        MessageTypeEnum messageType,
+        Boolean edited,
+        Boolean pinned,
+        Boolean contentDeleted,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt,
+        Long replyCount,
+        List<MessageFileResponseDto> files,
+        ConversationTypeEnum conversationType
+    ) {
+        this(id, conversationId, workspaceId, userId, parentId, content, messageType, edited, pinned, contentDeleted, createdAt, updatedAt, replyCount, files, conversationType, null);
+    }
+}
