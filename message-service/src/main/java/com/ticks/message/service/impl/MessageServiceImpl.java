@@ -145,6 +145,8 @@ public class MessageServiceImpl implements MessageService {
 
 		MessageEntity saved = messageRepository.save(message);
 
+		workspaceServiceClient.clearTasksByMessage(messageId);
+
 		return withReplyCount(messageMapper.toResponse(saved), replyCountFor(saved));
 	}
 

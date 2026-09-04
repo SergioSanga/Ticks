@@ -21,4 +21,13 @@ public class WorkspaceServiceClientImpl implements WorkspaceServiceClient {
         log.debug("Fetching workspace member role for user {} in workspace {}", userId, workspaceId);
         return feignClient.getMemberRole(workspaceId, userId).role();
     }
+
+    @Override
+    public void clearTasksByMessage(UUID messageId) {
+        try {
+            feignClient.clearTasksByMessage(messageId);
+        } catch (Exception e) {
+            log.warn("Failed to clear tasks for message {}", messageId, e);
+        }
+    }
 }
