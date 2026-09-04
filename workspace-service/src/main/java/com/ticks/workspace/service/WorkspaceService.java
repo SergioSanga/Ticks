@@ -23,6 +23,7 @@ public interface WorkspaceService {
     String regenerateInviteCode(UUID workspaceId, UUID userId);
 
     List<WorkspaceMemberResponseDto> findMembers(UUID workspaceId, UUID userId);
+    List<WorkspaceMemberResponseDto> searchMembers(UUID workspaceId, UUID userId, String query, int limit);
     void removeMember(UUID workspaceId, UUID targetUserId, UUID userId);
 
     WorkspaceMemberRoleResponseDto getMemberRole(UUID workspaceId, UUID userId);

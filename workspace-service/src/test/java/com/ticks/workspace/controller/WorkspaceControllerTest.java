@@ -21,6 +21,7 @@ import com.ticks.workspace.command.workspace.ListWorkspaceMembersCommand;
 import com.ticks.workspace.command.workspace.ReactivateMemberCommand;
 import com.ticks.workspace.command.workspace.RegenerateInviteCodeCommand;
 import com.ticks.workspace.command.workspace.RemoveMemberCommand;
+import com.ticks.workspace.command.workspace.SearchWorkspaceMembersCommand;
 import com.ticks.workspace.command.workspace.UpdateMemberRoleCommand;
 import com.ticks.workspace.command.workspace.UpdateWorkspaceCommand;
 import com.ticks.workspace.constants.SecurityConstants;
@@ -80,6 +81,9 @@ class WorkspaceControllerTest {
     private ListWorkspaceMembersCommand listWorkspaceMembersCommand;
 
     @Mock
+    private SearchWorkspaceMembersCommand searchWorkspaceMembersCommand;
+
+    @Mock
     private RemoveMemberCommand removeMemberCommand;
 
     @Mock
@@ -96,7 +100,7 @@ class WorkspaceControllerTest {
                 createWorkspaceCommand, findAllWorkspacesCommand, findWorkspaceByIdCommand,
                 updateWorkspaceCommand, deleteWorkspaceCommand, findByInviteCodeCommand,
                 joinWorkspaceCommand, regenerateInviteCodeCommand, listWorkspaceMembersCommand,
-                removeMemberCommand, updateMemberRoleCommand, reactivateMemberCommand
+                searchWorkspaceMembersCommand, removeMemberCommand, updateMemberRoleCommand, reactivateMemberCommand
         );
     }
 
