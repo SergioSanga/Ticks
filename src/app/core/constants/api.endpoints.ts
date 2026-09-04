@@ -43,6 +43,7 @@ export const API_ENDPOINTS = {
     BLOCK_BY_USER: '/blocks/{userId}',
     MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
     THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
+    REACTIONS: '/conversations/{conversationId}/messages/{messageId}/reactions',
   },
   NOTIFICATIONS: {
     ROOT: '/notifications',

@@ -8,6 +8,7 @@ import {
   ConversationResponseDto,
   MessageResponseDto,
   MessageType,
+  ReactionAggregateDto,
   WorkspaceMemberDto,
 } from '../models/message-dto.model';
 
@@ -32,6 +33,16 @@ export class MessageService {
       API_ENDPOINTS.CONVERSATIONS.THREAD_FOLLOW.replace('{conversationId}', conversationId).replace(
         '{threadId}',
         threadId
+      )
+    );
+  }
+
+  private buildReactionsUrl(conversationId: string, messageId: string): string {
+    return (
+      this.baseUrl +
+      API_ENDPOINTS.CONVERSATIONS.REACTIONS.replace('{conversationId}', conversationId).replace(
+        '{messageId}',
+        messageId
       )
     );
   }
@@ -207,5 +218,41 @@ export class MessageService {
     return this.http.get<{ following: boolean }>(this.buildFollowUrl(conversationId, threadId), {
       headers: this.buildHeaders(workspaceId),
     });
+  }
+
+  addReaction(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string,
+    emoji: string
+  ): Observable<ReactionAggregateDto> {
+    return this.http.post<ReactionAggregateDto>(
+      this.buildReactionsUrl(conversationId, messageId),
+      { emoji },
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  removeReaction(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string,
+    emoji: string
+  ): Observable<void> {
+    const url = `${this.buildReactionsUrl(conversationId, messageId)}/${encodeURIComponent(emoji)}`;
+    return this.http.delete<void>(url, { headers: this.buildHeaders(workspaceId) });
+  }
+
+  listReactions(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<ReactionAggregateDto[]> {
+    return this.http.get<ReactionAggregateDto[]>(
+      this.buildReactionsUrl(conversationId, messageId),
+      {
+        headers: this.buildHeaders(workspaceId),
+      }
+    );
   }
 }

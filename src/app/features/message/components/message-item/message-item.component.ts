@@ -12,12 +12,14 @@ import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
 import { formatFullTimestamp } from '../../utils/message.mapper';
 import { MessageStore } from '../../store/message.store';
+import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
+import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
 
 @Component({
   selector: 'app-message-item',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent],
+  imports: [AvatarComponent, ReactionPickerComponent],
   templateUrl: './message-item.component.html',
   styleUrl: './message-item.component.scss',
   host: {
@@ -34,9 +36,12 @@ export class MessageItemComponent {
   readonly threadOpen = output<ChatMessage>();
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
+  readonly reactionToggled = output<{ messageId: string; emoji: string }>();
 
   protected readonly editing = signal(false);
   protected readonly draftText = signal('');
+  protected readonly showPicker = signal(false);
+  protected readonly reactionSections = REACTION_SECTIONS;
 
   private readonly messageStore = inject(MessageStore, { optional: true });
 
@@ -82,5 +87,21 @@ export class MessageItemComponent {
     if (!value) return;
     this.editRequested.emit({ messageId: this.message().id, content: value });
     this.editing.set(false);
+  }
+
+  protected togglePicker(): void {
+    this.showPicker.update(v => !v);
+  }
+
+  protected onToggleReaction(emoji: string): void {
+    this.reactionToggled.emit({ messageId: this.message().id, emoji });
+    if (this.messageStore) {
+      void this.messageStore.toggleReaction(this.message().id, emoji);
+    }
+  }
+
+  protected onPick(emoji: string): void {
+    this.showPicker.set(false);
+    this.onToggleReaction(emoji);
   }
 }

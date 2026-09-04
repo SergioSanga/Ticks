@@ -69,6 +69,7 @@ export const toChatMessage = (
   threadCount: dto.replyCount > 0 ? dto.replyCount : undefined,
   grouped: false,
   isFollowing: dto.following,
+  reactions: dto.reactions?.map(r => ({ emoji: r.emoji, count: r.count, reacted: r.reacted })),
 });
 
 export type MessageFlat = ChatMessage & { readonly createdAt: string };
@@ -135,7 +136,12 @@ export const formatFullTimestamp = (iso: string): string => {
   });
 };
 
-export type RealtimeMessageType = 'MESSAGE_CREATED' | 'MESSAGE_UPDATED' | 'MESSAGE_DELETED';
+export type RealtimeMessageType =
+  | 'MESSAGE_CREATED'
+  | 'MESSAGE_UPDATED'
+  | 'MESSAGE_DELETED'
+  | 'REACTION_ADDED'
+  | 'REACTION_REMOVED';
 
 export interface RealtimeMessageEvent {
   readonly type: RealtimeMessageType;

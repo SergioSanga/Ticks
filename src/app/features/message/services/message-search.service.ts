@@ -59,8 +59,11 @@ export class MessageSearchService {
       .set('page', String(params.page))
       .set('size', String(params.size));
 
-    if (params.query.trim().length > 0) {
-      httpParams = httpParams.set('query', params.query.trim());
+    {
+      const trimmed = params.query.trim();
+      if (trimmed.length > 0) {
+        httpParams = httpParams.set('q', trimmed).set('query', trimmed);
+      }
     }
 
     if (params.author === 'me') {
