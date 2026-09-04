@@ -8,18 +8,19 @@ import {
   signal,
 } from '@angular/core';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
+import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
+import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
 import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
 import { formatFullTimestamp } from '../../utils/message.mapper';
 import { MessageStore } from '../../store/message.store';
-import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
-import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
+import { TaskCodePipe } from '../../../../shared/pipes/task-code.pipe';
 
 @Component({
   selector: 'app-message-item',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent, ReactionPickerComponent],
+  imports: [AvatarComponent, ReactionPickerComponent, TaskCodePipe],
   templateUrl: './message-item.component.html',
   styleUrl: './message-item.component.scss',
   host: {
@@ -37,6 +38,10 @@ export class MessageItemComponent {
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
   readonly reactionToggled = output<{ messageId: string; emoji: string }>();
+  readonly createTask = output<ChatMessage>();
+  readonly hasTask = input(false);
+  readonly linkedTask = input<import('../../../tasks/models/task.model').Task | null>(null);
+  readonly openTask = output<import('../../../tasks/models/task.model').Task>();
 
   protected readonly editing = signal(false);
   protected readonly draftText = signal('');

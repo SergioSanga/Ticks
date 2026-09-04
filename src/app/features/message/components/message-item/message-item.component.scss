@@ -226,6 +226,21 @@
   &__reaction-count {
     font-variant-numeric: tabular-nums;
   }
+
+  &__task-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--syn-pulse-line);
+    background: var(--syn-pulse-soft);
+    color: var(--syn-pulse-strong);
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
 }
 
 :host(.message--self) .message__bubble {

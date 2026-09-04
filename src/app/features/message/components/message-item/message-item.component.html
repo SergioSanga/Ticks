@@ -130,10 +130,28 @@
               </button>
             </li>
           }
+          <li>
+            <button
+              type="button"
+              class="message__action"
+              aria-label="Crear tarea"
+              title="Crear tarea"
+              (click)="createTask.emit(message()); $event.stopPropagation()"
+            >
+              <i class="syn-icon-plus" aria-hidden="true"></i>
+            </button>
+          </li>
         </menu>
       }
     }
   </section>
+
+  @if (hasTask()) {
+    <button type="button" class="message__task-badge" (click)="openTask.emit(linkedTask()!); $event.stopPropagation()">
+      <i class="syn-icon-tasks" aria-hidden="true"></i>
+      <span>{{ (linkedTask()?.code ?? 'Tarea') | taskCode }}</span>
+    </button>
+  }
 
   <section class="message__reactions" aria-label="Reacciones">
     <ol class="message__reactions-list">

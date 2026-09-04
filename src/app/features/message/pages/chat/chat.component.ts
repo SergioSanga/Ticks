@@ -27,6 +27,11 @@ import { ChannelDetailsPanelComponent } from '../../../channels/components/chann
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
+import { TaskModalComponent } from '../../../tasks/components/task-modal/task-modal.component';
+import { TaskDetailAsideComponent } from '../../../tasks/components/task-detail-aside/task-detail-aside.component';
+import { TasksStore } from '../../../tasks/store/tasks.store';
+import type { CreateTaskDto } from '../../../tasks/services/tasks.service';
+import type { Task } from '../../../tasks/models/task.model';
 import { ChannelsService, WorkspaceMemberDto } from '../../../channels/services/channels.service';
 import { ChannelMemberDetail } from '../../../channels/models/channel.model';
 import { resolveChannelMembers } from '../../../channels/utils/member-resolver';
@@ -63,6 +68,8 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
     ButtonComponent,
     ModalComponent,
     ToastComponent,
+    TaskModalComponent,
+    TaskDetailAsideComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
@@ -100,6 +107,27 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly deleteModalOpen = signal(false);
   protected readonly deleteModalLoading = signal(false);
   protected readonly deleteModalError = signal<string | null>(null);
+
+  protected readonly taskModalOpen = signal(false);
+  protected readonly taskModalMode = signal<'create' | 'edit'>('create');
+  protected readonly taskModalTask = signal<Task | null>(null);
+  protected readonly taskModalChannelId = signal<string | null>(null);
+  protected readonly taskModalMessageId = signal<string | null>(null);
+  protected readonly taskModalInitialTitle = signal<string | null>(null);
+  protected readonly taskModalInitialChannelName = signal<string | null>(null);
+  protected readonly taskModalMessageAuthorId = signal<string | null>(null);
+  private readonly tasksStore = inject(TasksStore);
+  protected readonly tasksStoreRef = this.tasksStore;
+  protected readonly taskDetailOpen = signal(false);
+  protected readonly taskDetailTask = signal<Task | null>(null);
+
+  protected readonly taskByMessageId = computed(() => {
+    const map = new Map<string, Task>();
+    for (const t of this.tasksStore.tasks()) {
+      if (t.messageId) map.set(t.messageId, t);
+    }
+    return map;
+  });
 
   protected readonly toastVisible = signal(false);
   protected readonly toastMessage = signal('');
@@ -157,6 +185,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
     await this.store.loadChannels();
     await this.store.loadDirectMessages();
+    void this.tasksStore.loadTasks('ALL');
 
     this.queryParamSub = this.route.queryParamMap.subscribe(params => {
       void this.handleQueryParams(params);
@@ -384,8 +413,9 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.showToast('Has salido del canal');
       void this.store.loadChannels();
     } catch (error) {
-      this.leaveModalLoading.set(false);
       this.leaveModalError.set(toErrorMessage(error));
+    } finally {
+      this.leaveModalLoading.set(false);
     }
   }
 
@@ -402,8 +432,9 @@ export class ChatComponent implements OnInit, OnDestroy {
       this.showToast('Canal eliminado');
       void this.store.loadChannels();
     } catch (error) {
-      this.deleteModalLoading.set(false);
       this.deleteModalError.set(toErrorMessage(error));
+    } finally {
+      this.deleteModalLoading.set(false);
     }
   }
 
@@ -420,11 +451,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       userId: m.userId,
       name: m.name,
       username: m.username,
-      initials: m.name
-        .split(' ')
-        .map(p => p.charAt(0).toUpperCase())
-        .slice(0, 2)
-        .join(''),
+      initials: TextUtils.initialsOf(m.name),
       color: assignColor(m.userId),
     }));
   });
@@ -480,11 +507,7 @@ export class ChatComponent implements OnInit, OnDestroy {
       userId: m.userId,
       name: m.name,
       username: m.username,
-      initials: m.name
-        .split(' ')
-        .map(p => p.charAt(0).toUpperCase())
-        .slice(0, 2)
-        .join(''),
+      initials: TextUtils.initialsOf(m.name),
       color: assignColor(m.userId),
     }));
   });
@@ -574,6 +597,79 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected openProfile(): void {
     void this.router.navigate([FULL_ROUTES.PROFILE]);
+  }
+
+  protected onCreateTaskFromMessage(message: ChatMessage): void {
+    this.taskModalMode.set('create');
+    this.taskModalTask.set(null);
+    this.taskModalChannelId.set(this.store.activeChannelId());
+    this.taskModalMessageId.set(message.id);
+    this.taskModalInitialTitle.set(message.body.trim().slice(0, 255));
+    this.taskModalInitialChannelName.set(this.store.activeChannelName() || this.store.activeChannel()?.name || null);
+    this.taskModalMessageAuthorId.set(message.author.userId ?? null);
+    this.taskModalOpen.set(true);
+  }
+
+  protected onEditTaskFromDetail(task: Task): void {
+    this.taskDetailOpen.set(false);
+    this.taskModalMode.set('edit');
+    this.taskModalTask.set(task);
+    this.taskModalChannelId.set(task.channelId ?? null);
+    this.taskModalMessageId.set(task.messageId ?? null);
+    this.taskModalInitialTitle.set(null);
+    this.taskModalInitialChannelName.set(null);
+    this.taskModalMessageAuthorId.set(null);
+    this.taskModalOpen.set(true);
+  }
+
+  protected closeTaskModal(): void {
+    this.taskModalOpen.set(false);
+    this.taskModalChannelId.set(null);
+    this.taskModalMessageId.set(null);
+    this.taskModalInitialTitle.set(null);
+    this.taskModalInitialChannelName.set(null);
+    this.taskModalMessageAuthorId.set(null);
+    this.taskModalTask.set(null);
+  }
+
+  protected async onConfirmTaskFromMessage(dto: CreateTaskDto | import('../../../tasks/services/tasks.service').UpdateTaskDto): Promise<void> {
+    if (this.taskModalMode() === 'edit' && this.taskModalTask()) {
+      const task = this.taskModalTask()!;
+      const ok = await this.tasksStore.updateTask(task.id, dto as import('../../../tasks/services/tasks.service').UpdateTaskDto);
+      if (ok) {
+        this.closeTaskModal();
+        this.showToast('Tarea actualizada');
+      } else {
+        this.showToast(this.tasksStore.error() ?? 'No se pudo actualizar la tarea');
+      }
+      return;
+    }
+    const rawAssignees = (dto as CreateTaskDto).assigneeIds;
+    const fallbackAssignee = this.taskModalMessageAuthorId();
+    const assigneeIds =
+      rawAssignees && rawAssignees.length > 0 ? rawAssignees : fallbackAssignee ? [fallbackAssignee] : [];
+    const merged: CreateTaskDto = {
+      ...(dto as CreateTaskDto),
+      assigneeIds,
+      channelId: (dto as CreateTaskDto).channelId ?? this.taskModalChannelId(),
+      messageId: (dto as CreateTaskDto).messageId ?? this.taskModalMessageId(),
+    };
+    const ok = await this.tasksStore.createTask(merged);
+    if (ok) {
+      this.closeTaskModal();
+      this.showToast('Tarea creada');
+    } else {
+      this.showToast(this.tasksStore.error() ?? 'No se pudo crear la tarea');
+    }
+  }
+
+  protected onOpenTaskDetail(task: Task): void {
+    this.taskDetailTask.set(task);
+    this.taskDetailOpen.set(true);
+  }
+
+  protected onCloseTaskDetail(): void {
+    this.taskDetailOpen.set(false);
   }
 
   private showToast(message: string): void {
