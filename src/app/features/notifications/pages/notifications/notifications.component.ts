@@ -1,7 +1,11 @@
 import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { NotificationFilter } from '../../models/notification.model';
+import {
+  Notification,
+  NotificationFilter,
+  NotificationType,
+} from '../../models/notification.model';
 import { NotificationsStore } from '../../store/notifications.store';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { BannerComponent } from '../../../../shared/components/banner/banner.component';
@@ -83,8 +87,41 @@ export class NotificationsComponent implements OnInit {
     void this.store.markAllRead();
   }
 
-  onMarkRead(id: string): void {
-    void this.store.markAsRead(id);
+  onViewNotification(notification: Notification): void {
+    if (!notification.read) {
+      void this.store.markAsRead(notification.id);
+    }
+
+    if (
+      notification.type === NotificationType.Task ||
+      notification.type === NotificationType.TaskUpdate
+    ) {
+      void this.router.navigate([FULL_ROUTES.TASKS]);
+      return;
+    }
+
+    if (notification.type === NotificationType.Dm && notification.conversationId) {
+      const queryParams: Record<string, string> = {
+        conversationId: notification.conversationId,
+      };
+      if (notification.linkId) {
+        queryParams['messageId'] = notification.linkId;
+      }
+      void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams });
+      return;
+    }
+
+    const channelId = notification.channel ?? notification.conversationId;
+    if (channelId) {
+      const queryParams: Record<string, string> = { channelId };
+      if (notification.linkType === 'MESSAGE' && notification.linkId) {
+        queryParams['messageId'] = notification.linkId;
+      }
+      void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams });
+      return;
+    }
+
+    void this.router.navigate([FULL_ROUTES.MESSAGES]);
   }
 
   emptyTitle(): string {

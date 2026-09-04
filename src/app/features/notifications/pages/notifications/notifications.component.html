@@ -43,7 +43,7 @@
         <app-notifications-empty [title]="emptyTitle()" [desc]="emptyDesc()" />
       } @else {
         @for (group of items(); track group.id) {
-          <app-notification-group [group]="group" />
+          <app-notification-group [group]="group" (view)="onViewNotification($event)" />
         }
       }
     </div>

@@ -35,6 +35,9 @@ export interface Notification {
   readonly user: NotificationUser;
   readonly actorUserId?: string;
   readonly channel?: string;
+  readonly linkType?: BackendLinkType;
+  readonly linkId?: string;
+  readonly conversationId?: string;
   readonly title: string;
   readonly message?: string;
   readonly createdAt: string;
@@ -67,6 +70,7 @@ export interface BackendNotificationDto {
   readonly message: string | null;
   readonly linkType: BackendLinkType | null;
   readonly linkId: string | null;
+  readonly conversationId: string | null;
   readonly actorUserId: string | null;
   readonly read: boolean;
   readonly readAt: string | null;
@@ -119,6 +123,9 @@ export function mapBackendNotification(dto: BackendNotificationDto): Notificatio
     user,
     actorUserId: dto.actorUserId ?? undefined,
     channel: dto.linkType === 'CHANNEL' ? (dto.linkId ?? undefined) : undefined,
+    linkType: dto.linkType ?? undefined,
+    linkId: dto.linkId ?? undefined,
+    conversationId: dto.conversationId ?? undefined,
     title: dto.title,
     message: dto.message ?? undefined,
     createdAt: dto.createdAt,

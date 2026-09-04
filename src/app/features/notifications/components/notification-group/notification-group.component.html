@@ -2,7 +2,7 @@
   <h3 class="notifications__group-title">{{ group().label }}</h3>
   <div class="notifications__group-items">
     @for (notif of group().items; track notif.id) {
-      <app-notification-item [item]="notif" />
+      <app-notification-item [item]="notif" (view)="view.emit($event)" />
     }
   </div>
 </div>

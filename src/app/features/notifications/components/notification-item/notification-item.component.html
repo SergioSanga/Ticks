@@ -1,7 +1,12 @@
-<div class="notifications__item" [class.notifications__item--unread]="!item().read">
-  <div class="notifications__item-avatar">
-    {{ item().user.initials }}
-  </div>
+<div
+  class="notifications__item"
+  [class.notifications__item--unread]="!item().read"
+  role="button"
+  tabindex="0"
+  (click)="view.emit(item())"
+  (keyup.enter)="view.emit(item())"
+>
+  <app-avatar [initials]="item().user.initials" [color]="item().user.color" [size]="40" />
   <div class="notifications__item-content">
     <div class="notifications__item-header">
       @if (item().type === NotificationType.Mention) {
@@ -21,18 +26,5 @@
         <span class="notifications__item-dot"></span>
       }
     </div>
-  </div>
-  <div class="notifications__item-actions">
-    <button type="button" class="notifications__action-btn" aria-label="Ver">
-      <i class="syn-icon-arrow-right" aria-hidden="true"></i>
-    </button>
-    <button
-      type="button"
-      class="notifications__action-btn"
-      aria-label="Marcar como leído"
-      (click)="markRead.emit(item().id)"
-    >
-      <i class="syn-icon-check" aria-hidden="true"></i>
-    </button>
   </div>
 </div>

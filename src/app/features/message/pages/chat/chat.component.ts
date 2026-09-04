@@ -10,8 +10,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { Router, ActivatedRoute, ParamMap } from '@angular/router';
+import { firstValueFrom, Subscription } from 'rxjs';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { ChannelSidebarComponent } from '../../components/channel-sidebar/channel-sidebar.component';
 import { ChatHeaderComponent } from '../../components/chat-header/chat-header.component';
@@ -69,6 +69,7 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
 })
 export class ChatComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
   private readonly channelsService = inject(ChannelsService);
@@ -105,6 +106,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly showScrollDown = signal(false);
   private readonly injector = inject(Injector);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+  private queryParamSub: Subscription | null = null;
 
   protected readonly railItems = RAIL_ITEMS;
   protected readonly activeRail = RailDestination.Channels;
@@ -154,10 +156,34 @@ export class ChatComponent implements OnInit, OnDestroy {
       return;
     }
     await this.store.loadChannels();
-    void this.store.loadDirectMessages();
-    const firstJoined = this.store.channels().find(ch => ch.isJoined);
-    if (firstJoined) {
-      await this.store.selectChannel(firstJoined);
+    await this.store.loadDirectMessages();
+
+    this.queryParamSub = this.route.queryParamMap.subscribe(params => {
+      void this.handleQueryParams(params);
+    });
+  }
+
+  private async handleQueryParams(params: ParamMap): Promise<void> {
+    const channelId = params.get('channelId');
+    const conversationId = params.get('conversationId');
+    const messageId = params.get('messageId');
+
+    if (conversationId) {
+      await this.store.selectDirectMessage(conversationId);
+    } else if (channelId) {
+      const channel = this.store.channels().find(c => c.id === channelId);
+      if (channel) {
+        await this.store.selectChannel(channel);
+      }
+    } else {
+      const firstJoined = this.store.channels().find(ch => ch.isJoined);
+      if (firstJoined) {
+        await this.store.selectChannel(firstJoined);
+      }
+    }
+
+    if (messageId) {
+      void this.scrollToMessage(messageId);
     }
   }
 
@@ -559,6 +585,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.queryParamSub?.unsubscribe();
     this.store.disconnectRealtime();
   }
 }
