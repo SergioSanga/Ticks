@@ -47,8 +47,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.validation.ConstraintViolationException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -280,14 +283,37 @@ public class MessageController {
 	public ResponseEntity<Page<MessageResponseDto>> search(
 		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
 		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
-		@NotBlank @Size(min = 2, message = "{validation.message.search.query_too_short}") @RequestParam String query,
+		@RequestParam(value = "q", required = false) String q,
+		@RequestParam(value = "query", required = false) String query,
 		@RequestParam(required = false) LocalDate from,
 		@RequestParam(required = false) LocalDate to,
 		@RequestParam(required = false) String author,
 		@PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable
 	) {
+		String qValue = q != null ? q : query;
+		if (qValue == null || qValue.trim().length() < 2) {
+			throw new ConstraintViolationException("validation.message.search.query_too_short", java.util.Collections.emptySet());
+		}
+		String trimmed = qValue.trim();
 		UUID authorId = "me".equalsIgnoreCase(author) ? userId : null;
+		Pageable relevancePageable = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
 		return ResponseEntity.ok(searchMessagesCommand.execute(
-			new SearchMessagesInput(conversationId, userId, query, from, to, authorId, pageable)));
+			new SearchMessagesInput(conversationId, userId, trimmed, from, to, authorId, relevancePageable)));
+	}
+
+	/**
+	 * Overload for backward compatibility with legacy tests that call search with single query param.
+	 * Delegates to main search method with q=null.
+	 */
+	public ResponseEntity<Page<MessageResponseDto>> search(
+		UUID userId,
+		UUID conversationId,
+		String query,
+		LocalDate from,
+		LocalDate to,
+		String author,
+		Pageable pageable
+	) {
+		return search(userId, conversationId, null, query, from, to, author, pageable);
 	}
 }

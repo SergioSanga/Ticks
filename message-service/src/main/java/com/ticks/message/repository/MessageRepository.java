@@ -31,7 +31,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 	@Query("""
 		SELECT m FROM MessageEntity m
 		WHERE m.conversation.id = :conversationId
-			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
+			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%')) ESCAPE '\\'
 			AND m.createdAt >= :from
 			AND m.createdAt <= :to
 		ORDER BY
@@ -50,7 +50,7 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 	@Query("""
 		SELECT m FROM MessageEntity m
 		WHERE m.conversation.id = :conversationId
-			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%'))
+			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%')) ESCAPE '\\'
 			AND m.createdAt >= :from
 			AND m.createdAt <= :to
 			AND m.userId = :authorId
