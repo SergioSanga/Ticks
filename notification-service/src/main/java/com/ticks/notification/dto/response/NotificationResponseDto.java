@@ -27,6 +27,9 @@ public record NotificationResponseDto(
         @Schema(description = "Notification message body")
         String message,
 
+        @Schema(description = "Message key used to localize the title at read time", nullable = true)
+        String titleKey,
+
         @Schema(description = "Related entity type")
         LinkTypeEnum linkType,
 
@@ -66,6 +69,6 @@ public record NotificationResponseDto(
             LocalDateTime createdAt,
             LocalDateTime updatedAt
     ) {
-        this(id, userId, workspaceId, type, title, message, linkType, linkId, null, null, read, readAt, createdAt, updatedAt);
+        this(id, userId, workspaceId, type, title, message, null, linkType, linkId, null, null, read, readAt, createdAt, updatedAt);
     }
 }

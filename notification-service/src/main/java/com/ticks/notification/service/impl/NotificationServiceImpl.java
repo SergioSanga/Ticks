@@ -149,6 +149,7 @@ public class NotificationServiceImpl implements NotificationService {
                 dto.type(),
                 resolve(notification.getTitleKey(), notification.getTitleArgs(), dto.title()),
                 resolve(notification.getMessageKey(), notification.getMessageArgs(), dto.message()),
+                notification.getTitleKey(),
                 dto.linkType(),
                 dto.linkId(),
                 dto.actorUserId(),

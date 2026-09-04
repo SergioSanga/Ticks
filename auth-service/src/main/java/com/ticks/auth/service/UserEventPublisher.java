@@ -21,12 +21,12 @@ public class UserEventPublisher {
     }
 
     public void publishRegistered(UserResponse user) {
-        publish(user, KafkaTopics.USER_REGISTERED, "Welcome to Ticks", "Your account is ready.",
+        publish(user, KafkaTopics.USER_REGISTERED, "EVENT", "Welcome to Ticks", "Your account is ready.",
                 "notification.welcome.title", "notification.welcome.message");
     }
 
     public void publishUpdated(UserResponse user) {
-        publish(user, KafkaTopics.USER_UPDATED, "Profile updated", "Your account information was updated.",
+        publish(user, KafkaTopics.USER_UPDATED, "PROFILE", "Profile updated", "Your account information was updated.",
                 "notification.profileUpdated.title", "notification.profileUpdated.message");
     }
 
@@ -53,14 +53,14 @@ public class UserEventPublisher {
         send(userId.toString(), event);
     }
 
-    private void publish(UserResponse user, String eventType, String title, String message, String titleKey, String messageKey) {
+    private void publish(UserResponse user, String eventType, String notificationType, String title, String message, String titleKey, String messageKey) {
         NotificationEvent event = new NotificationEvent(
                 UUID.randomUUID().toString(),
                 eventType,
                 user.id(),
                 user.id(),
                 null,
-                "EVENT",
+                notificationType,
                 title,
                 message,
                 null,
