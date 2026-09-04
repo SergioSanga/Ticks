@@ -1,0 +1,157 @@
+@if (open()) {
+  <div class="task-modal" role="presentation" (click)="closed.emit()">
+    <section
+      class="task-modal__dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="title()"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="task-modal__header">
+        <h2 class="task-modal__title">{{ title() }}</h2>
+        <button class="task-modal__close" type="button" aria-label="Cerrar" (click)="closed.emit()">
+          <span aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <div class="task-modal__body">
+        <label class="task-modal__field">
+          <span class="task-modal__label">Codigo</span>
+          <input
+            class="task-modal__input"
+            placeholder="Ej. SYN-128"
+            maxlength="20"
+            [value]="codeValue()"
+            (input)="codeValue.set($any($event.target).value)"
+          />
+        </label>
+
+        <label class="task-modal__field">
+          <span class="task-modal__label">Titulo</span>
+          <input
+            class="task-modal__input"
+            placeholder="Ej. Preparar handoff de analítica"
+            [value]="titleValue()"
+            (input)="titleValue.set($any($event.target).value)"
+          />
+        </label>
+
+        <label class="task-modal__field">
+          <span class="task-modal__label">Descripcion</span>
+          <textarea
+            class="task-modal__textarea"
+            placeholder="Añade el resultado esperado"
+            rows="3"
+            [value]="descriptionValue()"
+            (input)="descriptionValue.set($any($event.target).value)"
+          ></textarea>
+        </label>
+
+        <div class="task-modal__row">
+          <label class="task-modal__field">
+            <span class="task-modal__label">Estado</span>
+            <span class="task-modal__select-wrap">
+              <select class="task-modal__select" [value]="statusValue()" (change)="statusValue.set($any($event.target).value)">
+                <option value="todo">Por hacer</option>
+                <option value="in_progress">En progreso</option>
+                <option value="done">Hecho</option>
+              </select>
+            </span>
+          </label>
+          <label class="task-modal__field">
+            <span class="task-modal__label">Prioridad</span>
+            <span class="task-modal__select-wrap">
+              <select class="task-modal__select" [value]="priorityValue()" (change)="priorityValue.set($any($event.target).value)">
+                <option value="low">Baja</option>
+                <option value="medium">Media</option>
+                <option value="high">Alta</option>
+              </select>
+            </span>
+          </label>
+        </div>
+
+        <div class="task-modal__row">
+          <label class="task-modal__field">
+            <span class="task-modal__label">Fecha entrega</span>
+            <input
+              class="task-modal__input"
+              type="date"
+              [value]="dueDateValue()"
+              (input)="dueDateValue.set($any($event.target).value)"
+            />
+          </label>
+          <label class="task-modal__field">
+            <span class="task-modal__label">Canal</span>
+            @if (isFromMessage()) {
+              <div class="task-modal__input task-modal__input--readonly">
+                @if (initialChannelName(); as name) {
+                  # {{ name }}
+                } @else {
+                  # {{ channelValue().slice(0, 8) }}
+                }
+              </div>
+            } @else {
+              <span class="task-modal__select-wrap">
+                <select class="task-modal__select" [value]="channelValue()" (change)="channelValue.set($any($event.target).value)">
+                  <option value="">Sin canal</option>
+                  @for (ch of availableChannels(); track ch.id) {
+                    <option [value]="ch.id"># {{ ch.name }}</option>
+                  }
+                  @if (channelValue() && !hasChannel(channelValue())) {
+                    <option [value]="channelValue()"># {{ channelValue().slice(0, 8) }}</option>
+                  }
+                </select>
+              </span>
+            }
+          </label>
+        </div>
+
+        <div class="task-modal__field">
+          <span class="task-modal__label">Responsables</span>
+          <div class="task-modal__assignees">
+            @for (a of selectedAssignees(); track a.id) {
+              <span class="task-modal__pill">
+                <span class="task-modal__pill-avatar">{{ a.initials }}</span>
+                {{ a.name }}
+                <button type="button" class="task-modal__pill-remove" aria-label="Quitar" (click)="removeAssignee(a.id)">×</button>
+              </span>
+            }
+            <div class="task-modal__assignee-search">
+              <input
+                class="task-modal__assignee-input"
+                placeholder="Buscar por nombre"
+                [value]="assigneeQuery()"
+                (input)="onAssigneeQueryChange($any($event.target).value)"
+              />
+            </div>
+          </div>
+          @if (assigneeOptions().length > 0) {
+            <div class="task-modal__assignee-options">
+              @for (m of assigneeOptions(); track m.userId) {
+                <button type="button" class="task-modal__assignee-option" (click)="selectAssignee(m)">
+                  <span class="task-modal__pill-avatar">{{ initials(m.name) }}</span>
+                  <span>{{ m.name }}</span>
+                  <span class="task-modal__assignee-username">{{ '@' + m.username }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <footer class="task-modal__footer">
+        <button class="task-modal__btn task-modal__btn--ghost" type="button" (click)="closed.emit()">
+          Cancelar
+        </button>
+        <button
+          class="task-modal__btn task-modal__btn--primary"
+          type="button"
+          [disabled]="!titleValue().trim() || codeValue().trim().length < 3 || codeValue().trim().length > 20"
+          (click)="onConfirm()"
+        >
+          {{ submitLabel() }}
+        </button>
+      </footer>
+    </section>
+  </div>
+}
