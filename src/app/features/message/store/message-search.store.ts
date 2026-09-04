@@ -17,6 +17,9 @@ import {
 
 const FALLBACK_SEARCH_ERROR = 'Ocurrió un error inesperado.';
 
+const MIN_QUERY_LENGTH = 2;
+const MIN_QUERY_ERROR = 'Mínimo 2 caracteres';
+
 const toSearchErrorMessage = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
     return error.error?.message ?? error.message ?? FALLBACK_SEARCH_ERROR;
@@ -55,7 +58,10 @@ export const MessageSearchStore = signalStore(
     return {
       hasResults: computed(() => store.results().length > 0),
       isEmpty: computed(
-        () => !store.isLoading() && store.query().trim().length > 0 && store.results().length === 0
+        () =>
+          !store.isLoading() &&
+          store.query().trim().length >= MIN_QUERY_LENGTH &&
+          store.results().length === 0
       ),
       activeChannelName: computed(() => messageStore.activeChannelName()),
     };
@@ -78,13 +84,24 @@ export const MessageSearchStore = signalStore(
           patchState(store, { error: 'No hay workspace ni conversación activa' });
           return false;
         }
-        if (store.query().trim().length === 0) {
+        const trimmed = store.query().trim();
+        if (trimmed.length === 0) {
           patchState(store, {
             results: [],
             totalElements: 0,
             hasNext: false,
             isLoading: false,
             error: null,
+          });
+          return false;
+        }
+        if (trimmed.length > 0 && trimmed.length < MIN_QUERY_LENGTH) {
+          patchState(store, {
+            results: [],
+            totalElements: 0,
+            hasNext: false,
+            isLoading: false,
+            error: MIN_QUERY_ERROR,
           });
           return false;
         }
@@ -129,8 +146,13 @@ export const MessageSearchStore = signalStore(
       return {
         setQuery(query: string): void {
           patchState(store, { query, results: [], totalElements: 0, hasNext: false, error: null });
-          if (query.trim().length === 0) {
+          const trimmed = query.trim();
+          if (trimmed.length === 0) {
             patchState(store, { isLoading: false });
+            return;
+          }
+          if (trimmed.length > 0 && trimmed.length < MIN_QUERY_LENGTH) {
+            patchState(store, { isLoading: false, error: MIN_QUERY_ERROR });
             return;
           }
           void runSearch(0);
@@ -142,7 +164,12 @@ export const MessageSearchStore = signalStore(
             return;
           }
           patchState(store, { author, results: [], totalElements: 0, hasNext: false, error: null });
-          if (store.query().trim().length === 0) {
+          const trimmed = store.query().trim();
+          if (trimmed.length === 0) {
+            return;
+          }
+          if (trimmed.length > 0 && trimmed.length < MIN_QUERY_LENGTH) {
+            patchState(store, { isLoading: false, error: MIN_QUERY_ERROR });
             return;
           }
           void runSearch(0);
@@ -150,10 +177,22 @@ export const MessageSearchStore = signalStore(
 
         toggleAuthor(): void {
           const next: MessageAuthorFilter = store.author() === 'me' ? 'all' : 'me';
-          patchState(store, { author: next, results: [], totalElements: 0, hasNext: false });
-          if (store.query().trim().length > 0) {
-            void runSearch(0);
+          patchState(store, {
+            author: next,
+            results: [],
+            totalElements: 0,
+            hasNext: false,
+            error: null,
+          });
+          const trimmed = store.query().trim();
+          if (trimmed.length === 0) {
+            return;
           }
+          if (trimmed.length > 0 && trimmed.length < MIN_QUERY_LENGTH) {
+            patchState(store, { isLoading: false, error: MIN_QUERY_ERROR });
+            return;
+          }
+          void runSearch(0);
         },
 
         clear(): void {
