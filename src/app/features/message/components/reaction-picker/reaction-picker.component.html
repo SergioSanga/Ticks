@@ -28,7 +28,7 @@
               <button
                 type="button"
                 class="syn-reaction-picker__emoji"
-                (click)="pick(emoji)"
+                (click)="$event.stopPropagation(); pick(emoji)"
                 [attr.aria-label]="'Reaccionar con ' + emoji"
               >
                 {{ emoji }}
