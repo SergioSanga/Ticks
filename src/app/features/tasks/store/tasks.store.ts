@@ -1,19 +1,27 @@
 import { computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { firstValueFrom } from 'rxjs';
 import { Task, TaskFilter, TaskPriority, TaskStatus } from '../models/task.model';
-import { TASKS_MOCK } from '../data/tasks.mock';
 import { AuthStore } from '../../auth/store/auth.store';
+import { WorkspaceStore } from '../../workspace/store/workspace.store';
+import { CreateTaskDto, TaskDto, TaskScope, TasksService, UpdateTaskDto } from '../services/tasks.service';
+import { TextUtils } from '../../../utils';
 
 export interface TasksState {
   readonly tasks: readonly Task[];
   readonly filter: TaskFilter;
   readonly searchQuery: string;
+  readonly isLoading: boolean;
+  readonly error: string | null;
 }
 
 const initialTasksState: TasksState = {
-  tasks: TASKS_MOCK,
-  filter: 'all',
+  tasks: [],
+  filter: 'my',
   searchQuery: '',
+  isLoading: false,
+  error: null,
 };
 
 const statusLabels: Record<TaskStatus, string> = {
@@ -28,6 +36,64 @@ const priorityLabels: Record<TaskPriority, string> = {
   high: 'alta',
 };
 
+const toTaskError = (error: unknown): string => {
+  if (error instanceof HttpErrorResponse) {
+    return error.error?.message ?? error.message ?? 'Ocurrió un error inesperado.';
+  }
+  if (error instanceof Error) {
+    return error.message || 'Ocurrió un error inesperado.';
+  }
+  return typeof error === 'string' && error.trim().length > 0 ? error : 'Ocurrió un error inesperado.';
+};
+
+const mapStatus = (s: TaskDto['status']): TaskStatus => {
+  switch (s) {
+    case 'TODO':
+      return 'todo';
+    case 'IN_PROGRESS':
+      return 'in_progress';
+    case 'DONE':
+      return 'done';
+    default:
+      return 'todo';
+  }
+};
+
+const mapPriority = (p: TaskDto['priority']): TaskPriority => {
+  switch (p) {
+    case 'LOW':
+      return 'low';
+    case 'MEDIUM':
+      return 'medium';
+    case 'HIGH':
+      return 'high';
+    default:
+      return 'medium';
+  }
+};
+
+const toTask = (dto: TaskDto): Task => ({
+  id: dto.id,
+  code: dto.code,
+  title: dto.title,
+  status: mapStatus(dto.status),
+  priority: mapPriority(dto.priority),
+  dueDate: dto.dueDate ?? '',
+  assignees: dto.assignees.map(a => ({
+    id: a.userId,
+    name: a.name ?? a.username ?? a.userId,
+    initials: TextUtils.initialsOf(a.name ?? a.username ?? ''),
+  })),
+  workspaceId: dto.workspaceId,
+  description: dto.description ?? '',
+  createdBy: dto.createdBy,
+  createdByName: dto.createdByName ?? dto.createdByUsername ?? '',
+  channelId: dto.channelId ?? null,
+  messageId: dto.messageId ?? null,
+  createdAt: dto.createdAt,
+  updatedAt: dto.updatedAt,
+});
+
 export const TasksStore = signalStore(
   { providedIn: 'root' },
   withState(initialTasksState),
@@ -38,13 +104,11 @@ export const TasksStore = signalStore(
         const tasks = store.tasks();
         const filter = store.filter();
         const q = store.searchQuery().toLowerCase().trim();
-        const currentUserId = authStore.user()?.id ?? 'u1';
-
+        const currentUserId = authStore.user()?.id ?? '';
         let filtered = tasks;
-
         switch (filter) {
           case 'my':
-            filtered = filtered.filter(t => t.assignees.some(a => a.id === currentUserId));
+            filtered = filtered.filter(t => t.createdBy === currentUserId || t.assignees.some(a => a.id === currentUserId));
             break;
           case 'todo':
           case 'in_progress':
@@ -59,13 +123,12 @@ export const TasksStore = signalStore(
             break;
           }
         }
-
         if (q) {
           filtered = filtered.filter(t => {
             const statusLabel = statusLabels[t.status];
             const priorityLabel = priorityLabels[t.priority];
             return (
-              t.id.toLowerCase().includes(q) ||
+              t.code.toLowerCase().includes(q) ||
               t.title.toLowerCase().includes(q) ||
               t.status.toLowerCase().includes(q) ||
               statusLabel.includes(q) ||
@@ -74,31 +137,110 @@ export const TasksStore = signalStore(
             );
           });
         }
-
-        return filtered;
+        return [...filtered].sort((a, b) => {
+          const aDone = a.status === 'done';
+          const bDone = b.status === 'done';
+          if (aDone && !bDone) return 1;
+          if (!aDone && bDone) return -1;
+          if (!a.dueDate && !b.dueDate) {
+            const da = a.updatedAt ?? a.createdAt ?? '';
+            const db = b.updatedAt ?? b.createdAt ?? '';
+            return db.localeCompare(da);
+          }
+          if (!a.dueDate) return 1;
+          if (!b.dueDate) return -1;
+          return a.dueDate.localeCompare(b.dueDate);
+        });
       }),
       counts: computed((): Record<TaskFilter, number> => {
         const tasks = store.tasks();
-        const currentUserId = authStore.user()?.id ?? 'u1';
-        return {
-          my: tasks.filter(t => t.assignees.some(a => a.id === currentUserId)).length,
-          all: tasks.length,
-          todo: tasks.filter(t => t.status === 'todo').length,
-          in_progress: tasks.filter(t => t.status === 'in_progress').length,
-          done: tasks.filter(t => t.status === 'done').length,
-        } satisfies Record<TaskFilter, number>;
+        const currentUserId = authStore.user()?.id ?? '';
+        let my = 0;
+        let todo = 0;
+        let in_progress = 0;
+        let done = 0;
+        for (const t of tasks) {
+          if (t.createdBy === currentUserId || t.assignees.some(a => a.id === currentUserId)) my++;
+          if (t.status === 'todo') todo++;
+          else if (t.status === 'in_progress') in_progress++;
+          else if (t.status === 'done') done++;
+        }
+        return { my, all: tasks.length, todo, in_progress, done } satisfies Record<TaskFilter, number>;
       }),
     };
   }),
-  withMethods(store => ({
-    setFilter(filter: TaskFilter): void {
-      patchState(store, { filter });
-    },
-    setSearchQuery(query: string): void {
-      patchState(store, { searchQuery: query });
-    },
-    setTasks(tasks: readonly Task[]): void {
-      patchState(store, { tasks });
-    },
-  }))
+  withMethods((store, tasksService = inject(TasksService), workspaceStore = inject(WorkspaceStore)) => {
+    const workspaceId = (): string => workspaceStore.selectedWorkspace()?.id ?? '';
+    return {
+      setFilter(filter: TaskFilter): void {
+        patchState(store, { filter });
+      },
+      setSearchQuery(query: string): void {
+        patchState(store, { searchQuery: query });
+      },
+      setTasks(tasks: readonly Task[]): void {
+        patchState(store, { tasks });
+      },
+      async loadTasks(scope: TaskScope = 'ALL'): Promise<void> {
+        const wsId = workspaceId();
+        if (!wsId) return;
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const dtos = await firstValueFrom(tasksService.getTasks(wsId, scope));
+          patchState(store, { tasks: dtos.map(toTask), isLoading: false });
+        } catch (error) {
+          patchState(store, { isLoading: false, error: toTaskError(error) });
+        }
+      },
+      async createTask(dto: CreateTaskDto): Promise<boolean> {
+        const wsId = workspaceId();
+        if (!wsId) return false;
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const created = await firstValueFrom(tasksService.createTask(wsId, dto));
+          patchState(store, state => ({ tasks: [...state.tasks, toTask(created)], isLoading: false }));
+          return true;
+        } catch (error) {
+          patchState(store, { isLoading: false, error: toTaskError(error) });
+          return false;
+        }
+      },
+      async updateTask(taskId: string, dto: UpdateTaskDto): Promise<boolean> {
+        const wsId = workspaceId();
+        if (!wsId) return false;
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const updated = await firstValueFrom(tasksService.updateTask(wsId, taskId, dto));
+          const mapped = toTask(updated);
+          patchState(store, state => ({
+            tasks: state.tasks.map(t => (t.id === taskId ? mapped : t)),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { isLoading: false, error: toTaskError(error) });
+          return false;
+        }
+      },
+      async deleteTask(taskId: string): Promise<boolean> {
+        const wsId = workspaceId();
+        if (!wsId) return false;
+        patchState(store, { isLoading: true, error: null });
+        try {
+          await firstValueFrom(tasksService.deleteTask(wsId, taskId));
+          patchState(store, state => ({
+            tasks: state.tasks.filter(t => t.id !== taskId),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { isLoading: false, error: toTaskError(error) });
+          return false;
+        }
+      },
+      clearError(): void {
+        patchState(store, { error: null });
+      },
+    };
+  })
 );

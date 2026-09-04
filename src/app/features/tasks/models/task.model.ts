@@ -10,9 +10,18 @@ export interface TaskAssignee {
 
 export interface Task {
   readonly id: string;
+  readonly code: string;
   readonly title: string;
   readonly status: TaskStatus;
   readonly priority: TaskPriority;
   readonly dueDate: string;
   readonly assignees: readonly TaskAssignee[];
+  readonly workspaceId?: string;
+  readonly description?: string;
+  readonly createdBy?: string;
+  readonly createdByName?: string;
+  readonly channelId?: string | null;
+  readonly messageId?: string | null;
+  readonly createdAt?: string;
+  readonly updatedAt?: string;
 }
