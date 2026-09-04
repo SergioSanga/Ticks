@@ -1,17 +1,27 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { TaskFilterSidebarComponent } from '../../components/task-filter-sidebar/task-filter-sidebar.component';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
+import { TaskModalComponent } from '../../components/task-modal/task-modal.component';
+import { TaskDetailAsideComponent } from '../../components/task-detail-aside/task-detail-aside.component';
 import { TasksStore } from '../../store/tasks.store';
 import { Task, TaskFilter } from '../../models/task.model';
+import type { CreateTaskDto, UpdateTaskDto } from '../../services/tasks.service';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
+import { Router } from '@angular/router';
+import { FULL_ROUTES } from '../../../../core/constants';
+import { TextUtils } from '../../../../utils';
 
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { TaskDatePipe } from '../../pipes/task-date.pipe';
+import { TaskCodePipe } from '../../../../shared/pipes/task-code.pipe';
+import { CapitalizePipe } from '../../../../shared/pipes/capitalize.pipe';
+import { DueDateUrgencyPipe } from '../../../../shared/pipes/due-date-urgency.pipe';
+import { DueDateBadgeDirective } from '../../../../shared/directives/due-date-badge.directive';
+import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 
 @Component({
   selector: 'app-tasks',
@@ -22,7 +32,14 @@ import { TaskDatePipe } from '../../pipes/task-date.pipe';
     TaskFilterSidebarComponent,
     ButtonComponent,
     TaskDatePipe,
+    TaskCodePipe,
+    CapitalizePipe,
+    DueDateUrgencyPipe,
+    DueDateBadgeDirective,
     UserHeaderComponent,
+    TaskModalComponent,
+    TaskDetailAsideComponent,
+    ToastComponent,
   ],
   templateUrl: './tasks.component.html',
   styleUrl: './tasks.component.scss',
@@ -32,6 +49,37 @@ export class TasksComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly workspaceStore = inject(WorkspaceStore);
   readonly tasksStore = inject(TasksStore);
+  protected readonly Math = Math;
+
+  readonly toastVisible = signal(false);
+  readonly toastMessage = signal('');
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly taskModalOpen = signal(false);
+  readonly taskModalMode = signal<'create' | 'edit'>('create');
+  readonly selectedTask = signal<Task | null>(null);
+  readonly detailOpen = signal(false);
+  readonly detailTask = signal<Task | null>(null);
+
+  readonly pageSize = 10;
+  readonly currentPage = signal(1);
+
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.tasksStore.filteredTasks().length / this.pageSize)));
+  readonly paginatedTasks = computed(() => {
+    const all = this.tasksStore.filteredTasks();
+    const page = Math.min(this.currentPage(), this.totalPages());
+    const start = (page - 1) * this.pageSize;
+    return all.slice(start, start + this.pageSize);
+  });
+  readonly paginationRange = computed(() => {
+    const total = this.totalPages();
+    const current = Math.min(this.currentPage(), total);
+    const start = Math.max(1, Math.min(current - 2, total - 4));
+    const end = Math.min(total, start + 4);
+    const range: number[] = [];
+    for (let i = start; i <= end; i++) range.push(i);
+    return range;
+  });
 
   readonly railItems = RAIL_ITEMS;
   readonly activeRail = RailDestination.Tasks;
@@ -43,26 +91,47 @@ export class TasksComponent implements OnInit {
     return { name, initial, memberCount: ws?.memberCount ?? 0 };
   });
 
+  readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
+
   readonly profile = computed(() => {
     const name = this.authStore.user()?.name ?? '';
-    const initials = name
-      .split(' ')
-      .map(p => p.charAt(0).toUpperCase())
-      .slice(0, 2)
-      .join('');
-    return { initials: initials || 'U', color: AvatarColor.Blurple };
+    return { initials: TextUtils.initialsOf(name), color: AvatarColor.Blurple };
   });
+
+  canDelete(task: Task): boolean {
+    return !!task.createdBy && task.createdBy === this.currentUserId();
+  }
+
+  gestorInitials(task: Task): string {
+    return TextUtils.initialsOf(task.createdByName ?? '');
+  }
 
   async ngOnInit(): Promise<void> {
     await this.workspaceStore.loadWorkspaces();
+    await this.tasksStore.loadTasks('ALL');
   }
 
   onFilterSelected(filter: TaskFilter): void {
     this.tasksStore.setFilter(filter);
+    this.currentPage.set(1);
   }
 
   onSearchChanged(query: string): void {
     this.tasksStore.setSearchQuery(query);
+    this.currentPage.set(1);
+  }
+
+  goToPage(page: number): void {
+    const total = this.totalPages();
+    this.currentPage.set(Math.max(1, Math.min(page, total)));
+  }
+
+  nextPage(): void {
+    this.goToPage(this.currentPage() + 1);
+  }
+
+  prevPage(): void {
+    this.goToPage(this.currentPage() - 1);
   }
 
   statusLabel(status: Task['status']): string {
@@ -96,10 +165,72 @@ export class TasksComponent implements OnInit {
   }
 
   onViewTask(task: Task): void {
-    void task;
+    this.detailTask.set(task);
+    this.detailOpen.set(true);
+  }
+
+  onEditTask(task: Task): void {
+    this.selectedTask.set(task);
+    this.taskModalMode.set('edit');
+    this.taskModalOpen.set(true);
   }
 
   onCreateTask(): void {
-    void this.router.navigate;
+    this.selectedTask.set(null);
+    this.taskModalMode.set('create');
+    this.taskModalOpen.set(true);
+  }
+
+  onCloseTaskModal(): void {
+    this.taskModalOpen.set(false);
+  }
+
+  async onConfirmTaskModal(dto: CreateTaskDto | UpdateTaskDto): Promise<void> {
+    if (this.taskModalMode() === 'create') {
+      const ok = await this.tasksStore.createTask(dto as CreateTaskDto);
+      if (ok) {
+        this.taskModalOpen.set(false);
+        this.showToast('Tarea creada');
+      } else {
+        this.showToast(this.tasksStore.error() ?? 'No se pudo crear la tarea');
+      }
+    } else {
+      const task = this.selectedTask();
+      if (!task) return;
+      const ok = await this.tasksStore.updateTask(task.id, dto as UpdateTaskDto);
+      if (ok) {
+        this.taskModalOpen.set(false);
+        this.showToast('Tarea actualizada');
+      } else {
+        this.showToast(this.tasksStore.error() ?? 'No se pudo actualizar la tarea');
+      }
+    }
+  }
+
+  onCloseDetail(): void {
+    this.detailOpen.set(false);
+  }
+
+  onEditFromDetail(task: Task): void {
+    this.detailOpen.set(false);
+    this.onEditTask(task);
+  }
+
+  async onDeleteTask(task: Task): Promise<void> {
+    if (!this.canDelete(task)) return;
+    const ok = await this.tasksStore.deleteTask(task.id);
+    this.showToast(ok ? 'Tarea eliminada' : (this.tasksStore.error() ?? 'No se pudo eliminar la tarea'));
+  }
+
+  onGoToMessage(task: Task): void {
+    if (!task.channelId || !task.messageId) return;
+    void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams: { channelId: task.channelId, messageId: task.messageId } });
+  }
+
+  private showToast(message: string): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastMessage.set(message);
+    this.toastVisible.set(true);
+    this.toastTimer = setTimeout(() => this.toastVisible.set(false), 2000);
   }
 }
