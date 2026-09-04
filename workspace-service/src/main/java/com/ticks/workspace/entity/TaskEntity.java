@@ -16,6 +16,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -32,7 +33,11 @@ import java.util.UUID;
 @Table(name = "tasks", indexes = {
     @Index(name = "idx_tasks_workspace", columnList = "workspace_id"),
     @Index(name = "idx_tasks_status", columnList = "status"),
-    @Index(name = "idx_tasks_due_date", columnList = "due_date")
+    @Index(name = "idx_tasks_due_date", columnList = "due_date"),
+    @Index(name = "idx_tasks_code", columnList = "code"),
+    @Index(name = "idx_tasks_workspace_code", columnList = "workspace_id, code")
+}, uniqueConstraints = {
+    @UniqueConstraint(name = "uk_tasks_workspace_code", columnNames = {"workspace_id", "code"})
 })
 public class TaskEntity extends Audit {
 
@@ -52,6 +57,9 @@ public class TaskEntity extends Audit {
 
     @Column(name = "message_id")
     private UUID messageId;
+
+    @Column(nullable = false, length = 20)
+    private String code;
 
     @Column(nullable = false, length = 255)
     private String title;
@@ -84,6 +92,13 @@ public class TaskEntity extends Audit {
 
     protected TaskEntity() {}
 
+    public TaskEntity(WorkspaceEntity workspace, UUID createdBy, String title, String code) {
+        this.workspace = workspace;
+        this.createdBy = createdBy;
+        this.title = title;
+        this.code = code;
+    }
+
     public TaskEntity(WorkspaceEntity workspace, UUID createdBy, String title) {
         this.workspace = workspace;
         this.createdBy = createdBy;
@@ -95,6 +110,7 @@ public class TaskEntity extends Audit {
     public UUID getChannelId() { return channelId; }
     public UUID getCreatedBy() { return createdBy; }
     public UUID getMessageId() { return messageId; }
+    public String getCode() { return code; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public TaskStatus getStatus() { return status; }
@@ -110,6 +126,8 @@ public class TaskEntity extends Audit {
     public void updateDescription(String description) { this.description = description; }
     public void updateChannelId(UUID channelId) { this.channelId = channelId; }
     public void updateMessageId(UUID messageId) { this.messageId = messageId; }
+    public void updateCode(String code) { this.code = code; }
+    public void clearMessageLink() { this.channelId = null; this.messageId = null; }
     public void changeStatus(TaskStatus status) { this.status = status; }
     public void changePriority(TaskPriority priority) { this.priority = priority; }
     public void scheduleDueDate(LocalDate dueDate) { this.dueDate = dueDate; }

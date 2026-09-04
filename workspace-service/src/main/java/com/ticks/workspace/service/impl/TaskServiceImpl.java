@@ -8,6 +8,7 @@ import com.ticks.workspace.entity.TaskAssigneeEntity;
 import com.ticks.workspace.entity.TaskEntity;
 import com.ticks.workspace.entity.WorkspaceEntity;
 import com.ticks.workspace.enums.TaskStatus;
+import com.ticks.workspace.exception.ConflictException;
 import com.ticks.workspace.exception.ForbiddenException;
 import com.ticks.workspace.exception.NotFoundException;
 import com.ticks.workspace.gateway.authservice.AuthServiceClient;
@@ -58,7 +59,11 @@ public class TaskServiceImpl implements TaskService {
 
         validateMemberAccess(workspace, userId);
 
-        TaskEntity task = new TaskEntity(workspace, userId, dto.title());
+        if (taskRepository.existsByWorkspaceIdAndCode(workspaceId, dto.code())) {
+            throw new ConflictException("error.task.code_exists", dto.code());
+        }
+
+        TaskEntity task = new TaskEntity(workspace, userId, dto.title(), dto.code());
 
         if (dto.description() != null) {
             task.updateDescription(dto.description());
@@ -146,6 +151,12 @@ public class TaskServiceImpl implements TaskService {
     }
 
     private void applyFields(TaskEntity task, UpdateTaskRequestDto dto, UUID workspaceId, UUID userId) {
+        if (dto.code() != null && !dto.code().equals(task.getCode())) {
+            if (taskRepository.existsByWorkspaceIdAndCode(task.getWorkspace().getId(), dto.code())) {
+                throw new ConflictException("error.task.code_exists", dto.code());
+            }
+            task.updateCode(dto.code());
+        }
         if (dto.title() != null) {
             task.updateTitle(dto.title());
         }
@@ -205,6 +216,16 @@ public class TaskServiceImpl implements TaskService {
         taskRepository.save(task);
     }
 
+    @Transactional
+    @Override
+    public void clearMessageLink(UUID messageId) {
+        List<TaskEntity> tasks = taskRepository.findByMessageId(messageId);
+        for (TaskEntity task : tasks) {
+            task.clearMessageLink();
+            taskRepository.save(task);
+        }
+    }
+
     private TaskResponseDto buildResponse(TaskEntity task, UUID creatorUserId) {
         List<UUID> userIds = Stream.concat(
                 Stream.of(creatorUserId),
@@ -227,6 +248,7 @@ public class TaskServiceImpl implements TaskService {
 
         return new TaskResponseDto(
                 task.getId(),
+                task.getCode(),
                 task.getWorkspace().getId(),
                 task.getTitle(),
                 task.getDescription(),

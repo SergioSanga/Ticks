@@ -11,6 +11,7 @@ import java.util.UUID;
 @Schema(description = "Task details")
 public record TaskResponseDto(
         @Schema(description = "Task ID") UUID id,
+        @Schema(description = "Task code") String code,
         @Schema(description = "Workspace ID") UUID workspaceId,
         @Schema(description = "Task title") String title,
         @Schema(description = "Task description") String description,

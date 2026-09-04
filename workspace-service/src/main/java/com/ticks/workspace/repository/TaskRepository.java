@@ -22,4 +22,8 @@ public interface TaskRepository extends JpaRepository<TaskEntity, UUID> {
           AND (t.createdBy = :userId OR a.userId = :userId)
         """)
     List<TaskEntity> findParticipatingByWorkspaceId(@Param("workspaceId") UUID workspaceId, @Param("userId") UUID userId);
+
+    List<TaskEntity> findByMessageId(UUID messageId);
+
+    boolean existsByWorkspaceIdAndCode(UUID workspaceId, String code);
 }
