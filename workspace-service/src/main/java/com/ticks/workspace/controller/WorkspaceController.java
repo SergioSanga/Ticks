@@ -9,6 +9,7 @@ import com.ticks.workspace.command.input.ListWorkspaceMembersInput;
 import com.ticks.workspace.command.input.ReactivateMemberInput;
 import com.ticks.workspace.command.input.RegenerateInviteCodeInput;
 import com.ticks.workspace.command.input.RemoveMemberInput;
+import com.ticks.workspace.command.input.SearchWorkspaceMembersInput;
 import com.ticks.workspace.command.input.UpdateMemberRoleInput;
 import com.ticks.workspace.command.input.UpdateWorkspaceInput;
 import com.ticks.workspace.command.workspace.CreateWorkspaceCommand;
@@ -21,6 +22,7 @@ import com.ticks.workspace.command.workspace.ListWorkspaceMembersCommand;
 import com.ticks.workspace.command.workspace.ReactivateMemberCommand;
 import com.ticks.workspace.command.workspace.RegenerateInviteCodeCommand;
 import com.ticks.workspace.command.workspace.RemoveMemberCommand;
+import com.ticks.workspace.command.workspace.SearchWorkspaceMembersCommand;
 import com.ticks.workspace.command.workspace.UpdateMemberRoleCommand;
 import com.ticks.workspace.command.workspace.UpdateWorkspaceCommand;
 import com.ticks.workspace.constants.ApiRoutes;
@@ -70,6 +72,7 @@ public class WorkspaceController {
     private final JoinWorkspaceCommand joinWorkspaceCommand;
     private final RegenerateInviteCodeCommand regenerateInviteCodeCommand;
     private final ListWorkspaceMembersCommand listWorkspaceMembersCommand;
+    private final SearchWorkspaceMembersCommand searchWorkspaceMembersCommand;
     private final RemoveMemberCommand removeMemberCommand;
     private final UpdateMemberRoleCommand updateMemberRoleCommand;
     private final ReactivateMemberCommand reactivateMemberCommand;
@@ -84,6 +87,7 @@ public class WorkspaceController {
             JoinWorkspaceCommand joinWorkspaceCommand,
             RegenerateInviteCodeCommand regenerateInviteCodeCommand,
             ListWorkspaceMembersCommand listWorkspaceMembersCommand,
+            SearchWorkspaceMembersCommand searchWorkspaceMembersCommand,
             RemoveMemberCommand removeMemberCommand,
             UpdateMemberRoleCommand updateMemberRoleCommand,
             ReactivateMemberCommand reactivateMemberCommand) {
@@ -96,6 +100,7 @@ public class WorkspaceController {
         this.joinWorkspaceCommand = joinWorkspaceCommand;
         this.regenerateInviteCodeCommand = regenerateInviteCodeCommand;
         this.listWorkspaceMembersCommand = listWorkspaceMembersCommand;
+        this.searchWorkspaceMembersCommand = searchWorkspaceMembersCommand;
         this.removeMemberCommand = removeMemberCommand;
         this.updateMemberRoleCommand = updateMemberRoleCommand;
         this.reactivateMemberCommand = reactivateMemberCommand;
@@ -219,6 +224,21 @@ public class WorkspaceController {
             @Parameter(description = "Workspace ID") @PathVariable UUID id,
             @Parameter(description = "Authenticated user ID") @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
         return ResponseEntity.ok(listWorkspaceMembersCommand.execute(new ListWorkspaceMembersInput(id, userId)));
+    }
+
+    @GetMapping(ApiRoutes.WORKSPACE_MEMBERS_SEARCH)
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Search workspace members", description = "Search members by username or name")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Members found"),
+        @ApiResponse(responseCode = "404", description = "Workspace not found")
+    })
+    public ResponseEntity<List<WorkspaceMemberResponseDto>> searchMembers(
+            @Parameter(description = "Workspace ID") @PathVariable UUID id,
+            @Parameter(description = "Search query") @org.springframework.web.bind.annotation.RequestParam String query,
+            @Parameter(description = "Max results") @org.springframework.web.bind.annotation.RequestParam(defaultValue = "10") int limit,
+            @Parameter(description = "Authenticated user ID") @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
+        return ResponseEntity.ok(searchWorkspaceMembersCommand.execute(new SearchWorkspaceMembersInput(id, userId, query, limit)));
     }
 
     @DeleteMapping(ApiRoutes.WORKSPACE_MEMBER_BY_ID)

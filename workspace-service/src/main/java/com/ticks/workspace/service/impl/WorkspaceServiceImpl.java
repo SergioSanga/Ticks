@@ -283,6 +283,48 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public List<WorkspaceMemberResponseDto> searchMembers(UUID workspaceId, UUID userId, String query, int limit) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.workspace.not_found"));
+
+        getRoleInWorkspace(workspace, userId);
+
+        if (query == null || query.trim().length() < 3) {
+            return List.of();
+        }
+
+        String normalized = query.trim().toLowerCase();
+        int effectiveLimit = Math.min(Math.max(limit, 1), 10);
+
+        List<WorkspaceMemberEntity> members = workspaceMemberRepository.findActiveMembersByWorkspaceId(workspaceId);
+
+        List<UUID> userIds = members.stream().map(WorkspaceMemberEntity::getUserId).toList();
+        var userMap = authServiceClient.getUsersBatch(userIds);
+
+        return members.stream()
+                .map(m -> {
+                    var user = userMap.get(m.getUserId());
+                    return new WorkspaceMemberResponseDto(
+                            m.getId(),
+                            m.getUserId(),
+                            user != null ? user.username() : null,
+                            user != null ? user.name() : null,
+                            m.getRole().getName(),
+                            m.getCreatedAt(),
+                            m.getIsActive()
+                    );
+                })
+                .filter(dto -> {
+                    String username = dto.username() != null ? dto.username().toLowerCase() : "";
+                    String name = dto.name() != null ? dto.name().toLowerCase() : "";
+                    return username.contains(normalized) || name.contains(normalized);
+                })
+                .limit(effectiveLimit)
+                .toList();
+    }
+
     @Transactional
     @Override
     public void removeMember(UUID workspaceId, UUID targetUserId, UUID userId) {

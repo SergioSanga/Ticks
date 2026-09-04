@@ -2,6 +2,10 @@ package com.ticks.workspace.controller;
 
 import com.ticks.workspace.command.input.CreateTaskInput;
 import com.ticks.workspace.command.task.CreateTaskCommand;
+import com.ticks.workspace.command.task.DeleteTaskCommand;
+import com.ticks.workspace.command.task.FindAllTasksCommand;
+import com.ticks.workspace.command.task.FindTaskByIdCommand;
+import com.ticks.workspace.command.task.UpdateTaskCommand;
 import com.ticks.workspace.dto.request.CreateTaskRequestDto;
 import com.ticks.workspace.dto.response.TaskAssigneeDto;
 import com.ticks.workspace.dto.response.TaskResponseDto;
@@ -30,12 +34,20 @@ class TaskControllerTest {
 
     @Mock
     private CreateTaskCommand createTaskCommand;
+    @Mock
+    private FindAllTasksCommand findAllTasksCommand;
+    @Mock
+    private FindTaskByIdCommand findTaskByIdCommand;
+    @Mock
+    private UpdateTaskCommand updateTaskCommand;
+    @Mock
+    private DeleteTaskCommand deleteTaskCommand;
 
     private TaskController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new TaskController(createTaskCommand);
+        controller = new TaskController(createTaskCommand, findAllTasksCommand, findTaskByIdCommand, updateTaskCommand, deleteTaskCommand);
     }
 
     @Test
