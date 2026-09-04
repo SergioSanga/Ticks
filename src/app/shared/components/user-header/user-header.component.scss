@@ -40,6 +40,12 @@
     &:hover {
       color: var(--syn-graphite);
     }
+
+    &--active,
+    &--active:hover {
+      color: var(--syn-pulse);
+      background: var(--syn-pulse-soft);
+    }
   }
 
   // forma y color: .syn-badge--notification
@@ -48,6 +54,83 @@
     top: 0;
     right: 0;
     border-color: var(--syn-panel);
+  }
+
+  &__dropdown {
+    position: relative;
+
+    > .user-header__icon-btn {
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+  }
+
+  &__panel {
+    position: absolute;
+    top: calc(100% + var(--syn-space-1));
+    right: 0;
+    z-index: var(--syn-z-modal);
+    width: 360px;
+    max-width: calc(100vw - var(--syn-space-6));
+    overflow: hidden;
+    background: var(--syn-panel);
+    border: 1px solid var(--syn-border);
+    border-radius: var(--syn-radius-lg);
+    box-shadow: 0 8px 24px -4px oklch(0.17 0.038 255 / 0.35);
+  }
+
+  &__panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--syn-space-2);
+    padding: var(--syn-space-3) var(--syn-space-4);
+    border-bottom: 1px solid var(--syn-border-subtle);
+  }
+
+  &__panel-title {
+    font-family: var(--syn-font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--syn-graphite);
+  }
+
+  &__panel-action {
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: var(--syn-text-xs);
+    color: var(--syn-pulse);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__panel-list {
+    max-height: 420px;
+    overflow-y: auto;
+    padding: var(--syn-space-1) 0;
+  }
+
+  &__panel-empty {
+    margin: 0;
+    padding: var(--syn-space-6) var(--syn-space-4);
+    font-size: var(--syn-text-sm);
+    color: var(--syn-graphite-muted);
+    text-align: center;
+  }
+
+  &__panel-footer {
+    display: flex;
+    justify-content: center;
+    padding: var(--syn-space-2) var(--syn-space-4);
+    border-top: 1px solid var(--syn-border-subtle);
   }
 
   &__user {

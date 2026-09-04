@@ -9,19 +9,46 @@
     >
       <i class="syn-icon-settings" aria-hidden="true"></i>
     </button>
-    <button
-      type="button"
-      class="user-header__icon-btn"
-      aria-label="Notificaciones"
-      (click)="openNotifications()"
-    >
-      <i class="syn-icon-bell" aria-hidden="true"></i>
-      @if (hasUnread()) {
-        <span class="syn-badge syn-badge--notification user-header__badge">
-          {{ badgeLabel() }}
-        </span>
-      }
-    </button>
+    <details #bellDropdown class="user-header__dropdown" (toggle)="onBellToggle($event)">
+      <summary
+        class="user-header__icon-btn"
+        [class.user-header__icon-btn--active]="isOpen()"
+        aria-label="Notificaciones"
+      >
+        <i class="syn-icon-bell" aria-hidden="true"></i>
+        @if (hasUnread()) {
+          <span class="syn-badge syn-badge--notification user-header__badge">
+            {{ badgeLabel() }}
+          </span>
+        }
+      </summary>
+      <div class="user-header__panel">
+        <div class="user-header__panel-header">
+          <span class="user-header__panel-title">Notificaciones</span>
+          @if (hasUnread()) {
+            <button type="button" class="user-header__panel-action" (click)="onMarkAllRead()">
+              Marcar todo como leído
+            </button>
+          }
+        </div>
+        <div class="user-header__panel-list">
+          @if (notificationsLoading()) {
+            <p class="user-header__panel-empty">Cargando notificaciones…</p>
+          } @else if (latestItems().length === 0) {
+            <p class="user-header__panel-empty">No hay notificaciones</p>
+          } @else {
+            @for (notification of latestItems(); track notification.id) {
+              <app-notification-item [item]="notification" (view)="onViewNotification($event)" />
+            }
+          }
+        </div>
+        <div class="user-header__panel-footer">
+          <button type="button" class="user-header__panel-action" (click)="openAllNotifications()">
+            Ver todas
+          </button>
+        </div>
+      </div>
+    </details>
     <button type="button" class="user-header__user" (click)="openProfile()">
       <div class="user-header__user-avatar">{{ userInitials() }}</div>
       <div class="user-header__user-info">

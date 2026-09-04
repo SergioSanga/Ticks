@@ -6,11 +6,26 @@ import { NotificationsStore } from '../../../features/notifications/store/notifi
 import { PresenceService } from '../../../core/services/presence.service';
 import { UserHeaderComponent } from './user-header.component';
 import { UserStatus } from '../../../models/user.model';
+import {
+  Notification,
+  NotificationType,
+} from '../../../features/notifications/models/notification.model';
+import { AvatarColor } from '../../../features/workspace/models/chat-view.model';
 
 describe('UserHeaderComponent', () => {
   let router: Router;
   let userMock: jest.Mock;
   let currentStatus: ReturnType<typeof signal<UserStatus>>;
+  let itemsSignal: ReturnType<typeof signal<Notification[]>>;
+  let notificationsStore: {
+    unreadCount: ReturnType<typeof signal<number | null>>;
+    items: ReturnType<typeof signal<Notification[]>>;
+    isLoading: ReturnType<typeof signal<boolean>>;
+    loadUnreadCount: jest.Mock;
+    loadNotifications: jest.Mock;
+    markAsRead: jest.Mock;
+    markAllRead: jest.Mock;
+  };
 
   beforeEach(() => {
     userMock = jest.fn(() => ({
@@ -21,19 +36,24 @@ describe('UserHeaderComponent', () => {
       status: UserStatus.ONLINE,
     }));
     currentStatus = signal<UserStatus>(UserStatus.ONLINE);
+    itemsSignal = signal<Notification[]>([]);
+
+    notificationsStore = {
+      unreadCount: signal<number | null>(0),
+      items: itemsSignal,
+      isLoading: signal(false),
+      loadUnreadCount: jest.fn(),
+      loadNotifications: jest.fn(),
+      markAsRead: jest.fn(),
+      markAllRead: jest.fn(),
+    };
 
     TestBed.configureTestingModule({
       imports: [UserHeaderComponent],
       providers: [
         provideRouter([]),
         { provide: AuthStore, useValue: { user: userMock } },
-        {
-          provide: NotificationsStore,
-          useValue: {
-            unreadCount: signal<number | null>(0),
-            loadUnreadCount: jest.fn(),
-          },
-        },
+        { provide: NotificationsStore, useValue: notificationsStore },
         {
           provide: PresenceService,
           useValue: {
@@ -103,7 +123,48 @@ describe('UserHeaderComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/settings']);
   });
 
-  it('navigates to notifications when the notifications button is clicked', () => {
+  it('loads notifications when the bell dropdown is opened', () => {
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+
+    const details = fixture.nativeElement.querySelector(
+      '.user-header__dropdown'
+    ) as HTMLDetailsElement;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(notificationsStore.loadNotifications).toHaveBeenCalled();
+  });
+
+  it('marks the notification as read and navigates when an item is clicked', () => {
+    itemsSignal.set([
+      {
+        id: 'n1',
+        type: NotificationType.Dm,
+        user: { name: 'Luis', initials: 'L', color: AvatarColor.Blurple },
+        linkType: 'MESSAGE',
+        linkId: 'msg-1',
+        conversationId: 'conv-1',
+        title: 'Nuevo mensaje',
+        createdAt: new Date().toISOString(),
+        read: false,
+      },
+    ]);
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const item = fixture.nativeElement.querySelector('.notifications__item') as HTMLElement;
+    item.click();
+
+    expect(notificationsStore.markAsRead).toHaveBeenCalledWith('n1');
+    expect(navigateSpy).toHaveBeenCalledWith(['/messages'], {
+      queryParams: { conversationId: 'conv-1', messageId: 'msg-1' },
+    });
+  });
+
+  it('navigates to the full notifications list from the dropdown footer', () => {
     const fixture = TestBed.createComponent(UserHeaderComponent);
     fixture.detectChanges();
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -111,10 +172,8 @@ describe('UserHeaderComponent', () => {
     const buttons = fixture.nativeElement.querySelectorAll(
       'button'
     ) as NodeListOf<HTMLButtonElement>;
-    const notifications = Array.from(buttons).find(
-      b => b.getAttribute('aria-label') === 'Notificaciones'
-    );
-    notifications?.click();
+    const all = Array.from(buttons).find(b => b.textContent?.trim() === 'Ver todas');
+    all?.click();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/notifications']);
   });

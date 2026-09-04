@@ -1,11 +1,7 @@
 import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import {
-  Notification,
-  NotificationFilter,
-  NotificationType,
-} from '../../models/notification.model';
+import { Notification, NotificationFilter } from '../../models/notification.model';
 import { NotificationsStore } from '../../store/notifications.store';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { BannerComponent } from '../../../../shared/components/banner/banner.component';
@@ -19,6 +15,7 @@ import { AuthStore } from '../../../auth/store/auth.store';
 import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { TextUtils } from '../../../../utils';
+import { navigateToNotification } from '../../utils/notification-navigation';
 import { FULL_ROUTES } from '../../../../core/constants';
 
 @Component({
@@ -91,37 +88,7 @@ export class NotificationsComponent implements OnInit {
     if (!notification.read) {
       void this.store.markAsRead(notification.id);
     }
-
-    if (
-      notification.type === NotificationType.Task ||
-      notification.type === NotificationType.TaskUpdate
-    ) {
-      void this.router.navigate([FULL_ROUTES.TASKS]);
-      return;
-    }
-
-    if (notification.type === NotificationType.Dm && notification.conversationId) {
-      const queryParams: Record<string, string> = {
-        conversationId: notification.conversationId,
-      };
-      if (notification.linkId) {
-        queryParams['messageId'] = notification.linkId;
-      }
-      void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams });
-      return;
-    }
-
-    const channelId = notification.channel ?? notification.conversationId;
-    if (channelId) {
-      const queryParams: Record<string, string> = { channelId };
-      if (notification.linkType === 'MESSAGE' && notification.linkId) {
-        queryParams['messageId'] = notification.linkId;
-      }
-      void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams });
-      return;
-    }
-
-    void this.router.navigate([FULL_ROUTES.MESSAGES]);
+    navigateToNotification(this.router, notification);
   }
 
   emptyTitle(): string {
