@@ -1,0 +1,57 @@
+<ul class="attachment-list__items">
+  @for (attachment of attachments(); track attachment.fileItemId) {
+    <li class="attachment-list__item">
+      @if (urlFor(attachment); as url) {
+        <a
+          class="attachment-list__link"
+          [href]="url"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="'Abrir ' + attachment.fileName"
+        >
+          @if (attachment.isImage) {
+            <figure class="attachment-list__figure">
+              <img
+                class="attachment-list__image"
+                [src]="url"
+                [alt]="attachment.fileName"
+                loading="lazy"
+              />
+              <figcaption class="attachment-list__caption">
+                <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                @if (formatSize(attachment.fileSize); as size) {
+                  <span class="attachment-list__size">{{ size }}</span>
+                }
+              </figcaption>
+            </figure>
+          } @else {
+            <span class="attachment-list__icon" aria-hidden="true">
+              <i [class]="iconFor(attachment.mimeType)"></i>
+            </span>
+            <span class="attachment-list__meta">
+              <span class="attachment-list__name">{{ attachment.fileName }}</span>
+              @if (formatSize(attachment.fileSize); as size) {
+                <span class="attachment-list__size">{{ size }}</span>
+              }
+            </span>
+          }
+        </a>
+      } @else {
+        <span
+          class="attachment-list__link attachment-list__link--placeholder"
+          [class.attachment-list__link--failed]="hasFailed(attachment)"
+        >
+          <span class="attachment-list__icon" aria-hidden="true">
+            <i [class]="iconFor(attachment.mimeType)"></i>
+          </span>
+          <span class="attachment-list__meta">
+            <span class="attachment-list__name">{{ attachment.fileName }}</span>
+            <span class="attachment-list__size">
+              {{ hasFailed(attachment) ? 'No disponible' : 'Cargando…' }}
+            </span>
+          </span>
+        </span>
+      }
+    </li>
+  }
+</ul>

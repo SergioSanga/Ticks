@@ -1,0 +1,61 @@
+<ul class="attachments__list">
+  @for (attachment of attachments(); track attachment.localId) {
+    <li
+      class="attachments__item"
+      [class.attachments__item--error]="attachment.error"
+      [class.attachments__item--uploading]="isUploading(attachment)"
+    >
+      <span class="attachments__thumb" aria-hidden="true">
+        @if (attachment.previewUrl) {
+          <img class="attachments__image" [src]="attachment.previewUrl" [alt]="attachment.name" />
+        } @else {
+          <i [class]="iconFor(attachment.mimeType)"></i>
+        }
+      </span>
+
+      <span class="attachments__meta">
+        <span class="attachments__name" [title]="attachment.name">{{ attachment.name }}</span>
+        @if (attachment.error) {
+          <span class="attachments__error">{{ attachment.error }}</span>
+        } @else {
+          <span class="attachments__size">{{ formatSize(attachment.size) }}</span>
+        }
+      </span>
+
+      @if (isUploading(attachment)) {
+        <span
+          class="attachments__progress"
+          role="progressbar"
+          [attr.aria-valuenow]="attachment.percent"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-label]="'Subiendo ' + attachment.name"
+        >
+          <span class="attachments__progress-bar" [style.width.%]="attachment.percent"></span>
+        </span>
+      }
+
+      @if (attachment.error) {
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-xs attachments__action"
+          title="Reintentar"
+          [attr.aria-label]="'Reintentar ' + attachment.name"
+          (click)="retried.emit(attachment.localId)"
+        >
+          <i class="syn-icon-refresh" aria-hidden="true"></i>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-xs attachments__action"
+        title="Quitar"
+        [attr.aria-label]="'Quitar ' + attachment.name"
+        (click)="removed.emit(attachment.localId)"
+      >
+        <i class="syn-icon-close" aria-hidden="true"></i>
+      </button>
+    </li>
+  }
+</ul>
