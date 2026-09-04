@@ -1,14 +1,28 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants';
 import {
   BackendNotificationDto,
   Notification,
+  NotificationPage,
   mapBackendNotification,
 } from '../models/notification.model';
+
+export const NOTIFICATIONS_PAGE_SIZE = 50;
+
+const toPage = (response: NotificationPage | BackendNotificationDto[]): NotificationPage =>
+  Array.isArray(response)
+    ? {
+        content: response,
+        totalElements: response.length,
+        totalPages: 1,
+        number: 0,
+        size: response.length,
+        last: true,
+      }
+    : response;
 
 @Injectable({
   providedIn: 'root',
@@ -22,32 +36,33 @@ export class NotificationsService {
   }
 
   getNotifications(): Observable<Notification[]> {
+    const params = new HttpParams()
+      .set('page', '0')
+      .set('size', String(NOTIFICATIONS_PAGE_SIZE))
+      .set('sort', 'createdAt,desc');
+
     return this.http
-      .get<BackendNotificationDto[]>(this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.ROOT))
+      .get<
+        NotificationPage | BackendNotificationDto[]
+      >(this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.ROOT), { params })
       .pipe(
-        map(dtos => dtos.map(dto => mapBackendNotification(dto))),
-        catchError(() => of([]))
+        map(toPage),
+        map(page => page.content.map(dto => mapBackendNotification(dto)))
       );
   }
 
   getUnreadCount(): Observable<number> {
     return this.http
       .get<{ count: number }>(this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT))
-      .pipe(
-        map(response => response.count),
-        catchError(() => of(0))
-      );
+      .pipe(map(response => response.count));
   }
 
   markAsRead(id: string): Observable<void> {
-    return this.http
-      .patch<void>(this.buildUrl(`${API_ENDPOINTS.NOTIFICATIONS.MARK_READ}/${id}`), null)
-      .pipe(catchError(() => of(undefined)));
+    const url = this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.MARK_READ.replace('{id}', id));
+    return this.http.patch<void>(url, null);
   }
 
   markAllRead(): Observable<void> {
-    return this.http
-      .patch<void>(this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ), null)
-      .pipe(catchError(() => of(undefined)));
+    return this.http.patch<void>(this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ), null);
   }
 }

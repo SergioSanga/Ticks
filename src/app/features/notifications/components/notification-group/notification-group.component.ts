@@ -1,6 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NotificationGroupData } from '../../models/notification.model';
+import { Notification, NotificationGroupData } from '../../models/notification.model';
 import { NotificationItemComponent } from '../notification-item/notification-item.component';
 
 @Component({
@@ -12,4 +12,5 @@ import { NotificationItemComponent } from '../notification-item/notification-ite
 })
 export class NotificationGroupComponent {
   readonly group = input.required<NotificationGroupData>();
+  readonly view = output<Notification>();
 }

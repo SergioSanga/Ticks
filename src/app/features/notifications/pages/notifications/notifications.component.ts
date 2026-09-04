@@ -1,11 +1,22 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { NotificationFilter } from '../../models/notification.model';
+import { Router } from '@angular/router';
+import { Notification, NotificationFilter } from '../../models/notification.model';
 import { NotificationsStore } from '../../store/notifications.store';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
+import { BannerComponent } from '../../../../shared/components/banner/banner.component';
+import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
+import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { NotificationFiltersComponent } from '../../components/notification-filters/notification-filters.component';
 import { NotificationGroupComponent } from '../../components/notification-group/notification-group.component';
 import { NotificationsEmptyComponent } from '../../components/notifications-empty/notifications-empty.component';
+import { WorkspaceStore } from '../../../workspace/store/workspace.store';
+import { AuthStore } from '../../../auth/store/auth.store';
+import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
+import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
+import { TextUtils } from '../../../../utils';
+import { navigateToNotification } from '../../utils/notification-navigation';
+import { FULL_ROUTES } from '../../../../core/constants';
 
 @Component({
   selector: 'app-notifications',
@@ -14,6 +25,9 @@ import { NotificationsEmptyComponent } from '../../components/notifications-empt
   imports: [
     CommonModule,
     ButtonComponent,
+    BannerComponent,
+    UserHeaderComponent,
+    WorkspaceRailComponent,
     NotificationFiltersComponent,
     NotificationGroupComponent,
     NotificationsEmptyComponent,
@@ -22,15 +36,44 @@ import { NotificationsEmptyComponent } from '../../components/notifications-empt
   styleUrl: './notifications.component.scss',
 })
 export class NotificationsComponent implements OnInit {
+  private readonly router = inject(Router);
+  private readonly workspaceStore = inject(WorkspaceStore);
+  private readonly authStore = inject(AuthStore);
   private readonly store = inject(NotificationsStore);
 
   readonly items = this.store.groupedItems;
   readonly counts = this.store.counts;
   readonly unreadCount = this.store.unreadCount;
   readonly activeFilter = this.store.activeFilter;
+  readonly isLoading = this.store.isLoading;
+  readonly error = this.store.error;
+  readonly hasUnread = computed(() => (this.unreadCount() ?? 0) > 0);
+
+  protected readonly railItems = RAIL_ITEMS;
+  protected readonly activeRail = RailDestination.Notifications;
+
+  protected readonly railWorkspace = computed(() => {
+    const ws = this.workspaceStore.selectedWorkspace();
+    const name = ws?.name ?? '';
+    return {
+      name,
+      initial: name.trim().charAt(0).toUpperCase() || 'W',
+      memberCount: ws?.memberCount ?? 0,
+    };
+  });
+
+  protected readonly profile = computed(() => ({
+    initials: TextUtils.initialsOf(this.authStore.user()?.name ?? ''),
+    color: AvatarColor.Blurple,
+  }));
 
   ngOnInit(): void {
+    void this.workspaceStore.loadWorkspaces();
     void this.store.loadNotifications();
+  }
+
+  protected openProfile(): void {
+    void this.router.navigate([FULL_ROUTES.PROFILE]);
   }
 
   onFilterSelected(filter: NotificationFilter): void {
@@ -41,8 +84,11 @@ export class NotificationsComponent implements OnInit {
     void this.store.markAllRead();
   }
 
-  onMarkRead(id: string): void {
-    void this.store.markAsRead(id);
+  onViewNotification(notification: Notification): void {
+    if (!notification.read) {
+      void this.store.markAsRead(notification.id);
+    }
+    navigateToNotification(this.router, notification);
   }
 
   emptyTitle(): string {

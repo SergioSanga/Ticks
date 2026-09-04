@@ -47,7 +47,7 @@ export const API_ENDPOINTS = {
   },
   NOTIFICATIONS: {
     ROOT: '/notifications',
-    MARK_READ: '/notifications/read',
+    MARK_READ: '/notifications/{id}/read',
     MARK_ALL_READ: '/notifications/read-all',
     UNREAD_COUNT: '/notifications/unread-count',
   },

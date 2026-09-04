@@ -1,17 +1,20 @@
 import { Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Notification, NotificationType } from '../../models/notification.model';
+import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 
 @Component({
   selector: 'app-notification-item',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, AvatarComponent],
   templateUrl: './notification-item.component.html',
   styleUrl: './notification-item.component.scss',
 })
 export class NotificationItemComponent {
+  readonly NotificationType = NotificationType;
+
   readonly item = input.required<Notification>();
-  readonly markRead = output<string>();
+  readonly view = output<Notification>();
 
   typeLabel(): string {
     const type = this.item().type;
@@ -23,6 +26,7 @@ export class NotificationItemComponent {
       [NotificationType.TaskUpdate]: 'actualizó',
       [NotificationType.Dm]: 'te envió un mensaje',
       [NotificationType.ChannelInvite]: 'te invitó a',
+      [NotificationType.Profile]: 'actualizó tu perfil',
     };
     return labels[type] ?? '';
   }
