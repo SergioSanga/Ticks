@@ -1,33 +1,51 @@
-<div class="notifications">
-  <header class="notifications__header">
-    <div class="notifications__header-info">
-      <h1 class="notifications__title">Notificaciones</h1>
-      <span class="notifications__subtitle">
-        @if (unreadCount() > 0) {
-          {{ unreadCount() }} sin leer
-        } @else {
-          Todo al día
-        }
-      </span>
-    </div>
-    @if (unreadCount() > 0) {
-      <app-button variant="ghost" (click)="onMarkAllRead()"> Marcar todo como leído </app-button>
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+  (openProfile)="openProfile()"
+/>
+
+<main class="notifications-main">
+  <app-user-header />
+
+  <div class="notifications">
+    @if (error(); as err) {
+      <app-banner class="notifications__banner" tone="error" [message]="err" />
     }
-  </header>
 
-  <app-notification-filters
-    [activeFilter]="activeFilter()"
-    [counts]="counts()"
-    (filterSelected)="onFilterSelected($event)"
-  />
-
-  <div class="notifications__list">
-    @if (items().length === 0) {
-      <app-notifications-empty [title]="emptyTitle()" [desc]="emptyDesc()" />
-    } @else {
-      @for (group of items(); track group.id) {
-        <app-notification-group [group]="group" />
+    <header class="notifications__header">
+      <div class="notifications__header-info">
+        <h1 class="notifications__title">Notificaciones</h1>
+        <span class="notifications__subtitle">
+          @if (hasUnread()) {
+            {{ unreadCount() }} sin leer
+          } @else {
+            Todo al día
+          }
+        </span>
+      </div>
+      @if (hasUnread()) {
+        <app-button variant="ghost" (click)="onMarkAllRead()"> Marcar todo como leído </app-button>
       }
-    }
+    </header>
+
+    <app-notification-filters
+      [activeFilter]="activeFilter()"
+      [counts]="counts()"
+      (filterSelected)="onFilterSelected($event)"
+    />
+
+    <div class="notifications__list">
+      @if (isLoading()) {
+        <p class="notifications__loading">Cargando notificaciones…</p>
+      } @else if (items().length === 0) {
+        <app-notifications-empty [title]="emptyTitle()" [desc]="emptyDesc()" />
+      } @else {
+        @for (group of items(); track group.id) {
+          <app-notification-group [group]="group" />
+        }
+      }
+    </div>
   </div>
-</div>
+</main>

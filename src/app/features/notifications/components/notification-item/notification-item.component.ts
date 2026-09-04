@@ -10,6 +10,8 @@ import { Notification, NotificationType } from '../../models/notification.model'
   styleUrl: './notification-item.component.scss',
 })
 export class NotificationItemComponent {
+  readonly NotificationType = NotificationType;
+
   readonly item = input.required<Notification>();
   readonly markRead = output<string>();
 

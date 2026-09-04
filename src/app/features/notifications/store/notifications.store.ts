@@ -9,8 +9,11 @@ import {
   NotificationGroup,
   NotificationType,
 } from '../models/notification.model';
-import { AvatarColor } from '../../workspace/models/chat-view.model';
 import { NotificationsService } from '../services/notifications.service';
+import { ChannelsService } from '../../channels/services/channels.service';
+import { WorkspaceStore } from '../../workspace/store/workspace.store';
+import { toErrorMessage } from '../../channels/utils/api-error.util';
+import { TextUtils, assignColor } from '../../../utils';
 
 export interface NotificationsState {
   readonly items: readonly Notification[];
@@ -18,6 +21,7 @@ export interface NotificationsState {
   readonly searchQuery: string;
   readonly isLoading: boolean;
   readonly error: string | null;
+  readonly unreadCount: number | null;
 }
 
 function filterNotifications(
@@ -46,112 +50,58 @@ function filterNotifications(
     filtered = filtered.filter(
       n =>
         n.user.name.toLowerCase().includes(query) ||
-        n.preview?.toLowerCase().includes(query) ||
-        n.channel?.toLowerCase().includes(query) ||
-        n.task?.toLowerCase().includes(query)
+        n.title.toLowerCase().includes(query) ||
+        (n.message ?? '').toLowerCase().includes(query) ||
+        n.channel?.toLowerCase().includes(query)
     );
   }
 
   return filtered;
 }
 
-const MOCK_NOTIFICATIONS: readonly Notification[] = [
-  {
-    id: 'n1',
-    type: NotificationType.Mention,
-    user: { name: 'Ana García', initials: 'AG', color: AvatarColor.Blurple },
-    channel: 'diseño-ui',
-    preview: 'Hey @Pablo, ¿puedes revisar el PR?',
-    createdAt: new Date().toISOString(),
-    read: false,
-  },
-  {
-    id: 'n2',
-    type: NotificationType.Reaction,
-    user: { name: 'Carlos M.', initials: 'CM', color: AvatarColor.Green },
-    emoji: '🔥',
-    message: 'Perfecto! Ya terminé el módulo',
-    createdAt: new Date(Date.now() - 1000 * 60 * 23).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n3',
-    type: NotificationType.Task,
-    user: { name: 'Ana García', initials: 'AG', color: AvatarColor.Blurple },
-    task: 'Revisar wireframes del dashboard',
-    action: 'te asignó',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n4',
-    type: NotificationType.Reply,
-    user: { name: 'Lucía R.', initials: 'LR', color: AvatarColor.Amber },
-    channel: 'general',
-    preview: 'De acuerdo, lo reviso mañana',
-    createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n5',
-    type: NotificationType.Mention,
-    user: { name: 'Carlos M.', initials: 'CM', color: AvatarColor.Green },
-    channel: 'desarrollo',
-    preview: '@Pablo el PR está listo',
-    createdAt: new Date(Date.now() - 1000 * 3600 * 24).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n6',
-    type: NotificationType.TaskUpdate,
-    user: { name: 'Ana García', initials: 'AG', color: AvatarColor.Blurple },
-    task: 'Implementar componente Input',
-    status: 'En revisión',
-    createdAt: new Date(Date.now() - 1000 * 3600 * 24 - 1000 * 60 * 30).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n7',
-    type: NotificationType.Dm,
-    user: { name: 'Lucía R.', initials: 'LR', color: AvatarColor.Amber },
-    preview: 'Hola! Tenés los logs del deploy?',
-    createdAt: new Date(Date.now() - 1000 * 3600 * 24 - 1000 * 60 * 60).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n8',
-    type: NotificationType.Reaction,
-    user: { name: 'Ana García', initials: 'AG', color: AvatarColor.Blurple },
-    emoji: '👏',
-    message: 'Se ven increíbles los cambios',
-    createdAt: new Date(Date.now() - 1000 * 3600 * 24 - 1000 * 60 * 120).toISOString(),
-    read: false,
-  },
-  {
-    id: 'n9',
-    type: NotificationType.ChannelInvite,
-    user: { name: 'Carlos M.', initials: 'CM', color: AvatarColor.Green },
-    channel: 'backend',
-    createdAt: new Date(Date.now() - 1000 * 3600 * 24 * 3).toISOString(),
-    read: true,
-  },
-  {
-    id: 'n10',
-    type: NotificationType.Task,
-    user: { name: 'Mauro P.', initials: 'MP', color: AvatarColor.Red },
-    task: 'Migración a Postgres 16',
-    action: 'completó',
-    createdAt: new Date(Date.now() - 1000 * 3600 * 24 * 3 - 1000 * 60 * 30).toISOString(),
-    read: true,
-  },
-];
-
 const initialNotificationsState: NotificationsState = {
-  items: MOCK_NOTIFICATIONS,
+  items: [],
   activeFilter: NotificationFilter.All,
   searchQuery: '',
   isLoading: false,
   error: null,
+  unreadCount: null,
+};
+
+const countUnread = (items: readonly Notification[]): number => items.filter(n => !n.read).length;
+
+const resolveActors = async (
+  items: readonly Notification[],
+  channelsService: ChannelsService,
+  workspaceStore: InstanceType<typeof WorkspaceStore>
+): Promise<readonly Notification[]> => {
+  const hasActors = items.some(n => n.actorUserId !== undefined);
+  const workspaceId = workspaceStore.selectedWorkspace()?.id;
+  if (!hasActors || !workspaceId) {
+    return items;
+  }
+
+  const members = await firstValueFrom(channelsService.getWorkspaceMembers(workspaceId));
+  const membersById = new Map(members.map(m => [m.userId, m]));
+
+  return items.map(n => {
+    if (!n.actorUserId) {
+      return n;
+    }
+    const member = membersById.get(n.actorUserId);
+    if (!member) {
+      return n;
+    }
+    const name = member.name || member.username || n.user.name;
+    return {
+      ...n,
+      user: {
+        name,
+        initials: TextUtils.initialsOf(name),
+        color: assignColor(member.userId),
+      },
+    };
+  });
 };
 
 export const NotificationsStore = signalStore(
@@ -220,42 +170,85 @@ export const NotificationsStore = signalStore(
         ).length,
       };
     }),
-    unreadCount: computed(() => {
-      const items = store.items();
-      return items.filter(n => !n.read).length;
-    }),
   })),
-  withMethods((store, notificationsService = inject(NotificationsService)) => ({
-    async loadNotifications(): Promise<void> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        const items = await firstValueFrom(notificationsService.getNotifications());
-        patchState(store, { items, isLoading: false });
-      } catch (error) {
-        patchState(store, { error: String(error), isLoading: false });
-      }
-    },
+  withMethods(
+    (
+      store,
+      notificationsService = inject(NotificationsService),
+      channelsService = inject(ChannelsService),
+      workspaceStore = inject(WorkspaceStore)
+    ) => ({
+      async loadNotifications(): Promise<void> {
+        if (!workspaceStore.selectedWorkspace()) {
+          await workspaceStore.loadWorkspaces();
+        }
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const items = await firstValueFrom(notificationsService.getNotifications());
+          const enriched = await resolveActors(items, channelsService, workspaceStore);
+          patchState(store, {
+            items: enriched,
+            unreadCount: countUnread(enriched),
+            isLoading: false,
+          });
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+        }
+      },
 
-    setFilter(filter: NotificationFilter): void {
-      patchState(store, { activeFilter: filter });
-    },
+      async loadUnreadCount(force = false): Promise<void> {
+        if (!force && store.unreadCount() !== null) {
+          return;
+        }
+        try {
+          const count = await firstValueFrom(notificationsService.getUnreadCount());
+          patchState(store, { unreadCount: count });
+        } catch {
+          patchState(store, { unreadCount: null });
+        }
+      },
 
-    setSearchQuery(query: string): void {
-      patchState(store, { searchQuery: query });
-    },
+      setFilter(filter: NotificationFilter): void {
+        patchState(store, { activeFilter: filter });
+      },
 
-    async markAsRead(id: string): Promise<void> {
-      patchState(store, {
-        items: store.items().map(n => (n.id === id ? { ...n, read: true } : n)),
-      });
-      await firstValueFrom(notificationsService.markAsRead(id));
-    },
+      setSearchQuery(query: string): void {
+        patchState(store, { searchQuery: query });
+      },
 
-    async markAllRead(): Promise<void> {
-      patchState(store, {
-        items: store.items().map(n => ({ ...n, read: true })),
-      });
-      await firstValueFrom(notificationsService.markAllRead());
-    },
-  }))
+      async markAsRead(id: string): Promise<void> {
+        const previous = store.items();
+        patchState(store, {
+          items: previous.map(n => (n.id === id ? { ...n, read: true } : n)),
+          unreadCount: Math.max(0, (store.unreadCount() ?? 0) - 1),
+        });
+        try {
+          await firstValueFrom(notificationsService.markAsRead(id));
+        } catch (error) {
+          patchState(store, {
+            items: previous,
+            unreadCount: countUnread(previous),
+            error: toErrorMessage(error),
+          });
+        }
+      },
+
+      async markAllRead(): Promise<void> {
+        const previous = store.items();
+        patchState(store, {
+          items: previous.map(n => ({ ...n, read: true })),
+          unreadCount: 0,
+        });
+        try {
+          await firstValueFrom(notificationsService.markAllRead());
+        } catch (error) {
+          patchState(store, {
+            items: previous,
+            unreadCount: countUnread(previous),
+            error: toErrorMessage(error),
+          });
+        }
+      },
+    })
+  )
 );

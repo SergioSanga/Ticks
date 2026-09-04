@@ -24,6 +24,7 @@
   }
 
   &__icon-btn {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -39,6 +40,14 @@
     &:hover {
       color: var(--syn-graphite);
     }
+  }
+
+  // forma y color: .syn-badge--notification
+  &__badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    border-color: var(--syn-panel);
   }
 
   &__user {

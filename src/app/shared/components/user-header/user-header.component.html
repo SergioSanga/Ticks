@@ -16,6 +16,11 @@
       (click)="openNotifications()"
     >
       <i class="syn-icon-bell" aria-hidden="true"></i>
+      @if (hasUnread()) {
+        <span class="syn-badge syn-badge--notification user-header__badge">
+          {{ badgeLabel() }}
+        </span>
+      }
     </button>
     <button type="button" class="user-header__user" (click)="openProfile()">
       <div class="user-header__user-avatar">{{ userInitials() }}</div>

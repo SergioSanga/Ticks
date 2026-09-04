@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthStore } from '../../../features/auth/store/auth.store';
+import { NotificationsStore } from '../../../features/notifications/store/notifications.store';
 import { PresenceService } from '../../../core/services/presence.service';
 import { UserStatus } from '../../../models/user.model';
 import { FULL_ROUTES } from '../../../core/constants';
@@ -15,7 +16,19 @@ import { FULL_ROUTES } from '../../../core/constants';
 export class UserHeaderComponent {
   private readonly authStore = inject(AuthStore);
   private readonly presenceService = inject(PresenceService);
+  private readonly notificationsStore = inject(NotificationsStore);
   private readonly router = inject(Router);
+
+  protected readonly unreadCount = this.notificationsStore.unreadCount;
+  protected readonly hasUnread = computed(() => (this.unreadCount() ?? 0) > 0);
+  protected readonly badgeLabel = computed(() => {
+    const count = this.unreadCount() ?? 0;
+    return count > 99 ? '99+' : String(count);
+  });
+
+  constructor() {
+    void this.notificationsStore.loadUnreadCount();
+  }
 
   protected readonly userName = computed(() => this.authStore.user()?.name || 'Usuario');
 

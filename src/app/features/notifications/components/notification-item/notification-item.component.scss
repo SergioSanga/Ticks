@@ -63,19 +63,26 @@
 }
 
 .notifications__item-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--syn-space-1);
   font-size: var(--syn-text-sm);
   color: var(--syn-graphite-secondary);
+  overflow: hidden;
+}
+
+.notifications__item-title {
+  font-weight: 600;
+  color: var(--syn-graphite);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.notifications__item-task {
-  color: var(--syn-go-strong);
-}
-
-.notifications__item-emoji {
-  margin-right: var(--syn-space-1);
+.notifications__item-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .notifications__item-meta {

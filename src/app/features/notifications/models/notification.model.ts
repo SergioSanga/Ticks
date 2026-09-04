@@ -33,13 +33,10 @@ export interface Notification {
   readonly id: string;
   readonly type: NotificationType;
   readonly user: NotificationUser;
+  readonly actorUserId?: string;
   readonly channel?: string;
-  readonly preview?: string;
+  readonly title: string;
   readonly message?: string;
-  readonly emoji?: string;
-  readonly task?: string;
-  readonly action?: string;
-  readonly status?: string;
   readonly createdAt: string;
   readonly read: boolean;
 }
@@ -59,17 +56,31 @@ export interface NotificationCounts {
 
 export type BackendNotificationType = 'MESSAGE' | 'MENTION' | 'TASK' | 'EVENT' | 'DM' | 'REACTION';
 
+export type BackendLinkType = 'MESSAGE' | 'TASK' | 'EVENT' | 'CHANNEL';
+
 export interface BackendNotificationDto {
   readonly id: string;
+  readonly userId: string;
+  readonly workspaceId: string;
   readonly type: BackendNotificationType;
   readonly title: string;
-  readonly message: string;
-  readonly linkType?: 'CHANNEL' | 'TASK' | 'USER' | 'WORKSPACE';
-  readonly linkId?: string;
+  readonly message: string | null;
+  readonly linkType: BackendLinkType | null;
+  readonly linkId: string | null;
+  readonly actorUserId: string | null;
   readonly read: boolean;
+  readonly readAt: string | null;
   readonly createdAt: string;
-  readonly actorUserId: string;
-  readonly workspaceId: string;
+  readonly updatedAt: string;
+}
+
+export interface NotificationPage {
+  readonly content: readonly BackendNotificationDto[];
+  readonly totalElements: number;
+  readonly totalPages: number;
+  readonly number: number;
+  readonly size: number;
+  readonly last: boolean;
 }
 
 const AVATAR_COLORS: readonly AvatarColor[] = [
@@ -106,11 +117,10 @@ export function mapBackendNotification(dto: BackendNotificationDto): Notificatio
     id: dto.id,
     type,
     user,
-    channel: dto.linkType === 'CHANNEL' ? dto.linkId : undefined,
-    preview: dto.type === 'MENTION' || dto.type === 'DM' ? dto.message : undefined,
-    message: dto.type === 'REACTION' ? dto.message : undefined,
-    emoji: dto.type === 'REACTION' ? extractEmoji(dto.message) : undefined,
-    task: dto.type === 'TASK' || dto.type === 'EVENT' ? dto.title : undefined,
+    actorUserId: dto.actorUserId ?? undefined,
+    channel: dto.linkType === 'CHANNEL' ? (dto.linkId ?? undefined) : undefined,
+    title: dto.title,
+    message: dto.message ?? undefined,
     createdAt: dto.createdAt,
     read: dto.read,
   };
@@ -133,10 +143,4 @@ function mapBackendType(type: BackendNotificationType): NotificationType {
     default:
       return NotificationType.Mention;
   }
-}
-
-function extractEmoji(message: string): string | undefined {
-  const emojiRegex = /[\p{Extended_Pictographic}]/u;
-  const match = message.match(emojiRegex);
-  return match ? match[0] : undefined;
 }

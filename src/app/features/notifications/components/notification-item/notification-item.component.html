@@ -4,21 +4,14 @@
   </div>
   <div class="notifications__item-content">
     <div class="notifications__item-header">
-      <span class="notifications__item-name">{{ item().user.name }}</span>
-      <span class="notifications__item-type">{{ typeLabel() }}</span>
-      @if (item().channel) {
-        <span class="notifications__item-channel">#{{ item().channel }}</span>
+      @if (item().type === NotificationType.Mention) {
+        <span class="notifications__item-name">{{ item().user.name }}</span>
+        <span class="notifications__item-type">{{ typeLabel() }}</span>
       }
     </div>
     <div class="notifications__item-body">
-      @if (item().preview) {
-        <span class="notifications__item-preview">{{ item().preview }}</span>
-      }
-      @if (item().task) {
-        <span class="notifications__item-task">{{ item().task }}</span>
-      }
-      @if (item().emoji && item().message) {
-        <span class="notifications__item-emoji">{{ item().emoji }}</span>
+      <span class="notifications__item-title">{{ item().title }}</span>
+      @if (item().message) {
         <span class="notifications__item-message">{{ item().message }}</span>
       }
     </div>

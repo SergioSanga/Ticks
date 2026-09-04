@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '../../../features/auth/store/auth.store';
+import { NotificationsStore } from '../../../features/notifications/store/notifications.store';
 import { PresenceService } from '../../../core/services/presence.service';
 import { UserHeaderComponent } from './user-header.component';
 import { UserStatus } from '../../../models/user.model';
@@ -26,6 +27,13 @@ describe('UserHeaderComponent', () => {
       providers: [
         provideRouter([]),
         { provide: AuthStore, useValue: { user: userMock } },
+        {
+          provide: NotificationsStore,
+          useValue: {
+            unreadCount: signal<number | null>(0),
+            loadUnreadCount: jest.fn(),
+          },
+        },
         {
           provide: PresenceService,
           useValue: {

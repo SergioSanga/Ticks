@@ -14,8 +14,8 @@
       [attr.aria-current]="item.id === activeId() ? 'page' : null"
     >
       <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
-      @if (item.badge) {
-        <span class="syn-badge syn-badge--notification rail__badge">{{ item.badge }}</span>
+      @if (badgeFor(item); as badge) {
+        <span class="syn-badge syn-badge--notification rail__badge">{{ badge }}</span>
       }
     </a>
   }
