@@ -48,6 +48,14 @@ export interface ChatReaction {
   readonly reacted: boolean;
 }
 
+export interface ChatAttachment {
+  readonly fileItemId: string;
+  readonly fileName: string;
+  readonly mimeType: string | null;
+  readonly fileSize: number | null;
+  readonly isImage: boolean;
+}
+
 export interface ChatMessage {
   readonly id: string;
   readonly author: ChatAuthor;
@@ -59,6 +67,7 @@ export interface ChatMessage {
   readonly reactions?: readonly ChatReaction[];
   readonly threadCount?: number;
   readonly isFollowing?: boolean;
+  readonly attachments?: readonly ChatAttachment[];
 }
 
 export interface ChatDateGroup {

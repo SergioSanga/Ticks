@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   computed,
@@ -10,28 +11,61 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToolbarComponent, ToolbarCommand } from '../../../../shared/components/toolbar';
 import { MentionSuggestionsComponent } from '../mention-suggestions/mention-suggestions.component';
+import { ComposerAttachmentsComponent } from '../composer-attachments/composer-attachments.component';
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceMemberDto } from '../../models/message-dto.model';
-import { TextUtils } from '../../../../utils';
+import { PendingAttachment } from '../../../../models';
+import { FileService, toUploadErrorMessage } from '../../../../core/services/file.service';
+import { WorkspaceStore } from '../../../workspace/store/workspace.store';
+import {
+  FileUtils,
+  MAX_ATTACHMENTS_PER_MESSAGE,
+  MAX_ATTACHMENT_BYTES,
+  TextUtils,
+} from '../../../../utils';
+
+export interface ComposerSubmit {
+  readonly content: string;
+  readonly fileItemIds: readonly string[];
+}
 
 @Component({
   selector: 'app-message-composer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ToolbarComponent, MentionSuggestionsComponent],
+  imports: [ToolbarComponent, MentionSuggestionsComponent, ComposerAttachmentsComponent],
   templateUrl: './message-composer.component.html',
   styleUrl: './message-composer.component.scss',
   host: { class: 'composer' },
 })
 export class MessageComposerComponent {
   private readonly messageStore = inject(MessageStore);
+  private readonly workspaceStore = inject(WorkspaceStore);
+  private readonly fileService = inject(FileService);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly editorRef = viewChild<ElementRef<HTMLElement>>('editor');
+  private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly sourceFiles = new Map<string, File>();
 
   readonly channelName = input.required<string>();
   readonly typingUserName = input<string | null>(null);
-  readonly send = output<string>();
+  readonly send = output<ComposerSubmit>();
+
+  protected readonly attachments = signal<readonly PendingAttachment[]>([]);
+  protected readonly attachmentError = signal<string | null>(null);
+
+  protected readonly hasPendingUploads = computed(() =>
+    this.attachments().some(a => a.fileItemId === null && a.error === null)
+  );
+
+  protected readonly canSubmit = computed(
+    () =>
+      !this.hasPendingUploads() &&
+      (this.hasContent() || this.attachments().some(a => a.fileItemId !== null))
+  );
 
   protected readonly mentionQuery = signal<string | null>(null);
   protected readonly mentionStart = signal<number | null>(null);
@@ -166,16 +200,166 @@ export class MessageComposerComponent {
     this.clearMention();
   }
 
+  protected openFilePicker(): void {
+    this.fileInputRef()?.nativeElement.click();
+  }
+
+  protected onFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const picked = Array.from(input.files ?? []);
+    input.value = '';
+    if (picked.length) {
+      this.enqueue(picked);
+    }
+  }
+
+  @HostListener('drop', ['$event'])
+  protected onDrop(event: DragEvent): void {
+    const dropped = Array.from(event.dataTransfer?.files ?? []);
+    if (!dropped.length) {
+      return;
+    }
+    event.preventDefault();
+    this.enqueue(dropped);
+  }
+
+  @HostListener('dragover', ['$event'])
+  protected onDragOver(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+    }
+  }
+
+  protected removeAttachment(localId: string): void {
+    const target = this.attachments().find(a => a.localId === localId);
+    if (target?.previewUrl) {
+      URL.revokeObjectURL(target.previewUrl);
+    }
+    if (target?.fileItemId) {
+      this.fileService
+        .delete(target.fileItemId)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({ error: () => undefined });
+    }
+    this.sourceFiles.delete(localId);
+    this.attachments.update(list => list.filter(a => a.localId !== localId));
+    this.attachmentError.set(null);
+  }
+
+  protected retryAttachment(localId: string): void {
+    const file = this.sourceFiles.get(localId);
+    if (!file) {
+      return;
+    }
+    this.patchAttachment(localId, { percent: 0, error: null });
+    this.startUpload(localId, file);
+  }
+
+  private enqueue(files: readonly File[]): void {
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!workspaceId) {
+      this.attachmentError.set('Seleccioná un workspace antes de adjuntar archivos.');
+      return;
+    }
+
+    const room = MAX_ATTACHMENTS_PER_MESSAGE - this.attachments().length;
+    if (room <= 0) {
+      this.attachmentError.set(`Máximo ${MAX_ATTACHMENTS_PER_MESSAGE} archivos por mensaje.`);
+      return;
+    }
+
+    const accepted = files.slice(0, room).filter(file => {
+      if (file.size > MAX_ATTACHMENT_BYTES) {
+        this.attachmentError.set(
+          `${file.name} supera el límite de ${FileUtils.formatSize(MAX_ATTACHMENT_BYTES)}.`
+        );
+        return false;
+      }
+      return true;
+    });
+
+    if (files.length > room) {
+      this.attachmentError.set(`Máximo ${MAX_ATTACHMENTS_PER_MESSAGE} archivos por mensaje.`);
+    } else if (accepted.length === files.length) {
+      this.attachmentError.set(null);
+    }
+
+    for (const file of accepted) {
+      const localId = FileUtils.localId();
+      this.sourceFiles.set(localId, file);
+      this.attachments.update(list => [
+        ...list,
+        {
+          localId,
+          name: file.name,
+          size: file.size,
+          mimeType: file.type,
+          percent: 0,
+          fileItemId: null,
+          error: null,
+          previewUrl: FileUtils.isImage(file.type) ? URL.createObjectURL(file) : null,
+        },
+      ]);
+      this.startUpload(localId, file);
+    }
+  }
+
+  private startUpload(localId: string, file: File): void {
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id;
+    if (!workspaceId) {
+      return;
+    }
+    this.fileService
+      .upload(workspaceId, file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: progress =>
+          this.patchAttachment(localId, {
+            percent: progress.percent,
+            fileItemId: progress.item?.id ?? null,
+          }),
+        error: (error: unknown) =>
+          this.patchAttachment(localId, { error: toUploadErrorMessage(error) }),
+      });
+  }
+
+  private patchAttachment(localId: string, patch: Partial<PendingAttachment>): void {
+    this.attachments.update(list =>
+      list.map(a => (a.localId === localId ? { ...a, ...patch } : a))
+    );
+  }
+
+  private clearAttachments(): void {
+    for (const attachment of this.attachments()) {
+      if (attachment.previewUrl) {
+        URL.revokeObjectURL(attachment.previewUrl);
+      }
+    }
+    this.sourceFiles.clear();
+    this.attachments.set([]);
+    this.attachmentError.set(null);
+  }
+
   protected submit(): void {
+    if (!this.canSubmit()) {
+      return;
+    }
     const value = this.getPlainText()
       .replace(/\u00A0/g, ' ')
       .trim();
-    if (!value) {
+    const fileItemIds = this.attachments()
+      .map(a => a.fileItemId)
+      .filter((id): id is string => id !== null);
+
+    if (!value && !fileItemIds.length) {
       return;
     }
-    this.send.emit(value);
+
+    this.send.emit({ content: value, fileItemIds });
     this.clearEditor();
+    this.clearAttachments();
     this.clearMention();
+    this.hasContent.set(false);
   }
 
   private clearEditor(): void {

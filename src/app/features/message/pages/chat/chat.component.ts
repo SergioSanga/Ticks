@@ -16,7 +16,10 @@ import { WorkspaceRailComponent } from '../../../workspace/components/workspace-
 import { ChannelSidebarComponent } from '../../components/channel-sidebar/channel-sidebar.component';
 import { ChatHeaderComponent } from '../../components/chat-header/chat-header.component';
 import { MessageListComponent } from '../../components/message-list/message-list.component';
-import { MessageComposerComponent } from '../../components/message-composer/message-composer.component';
+import {
+  ComposerSubmit,
+  MessageComposerComponent,
+} from '../../components/message-composer/message-composer.component';
 import { ThreadPanelComponent } from '../../components/thread-panel/thread-panel.component';
 import { MessageSearchComponent } from '../../components/message-search/message-search.component';
 import {
@@ -216,8 +219,8 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected onSend(content: string): void {
-    void this.store.sendMessage(content).then(() => {
+  protected onSend(submit: ComposerSubmit): void {
+    void this.store.sendMessage(submit.content, submit.fileItemIds).then(() => {
       afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
     });
   }
@@ -354,8 +357,8 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.store.closeThread();
   }
 
-  protected onSendReply(content: string): void {
-    void this.store.sendReply(content);
+  protected onSendReply(submit: ComposerSubmit): void {
+    void this.store.sendReply(submit.content, submit.fileItemIds);
   }
 
   protected onHeaderAction(action: string): void {

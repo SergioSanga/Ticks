@@ -121,4 +121,14 @@
       height: 1rem;
     }
   }
+
+  &__file-input {
+    display: none;
+  }
+
+  &__attach-error {
+    margin: var(--syn-space-1) var(--syn-space-3) 0;
+    font-size: 0.75rem;
+    color: var(--syn-danger);
+  }
 }

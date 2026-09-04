@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ChatMessage } from '../../models/chat-view.model';
-import { MessageComposerComponent } from '../message-composer/message-composer.component';
+import {
+  ComposerSubmit,
+  MessageComposerComponent,
+} from '../message-composer/message-composer.component';
 import { MessageItemComponent } from '../message-item/message-item.component';
 
 @Component({
@@ -19,7 +22,7 @@ export class ThreadPanelComponent {
   readonly isFollowing = input<boolean | null>(null);
   readonly isFollowLoading = input<boolean>(false);
   readonly closed = output<void>();
-  readonly replySent = output<string>();
+  readonly replySent = output<ComposerSubmit>();
   readonly followToggled = output<void>();
   readonly editRequested = output<{ messageId: string; content: string }>();
 }

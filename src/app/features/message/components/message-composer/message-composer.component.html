@@ -10,6 +10,18 @@
 <section class="composer__box">
   <app-toolbar [commands]="formatCommands" />
 
+  @if (attachments().length) {
+    <app-composer-attachments
+      [attachments]="attachments()"
+      (removed)="removeAttachment($event)"
+      (retried)="retryAttachment($event)"
+    />
+  }
+
+  @if (attachmentError(); as error) {
+    <p class="composer__attach-error" role="alert">{{ error }}</p>
+  }
+
   @if (showSuggestions()) {
     <app-mention-suggestions
       [members]="filteredMembers()"
@@ -33,9 +45,18 @@
         class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
         title="Adjuntar archivo"
         aria-label="Adjuntar archivo"
+        (click)="openFilePicker()"
       >
         <i class="syn-icon-files" aria-hidden="true"></i>
       </button>
+      <input
+        #fileInput
+        type="file"
+        class="composer__file-input"
+        multiple
+        hidden
+        (change)="onFilesSelected($event)"
+      />
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
@@ -94,7 +115,7 @@
     <button
       type="button"
       class="syn-button syn-button--icon-sm composer__send"
-      [disabled]="!hasContent()"
+      [disabled]="!canSubmit()"
       aria-label="Enviar mensaje"
       (click)="submit()"
     >
