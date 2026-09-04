@@ -62,6 +62,7 @@ public class MessageEventPublisher {
                         trimContent(message.content()),
                         LinkTypeEnum.MESSAGE.name(),
                         message.id(),
+                        message.conversationId(),
                         LocalDateTime.now(),
                         null
                 ));
@@ -81,6 +82,7 @@ public class MessageEventPublisher {
                 trimContent(message.content()),
                 LinkTypeEnum.MESSAGE.name(),
                 message.id(),
+                message.conversationId(),
                 LocalDateTime.now(),
                 null
         ));
@@ -100,6 +102,7 @@ public class MessageEventPublisher {
                         trimContent(reply.content()),
                         LinkTypeEnum.MESSAGE.name(),
                         reply.parentId(),
+                        reply.conversationId(),
                         LocalDateTime.now(),
                         null
                 ));

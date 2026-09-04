@@ -30,7 +30,9 @@ public class NotificationEventHandler {
                     event.message(),
                     event.linkType(),
                     event.linkId(),
-                    event.workspaceId()
+                    event.workspaceId(),
+                    event.actorUserId(),
+                    event.conversationId()
             );
 
             createNotificationCommand.execute(new CreateNotificationInput(

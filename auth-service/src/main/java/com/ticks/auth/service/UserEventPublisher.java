@@ -40,6 +40,7 @@ public class UserEventPublisher {
                 "Your account was deleted.",
                 null,
                 null,
+                null,
                 LocalDateTime.now(),
                 null
         );
@@ -56,6 +57,7 @@ public class UserEventPublisher {
                 "EVENT",
                 title,
                 message,
+                null,
                 null,
                 null,
                 LocalDateTime.now(),

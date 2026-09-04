@@ -17,6 +17,7 @@ public record NotificationEvent(
         String message,
         LinkTypeEnum linkType,
         UUID linkId,
+        UUID conversationId,
         LocalDateTime occurredAt,
         String correlationId
 ) {

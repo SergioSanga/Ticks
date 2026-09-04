@@ -32,6 +32,7 @@ public class WorkspaceEventPublisher {
                 "You joined " + workspace.name() + ".",
                 "CHANNEL",
                 workspace.id(),
+                null,
                 LocalDateTime.now(),
                 null
         ));
@@ -49,6 +50,7 @@ public class WorkspaceEventPublisher {
                 "You were removed from a workspace.",
                 "CHANNEL",
                 workspaceId,
+                null,
                 LocalDateTime.now(),
                 null
         ));
@@ -66,6 +68,7 @@ public class WorkspaceEventPublisher {
                 taskTitle,
                 "TASK",
                 taskId,
+                null,
                 LocalDateTime.now(),
                 null
         ));
@@ -83,6 +86,7 @@ public class WorkspaceEventPublisher {
                 eventTitle,
                 "EVENT",
                 eventId,
+                null,
                 LocalDateTime.now(),
                 null
         ));

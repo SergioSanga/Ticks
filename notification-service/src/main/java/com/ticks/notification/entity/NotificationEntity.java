@@ -25,6 +25,8 @@ public class NotificationEntity extends Audit {
     @Indexed(unique = true, sparse = true)
     private String sourceEventId;
 
+    private UUID actorUserId;
+
     private NotificationTypeEnum type;
 
     private String title;
@@ -34,6 +36,8 @@ public class NotificationEntity extends Audit {
     private LinkTypeEnum linkType;
 
     private UUID linkId;
+
+    private UUID conversationId;
 
     @Indexed
     private Boolean read = false;
@@ -52,7 +56,7 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
-        this(id, userId, workspaceId, null, type, title, message, linkType, linkId);
+        this(id, userId, workspaceId, null, type, title, message, linkType, linkId, null, null);
     }
 
     public NotificationEntity(
@@ -66,15 +70,48 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, null, null);
+    }
+
+    public NotificationEntity(
+            UUID id,
+            UUID userId,
+            UUID workspaceId,
+            String sourceEventId,
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId,
+            UUID actorUserId
+    ) {
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, actorUserId, null);
+    }
+
+    public NotificationEntity(
+            UUID id,
+            UUID userId,
+            UUID workspaceId,
+            String sourceEventId,
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId,
+            UUID actorUserId,
+            UUID conversationId
+    ) {
         this.id = id;
         this.userId = userId;
         this.workspaceId = workspaceId;
         this.sourceEventId = sourceEventId;
+        this.actorUserId = actorUserId;
         this.type = type;
         this.title = title;
         this.message = message;
         this.linkType = linkType;
         this.linkId = linkId;
+        this.conversationId = conversationId;
         this.read = false;
     }
 
@@ -86,6 +123,8 @@ public class NotificationEntity extends Audit {
 
     public String getSourceEventId() { return sourceEventId; }
 
+    public UUID getActorUserId() { return actorUserId; }
+
     public NotificationTypeEnum getType() { return type; }
 
     public String getTitle() { return title; }
@@ -95,6 +134,8 @@ public class NotificationEntity extends Audit {
     public LinkTypeEnum getLinkType() { return linkType; }
 
     public UUID getLinkId() { return linkId; }
+
+    public UUID getConversationId() { return conversationId; }
 
     public Boolean getRead() { return read; }
 

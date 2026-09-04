@@ -50,7 +50,9 @@ public class NotificationServiceImpl implements NotificationService {
                 dto.title(),
                 dto.message(),
                 dto.linkType(),
-                dto.linkId()
+                dto.linkId(),
+                dto.actorUserId(),
+                dto.conversationId()
         );
 
         NotificationEntity saved = notificationRepository.save(notification);

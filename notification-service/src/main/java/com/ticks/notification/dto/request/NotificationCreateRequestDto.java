@@ -30,5 +30,23 @@ public record NotificationCreateRequestDto(
         UUID linkId,
 
         @Schema(description = "Workspace ID this notification belongs to")
-        UUID workspaceId
-) {}
+        UUID workspaceId,
+
+        @Schema(description = "ID of the user who triggered the notification", nullable = true)
+        UUID actorUserId,
+
+        @Schema(description = "Conversation (channel or DM) ID this notification links to", nullable = true)
+        UUID conversationId
+) {
+
+    public NotificationCreateRequestDto(
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId,
+            UUID workspaceId
+    ) {
+        this(type, title, message, linkType, linkId, workspaceId, null, null);
+    }
+}
