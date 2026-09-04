@@ -4,12 +4,17 @@
   </p>
 
   @for (message of group.messages; track message.id) {
+    @let linked = taskByMessageId().get(message.id) ?? null;
     <app-message-item
       [message]="message"
       [self]="message.author.userId === currentUserId()"
+      [hasTask]="!!linked"
+      [linkedTask]="linked"
       (threadOpen)="threadOpen.emit($event)"
       (authorClick)="authorClick.emit($event)"
       (editRequested)="editRequested.emit($event)"
+      (createTask)="createTask.emit($event)"
+      (openTask)="openTask.emit($event)"
     />
   }
 }

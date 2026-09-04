@@ -46,9 +46,12 @@
         #messageList
         [groups]="store.messageGroups()"
         [currentUserId]="currentUserId()"
+        [taskByMessageId]="taskByMessageId()"
         (threadOpen)="onOpenThread($event)"
         (authorClick)="onAuthorClick($event)"
         (editRequested)="onEditRequested($event)"
+        (createTask)="onCreateTaskFromMessage($event)"
+        (openTask)="onOpenTaskDetail($event)"
         (scroll)="onMessageListScroll($event)"
       />
       <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
@@ -254,3 +257,23 @@
 />
 
 <app-toast [visible]="toastVisible()" [message]="toastMessage()" />
+
+<app-task-modal
+  [open]="taskModalOpen()"
+  [mode]="taskModalMode()"
+  [task]="taskModalTask()"
+  [initialTitle]="taskModalInitialTitle()"
+  [initialChannelId]="taskModalChannelId()"
+  [initialChannelName]="taskModalInitialChannelName()"
+  [initialMessageId]="taskModalMessageId()"
+  (closed)="closeTaskModal()"
+  (confirmed)="onConfirmTaskFromMessage($event)"
+/>
+
+<app-task-detail-aside
+  [open]="taskDetailOpen()"
+  [task]="taskDetailTask()"
+  [showGoToMessage]="false"
+  (closed)="onCloseTaskDetail()"
+  (editRequested)="onEditTaskFromDetail($event)"
+/>
