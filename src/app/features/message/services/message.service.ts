@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
 import {
   BlockStatusDto,
   ConversationResponseDto,
+  CreateMessageRequest,
   MessageResponseDto,
   MessageType,
   ReactionAggregateDto,
@@ -68,13 +69,17 @@ export class MessageService {
   sendMessage(
     workspaceId: string,
     conversationId: string,
-    content: string
+    content: string,
+    fileItemIds: readonly string[] = []
   ): Observable<MessageResponseDto> {
-    return this.http.post<MessageResponseDto>(
-      this.buildConversationUrl(conversationId),
-      { content, messageType: MessageType.Text },
-      { headers: this.buildHeaders(workspaceId) }
-    );
+    const body: CreateMessageRequest = {
+      content,
+      messageType: MessageType.Text,
+      ...(fileItemIds.length ? { fileItemIds } : {}),
+    };
+    return this.http.post<MessageResponseDto>(this.buildConversationUrl(conversationId), body, {
+      headers: this.buildHeaders(workspaceId),
+    });
   }
 
   updateMessage(
@@ -116,11 +121,17 @@ export class MessageService {
     workspaceId: string,
     conversationId: string,
     messageId: string,
-    content: string
+    content: string,
+    fileItemIds: readonly string[] = []
   ): Observable<MessageResponseDto> {
+    const body: CreateMessageRequest = {
+      content,
+      messageType: MessageType.Text,
+      ...(fileItemIds.length ? { fileItemIds } : {}),
+    };
     return this.http.post<MessageResponseDto>(
       `${this.buildConversationUrl(conversationId)}/${messageId}/replies`,
-      { content, messageType: MessageType.Text },
+      body,
       { headers: this.buildHeaders(workspaceId) }
     );
   }

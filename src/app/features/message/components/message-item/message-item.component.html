@@ -76,6 +76,10 @@
         }
       }
 
+      @if (message().attachments; as attachments) {
+        <app-message-attachments [attachments]="attachments" />
+      }
+
       @if (!inThread() && message().threadCount; as threadCount) {
         <button
           type="button"

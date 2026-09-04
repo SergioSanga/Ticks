@@ -43,6 +43,7 @@ export interface MessageResponseDto {
 export interface CreateMessageRequest {
   readonly content: string;
   readonly messageType?: MessageType;
+  readonly fileItemIds?: readonly string[];
 }
 
 export interface UpdateMessageRequest {

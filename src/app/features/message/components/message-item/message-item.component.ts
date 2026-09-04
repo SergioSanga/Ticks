@@ -15,12 +15,13 @@ import { parseMessageBody } from '../../utils/message-body.util';
 import { formatFullTimestamp } from '../../utils/message.mapper';
 import { MessageStore } from '../../store/message.store';
 import { TaskCodePipe } from '../../../../shared/pipes/task-code.pipe';
+import { MessageAttachmentsComponent } from '../message-attachments/message-attachments.component';
 
 @Component({
   selector: 'app-message-item',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent, ReactionPickerComponent, TaskCodePipe],
+  imports: [AvatarComponent, ReactionPickerComponent, MessageAttachmentsComponent, TaskCodePipe],
   templateUrl: './message-item.component.html',
   styleUrl: './message-item.component.scss',
   host: {

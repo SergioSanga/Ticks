@@ -1,6 +1,6 @@
 import { AvatarColor } from '../../workspace/models/chat-view.model';
-import { ChatAuthor, ChatDateGroup, ChatMessage } from '../models/chat-view.model';
-import { MessageResponseDto } from '../models/message-dto.model';
+import { ChatAttachment, ChatAuthor, ChatDateGroup, ChatMessage } from '../models/chat-view.model';
+import { MessageFileResponseDto, MessageResponseDto } from '../models/message-dto.model';
 
 export interface MemberIdentity {
   readonly name: string;
@@ -48,6 +48,14 @@ const colorFor = (userId: string): AvatarColor => {
   return COLORS[Math.abs(hash) % COLORS.length];
 };
 
+const toAttachment = (file: MessageFileResponseDto): ChatAttachment => ({
+  fileItemId: file.fileItemId,
+  fileName: file.fileName,
+  mimeType: file.mimeType ?? null,
+  fileSize: file.fileSize ?? null,
+  isImage: (file.mimeType ?? '').startsWith('image/'),
+});
+
 export const toChatMessage = (
   dto: MessageResponseDto,
   author: MemberIdentity,
@@ -70,6 +78,7 @@ export const toChatMessage = (
   grouped: false,
   isFollowing: dto.following,
   reactions: dto.reactions?.map(r => ({ emoji: r.emoji, count: r.count, reacted: r.reacted })),
+  attachments: dto.files?.length ? dto.files.map(toAttachment) : undefined,
 });
 
 export type MessageFlat = ChatMessage & { readonly createdAt: string };

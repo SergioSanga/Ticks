@@ -528,14 +528,15 @@ export const MessageStore = signalStore(
           }
         },
 
-        async sendMessage(content: string): Promise<boolean> {
+        async sendMessage(content: string, fileItemIds: readonly string[] = []): Promise<boolean> {
           const wsId = workspaceId();
           const conversationId = store.activeChannel()?.id;
-          if (!wsId || !conversationId || !content.trim()) return false;
+          if (!wsId || !conversationId) return false;
+          if (!content.trim() && !fileItemIds.length) return false;
           try {
             const members = membersFor(wsId);
             const dto = await firstValueFrom(
-              messageService.sendMessage(wsId, conversationId, content)
+              messageService.sendMessage(wsId, conversationId, content, fileItemIds)
             );
             const created = toFlatMessages([dto], currentUserId(), members, new Map());
             patchState(store, {
@@ -635,15 +636,16 @@ export const MessageStore = signalStore(
           });
         },
 
-        async sendReply(content: string): Promise<boolean> {
+        async sendReply(content: string, fileItemIds: readonly string[] = []): Promise<boolean> {
           const wsId = workspaceId();
           const conversationId = store.activeChannel()?.id;
           const root = store.threadRoot();
-          if (!wsId || !conversationId || !root || !content.trim()) return false;
+          if (!wsId || !conversationId || !root) return false;
+          if (!content.trim() && !fileItemIds.length) return false;
           try {
             const members = membersFor(wsId);
             const dto = await firstValueFrom(
-              messageService.sendReply(wsId, conversationId, root.id, content)
+              messageService.sendReply(wsId, conversationId, root.id, content, fileItemIds)
             );
             const created = toFlatMessages([dto], currentUserId(), members, new Map());
             patchState(store, state => ({

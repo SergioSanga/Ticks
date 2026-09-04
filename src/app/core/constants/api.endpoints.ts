@@ -45,6 +45,12 @@ export const API_ENDPOINTS = {
     THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
     REACTIONS: '/conversations/{conversationId}/messages/{messageId}/reactions',
   },
+  FILES: {
+    ROOT: '/files',
+    UPLOAD: '/files/upload',
+    BY_ID: '/files/{fileId}',
+    BY_WORKSPACE: '/files/workspace/{workspaceId}',
+  },
   NOTIFICATIONS: {
     ROOT: '/notifications',
     MARK_READ: '/notifications/{id}/read',
