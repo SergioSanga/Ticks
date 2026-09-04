@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "Request to create a notification")
@@ -23,6 +24,18 @@ public record NotificationCreateRequestDto(
         @Schema(description = "Notification message body", example = "You have a new message in channel general")
         String message,
 
+        @Schema(description = "Message key used to localize the title at read time", nullable = true)
+        String titleKey,
+
+        @Schema(description = "Arguments to interpolate into the localized title", nullable = true)
+        List<String> titleArgs,
+
+        @Schema(description = "Message key used to localize the body at read time", nullable = true)
+        String messageKey,
+
+        @Schema(description = "Arguments to interpolate into the localized body", nullable = true)
+        List<String> messageArgs,
+
         @Schema(description = "Related entity type")
         LinkTypeEnum linkType,
 
@@ -30,5 +43,23 @@ public record NotificationCreateRequestDto(
         UUID linkId,
 
         @Schema(description = "Workspace ID this notification belongs to")
-        UUID workspaceId
-) {}
+        UUID workspaceId,
+
+        @Schema(description = "ID of the user who triggered the notification", nullable = true)
+        UUID actorUserId,
+
+        @Schema(description = "Conversation (channel or DM) ID this notification links to", nullable = true)
+        UUID conversationId
+) {
+
+    public NotificationCreateRequestDto(
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId,
+            UUID workspaceId
+    ) {
+        this(type, title, message, null, null, null, null, linkType, linkId, workspaceId, null, null);
+    }
+}

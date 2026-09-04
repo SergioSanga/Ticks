@@ -62,7 +62,12 @@ public class MessageEventPublisher {
                         trimContent(message.content()),
                         LinkTypeEnum.MESSAGE.name(),
                         message.id(),
+                        message.conversationId(),
                         LocalDateTime.now(),
+                        null,
+                        "notification.mention.title",
+                        null,
+                        null,
                         null
                 ));
             }
@@ -81,7 +86,12 @@ public class MessageEventPublisher {
                 trimContent(message.content()),
                 LinkTypeEnum.MESSAGE.name(),
                 message.id(),
+                message.conversationId(),
                 LocalDateTime.now(),
+                null,
+                "notification.directMessage.title",
+                null,
+                null,
                 null
         ));
     }
@@ -100,7 +110,12 @@ public class MessageEventPublisher {
                         trimContent(reply.content()),
                         LinkTypeEnum.MESSAGE.name(),
                         reply.parentId(),
+                        reply.conversationId(),
                         LocalDateTime.now(),
+                        null,
+                        "notification.threadReply.title",
+                        null,
+                        null,
                         null
                 ));
             }

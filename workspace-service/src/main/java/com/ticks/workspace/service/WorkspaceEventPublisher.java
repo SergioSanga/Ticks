@@ -8,6 +8,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -32,8 +33,13 @@ public class WorkspaceEventPublisher {
                 "You joined " + workspace.name() + ".",
                 "CHANNEL",
                 workspace.id(),
+                null,
                 LocalDateTime.now(),
-                null
+                null,
+                "notification.workspaceJoined.title",
+                null,
+                "notification.workspaceJoined.message",
+                List.of(workspace.name())
         ));
     }
 
@@ -49,7 +55,12 @@ public class WorkspaceEventPublisher {
                 "You were removed from a workspace.",
                 "CHANNEL",
                 workspaceId,
+                null,
                 LocalDateTime.now(),
+                null,
+                "notification.workspaceRemoved.title",
+                null,
+                "notification.workspaceRemoved.message",
                 null
         ));
     }
@@ -66,7 +77,12 @@ public class WorkspaceEventPublisher {
                 taskTitle,
                 "TASK",
                 taskId,
+                null,
                 LocalDateTime.now(),
+                null,
+                "notification.taskAssigned.title",
+                null,
+                null,
                 null
         ));
     }
@@ -83,7 +99,12 @@ public class WorkspaceEventPublisher {
                 eventTitle,
                 "EVENT",
                 eventId,
+                null,
                 LocalDateTime.now(),
+                null,
+                "notification.calendarInvite.title",
+                null,
+                null,
                 null
         ));
     }

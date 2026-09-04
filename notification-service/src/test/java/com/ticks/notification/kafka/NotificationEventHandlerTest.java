@@ -52,8 +52,13 @@ class NotificationEventHandlerTest {
                 "Hello",
                 LinkTypeEnum.MESSAGE,
                 messageId,
+                null,
                 LocalDateTime.now(),
-                "corr-1"
+                "corr-1",
+                "notification.mention.title",
+                null,
+                null,
+                null
         );
 
         handler.handle(event, "message-events", recipientId.toString());
@@ -82,7 +87,12 @@ class NotificationEventHandlerTest {
                 "Hello",
                 LinkTypeEnum.MESSAGE,
                 UUID.randomUUID(),
+                null,
                 LocalDateTime.now(),
+                null,
+                "notification.mention.title",
+                null,
+                null,
                 null
         );
 

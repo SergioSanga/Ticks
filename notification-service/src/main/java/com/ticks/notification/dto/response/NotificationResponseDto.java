@@ -27,11 +27,20 @@ public record NotificationResponseDto(
         @Schema(description = "Notification message body")
         String message,
 
+        @Schema(description = "Message key used to localize the title at read time", nullable = true)
+        String titleKey,
+
         @Schema(description = "Related entity type")
         LinkTypeEnum linkType,
 
         @Schema(description = "Related entity ID")
         UUID linkId,
+
+        @Schema(description = "ID of the user who triggered the notification", nullable = true)
+        UUID actorUserId,
+
+        @Schema(description = "Conversation (channel or DM) ID this notification links to", nullable = true)
+        UUID conversationId,
 
         @Schema(description = "Whether notification has been read")
         Boolean read,
@@ -44,4 +53,22 @@ public record NotificationResponseDto(
 
         @Schema(description = "Last update timestamp")
         LocalDateTime updatedAt
-) {}
+) {
+
+    public NotificationResponseDto(
+            UUID id,
+            UUID userId,
+            UUID workspaceId,
+            NotificationTypeEnum type,
+            String title,
+            String message,
+            LinkTypeEnum linkType,
+            UUID linkId,
+            Boolean read,
+            LocalDateTime readAt,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt
+    ) {
+        this(id, userId, workspaceId, type, title, message, null, linkType, linkId, null, null, read, readAt, createdAt, updatedAt);
+    }
+}

@@ -1,6 +1,7 @@
 package com.ticks.auth.event;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record NotificationEvent(
@@ -14,7 +15,12 @@ public record NotificationEvent(
         String message,
         String linkType,
         UUID linkId,
+        UUID conversationId,
         LocalDateTime occurredAt,
-        String correlationId
+        String correlationId,
+        String titleKey,
+        List<String> titleArgs,
+        String messageKey,
+        List<String> messageArgs
 ) {
 }
