@@ -4,6 +4,7 @@ import com.ticks.notification.constants.LinkTypeEnum;
 import com.ticks.notification.constants.NotificationTypeEnum;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 public record NotificationEvent(
@@ -19,6 +20,10 @@ public record NotificationEvent(
         UUID linkId,
         UUID conversationId,
         LocalDateTime occurredAt,
-        String correlationId
+        String correlationId,
+        String titleKey,
+        List<String> titleArgs,
+        String messageKey,
+        List<String> messageArgs
 ) {
 }

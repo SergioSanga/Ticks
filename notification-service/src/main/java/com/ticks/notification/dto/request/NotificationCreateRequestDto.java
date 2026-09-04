@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "Request to create a notification")
@@ -22,6 +23,18 @@ public record NotificationCreateRequestDto(
 
         @Schema(description = "Notification message body", example = "You have a new message in channel general")
         String message,
+
+        @Schema(description = "Message key used to localize the title at read time", nullable = true)
+        String titleKey,
+
+        @Schema(description = "Arguments to interpolate into the localized title", nullable = true)
+        List<String> titleArgs,
+
+        @Schema(description = "Message key used to localize the body at read time", nullable = true)
+        String messageKey,
+
+        @Schema(description = "Arguments to interpolate into the localized body", nullable = true)
+        List<String> messageArgs,
 
         @Schema(description = "Related entity type")
         LinkTypeEnum linkType,
@@ -47,6 +60,6 @@ public record NotificationCreateRequestDto(
             UUID linkId,
             UUID workspaceId
     ) {
-        this(type, title, message, linkType, linkId, workspaceId, null, null);
+        this(type, title, message, null, null, null, null, linkType, linkId, workspaceId, null, null);
     }
 }

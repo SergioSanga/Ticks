@@ -7,6 +7,7 @@ import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -33,6 +34,14 @@ public class NotificationEntity extends Audit {
 
     private String message;
 
+    private String titleKey;
+
+    private List<String> titleArgs;
+
+    private String messageKey;
+
+    private List<String> messageArgs;
+
     private LinkTypeEnum linkType;
 
     private UUID linkId;
@@ -56,7 +65,7 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
-        this(id, userId, workspaceId, null, type, title, message, linkType, linkId, null, null);
+        this(id, userId, workspaceId, null, type, title, message, linkType, linkId, null, null, null, null, null, null);
     }
 
     public NotificationEntity(
@@ -70,7 +79,7 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
-        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, null, null);
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, null, null, null, null, null, null);
     }
 
     public NotificationEntity(
@@ -85,7 +94,7 @@ public class NotificationEntity extends Audit {
             UUID linkId,
             UUID actorUserId
     ) {
-        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, actorUserId, null);
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, actorUserId, null, null, null, null, null);
     }
 
     public NotificationEntity(
@@ -99,7 +108,11 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId,
             UUID actorUserId,
-            UUID conversationId
+            UUID conversationId,
+            String titleKey,
+            List<String> titleArgs,
+            String messageKey,
+            List<String> messageArgs
     ) {
         this.id = id;
         this.userId = userId;
@@ -109,6 +122,10 @@ public class NotificationEntity extends Audit {
         this.type = type;
         this.title = title;
         this.message = message;
+        this.titleKey = titleKey;
+        this.titleArgs = titleArgs;
+        this.messageKey = messageKey;
+        this.messageArgs = messageArgs;
         this.linkType = linkType;
         this.linkId = linkId;
         this.conversationId = conversationId;
@@ -130,6 +147,14 @@ public class NotificationEntity extends Audit {
     public String getTitle() { return title; }
 
     public String getMessage() { return message; }
+
+    public String getTitleKey() { return titleKey; }
+
+    public List<String> getTitleArgs() { return titleArgs; }
+
+    public String getMessageKey() { return messageKey; }
+
+    public List<String> getMessageArgs() { return messageArgs; }
 
     public LinkTypeEnum getLinkType() { return linkType; }
 

@@ -64,6 +64,10 @@ public class MessageEventPublisher {
                         message.id(),
                         message.conversationId(),
                         LocalDateTime.now(),
+                        null,
+                        "notification.mention.title",
+                        null,
+                        null,
                         null
                 ));
             }
@@ -84,6 +88,10 @@ public class MessageEventPublisher {
                 message.id(),
                 message.conversationId(),
                 LocalDateTime.now(),
+                null,
+                "notification.directMessage.title",
+                null,
+                null,
                 null
         ));
     }
@@ -104,6 +112,10 @@ public class MessageEventPublisher {
                         reply.parentId(),
                         reply.conversationId(),
                         LocalDateTime.now(),
+                        null,
+                        "notification.threadReply.title",
+                        null,
+                        null,
                         null
                 ));
             }

@@ -7,6 +7,7 @@ import com.ticks.notification.dto.response.NotificationResponseDto;
 import com.ticks.notification.entity.NotificationEntity;
 import com.ticks.notification.exception.ForbiddenException;
 import com.ticks.notification.exception.NotFoundException;
+import com.ticks.notification.i18n.MessageManager;
 import com.ticks.notification.mapper.NotificationMapper;
 import com.ticks.notification.repository.NotificationRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,11 +28,13 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.AdditionalMatchers.aryEq;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationServiceImplTest {
@@ -41,6 +44,9 @@ class NotificationServiceImplTest {
 
     @Mock
     private NotificationMapper notificationMapper;
+
+    @Mock
+    private MessageManager messageManager;
 
     private NotificationServiceImpl service;
 
@@ -53,7 +59,7 @@ class NotificationServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new NotificationServiceImpl(notificationRepository, notificationMapper);
+        service = new NotificationServiceImpl(notificationRepository, notificationMapper, messageManager);
 
         userId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();
@@ -277,6 +283,59 @@ class NotificationServiceImplTest {
 
         assertThat(count).isEqualTo(3);
         verify(notificationRepository).countByUserIdAndReadFalseAndDeletedFalse(userId);
+    }
+
+    @Test
+    void toResponse_whenTitleKeyPresent_localizesTitle() {
+        NotificationEntity localized = new NotificationEntity(
+                notificationId, userId, workspaceId, null, NotificationTypeEnum.MENTION,
+                "You were mentioned", "Hello", LinkTypeEnum.MESSAGE, UUID.randomUUID(), null, null,
+                "notification.mention.title", null, null, null
+        );
+        NotificationResponseDto raw = new NotificationResponseDto(
+                notificationId, userId, workspaceId, NotificationTypeEnum.MENTION,
+                "You were mentioned", "Hello", LinkTypeEnum.MESSAGE, localized.getLinkId(),
+                false, null, localized.getCreatedAt(), null
+        );
+
+        when(notificationRepository.findByIdAndDeletedFalse(notificationId))
+                .thenReturn(Optional.of(localized));
+        when(notificationMapper.toResponse(localized)).thenReturn(raw);
+        when(messageManager.getMessage("notification.mention.title", (Object[]) null))
+                .thenReturn("Te mencionaron");
+
+        NotificationResponseDto result = service.findById(notificationId, userId);
+
+        assertThat(result.title()).isEqualTo("Te mencionaron");
+        assertThat(result.message()).isEqualTo("Hello");
+    }
+
+    @Test
+    void toResponse_whenMessageKeyPresent_localizesMessageWithArgs() {
+        NotificationEntity localized = new NotificationEntity(
+                notificationId, userId, workspaceId, null, NotificationTypeEnum.EVENT,
+                "Workspace joined", "You joined Acme.", LinkTypeEnum.CHANNEL, UUID.randomUUID(), null, null,
+                "notification.workspaceJoined.title", null, "notification.workspaceJoined.message",
+                List.of("Acme")
+        );
+        NotificationResponseDto raw = new NotificationResponseDto(
+                notificationId, userId, workspaceId, NotificationTypeEnum.EVENT,
+                "Workspace joined", "You joined Acme.", LinkTypeEnum.CHANNEL, localized.getLinkId(),
+                false, null, localized.getCreatedAt(), null
+        );
+
+        when(notificationRepository.findByIdAndDeletedFalse(notificationId))
+                .thenReturn(Optional.of(localized));
+        when(notificationMapper.toResponse(localized)).thenReturn(raw);
+        when(messageManager.getMessage(eq("notification.workspaceJoined.message"), aryEq(new Object[]{"Acme"})))
+                .thenReturn("Te uniste a Acme.");
+        when(messageManager.getMessage("notification.workspaceJoined.title", (Object[]) null))
+                .thenReturn("Te uniste a un espacio de trabajo");
+
+        NotificationResponseDto result = service.findById(notificationId, userId);
+
+        assertThat(result.title()).isEqualTo("Te uniste a un espacio de trabajo");
+        assertThat(result.message()).isEqualTo("Te uniste a Acme.");
     }
 
     private NotificationEntity buildNotification(UUID id, UUID userId, boolean read) {

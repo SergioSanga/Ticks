@@ -28,6 +28,10 @@ public class NotificationEventHandler {
                     event.notificationType(),
                     event.title(),
                     event.message(),
+                    event.titleKey(),
+                    event.titleArgs(),
+                    event.messageKey(),
+                    event.messageArgs(),
                     event.linkType(),
                     event.linkId(),
                     event.workspaceId(),
@@ -68,7 +72,7 @@ public class NotificationEventHandler {
         if (event.notificationType() == null) {
             throw new NonRetryableException("Kafka notification notificationType is required");
         }
-        if (isBlank(event.title())) {
+        if (isBlank(event.title()) && isBlank(event.titleKey())) {
             throw new NonRetryableException("Kafka notification title is required");
         }
         log.debug("Validated notification event eventId={} eventType={} topic={} key={} correlationId={}",
