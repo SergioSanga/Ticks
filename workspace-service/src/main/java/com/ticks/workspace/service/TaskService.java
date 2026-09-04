@@ -19,4 +19,6 @@ public interface TaskService {
     TaskResponseDto update(UpdateTaskRequestDto dto, UUID workspaceId, UUID taskId, UUID userId);
 
     void delete(UUID workspaceId, UUID taskId, UUID userId);
+
+    void clearMessageLink(UUID messageId);
 }

@@ -71,7 +71,7 @@ class TaskServiceImplTest {
         UUID userId = UUID.randomUUID();
         UUID assigneeId = UUID.randomUUID();
         CreateTaskRequestDto request = new CreateTaskRequestDto(
-                "Implement login", "Auth feature", TaskPriority.HIGH,
+                "SYN-128", "Implement login", "Auth feature", TaskPriority.HIGH,
                 LocalDate.now(), null, null, Set.of(assigneeId)
         );
         WorkspaceEntity workspace = workspaceWithId(workspaceId, userId);
@@ -82,7 +82,7 @@ class TaskServiceImplTest {
         UserResponse creatorUser = new UserResponse(userId, "johndoe", "john@test.com", "John Doe", null, null, null, null);
         UserResponse assigneeUser = new UserResponse(assigneeId, "janedoe", "jane@test.com", "Jane Doe", null, null, null, null);
         TaskResponseDto expected = new TaskResponseDto(
-                saved.getId(), workspaceId, "Implement login", "Auth feature",
+                saved.getId(), "SYN-128", workspaceId, "Implement login", "Auth feature",
                 TaskStatus.TODO, TaskPriority.HIGH, LocalDate.now(), null,
                 userId, "johndoe", "John Doe", null, null,
                 List.of(new TaskAssigneeDto(assignee.getId(), assigneeId, "janedoe", "Jane Doe")),
@@ -106,7 +106,7 @@ class TaskServiceImplTest {
     void createThrowsWhenWorkspaceNotFound() {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        CreateTaskRequestDto request = new CreateTaskRequestDto("Task", null, null, null, null, null, null);
+        CreateTaskRequestDto request = new CreateTaskRequestDto("SYN-1", "Task", null, null, null, null, null, null);
 
         when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.empty());
 
@@ -120,7 +120,7 @@ class TaskServiceImplTest {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         UUID ownerId = UUID.randomUUID();
-        CreateTaskRequestDto request = new CreateTaskRequestDto("Task", null, null, null, null, null, null);
+        CreateTaskRequestDto request = new CreateTaskRequestDto("SYN-1", "Task", null, null, null, null, null, null);
         WorkspaceEntity workspace = workspaceWithId(workspaceId, ownerId);
 
         when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.of(workspace));

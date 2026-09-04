@@ -40,11 +40,11 @@ class CreateTaskCommandTest {
         UUID workspaceId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         CreateTaskRequestDto request = new CreateTaskRequestDto(
-                "Implement login", "Description", TaskPriority.HIGH,
+                "SYN-128", "Implement login", "Description", TaskPriority.HIGH,
                 LocalDate.now(), null, null, null
         );
         TaskResponseDto expected = new TaskResponseDto(
-                UUID.randomUUID(), workspaceId, "Implement login", "Description",
+                UUID.randomUUID(), "SYN-128", workspaceId, "Implement login", "Description",
                 TaskStatus.TODO, TaskPriority.HIGH, LocalDate.now(), null,
                 userId, "johndoe", "John Doe", null, null,
                 List.of(), LocalDateTime.now(), LocalDateTime.now()

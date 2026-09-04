@@ -10,6 +10,10 @@ import java.util.UUID;
 
 @Schema(description = "Task update request")
 public record UpdateTaskRequestDto(
+        @Schema(description = "Task code", example = "SYN-128")
+        @Size(min = 3, max = 20, message = "{validation.task.code.size}")
+        String code,
+
         @Schema(description = "Task title", example = "Implement login")
         @Size(min = 1, max = 255, message = "{validation.task.title.size}")
         String title,

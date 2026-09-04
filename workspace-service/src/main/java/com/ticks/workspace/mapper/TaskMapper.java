@@ -11,6 +11,7 @@ import org.mapstruct.Mapping;
 public interface TaskMapper {
 
     @Mapping(target = "workspaceId", source = "workspace.id")
+    @Mapping(target = "code", source = "code")
     TaskResponseDto toResponse(TaskEntity task);
 
     TaskAssigneeDto toAssigneeDto(TaskAssigneeEntity assignee);
