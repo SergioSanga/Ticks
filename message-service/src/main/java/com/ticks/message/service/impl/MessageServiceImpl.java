@@ -201,9 +201,10 @@ public class MessageServiceImpl implements MessageService {
 		conversationAccessGuard.ensureVisible(conversation, userId);
 		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
 		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+		String escapedQuery = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 		Page<MessageEntity> page = authorId != null
-			? messageRepository.searchByContentAndAuthor(conversationId, query.trim(), fromDateTime, toDateTime, authorId, pageable)
-			: messageRepository.searchByContent(conversationId, query.trim(), fromDateTime, toDateTime, pageable);
+			? messageRepository.searchByContentAndAuthor(conversationId, escapedQuery, fromDateTime, toDateTime, authorId, pageable)
+			: messageRepository.searchByContent(conversationId, escapedQuery, fromDateTime, toDateTime, pageable);
 		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
 	}
 
