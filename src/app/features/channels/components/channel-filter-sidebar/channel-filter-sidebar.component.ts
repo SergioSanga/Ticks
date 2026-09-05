@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ChannelFilter } from '../../models/channel.model';
+import { Workspace } from '../../../../models';
 
 export interface FilterOption {
   readonly id: ChannelFilter;
@@ -22,10 +23,13 @@ export class ChannelFilterSidebarComponent {
   readonly filters = input.required<readonly FilterOption[]>();
   readonly activeFilter = input.required<ChannelFilter>();
   readonly searchQuery = input('');
+  readonly workspaces = input<readonly Workspace[]>([]);
+  readonly selectedWorkspaceId = input<string | null>(null);
 
   readonly filterSelected = output<ChannelFilter>();
   readonly searchChanged = output<string>();
   readonly createChannel = output<void>();
+  readonly workspaceSelected = output<Workspace>();
 
   onFilterClick(filterId: ChannelFilter): void {
     this.filterSelected.emit(filterId);
@@ -34,5 +38,11 @@ export class ChannelFilterSidebarComponent {
   onSearchInput(event: Event): void {
     const value = (event.target as HTMLInputElement).value;
     this.searchChanged.emit(value);
+  }
+
+  onWorkspaceSelect(event: Event): void {
+    const id = (event.target as HTMLSelectElement).value;
+    const ws = this.workspaces().find(w => w.id === id);
+    if (ws) this.workspaceSelected.emit(ws);
   }
 }
