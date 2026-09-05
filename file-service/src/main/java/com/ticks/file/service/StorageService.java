@@ -10,4 +10,6 @@ public interface StorageService {
     void delete(String key);
 
     String generatePresignedUrl(String key, Duration expiration);
+
+    String generateDownloadUrl(String key, Duration expiration, String fileName);
 }

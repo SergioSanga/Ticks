@@ -6,6 +6,7 @@ public final class ApiRoutes {
 
     public static final String BASE = "/api/files";
     public static final String BY_ID = "/{id}";
+    public static final String DOWNLOAD_URL = "/{id}/download-url";
     public static final String UPLOAD = "/upload";
     public static final String FOLDERS = "/folders";
     public static final String BY_WORKSPACE = "/workspace/{workspaceId}";

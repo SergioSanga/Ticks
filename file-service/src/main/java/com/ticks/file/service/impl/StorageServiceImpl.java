@@ -13,6 +13,8 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.io.InputStream;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 @Service
@@ -59,18 +61,35 @@ public class StorageServiceImpl implements StorageService {
 
     @Override
     public String generatePresignedUrl(String key, Duration expiration) {
+        return presign(key, expiration, null);
+    }
+
+    @Override
+    public String generateDownloadUrl(String key, Duration expiration, String fileName) {
+        return presign(key, expiration, contentDisposition(fileName));
+    }
+
+    private String presign(String key, Duration expiration, String contentDisposition) {
         try {
-            GetObjectRequest getRequest = GetObjectRequest.builder()
+            GetObjectRequest.Builder getRequest = GetObjectRequest.builder()
                     .bucket(props.bucketName())
-                    .key(key)
-                    .build();
+                    .key(key);
+            if (contentDisposition != null) {
+                getRequest.responseContentDisposition(contentDisposition);
+            }
             return s3Presigner.presignGetObject(r -> r
                     .signatureDuration(expiration)
-                    .getObjectRequest(getRequest))
+                    .getObjectRequest(getRequest.build()))
                     .url()
                     .toString();
         } catch (SdkException e) {
             throw new StorageException("error.storage.presign_failed", e);
         }
+    }
+
+    private String contentDisposition(String fileName) {
+        String fallback = fileName.replaceAll("[^A-Za-z0-9._-]", "_");
+        String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
+        return "attachment; filename=\"" + fallback + "\"; filename*=UTF-8''" + encoded;
     }
 }
