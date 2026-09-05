@@ -354,7 +354,12 @@ export const MessageStore = signalStore(
         try {
           const members = await ensureMembers(wsId);
           const dtos = await firstValueFrom(messageService.getMessages(wsId, conversationId));
-          const messages = toFlatMessages(dtos, currentUserId(), members, new Map());
+          const messages = toFlatMessages(
+            dtos.filter(d => d.parentId == null),
+            currentUserId(),
+            members,
+            new Map()
+          );
           const partnerId = dmPartnerByConversation.get(conversationId) ?? '';
           const identity = partnerId ? members.get(partnerId) : undefined;
           const partnerName = identity?.name ?? 'Unknown';
@@ -510,7 +515,12 @@ export const MessageStore = signalStore(
               firstValueFrom(messageService.getMessages(wsId, channel.id)),
               firstValueFrom(channelsService.getChannelMembers(wsId, channel.id)),
             ]);
-            const messages = toFlatMessages(dtos, currentUserId(), members, new Map());
+            const messages = toFlatMessages(
+              dtos.filter(d => d.parentId == null),
+              currentUserId(),
+              members,
+              new Map()
+            );
             const channelMembers: MemberAvatar[] = channelMemberDtos
               .map(m => {
                 const identity = members.get(m.userId);

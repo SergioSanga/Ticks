@@ -75,6 +75,7 @@ export const toChatMessage = (
   body: dto.content,
   edited: dto.edited,
   threadCount: dto.replyCount > 0 ? dto.replyCount : undefined,
+  parentId: dto.parentId ?? null,
   grouped: false,
   isFollowing: dto.following,
   reactions: dto.reactions?.map(r => ({ emoji: r.emoji, count: r.count, reacted: r.reacted })),
