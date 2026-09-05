@@ -210,6 +210,22 @@ public class MessageServiceImpl implements MessageService {
 		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public Page<MessageResponseDto> searchMessagesInWorkspace(
+			UUID workspaceId, UUID userId,
+			String query, UUID channelId,
+			LocalDate from, LocalDate to,
+			UUID authorId, Pageable pageable) {
+		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
+		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+		String escapedQuery = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+		Page<MessageEntity> page = authorId != null
+			? messageRepository.searchByContentAndAuthorInWorkspace(workspaceId, userId, channelId, escapedQuery, fromDateTime, toDateTime, authorId, pageable)
+			: messageRepository.searchByContentInWorkspace(workspaceId, userId, channelId, escapedQuery, fromDateTime, toDateTime, pageable);
+		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
+	}
+
 	private ConversationEntity findConversation(UUID conversationId) {
 		return conversationRepository.findById(conversationId)
 				.orElseThrow(() -> new NotFoundException("error.conversation.notFound"));

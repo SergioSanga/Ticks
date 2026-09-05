@@ -67,4 +67,56 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		@Param("to") LocalDateTime to,
 		@Param("authorId") UUID authorId,
 		Pageable pageable);
+
+	@Query("""
+		SELECT m FROM MessageEntity m
+		JOIN m.conversation c
+		JOIN c.members cm
+		WHERE c.workspaceId = :workspaceId
+			AND cm.userId = :userId
+			AND (:channelId IS NULL OR m.conversation.id = :channelId)
+			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%')) ESCAPE '\\'
+			AND m.createdAt >= :from
+			AND m.createdAt <= :to
+		ORDER BY
+			CASE WHEN LOWER(m.content) = LOWER(:query) THEN 0
+				WHEN LOWER(m.content) LIKE LOWER(CONCAT(:query, '%')) THEN 1
+				ELSE 2 END ASC,
+			m.createdAt DESC
+	""")
+	Page<MessageEntity> searchByContentInWorkspace(
+		@Param("workspaceId") UUID workspaceId,
+		@Param("userId") UUID userId,
+		@Param("channelId") UUID channelId,
+		@Param("query") String query,
+		@Param("from") LocalDateTime from,
+		@Param("to") LocalDateTime to,
+		Pageable pageable);
+
+	@Query("""
+		SELECT m FROM MessageEntity m
+		JOIN m.conversation c
+		JOIN c.members cm
+		WHERE c.workspaceId = :workspaceId
+			AND cm.userId = :userId
+			AND (:channelId IS NULL OR m.conversation.id = :channelId)
+			AND LOWER(m.content) LIKE LOWER(CONCAT('%', :query, '%')) ESCAPE '\\'
+			AND m.createdAt >= :from
+			AND m.createdAt <= :to
+			AND m.userId = :authorId
+		ORDER BY
+			CASE WHEN LOWER(m.content) = LOWER(:query) THEN 0
+				WHEN LOWER(m.content) LIKE LOWER(CONCAT(:query, '%')) THEN 1
+				ELSE 2 END ASC,
+			m.createdAt DESC
+	""")
+	Page<MessageEntity> searchByContentAndAuthorInWorkspace(
+		@Param("workspaceId") UUID workspaceId,
+		@Param("userId") UUID userId,
+		@Param("channelId") UUID channelId,
+		@Param("query") String query,
+		@Param("from") LocalDateTime from,
+		@Param("to") LocalDateTime to,
+		@Param("authorId") UUID authorId,
+		Pageable pageable);
 }
