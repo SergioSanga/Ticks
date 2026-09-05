@@ -14,6 +14,55 @@
   gap: var(--syn-space-5);
   padding: var(--syn-space-12) var(--syn-space-6);
 
+  &__page-header {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-3);
+  }
+
+  &__back {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--syn-border);
+    border-radius: var(--syn-radius-md);
+    background: var(--syn-panel);
+    color: var(--syn-graphite-secondary);
+    cursor: pointer;
+    transition:
+      background-color 140ms var(--syn-ease),
+      border-color 140ms var(--syn-ease),
+      color 140ms var(--syn-ease);
+
+    &:hover {
+      border-color: var(--syn-border-strong);
+      background: var(--syn-panel-muted);
+      color: var(--syn-graphite);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--syn-focus);
+    }
+  }
+
+  &__page-title {
+    margin: 0;
+    font-family: var(--syn-font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--syn-graphite);
+  }
+
+  &__page-subtitle {
+    margin: 2px 0 0;
+    font-size: 0.75rem;
+    color: var(--syn-graphite-muted);
+  }
+
   &__card {
     width: 100%;
     padding: var(--syn-space-5);
@@ -227,8 +276,10 @@
 
   &__field-value {
     margin: 0;
+    min-width: 0;
     font-size: 0.875rem;
     color: var(--syn-graphite);
+    overflow-wrap: anywhere;
   }
 
   &__options {
@@ -382,5 +433,46 @@
     display: flex;
     justify-content: flex-end;
     gap: var(--syn-space-2);
+  }
+}
+
+@media (max-width: 36rem) {
+  .profile {
+    gap: var(--syn-space-4);
+    padding: var(--syn-space-6) var(--syn-space-4);
+
+    &__card {
+      padding: var(--syn-space-4);
+    }
+
+    &__header {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        'avatar'
+        'name'
+        'username'
+        'status';
+      justify-items: center;
+      row-gap: var(--syn-space-2);
+      text-align: center;
+    }
+
+    &__username {
+      margin-bottom: var(--syn-space-1);
+    }
+
+    &__fields {
+      grid-template-columns: 1fr;
+      gap: var(--syn-space-1);
+    }
+
+    &__field-value:not(:last-child) {
+      margin-bottom: var(--syn-space-3);
+    }
+
+    &__card--danger {
+      align-items: stretch;
+      flex-direction: column;
+    }
   }
 }

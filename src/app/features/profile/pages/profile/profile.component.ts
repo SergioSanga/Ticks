@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Location } from '@angular/common';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthStore } from '../../../auth/store/auth.store';
@@ -76,6 +77,7 @@ export class ProfileComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly statusDetails = viewChild<ElementRef<HTMLDetailsElement>>('statusDetails');
   private readonly logoutDialog = viewChild<ElementRef<HTMLDialogElement>>('logoutDialog');
 
@@ -161,8 +163,14 @@ export class ProfileComponent {
       return;
     }
     if (option.id === 'change-password') {
-      void this.router.navigate([FULL_ROUTES.CHANGE_PASSWORD]);
+      void this.router.navigate([FULL_ROUTES.CHANGE_PASSWORD], {
+        queryParams: { returnUrl: FULL_ROUTES.PROFILE },
+      });
     }
+  }
+
+  protected goBack(): void {
+    this.location.back();
   }
 
   protected openLogoutConfirm(): void {

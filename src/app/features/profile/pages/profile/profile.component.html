@@ -1,8 +1,24 @@
 <main class="profile">
+  <header class="profile__page-header">
+    <button
+      type="button"
+      class="profile__back"
+      aria-label="Volver a la pantalla anterior"
+      title="Volver"
+      (click)="goBack()"
+    >
+      <i class="syn-icon-chevron-left" aria-hidden="true"></i>
+    </button>
+    <div>
+      <h1 class="profile__page-title">Perfil</h1>
+      <p class="profile__page-subtitle">Tu identidad y estado en Ticks</p>
+    </div>
+  </header>
+
   <header class="profile__card profile__header">
     <app-avatar class="profile__avatar" [initials]="initials()" [status]="status()" [size]="80" />
 
-    <h1 class="profile__name">{{ user()?.name }}</h1>
+    <h2 class="profile__name">{{ user()?.name }}</h2>
     <p class="profile__username">{{ '@' }}{{ user()?.username }}</p>
 
     <details #statusDetails class="profile__status">
@@ -98,10 +114,6 @@
         <dd class="profile__field-value">{{ '@' }}{{ user()?.username }}</dd>
         <dt class="profile__field-label">Correo electrónico</dt>
         <dd class="profile__field-value">{{ user()?.email }}</dd>
-        <dt class="profile__field-label">Rol</dt>
-        <dd class="profile__field-value">{{ user()?.roleName ?? '—' }}</dd>
-        <dt class="profile__field-label">Teléfono</dt>
-        <dd class="profile__field-value">{{ user()?.phone ?? '—' }}</dd>
       </dl>
     }
   </section>

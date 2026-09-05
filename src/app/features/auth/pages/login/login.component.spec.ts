@@ -46,6 +46,8 @@ describe('LoginComponent', () => {
     const fixture = create();
     expect(fixture.componentInstance.isLoginMode()).toBe(true);
     expect(fixture.nativeElement.querySelector('#login-email')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.syn-icon-user')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.syn-icon-lock')).not.toBeNull();
   });
 
   it('should switch to register mode and clear the error', async () => {
@@ -72,7 +74,9 @@ describe('LoginComponent', () => {
     const fixture = create();
     expect(fixture.componentInstance.showPassword()).toBe(false);
     fixture.componentInstance.togglePasswordVisibility();
+    fixture.detectChanges();
     expect(fixture.componentInstance.showPassword()).toBe(true);
+    expect(fixture.nativeElement.querySelector('#login-password').type).toBe('text');
   });
 
   it('should not call the auth service when the form is invalid', () => {

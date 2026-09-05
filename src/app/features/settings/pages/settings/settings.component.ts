@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { Location } from '@angular/common';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { FULL_ROUTES } from '../../../../core/constants';
@@ -46,6 +47,7 @@ const SETTINGS_OPTIONS: readonly SettingsOption[] = [
 })
 export class SettingsComponent {
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly authStore = inject(AuthStore);
   private readonly logoutDialog = viewChild.required<ElementRef<HTMLDialogElement>>('logoutDialog');
 
@@ -57,8 +59,14 @@ export class SettingsComponent {
       return;
     }
     if (option.id === 'change-password') {
-      void this.router.navigate([FULL_ROUTES.CHANGE_PASSWORD]);
+      void this.router.navigate([FULL_ROUTES.CHANGE_PASSWORD], {
+        queryParams: { returnUrl: FULL_ROUTES.SETTINGS },
+      });
     }
+  }
+
+  protected goBack(): void {
+    this.location.back();
   }
 
   protected openLogoutConfirm(): void {

@@ -1,45 +1,19 @@
 .auth-layout {
   min-height: 100vh;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: var(--syn-space-6);
+  padding: clamp(var(--syn-space-6), 6vh, var(--syn-space-12)) var(--syn-space-6);
   background: var(--syn-canvas);
-  position: relative;
-  overflow: hidden;
-
-  &__background {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-  }
-
-  &__gradient {
-    position: absolute;
-    filter: blur(80px);
-
-    &--primary {
-      top: -20%;
-      left: -10%;
-      width: 50%;
-      height: 50%;
-      background: radial-gradient(circle, var(--syn-pulse-soft) 0%, transparent 70%);
-    }
-
-    &--secondary {
-      bottom: -20%;
-      right: -10%;
-      width: 50%;
-      height: 50%;
-      background: radial-gradient(circle, var(--syn-relay-soft) 0%, transparent 70%);
-    }
-  }
 
   &__content {
     width: 100%;
     max-width: 420px;
-    position: relative;
-    z-index: 1;
+  }
+}
+
+@media (max-width: 30rem) {
+  .auth-layout {
+    padding: var(--syn-space-5) var(--syn-space-4);
   }
 }
