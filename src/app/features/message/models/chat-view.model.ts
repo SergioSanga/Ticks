@@ -66,6 +66,7 @@ export interface ChatMessage {
   readonly grouped?: boolean;
   readonly reactions?: readonly ChatReaction[];
   readonly threadCount?: number;
+  readonly parentId?: string | null;
   readonly isFollowing?: boolean;
   readonly attachments?: readonly ChatAttachment[];
 }
