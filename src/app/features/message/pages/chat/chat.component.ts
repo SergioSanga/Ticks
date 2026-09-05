@@ -608,7 +608,9 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalChannelId.set(this.store.activeChannelId());
     this.taskModalMessageId.set(message.id);
     this.taskModalInitialTitle.set(message.body.trim().slice(0, 255));
-    this.taskModalInitialChannelName.set(this.store.activeChannelName() || this.store.activeChannel()?.name || null);
+    this.taskModalInitialChannelName.set(
+      this.store.activeChannelName() || this.store.activeChannel()?.name || null
+    );
     this.taskModalMessageAuthorId.set(message.author.userId ?? null);
     this.taskModalOpen.set(true);
   }
@@ -635,10 +637,15 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalTask.set(null);
   }
 
-  protected async onConfirmTaskFromMessage(dto: CreateTaskDto | import('../../../tasks/services/tasks.service').UpdateTaskDto): Promise<void> {
+  protected async onConfirmTaskFromMessage(
+    dto: CreateTaskDto | import('../../../tasks/services/tasks.service').UpdateTaskDto
+  ): Promise<void> {
     if (this.taskModalMode() === 'edit' && this.taskModalTask()) {
       const task = this.taskModalTask()!;
-      const ok = await this.tasksStore.updateTask(task.id, dto as import('../../../tasks/services/tasks.service').UpdateTaskDto);
+      const ok = await this.tasksStore.updateTask(
+        task.id,
+        dto as import('../../../tasks/services/tasks.service').UpdateTaskDto
+      );
       if (ok) {
         this.closeTaskModal();
         this.showToast('Tarea actualizada');
@@ -650,7 +657,11 @@ export class ChatComponent implements OnInit, OnDestroy {
     const rawAssignees = (dto as CreateTaskDto).assigneeIds;
     const fallbackAssignee = this.taskModalMessageAuthorId();
     const assigneeIds =
-      rawAssignees && rawAssignees.length > 0 ? rawAssignees : fallbackAssignee ? [fallbackAssignee] : [];
+      rawAssignees && rawAssignees.length > 0
+        ? rawAssignees
+        : fallbackAssignee
+          ? [fallbackAssignee]
+          : [];
     const merged: CreateTaskDto = {
       ...(dto as CreateTaskDto),
       assigneeIds,

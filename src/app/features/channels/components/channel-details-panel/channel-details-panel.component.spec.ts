@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { ChannelDetailsPanelComponent } from './channel-details-panel.component';
 import { Channel, ChannelMemberDetail } from '../../models/channel.model';
+import { MessageService } from '../../../message/services/message.service';
 
 const mockChannel: Channel = {
   id: 'ch-1',
@@ -42,6 +44,12 @@ describe('ChannelDetailsPanelComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChannelDetailsPanelComponent],
+      providers: [
+        {
+          provide: MessageService,
+          useValue: { getConversationFiles: jest.fn().mockReturnValue(of([])) },
+        },
+      ],
     }).compileComponents();
   });
 
@@ -145,7 +153,7 @@ describe('ChannelDetailsPanelComponent', () => {
     expect(youLabels.length).toBe(1);
   });
 
-  it('should show placeholder for files tab', () => {
+  it('should show the empty state for the files tab', () => {
     const fixture = create();
     fixture.componentRef.setInput('open', true);
     fixture.componentRef.setInput('channel', mockChannel);
@@ -155,7 +163,9 @@ describe('ChannelDetailsPanelComponent', () => {
     fixture.detectChanges();
 
     const placeholder = fixture.nativeElement.querySelector('.channel-panel__placeholder');
-    expect(placeholder?.textContent?.trim()).toBe('Próximamente');
+    expect(placeholder?.textContent?.trim()).toBe(
+      'Todavía no se compartieron archivos en este canal.'
+    );
   });
 
   it('should resolve creator name from members list', () => {

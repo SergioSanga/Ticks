@@ -106,10 +106,7 @@
       <section class="files__section">
         <h2 class="files__section-title">Archivos</h2>
         @if (cards().length) {
-          <div
-            class="files__grid"
-            [class.files__grid--list]="viewMode() === ViewMode.List"
-          >
+          <div class="files__grid" [class.files__grid--list]="viewMode() === ViewMode.List">
             @for (card of cards(); track card.id) {
               <app-file-card
                 [file]="card"

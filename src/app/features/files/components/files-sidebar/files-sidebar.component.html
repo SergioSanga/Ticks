@@ -21,7 +21,9 @@
     <button
       type="button"
       class="files-sidebar__item"
-      [class.files-sidebar__item--active]="activeFilter() === filter.id && !activeCategory() && !activeFolderId()"
+      [class.files-sidebar__item--active]="
+        activeFilter() === filter.id && !activeCategory() && !activeFolderId()
+      "
       (click)="filterSelected.emit(filter.id)"
     >
       <i [class]="'syn-icon-' + filter.icon" aria-hidden="true"></i>

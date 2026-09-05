@@ -1,4 +1,9 @@
-import { FileCategory, FileCategoryItem, FileFilter, FileFilterItem } from '../models/file-view.model';
+import {
+  FileCategory,
+  FileCategoryItem,
+  FileFilter,
+  FileFilterItem,
+} from '../models/file-view.model';
 
 export const FILE_FILTERS: readonly FileFilterItem[] = [
   { id: FileFilter.All, icon: 'folder', label: 'Todos los archivos' },

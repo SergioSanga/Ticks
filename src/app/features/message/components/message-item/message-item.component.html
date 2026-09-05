@@ -151,9 +151,13 @@
   </section>
 
   @if (hasTask()) {
-    <button type="button" class="message__task-badge" (click)="openTask.emit(linkedTask()!); $event.stopPropagation()">
+    <button
+      type="button"
+      class="message__task-badge"
+      (click)="openTask.emit(linkedTask()!); $event.stopPropagation()"
+    >
       <i class="syn-icon-tasks" aria-hidden="true"></i>
-      <span>{{ (linkedTask()?.code ?? 'Tarea') | taskCode }}</span>
+      <span>{{ linkedTask()?.code ?? 'Tarea' | taskCode }}</span>
     </button>
   }
 

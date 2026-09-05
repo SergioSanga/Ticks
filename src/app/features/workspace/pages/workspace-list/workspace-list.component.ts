@@ -24,8 +24,6 @@ import { RailDestination, AvatarColor } from '../../models/chat-view.model';
 import { buildInviteUrl } from '../../utils/join.utils';
 import { RAIL_ITEMS } from '../../data/rail-nav';
 
-
-
 interface ModalState<T> {
   open: boolean;
   data: T | null;
@@ -112,7 +110,9 @@ export class WorkspaceListComponent implements OnInit {
     });
   });
 
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.visibleWorkspaces().length / this.pageSize)));
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.visibleWorkspaces().length / this.pageSize))
+  );
   readonly paginatedWorkspaces = computed(() => {
     const all = this.visibleWorkspaces();
     const page = Math.min(this.currentPage(), this.totalPages());

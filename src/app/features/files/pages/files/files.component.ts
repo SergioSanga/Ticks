@@ -11,7 +11,7 @@ import {
 import { DestroyRef } from '@angular/core';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { catchError, map, of, startWith, switchMap, tap } from 'rxjs';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { BannerComponent } from '../../../../shared/components/banner/banner.component';

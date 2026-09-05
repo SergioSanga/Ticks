@@ -5,7 +5,13 @@ import { firstValueFrom } from 'rxjs';
 import { Task, TaskFilter, TaskPriority, TaskStatus } from '../models/task.model';
 import { AuthStore } from '../../auth/store/auth.store';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
-import { CreateTaskDto, TaskDto, TaskScope, TasksService, UpdateTaskDto } from '../services/tasks.service';
+import {
+  CreateTaskDto,
+  TaskDto,
+  TaskScope,
+  TasksService,
+  UpdateTaskDto,
+} from '../services/tasks.service';
 import { TextUtils } from '../../../utils';
 
 export interface TasksState {
@@ -43,7 +49,9 @@ const toTaskError = (error: unknown): string => {
   if (error instanceof Error) {
     return error.message || 'Ocurrió un error inesperado.';
   }
-  return typeof error === 'string' && error.trim().length > 0 ? error : 'Ocurrió un error inesperado.';
+  return typeof error === 'string' && error.trim().length > 0
+    ? error
+    : 'Ocurrió un error inesperado.';
 };
 
 const mapStatus = (s: TaskDto['status']): TaskStatus => {
@@ -108,7 +116,9 @@ export const TasksStore = signalStore(
         let filtered = tasks;
         switch (filter) {
           case 'my':
-            filtered = filtered.filter(t => t.createdBy === currentUserId || t.assignees.some(a => a.id === currentUserId));
+            filtered = filtered.filter(
+              t => t.createdBy === currentUserId || t.assignees.some(a => a.id === currentUserId)
+            );
             break;
           case 'todo':
           case 'in_progress':
@@ -165,82 +175,90 @@ export const TasksStore = signalStore(
           else if (t.status === 'in_progress') in_progress++;
           else if (t.status === 'done') done++;
         }
-        return { my, all: tasks.length, todo, in_progress, done } satisfies Record<TaskFilter, number>;
+        return { my, all: tasks.length, todo, in_progress, done } satisfies Record<
+          TaskFilter,
+          number
+        >;
       }),
     };
   }),
-  withMethods((store, tasksService = inject(TasksService), workspaceStore = inject(WorkspaceStore)) => {
-    const workspaceId = (): string => workspaceStore.selectedWorkspace()?.id ?? '';
-    return {
-      setFilter(filter: TaskFilter): void {
-        patchState(store, { filter });
-      },
-      setSearchQuery(query: string): void {
-        patchState(store, { searchQuery: query });
-      },
-      setTasks(tasks: readonly Task[]): void {
-        patchState(store, { tasks });
-      },
-      async loadTasks(scope: TaskScope = 'ALL'): Promise<void> {
-        const wsId = workspaceId();
-        if (!wsId) return;
-        patchState(store, { isLoading: true, error: null });
-        try {
-          const dtos = await firstValueFrom(tasksService.getTasks(wsId, scope));
-          patchState(store, { tasks: dtos.map(toTask), isLoading: false });
-        } catch (error) {
-          patchState(store, { isLoading: false, error: toTaskError(error) });
-        }
-      },
-      async createTask(dto: CreateTaskDto): Promise<boolean> {
-        const wsId = workspaceId();
-        if (!wsId) return false;
-        patchState(store, { isLoading: true, error: null });
-        try {
-          const created = await firstValueFrom(tasksService.createTask(wsId, dto));
-          patchState(store, state => ({ tasks: [...state.tasks, toTask(created)], isLoading: false }));
-          return true;
-        } catch (error) {
-          patchState(store, { isLoading: false, error: toTaskError(error) });
-          return false;
-        }
-      },
-      async updateTask(taskId: string, dto: UpdateTaskDto): Promise<boolean> {
-        const wsId = workspaceId();
-        if (!wsId) return false;
-        patchState(store, { isLoading: true, error: null });
-        try {
-          const updated = await firstValueFrom(tasksService.updateTask(wsId, taskId, dto));
-          const mapped = toTask(updated);
-          patchState(store, state => ({
-            tasks: state.tasks.map(t => (t.id === taskId ? mapped : t)),
-            isLoading: false,
-          }));
-          return true;
-        } catch (error) {
-          patchState(store, { isLoading: false, error: toTaskError(error) });
-          return false;
-        }
-      },
-      async deleteTask(taskId: string): Promise<boolean> {
-        const wsId = workspaceId();
-        if (!wsId) return false;
-        patchState(store, { isLoading: true, error: null });
-        try {
-          await firstValueFrom(tasksService.deleteTask(wsId, taskId));
-          patchState(store, state => ({
-            tasks: state.tasks.filter(t => t.id !== taskId),
-            isLoading: false,
-          }));
-          return true;
-        } catch (error) {
-          patchState(store, { isLoading: false, error: toTaskError(error) });
-          return false;
-        }
-      },
-      clearError(): void {
-        patchState(store, { error: null });
-      },
-    };
-  })
+  withMethods(
+    (store, tasksService = inject(TasksService), workspaceStore = inject(WorkspaceStore)) => {
+      const workspaceId = (): string => workspaceStore.selectedWorkspace()?.id ?? '';
+      return {
+        setFilter(filter: TaskFilter): void {
+          patchState(store, { filter });
+        },
+        setSearchQuery(query: string): void {
+          patchState(store, { searchQuery: query });
+        },
+        setTasks(tasks: readonly Task[]): void {
+          patchState(store, { tasks });
+        },
+        async loadTasks(scope: TaskScope = 'ALL'): Promise<void> {
+          const wsId = workspaceId();
+          if (!wsId) return;
+          patchState(store, { isLoading: true, error: null });
+          try {
+            const dtos = await firstValueFrom(tasksService.getTasks(wsId, scope));
+            patchState(store, { tasks: dtos.map(toTask), isLoading: false });
+          } catch (error) {
+            patchState(store, { isLoading: false, error: toTaskError(error) });
+          }
+        },
+        async createTask(dto: CreateTaskDto): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId) return false;
+          patchState(store, { isLoading: true, error: null });
+          try {
+            const created = await firstValueFrom(tasksService.createTask(wsId, dto));
+            patchState(store, state => ({
+              tasks: [...state.tasks, toTask(created)],
+              isLoading: false,
+            }));
+            return true;
+          } catch (error) {
+            patchState(store, { isLoading: false, error: toTaskError(error) });
+            return false;
+          }
+        },
+        async updateTask(taskId: string, dto: UpdateTaskDto): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId) return false;
+          patchState(store, { isLoading: true, error: null });
+          try {
+            const updated = await firstValueFrom(tasksService.updateTask(wsId, taskId, dto));
+            const mapped = toTask(updated);
+            patchState(store, state => ({
+              tasks: state.tasks.map(t => (t.id === taskId ? mapped : t)),
+              isLoading: false,
+            }));
+            return true;
+          } catch (error) {
+            patchState(store, { isLoading: false, error: toTaskError(error) });
+            return false;
+          }
+        },
+        async deleteTask(taskId: string): Promise<boolean> {
+          const wsId = workspaceId();
+          if (!wsId) return false;
+          patchState(store, { isLoading: true, error: null });
+          try {
+            await firstValueFrom(tasksService.deleteTask(wsId, taskId));
+            patchState(store, state => ({
+              tasks: state.tasks.filter(t => t.id !== taskId),
+              isLoading: false,
+            }));
+            return true;
+          } catch (error) {
+            patchState(store, { isLoading: false, error: toTaskError(error) });
+            return false;
+          }
+        },
+        clearError(): void {
+          patchState(store, { error: null });
+        },
+      };
+    }
+  )
 );

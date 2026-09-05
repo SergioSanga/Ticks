@@ -4,8 +4,10 @@
       class="task-modal__dialog"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-label]="title()"
       (click)="$event.stopPropagation()"
+      (keydown)="$event.stopPropagation()"
     >
       <header class="task-modal__header">
         <h2 class="task-modal__title">{{ title() }}</h2>
@@ -51,7 +53,11 @@
           <label class="task-modal__field">
             <span class="task-modal__label">Estado</span>
             <span class="task-modal__select-wrap">
-              <select class="task-modal__select" [value]="statusValue()" (change)="statusValue.set($any($event.target).value)">
+              <select
+                class="task-modal__select"
+                [value]="statusValue()"
+                (change)="statusValue.set($any($event.target).value)"
+              >
                 <option value="todo">Por hacer</option>
                 <option value="in_progress">En progreso</option>
                 <option value="done">Hecho</option>
@@ -61,7 +67,11 @@
           <label class="task-modal__field">
             <span class="task-modal__label">Prioridad</span>
             <span class="task-modal__select-wrap">
-              <select class="task-modal__select" [value]="priorityValue()" (change)="priorityValue.set($any($event.target).value)">
+              <select
+                class="task-modal__select"
+                [value]="priorityValue()"
+                (change)="priorityValue.set($any($event.target).value)"
+              >
                 <option value="low">Baja</option>
                 <option value="medium">Media</option>
                 <option value="high">Alta</option>
@@ -80,19 +90,28 @@
               (input)="dueDateValue.set($any($event.target).value)"
             />
           </label>
-          <label class="task-modal__field">
-            <span class="task-modal__label">Canal</span>
-            @if (isFromMessage()) {
-              <div class="task-modal__input task-modal__input--readonly">
-                @if (initialChannelName(); as name) {
-                  # {{ name }}
-                } @else {
-                  # {{ channelValue().slice(0, 8) }}
-                }
-              </div>
-            } @else {
+          @if (isFromMessage()) {
+            <label class="task-modal__field">
+              <span class="task-modal__label">Canal</span>
+              <input
+                class="task-modal__input task-modal__input--readonly"
+                readonly
+                [value]="
+                  initialChannelName()
+                    ? '# ' + initialChannelName()
+                    : '# ' + channelValue().slice(0, 8)
+                "
+              />
+            </label>
+          } @else {
+            <label class="task-modal__field">
+              <span class="task-modal__label">Canal</span>
               <span class="task-modal__select-wrap">
-                <select class="task-modal__select" [value]="channelValue()" (change)="channelValue.set($any($event.target).value)">
+                <select
+                  class="task-modal__select"
+                  [value]="channelValue()"
+                  (change)="channelValue.set($any($event.target).value)"
+                >
                   <option value="">Sin canal</option>
                   @for (ch of availableChannels(); track ch.id) {
                     <option [value]="ch.id"># {{ ch.name }}</option>
@@ -102,8 +121,8 @@
                   }
                 </select>
               </span>
-            }
-          </label>
+            </label>
+          }
         </div>
 
         <div class="task-modal__field">
@@ -113,7 +132,14 @@
               <span class="task-modal__pill">
                 <span class="task-modal__pill-avatar">{{ a.initials }}</span>
                 {{ a.name }}
-                <button type="button" class="task-modal__pill-remove" aria-label="Quitar" (click)="removeAssignee(a.id)">×</button>
+                <button
+                  type="button"
+                  class="task-modal__pill-remove"
+                  aria-label="Quitar"
+                  (click)="removeAssignee(a.id)"
+                >
+                  ×
+                </button>
               </span>
             }
             <div class="task-modal__assignee-search">
@@ -128,7 +154,11 @@
           @if (assigneeOptions().length > 0) {
             <div class="task-modal__assignee-options">
               @for (m of assigneeOptions(); track m.userId) {
-                <button type="button" class="task-modal__assignee-option" (click)="selectAssignee(m)">
+                <button
+                  type="button"
+                  class="task-modal__assignee-option"
+                  (click)="selectAssignee(m)"
+                >
                   <span class="task-modal__pill-avatar">{{ initials(m.name) }}</span>
                   <span>{{ m.name }}</span>
                   <span class="task-modal__assignee-username">{{ '@' + m.username }}</span>
@@ -140,13 +170,19 @@
       </div>
 
       <footer class="task-modal__footer">
-        <button class="task-modal__btn task-modal__btn--ghost" type="button" (click)="closed.emit()">
+        <button
+          class="task-modal__btn task-modal__btn--ghost"
+          type="button"
+          (click)="closed.emit()"
+        >
           Cancelar
         </button>
         <button
           class="task-modal__btn task-modal__btn--primary"
           type="button"
-          [disabled]="!titleValue().trim() || codeValue().trim().length < 3 || codeValue().trim().length > 20"
+          [disabled]="
+            !titleValue().trim() || codeValue().trim().length < 3 || codeValue().trim().length > 20
+          "
           (click)="onConfirm()"
         >
           {{ submitLabel() }}

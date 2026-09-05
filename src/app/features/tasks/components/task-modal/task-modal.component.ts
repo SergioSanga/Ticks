@@ -1,7 +1,21 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { Task, TaskAssignee, TaskPriority, TaskStatus } from '../../models/task.model';
-import { TasksService, type CreateTaskDto, type UpdateTaskDto, type WorkspaceMemberDto } from '../../services/tasks.service';
+import {
+  TasksService,
+  type CreateTaskDto,
+  type UpdateTaskDto,
+  type WorkspaceMemberDto,
+} from '../../services/tasks.service';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { ChannelsService } from '../../../channels/services/channels.service';
 import type { Channel } from '../../../channels/models/channel.model';
@@ -27,7 +41,9 @@ export class TaskModalComponent {
   readonly confirmed = output<CreateTaskDto | UpdateTaskDto>();
 
   readonly title = computed(() => (this.mode() === 'edit' ? 'Editar tarea' : 'Nueva tarea'));
-  readonly submitLabel = computed(() => (this.mode() === 'edit' ? 'Guardar cambios' : 'Crear tarea'));
+  readonly submitLabel = computed(() =>
+    this.mode() === 'edit' ? 'Guardar cambios' : 'Crear tarea'
+  );
   readonly isFromMessage = computed(() => !!this.initialMessageId() && !!this.initialChannelId());
 
   readonly codeValue = signal('');
