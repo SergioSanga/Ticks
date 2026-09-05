@@ -6,6 +6,8 @@ export const API_ENDPOINTS = {
     REFRESH: '/auth/refresh',
     OAUTH2_GOOGLE: '/auth/oauth2/google',
     FORGOT_PASSWORD: '/auth/forgot-password',
+    VERIFY_EMAIL: '/auth/verify-email',
+    RESEND_VERIFICATION: '/auth/resend-verification',
     VERIFY_RESET_CODE: '/auth/verify-reset-code',
     RESET_PASSWORD: '/auth/reset-password',
   },

@@ -9,7 +9,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
+      const hasAuthenticatedSession = Boolean(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN));
+
+      if (error.status === 401 && hasAuthenticatedSession) {
         localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
         localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
         router.navigate([FULL_ROUTES.LOGIN]);

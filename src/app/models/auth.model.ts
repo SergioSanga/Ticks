@@ -10,6 +10,14 @@ export interface RegisterRequest {
   name: string;
 }
 
+export interface VerifyEmailRequest {
+  token: string;
+}
+
+export interface ResendVerificationRequest {
+  email: string;
+}
+
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;

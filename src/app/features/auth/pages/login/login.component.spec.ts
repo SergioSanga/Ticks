@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
-import { AuthResponse } from '../../../../models';
+import { AuthResponse, UserStatus } from '../../../../models';
+import { FULL_ROUTES, STORAGE_KEYS } from '../../../../core/constants';
 import { AuthStore } from '../../store/auth.store';
 
 describe('LoginComponent', () => {
@@ -20,6 +21,7 @@ describe('LoginComponent', () => {
   };
 
   beforeEach(async () => {
+    sessionStorage.clear();
     authService = {
       login: jest.fn(),
       register: jest.fn(),
@@ -103,6 +105,39 @@ describe('LoginComponent', () => {
     });
     expect(store.isAuthenticated()).toBe(true);
     expect(store.user()?.name).toBe('User');
+  });
+
+  it('should continue registration on the email verification page', async () => {
+    authService.register.mockReturnValue(
+      of({
+        id: 'user-1',
+        email: 'new-user@test.com',
+        username: 'new-user',
+        name: 'New User',
+        status: UserStatus.OFFLINE,
+        createdAt: '2026-09-05T00:00:00Z',
+        updatedAt: '2026-09-05T00:00:00Z',
+      })
+    );
+    const fixture = create();
+    const store = TestBed.inject(AuthStore);
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const succeeded = await store.register({
+      name: 'New User',
+      username: 'new-user',
+      email: 'new-user@test.com',
+      password: 'password123',
+    });
+
+    expect(succeeded).toBe(true);
+    expect(store.pendingVerificationEmail()).toBe('new-user@test.com');
+    expect(sessionStorage.getItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL)).toBe(
+      'new-user@test.com'
+    );
+    expect(router.navigate).toHaveBeenCalledWith([FULL_ROUTES.VERIFY_EMAIL]);
+    fixture.destroy();
   });
 
   it('should expose field errors only when touched', () => {

@@ -12,11 +12,13 @@ import {
   RegisterRequest,
   LogoutRequest,
   RefreshTokenRequest,
+  ResendVerificationRequest,
   ResetChallengeResponse,
   ResetPasswordRequest,
   UpdateStatusRequest,
   UpdateUsernameRequest,
   VerifyResetCodeRequest,
+  VerifyEmailRequest,
   UsernameAvailabilityResponse,
   User,
 } from '../../../models';
@@ -43,6 +45,14 @@ export class AuthService {
 
   register(request: RegisterRequest): Observable<User> {
     return this.http.post<User>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REGISTER}`, request);
+  }
+
+  verifyEmail(request: VerifyEmailRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.VERIFY_EMAIL}`, request);
+  }
+
+  resendVerification(request: ResendVerificationRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.RESEND_VERIFICATION}`, request);
   }
 
   checkUsername(username: string): Observable<UsernameAvailabilityResponse> {

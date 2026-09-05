@@ -11,9 +11,11 @@ import {
   ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResendVerificationRequest,
   ResetPasswordRequest,
   UpdateStatusRequest,
   UpdateUsernameRequest,
+  VerifyEmailRequest,
   VerifyResetCodeRequest,
   User,
   UserStatus,
@@ -26,6 +28,7 @@ export interface AuthState {
   isLoading: boolean;
   error: string | null;
   challengeToken: string | null;
+  pendingVerificationEmail: string | null;
 }
 
 export const initialAuthState: AuthState = {
@@ -34,10 +37,34 @@ export const initialAuthState: AuthState = {
   isLoading: false,
   error: null,
   challengeToken: null,
+  pendingVerificationEmail: null,
 };
 
-const toErrorMessage = (error: unknown): string =>
-  error instanceof HttpErrorResponse ? (error.error?.message ?? error.message) : String(error);
+const createInitialAuthState = (): AuthState => ({
+  ...initialAuthState,
+  pendingVerificationEmail: sessionStorage.getItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL),
+});
+
+const CONNECTION_ERROR_MESSAGE =
+  'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.';
+
+const toErrorMessage = (error: unknown): string => {
+  if (!(error instanceof HttpErrorResponse)) {
+    return String(error);
+  }
+  if (error.status === 0) {
+    return CONNECTION_ERROR_MESSAGE;
+  }
+  return typeof error.error?.message === 'string' ? error.error.message : error.message;
+};
+
+const savePendingVerificationEmail = (email: string): void => {
+  sessionStorage.setItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL, email);
+};
+
+const clearPendingVerificationEmail = (): void => {
+  sessionStorage.removeItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL);
+};
 
 const mapAuthResponseToUser = (response: AuthResponse): User => ({
   id: response.userId,
@@ -53,7 +80,7 @@ const RESET_PASSWORD_REDIRECT_DELAY_MS = 2000;
 
 export const AuthStore = signalStore(
   { providedIn: 'root' },
-  withState<AuthState>(initialAuthState),
+  withState<AuthState>(createInitialAuthState),
   withMethods(
     (
       store,
@@ -99,16 +126,55 @@ export const AuthStore = signalStore(
           }
         },
 
-        async register(request: RegisterRequest): Promise<void> {
+        async register(request: RegisterRequest): Promise<boolean> {
           if (!startRequest()) {
-            return;
+            return false;
           }
           try {
             await firstValueFrom(authService.register(request));
-            patchState(store, { isLoading: false });
-            await router.navigate([FULL_ROUTES.LOGIN]);
+            savePendingVerificationEmail(request.email);
+            patchState(store, {
+              isLoading: false,
+              pendingVerificationEmail: request.email,
+            });
+            await router.navigate([FULL_ROUTES.VERIFY_EMAIL]);
+            return true;
           } catch (error) {
             failRequest(error);
+            return false;
+          }
+        },
+
+        async verifyEmail(request: VerifyEmailRequest): Promise<boolean> {
+          if (!startRequest()) {
+            return false;
+          }
+          try {
+            await firstValueFrom(authService.verifyEmail(request));
+            clearPendingVerificationEmail();
+            patchState(store, { isLoading: false, pendingVerificationEmail: null });
+            return true;
+          } catch (error) {
+            failRequest(error);
+            return false;
+          }
+        },
+
+        async resendVerification(request: ResendVerificationRequest): Promise<boolean> {
+          if (!startRequest()) {
+            return false;
+          }
+          try {
+            await firstValueFrom(authService.resendVerification(request));
+            savePendingVerificationEmail(request.email);
+            patchState(store, {
+              isLoading: false,
+              pendingVerificationEmail: request.email,
+            });
+            return true;
+          } catch (error) {
+            failRequest(error);
+            return false;
           }
         },
 
@@ -130,6 +196,7 @@ export const AuthStore = signalStore(
           }
           patchState(store, { isLoading: true });
           await firstValueFrom(authService.logout()).catch(() => undefined);
+          clearPendingVerificationEmail();
           patchState(store, initialAuthState);
           await router.navigate([FULL_ROUTES.LOGIN]);
         },
