@@ -79,6 +79,22 @@ public class FileItemServiceImpl implements FileItemService {
 
     @Override
     @Transactional(readOnly = true)
+    public String getDownloadUrl(UUID id) {
+        FileItemEntity entity = fileItemRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
+
+        if (entity.getType() != FileTypeEnum.FILE || entity.getStoragePath() == null) {
+            throw new NotFoundException("error.file.not_downloadable", id);
+        }
+
+        return storageService.generateDownloadUrl(
+                entity.getStoragePath(),
+                Duration.ofMinutes(storageProperties.presignedUrlExpirationMinutes()),
+                entity.getName());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<FileItemResponse> listByWorkspace(UUID workspaceId) {
         return fileItemRepository.findByWorkspaceId(workspaceId).stream().map(this::toResponse).toList();
     }

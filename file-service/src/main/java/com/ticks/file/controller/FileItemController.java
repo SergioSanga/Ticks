@@ -12,6 +12,7 @@ import com.ticks.file.command.input.UploadFileInput;
 import com.ticks.file.constant.ApiRoutes;
 import com.ticks.file.dto.request.CreateFolderRequest;
 import com.ticks.file.dto.request.UpdateFileItemRequest;
+import com.ticks.file.dto.response.DownloadUrlResponse;
 import com.ticks.file.dto.response.FileItemResponse;
 import com.ticks.file.service.FileItemService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -102,6 +103,17 @@ public class FileItemController {
     public ResponseEntity<FileItemResponse> getById(
             @Parameter(description = "File/folder ID") @PathVariable UUID id) {
         return ResponseEntity.ok(getFileItemCommand.execute(id));
+    }
+
+    @GetMapping(ApiRoutes.DOWNLOAD_URL)
+    @Operation(summary = "Get a download URL", description = "Returns a short-lived URL that forces the file to download")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Download URL generated"),
+        @ApiResponse(responseCode = "404", description = "File not found or not downloadable")
+    })
+    public ResponseEntity<DownloadUrlResponse> getDownloadUrl(
+            @Parameter(description = "File ID") @PathVariable UUID id) {
+        return ResponseEntity.ok(new DownloadUrlResponse(fileItemService.getDownloadUrl(id)));
     }
 
     @GetMapping(ApiRoutes.BY_WORKSPACE)
