@@ -118,7 +118,7 @@ export class AuthService {
     localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
   }
 
-  private clearTokens(): void {
+  clearTokens(): void {
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER);

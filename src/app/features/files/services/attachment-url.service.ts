@@ -43,15 +43,4 @@ export class AttachmentUrlService {
     return request;
   }
 
-  prime(items: readonly { readonly id: string; readonly url: string | null }[]): void {
-    const expiresAt = Date.now() + PRESIGNED_TTL_MS - REFRESH_MARGIN_MS;
-    for (const item of items) {
-      this.cache.set(item.id, { url: item.url, expiresAt });
-    }
-  }
-
-  invalidate(fileItemId: string): void {
-    this.cache.delete(fileItemId);
-    this.inFlight.delete(fileItemId);
-  }
 }

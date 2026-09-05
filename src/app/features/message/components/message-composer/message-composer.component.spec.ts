@@ -3,7 +3,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { ComposerSubmit, MessageComposerComponent } from './message-composer.component';
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
-import { FileService } from '../../../../core/services/file.service';
+import { FileService } from '../../../files/services/file.service';
 import { FileItemDto, FileItemType, FileUploadProgress } from '../../../../models';
 
 const uploaded = (id: string): FileItemDto => ({

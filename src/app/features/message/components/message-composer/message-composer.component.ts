@@ -18,7 +18,7 @@ import { ComposerAttachmentsComponent } from '../composer-attachments/composer-a
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceMemberDto } from '../../models/message-dto.model';
 import { PendingAttachment } from '../../../../models';
-import { FileService, toUploadErrorMessage } from '../../../../core/services/file.service';
+import { FileService, toUploadErrorMessage } from '../../../files/services/file.service';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import {
   FileUtils,

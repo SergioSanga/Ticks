@@ -7,9 +7,9 @@ import {
   HttpParams,
 } from '@angular/common/http';
 import { Observable, filter, map, scan } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { API_ENDPOINTS } from '../constants/api.endpoints';
-import { FileItemDto, FileUploadProgress } from '../../models/file.model';
+import { environment } from '../../../../environments/environment';
+import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
+import { FileItemDto, FileUploadProgress } from '../../../models/file.model';
 
 type TrackedEvent = HttpEvent<FileItemDto> & {
   type: HttpEventType.UploadProgress | HttpEventType.Response;
@@ -55,6 +55,14 @@ export class FileService {
     return this.http.get<FileItemDto>(
       `${this.baseUrl}${API_ENDPOINTS.FILES.BY_ID.replace('{fileId}', fileId)}`
     );
+  }
+
+  getDownloadUrl(fileId: string): Observable<string> {
+    return this.http
+      .get<{ url: string }>(
+        `${this.baseUrl}${API_ENDPOINTS.FILES.DOWNLOAD_URL.replace('{fileId}', fileId)}`
+      )
+      .pipe(map(response => response.url));
   }
 
   delete(fileId: string): Observable<void> {
