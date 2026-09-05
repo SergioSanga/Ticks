@@ -26,7 +26,7 @@
     >
       <i [class]="'syn-icon-' + filter.icon" aria-hidden="true"></i>
       <span class="files-sidebar__item-label">{{ filter.label }}</span>
-      <span class="files-sidebar__item-count">{{ countFor()(filter.id) }}</span>
+      <span class="files-sidebar__item-count">{{ filter.count }}</span>
     </button>
   }
 </nav>
@@ -42,7 +42,7 @@
     >
       <i [class]="'syn-icon-' + category.icon" aria-hidden="true"></i>
       <span class="files-sidebar__item-label">{{ category.label }}</span>
-      <span class="files-sidebar__item-count">{{ countForCategory()(category.id) }}</span>
+      <span class="files-sidebar__item-count">{{ category.count }}</span>
     </button>
   }
 </nav>

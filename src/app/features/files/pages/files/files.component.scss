@@ -168,10 +168,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
   gap: var(--syn-space-3);
-
-  &--list {
-    grid-template-columns: 1fr;
-  }
 }
 
 .files__placeholder {

@@ -15,15 +15,15 @@ export class ComposerAttachmentsComponent {
   readonly removed = output<string>();
   readonly retried = output<string>();
 
-  protected formatSize(bytes: number): string {
+  formatSize(bytes: number): string {
     return FileUtils.formatSize(bytes);
   }
 
-  protected iconFor(mimeType: string): string {
+  iconFor(mimeType: string): string {
     return FileUtils.iconFor(mimeType);
   }
 
-  protected isUploading(attachment: PendingAttachment): boolean {
+  isUploading(attachment: PendingAttachment): boolean {
     return attachment.fileItemId === null && attachment.error === null;
   }
 }

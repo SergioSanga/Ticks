@@ -1,5 +1,3 @@
-import { FileItemDto } from '../../../models';
-
 export enum FileFilter {
   All = 'all',
   Recent = 'recent',
@@ -21,17 +19,15 @@ export enum FileViewMode {
   List = 'list',
 }
 
-export interface FileFilterItem {
-  readonly id: FileFilter;
+export interface FileNavOption<T> {
+  readonly id: T;
   readonly icon: string;
   readonly label: string;
 }
 
-export interface FileCategoryItem {
-  readonly id: FileCategory;
-  readonly icon: string;
-  readonly label: string;
-}
+export type FileNavItem<T> = FileNavOption<T> & {
+  readonly count: number;
+};
 
 export interface FolderCard {
   readonly id: string;
@@ -50,8 +46,11 @@ export interface FileCard {
   readonly favorite: boolean;
 }
 
-export interface WorkspaceFilesState {
-  readonly loading: boolean;
-  readonly error: string | null;
-  readonly items: readonly FileItemDto[];
+export interface FileCriteria {
+  readonly folderId: string | null;
+  readonly category: FileCategory | null;
+  readonly search: string;
+  readonly filter: FileFilter;
+  readonly userId: string;
 }
+

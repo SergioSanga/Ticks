@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, map, merge, of, scan, startWith, switchMap } from 'rxjs';
-import { AttachmentUrlService } from '../../../../core/services/attachment-url.service';
+import { AttachmentUrlService } from '../../../files/services/attachment-url.service';
 import { ChatAttachment } from '../../models/chat-view.model';
 import { FileUtils } from '../../../../utils';
 
@@ -48,24 +48,24 @@ export class MessageAttachmentsComponent {
     { initialValue: new Map() as ResolvedUrls }
   );
 
-  protected urlFor(attachment: ChatAttachment): string | null {
+  urlFor(attachment: ChatAttachment): string | null {
     return this.resolved().get(attachment.fileItemId) ?? null;
   }
 
-  protected hasFailed(attachment: ChatAttachment): boolean {
+  hasFailed(attachment: ChatAttachment): boolean {
     const urls = this.resolved();
     return urls.has(attachment.fileItemId) && urls.get(attachment.fileItemId) === null;
   }
 
-  protected formatSize(size: number | null): string {
+  formatSize(size: number | null): string {
     return FileUtils.formatSize(size);
   }
 
-  protected toneFor(mimeType: string | null): string {
+  toneFor(mimeType: string | null): string {
     return FileUtils.toneFor(mimeType);
   }
 
-  protected extensionFor(fileName: string): string {
+  extensionFor(fileName: string): string {
     return FileUtils.extensionFor(fileName);
   }
 }
