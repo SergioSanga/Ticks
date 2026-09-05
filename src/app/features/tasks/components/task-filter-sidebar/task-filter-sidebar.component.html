@@ -1,9 +1,20 @@
 <div class="task-sidebar__header">
   <span class="task-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
-  <div class="task-sidebar__workspace-meta">
-    <span class="task-sidebar__workspace-name">{{ workspaceName() }}</span>
-    <span class="task-sidebar__workspace-sub">Tareas</span>
-  </div>
+  <span class="task-sidebar__select-wrap">
+    <select
+      class="task-sidebar__select"
+      aria-label="Cambiar workspace"
+      [value]="selectedWorkspaceId() ?? ''"
+      (change)="onWorkspaceSelect($event)"
+    >
+      @for (ws of workspaces(); track ws.id) {
+        <option [value]="ws.id" [selected]="ws.id === selectedWorkspaceId()">#{{ ws.name }}</option>
+      }
+      @if (workspaces().length === 0) {
+        <option value="" disabled>{{ workspaceName() || 'Sin workspaces' }}</option>
+      }
+    </select>
+  </span>
 </div>
 
 <div class="task-sidebar__search">

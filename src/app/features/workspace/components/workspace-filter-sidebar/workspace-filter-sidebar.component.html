@@ -1,8 +1,20 @@
 <div class="workspace-sidebar__header">
   <span class="workspace-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
-  <div class="workspace-sidebar__workspace-meta">
-    <span class="workspace-sidebar__workspace-name">{{ workspaceName() }}</span>
-  </div>
+  <span class="workspace-sidebar__select-wrap">
+    <select
+      class="workspace-sidebar__select"
+      aria-label="Cambiar workspace"
+      [value]="selectedWorkspaceId() ?? ''"
+      (change)="onWorkspaceSelect($event)"
+    >
+      @for (ws of workspaces(); track ws.id) {
+        <option [value]="ws.id" [selected]="ws.id === selectedWorkspaceId()">#{{ ws.name }}</option>
+      }
+      @if (workspaces().length === 0) {
+        <option value="" disabled>{{ workspaceName() || 'Sin workspaces' }}</option>
+      }
+    </select>
+  </span>
 </div>
 
 <div class="workspace-sidebar__search">

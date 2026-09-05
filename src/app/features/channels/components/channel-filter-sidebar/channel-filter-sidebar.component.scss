@@ -2,9 +2,11 @@
   display: flex;
   flex-direction: column;
   width: 16rem;
+  height: 100vh;
+  flex-shrink: 0;
+  overflow: hidden;
   background: var(--syn-panel);
   border-right: 1px solid var(--syn-border-subtle);
-  height: 100%;
 }
 
 .channel-sidebar {
@@ -15,6 +17,7 @@
     height: 4rem;
     padding: 0 var(--syn-space-4);
     border-bottom: 1px solid var(--syn-border-subtle);
+    flex-shrink: 0;
   }
 
   &__workspace-icon {
@@ -29,24 +32,57 @@
     font-family: var(--syn-font-display);
     font-size: 0.875rem;
     font-weight: 700;
+    flex-shrink: 0;
   }
 
-  &__workspace-meta {
+  &__select-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
     display: flex;
-    flex-direction: column;
+    align-items: center;
+
+    &::after {
+      content: '\f01c';
+      font-family: 'syncro' !important;
+      position: absolute;
+      right: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.75rem;
+      color: var(--syn-graphite-muted);
+      pointer-events: none;
+    }
   }
 
-  &__workspace-name {
+  &__select {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    padding: var(--syn-space-2) 1.75rem var(--syn-space-2) var(--syn-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--syn-radius-lg);
+    background: var(--syn-panel-inset);
     font-family: var(--syn-font-display);
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--syn-graphite);
-    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 200ms var(--syn-ease);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:focus {
+      outline: none;
+      border-color: var(--syn-pulse);
+    }
   }
 
   &__search {
     position: relative;
     padding: var(--syn-space-4);
+    flex-shrink: 0;
   }
 
   &__search-icon {
@@ -64,7 +100,7 @@
     padding: var(--syn-space-2) var(--syn-space-3) var(--syn-space-2) 2.25rem;
     border: 1px solid transparent;
     border-radius: var(--syn-radius-lg);
-    background: var(--syn-surface-dim);
+    background: var(--syn-panel-inset);
     font-family: var(--syn-font-display);
     font-size: 0.875rem;
     color: var(--syn-graphite);
@@ -82,6 +118,7 @@
 
   &__filters {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
     padding: 0 var(--syn-space-2);
     display: flex;
@@ -106,12 +143,12 @@
     transition: background-color 150ms var(--syn-ease);
 
     &:hover {
-      background: var(--syn-surface-dim);
+      background: var(--syn-panel-inset);
     }
 
     &--active {
       background: var(--syn-pulse-soft);
-      color: var(--syn-pulse);
+      color: var(--syn-pulse-strong);
 
       .channel-sidebar__filter-icon-hash,
       .channel-sidebar__filter-icon {
@@ -156,6 +193,7 @@
   &__actions {
     padding: var(--syn-space-4);
     border-top: 1px solid var(--syn-border-subtle);
+    flex-shrink: 0;
   }
 
   &__create-btn {
@@ -164,14 +202,14 @@
     justify-content: center;
     gap: var(--syn-space-2);
     width: 100%;
-    padding: var(--syn-space-2) var(--syn-space-3);
-    border: 1px solid var(--syn-border-subtle);
+    padding: var(--syn-space-3) var(--syn-space-3);
+    border: none;
     border-radius: var(--syn-radius-lg);
-    background: transparent;
-    color: var(--syn-graphite-secondary);
+    background: var(--syn-pulse);
+    color: var(--syn-on-accent);
     font-family: var(--syn-font-display);
     font-size: 0.875rem;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     transition: background-color 150ms var(--syn-ease);
 
@@ -180,7 +218,7 @@
     }
 
     &:hover {
-      background: var(--syn-surface-dim);
+      background: var(--syn-pulse-hover);
     }
   }
 }

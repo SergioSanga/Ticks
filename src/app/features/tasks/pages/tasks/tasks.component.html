@@ -11,9 +11,12 @@
   [activeFilter]="tasksStore.filter()"
   [searchQuery]="tasksStore.searchQuery()"
   [counts]="tasksStore.counts()"
+  [workspaces]="workspaceStore.workspaces()"
+  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
   (filterSelected)="onFilterSelected($event)"
   (searchChanged)="onSearchChanged($event)"
   (createTask)="onCreateTask()"
+  (workspaceSelected)="onWorkspaceSelected($event)"
 />
 
 <main class="tasks-main">
@@ -190,5 +193,25 @@
   (editRequested)="onEditFromDetail($event)"
   (goToMessage)="onGoToMessage($event)"
 />
+
+<app-modal
+  [open]="deleteModal().open"
+  title="Eliminar tarea"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (deleteModal().data; as task) {
+    <p style="margin:0; line-height:1.6; color:var(--syn-graphite-secondary);">
+      ¿Estás seguro de que quieres eliminar la tarea
+      <strong>«{{ task.title }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  <div modalFooter style="display:flex; justify-content:flex-end; gap:var(--syn-space-3);">
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
 
 <app-toast [visible]="toastVisible()" [message]="toastMessage()" />

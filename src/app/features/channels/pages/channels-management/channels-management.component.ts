@@ -66,7 +66,7 @@ const initialModalState = <T>(): ModalState<T> => ({
 })
 export class ChannelsManagementComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
-  private readonly workspaceStore = inject(WorkspaceStore);
+  readonly workspaceStore = inject(WorkspaceStore);
   private readonly router = inject(Router);
   readonly channelsStore = inject(ChannelsStore);
   private readonly channelsService = inject(ChannelsService);
@@ -176,6 +176,16 @@ export class ChannelsManagementComponent implements OnInit {
 
   onSearchChanged(query: string): void {
     this.channelsStore.setSearchQuery(query);
+  }
+
+  async onWorkspaceSelected(workspace: import('../../../../models').Workspace): Promise<void> {
+    try {
+      this.workspaceStore.setSelectedWorkspace(workspace);
+      this.showToast(`Trabajando en ${workspace.name}`);
+      void this.channelsStore.loadChannels(workspace.id);
+    } catch {
+      this.showToast('No se pudo cambiar de workspace');
+    }
   }
 
   openCreateModal(): void {

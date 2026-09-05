@@ -5,6 +5,7 @@ import { ButtonComponent } from '../../../../shared/components/button';
 import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { TaskModalComponent } from '../../components/task-modal/task-modal.component';
 import { TaskDetailAsideComponent } from '../../components/task-detail-aside/task-detail-aside.component';
+import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { TasksStore } from '../../store/tasks.store';
 import { Task, TaskFilter } from '../../models/task.model';
 import type { CreateTaskDto, UpdateTaskDto } from '../../services/tasks.service';
@@ -31,6 +32,7 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
     WorkspaceRailComponent,
     TaskFilterSidebarComponent,
     ButtonComponent,
+    ModalComponent,
     TaskDatePipe,
     TaskCodePipe,
     CapitalizePipe,
@@ -47,7 +49,7 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
 export class TasksComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly authStore = inject(AuthStore);
-  private readonly workspaceStore = inject(WorkspaceStore);
+  readonly workspaceStore = inject(WorkspaceStore);
   readonly tasksStore = inject(TasksStore);
   protected readonly Math = Math;
 
@@ -60,6 +62,7 @@ export class TasksComponent implements OnInit {
   readonly selectedTask = signal<Task | null>(null);
   readonly detailOpen = signal(false);
   readonly detailTask = signal<Task | null>(null);
+  readonly deleteModal = signal<{ open: boolean; data: Task | null; loading: boolean }>({ open: false, data: null, loading: false });
 
   readonly pageSize = 10;
   readonly currentPage = signal(1);
@@ -216,15 +219,42 @@ export class TasksComponent implements OnInit {
     this.onEditTask(task);
   }
 
-  async onDeleteTask(task: Task): Promise<void> {
+  onDeleteTask(task: Task): void {
     if (!this.canDelete(task)) return;
+    this.deleteModal.set({ open: true, data: task, loading: false });
+  }
+
+  closeDeleteModal(): void {
+    this.deleteModal.set({ open: false, data: null, loading: false });
+  }
+
+  async confirmDelete(): Promise<void> {
+    const task = this.deleteModal().data;
+    if (!task) return;
+    this.deleteModal.update(m => ({ ...m, loading: true }));
     const ok = await this.tasksStore.deleteTask(task.id);
-    this.showToast(ok ? 'Tarea eliminada' : (this.tasksStore.error() ?? 'No se pudo eliminar la tarea'));
+    if (ok) {
+      this.closeDeleteModal();
+      this.showToast('Tarea eliminada');
+    } else {
+      this.deleteModal.update(m => ({ ...m, loading: false }));
+      this.showToast(this.tasksStore.error() ?? 'No se pudo eliminar la tarea');
+    }
   }
 
   onGoToMessage(task: Task): void {
     if (!task.channelId || !task.messageId) return;
     void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams: { channelId: task.channelId, messageId: task.messageId } });
+  }
+
+  async onWorkspaceSelected(workspace: import('../../../../models').Workspace): Promise<void> {
+    try {
+      this.workspaceStore.setSelectedWorkspace(workspace);
+      this.showToast(`Trabajando en ${workspace.name}`);
+      void this.tasksStore.loadTasks('ALL');
+    } catch {
+      this.showToast('No se pudo cambiar de workspace');
+    }
   }
 
   private showToast(message: string): void {

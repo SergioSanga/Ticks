@@ -9,8 +9,6 @@ import {
 } from '@angular/core';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../store/workspace.store';
-import { TableComponent } from '../../../../shared/components/table/table.component';
-import { TableColumn, TableCell, TableRow } from '../../../../shared/components/table/table.model';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
@@ -26,30 +24,7 @@ import { RailDestination, AvatarColor } from '../../models/chat-view.model';
 import { buildInviteUrl } from '../../utils/join.utils';
 import { RAIL_ITEMS } from '../../data/rail-nav';
 
-const TABLE_COLUMNS: TableColumn[] = [
-  { id: 'name', label: 'WORKSPACE' },
-  { id: 'members', label: 'MIEMBROS' },
-  { id: 'role', label: 'ROL' },
-  { id: 'actions', label: 'ACCIONES', align: 'right' },
-];
 
-const OWNER_ACTIONS: TableCell = {
-  kind: 'actions',
-  actions: [
-    { id: 'switch', label: 'Cambiar', variant: 'primary' as const, icon: 'arrow-right' },
-    { id: 'invite', label: 'Copiar enlace', variant: 'ghost' as const, icon: 'envelope' },
-    { id: 'edit', label: 'Editar', variant: 'edit' as const, icon: 'pen' },
-    { id: 'delete', label: 'Eliminar', variant: 'warn' as const, icon: 'trash' },
-  ],
-};
-
-const MEMBER_ACTIONS: TableCell = {
-  kind: 'actions',
-  actions: [
-    { id: 'switch', label: 'Cambiar', variant: 'primary' as const, icon: 'arrow-right' },
-    { id: 'invite', label: 'Copiar enlace', variant: 'ghost' as const, icon: 'envelope' },
-  ],
-};
 
 interface ModalState<T> {
   open: boolean;
@@ -72,7 +47,6 @@ const initialModalState = <T>(): ModalState<T> => ({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    TableComponent,
     ModalComponent,
     ButtonComponent,
     ToastComponent,
@@ -88,8 +62,6 @@ export class WorkspaceListComponent implements OnInit {
   readonly workspaceStore = inject(WorkspaceStore);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly tableColumns = TABLE_COLUMNS;
-
   readonly createModal = signal<ModalState<Workspace>>(initialModalState());
   readonly editModal = signal<ModalState<Workspace>>(initialModalState());
   readonly deleteModal = signal<ModalState<Workspace>>(initialModalState());
@@ -97,6 +69,10 @@ export class WorkspaceListComponent implements OnInit {
   readonly toastVisible = signal(false);
   readonly toastMessage = signal('');
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly pageSize = 10;
+  readonly currentPage = signal(1);
+  protected readonly Math = Math;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -136,19 +112,21 @@ export class WorkspaceListComponent implements OnInit {
     });
   });
 
-  readonly tableRows = computed<TableRow[]>(() => {
-    const userId = this.authStore.user()?.id;
-    const selectedId = this.workspaceStore.selectedWorkspace()?.id;
-    return this.visibleWorkspaces().map(w => {
-      const isOwner = w.ownerId === userId;
-      const cells: TableCell[] = [
-        { kind: 'text', value: `#${w.name}`, strong: true },
-        { kind: 'members', count: w.memberCount ?? 0 },
-        { kind: 'text', value: isOwner ? 'Owner' : 'Miembro' },
-        isOwner ? OWNER_ACTIONS : MEMBER_ACTIONS,
-      ];
-      return { id: w.id, cells, selected: w.id === selectedId };
-    });
+  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.visibleWorkspaces().length / this.pageSize)));
+  readonly paginatedWorkspaces = computed(() => {
+    const all = this.visibleWorkspaces();
+    const page = Math.min(this.currentPage(), this.totalPages());
+    const start = (page - 1) * this.pageSize;
+    return all.slice(start, start + this.pageSize);
+  });
+  readonly paginationRange = computed(() => {
+    const total = this.totalPages();
+    const current = Math.min(this.currentPage(), total);
+    const start = Math.max(1, Math.min(current - 2, total - 4));
+    const end = Math.min(total, start + 4);
+    const range: number[] = [];
+    for (let i = start; i <= end; i++) range.push(i);
+    return range;
   });
 
   readonly filters = computed<FilterOption[]>(() => {
@@ -173,10 +151,33 @@ export class WorkspaceListComponent implements OnInit {
 
   onFilterSelected(filter: WorkspaceFilter): void {
     this.workspaceStore.setFilter(filter);
+    this.currentPage.set(1);
   }
 
   onSearchChanged(query: string): void {
     this.workspaceStore.setSearchQuery(query);
+    this.currentPage.set(1);
+  }
+
+  isOwner(workspace: Workspace): boolean {
+    return workspace.ownerId === this.authStore.user()?.id;
+  }
+
+  isSelected(workspace: Workspace): boolean {
+    return workspace.id === this.workspaceStore.selectedWorkspace()?.id;
+  }
+
+  goToPage(page: number): void {
+    const total = this.totalPages();
+    this.currentPage.set(Math.max(1, Math.min(page, total)));
+  }
+
+  nextPage(): void {
+    this.goToPage(this.currentPage() + 1);
+  }
+
+  prevPage(): void {
+    this.goToPage(this.currentPage() - 1);
   }
 
   onInviteLink(workspace: Workspace): void {
@@ -209,7 +210,7 @@ export class WorkspaceListComponent implements OnInit {
     delete: ws => this.onDeleteWorkspace(ws),
   };
 
-  private async onSwitchWorkspace(workspace: Workspace): Promise<void> {
+  async onSwitchWorkspace(workspace: Workspace): Promise<void> {
     try {
       await this.workspaceStore.selectWorkspace(workspace);
       this.showToast(`Trabajando en ${workspace.name}`);

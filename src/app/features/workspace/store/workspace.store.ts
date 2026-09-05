@@ -262,6 +262,11 @@ export const WorkspaceStore = signalStore(
         await router.navigate(buildWorkspacePath(ROUTES.WORKSPACE.LIST));
       },
 
+      setSelectedWorkspace(workspace: Workspace): void {
+        patchState(store, { selectedWorkspace: workspace });
+        StorageUtils.set(STORAGE_KEYS.SELECTED_WORKSPACE_ID, workspace.id);
+      },
+
       clearError(): void {
         patchState(store, { error: null });
       },

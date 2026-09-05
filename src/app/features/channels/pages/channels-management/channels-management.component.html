@@ -11,9 +11,12 @@
   [filters]="filters()"
   [activeFilter]="channelsStore.filter()"
   [searchQuery]="channelsStore.searchQuery()"
+  [workspaces]="workspaceStore.workspaces()"
+  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
   (filterSelected)="onFilterSelected($event)"
   (searchChanged)="onSearchChanged($event)"
   (createChannel)="openCreateModal()"
+  (workspaceSelected)="onWorkspaceSelected($event)"
 />
 
 <main class="channels-main">
@@ -56,7 +59,7 @@
               <th class="channels-main__table-header-cell">Descripción</th>
               <th class="channels-main__table-header-cell">Miembros</th>
               <th class="channels-main__table-header-cell">Tipo</th>
-              <th class="channels-main__table-header-cell channels-main__table-header-cell--right">
+              <th class="channels-main__table-header-cell channels-main__table-header-cell--center">
                 Acciones
               </th>
             </tr>
@@ -116,8 +119,8 @@
                     <span class="channels-main__badge channels-main__badge--info">Público</span>
                   }
                 </td>
-                <td class="channels-main__table-cell channels-main__table-cell--right">
-                  <div class="channels-main__actions">
+                <td class="channels-main__table-cell channels-main__table-cell--center">
+                  <div class="channels-main__actions channels-main__actions--center">
                     @if (channel.isJoined) {
                       <button class="channels-main__action-btn" (click)="onViewDetails(channel)">
                         <i class="syn-icon-info" aria-hidden="true"></i>
