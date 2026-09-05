@@ -1,6 +1,7 @@
 package com.ticks.auth.security;
 
 import com.ticks.auth.config.JwtProperties;
+import com.ticks.auth.config.EmailVerificationProperties;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JwtServiceTest {
 
+    private static final EmailVerificationProperties EMAIL_VERIFICATION_PROPERTIES =
+            new EmailVerificationProperties("http://localhost:4200", 10, 60);
+
     private JwtService jwtService;
 
     @BeforeEach
@@ -20,7 +24,7 @@ class JwtServiceTest {
                 900000L,
                 604800000L
         );
-        jwtService = new JwtService(props);
+        jwtService = new JwtService(props, EMAIL_VERIFICATION_PROPERTIES);
         jwtService.validateConfiguration();
     }
 
@@ -52,7 +56,7 @@ class JwtServiceTest {
                 1L,
                 1L
         );
-        JwtService shortService = new JwtService(shortLived);
+        JwtService shortService = new JwtService(shortLived, EMAIL_VERIFICATION_PROPERTIES);
         shortService.validateConfiguration();
 
         String token = shortService.generateAccessToken(UUID.randomUUID());
@@ -63,7 +67,7 @@ class JwtServiceTest {
     @Test
     void invalidBase64KeyThrowsException() {
         JwtProperties badProps = new JwtProperties("too-short", 900000L, 604800000L);
-        JwtService badService = new JwtService(badProps);
+        JwtService badService = new JwtService(badProps, EMAIL_VERIFICATION_PROPERTIES);
         assertThrows(Exception.class, badService::validateConfiguration);
     }
 

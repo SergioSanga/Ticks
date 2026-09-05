@@ -16,6 +16,7 @@ import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.GlobalExceptionHandler;
 import com.ticks.auth.exception.InvalidTokenException;
+import com.ticks.auth.exception.VerificationRateLimitException;
 import com.ticks.auth.i18n.MessageManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -392,6 +393,17 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"user@test.com\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void resendVerification_rateLimited_returns429() throws Exception {
+        when(resendVerificationCommand.execute(any()))
+                .thenThrow(new VerificationRateLimitException("error.email.verify_rate_limit"));
+
+        mockMvc.perform(post("/auth/resend-verification")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"user@test.com\"}"))
+                .andExpect(status().isTooManyRequests());
     }
 
     @Test

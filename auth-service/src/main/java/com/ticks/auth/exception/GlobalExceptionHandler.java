@@ -89,6 +89,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "error.title.invalid_token", ex.getCode(), ex.getArgs(), request);
     }
 
+    @ExceptionHandler(VerificationRateLimitException.class)
+    public ResponseEntity<ApiError> handleVerificationRateLimit(
+            VerificationRateLimitException ex,
+            HttpServletRequest request) {
+        log.warn("Verification rate limit: {}", ex.getCode());
+        return build(HttpStatus.TOO_MANY_REQUESTS, "error.title.rate_limit", ex.getCode(), ex.getArgs(), request);
+    }
+
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ApiError> handleDuplicate(DuplicateResourceException ex, HttpServletRequest request) {
         log.warn("Duplicate resource: {}", ex.getCode(), ex);

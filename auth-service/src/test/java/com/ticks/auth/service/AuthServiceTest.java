@@ -52,7 +52,6 @@ class AuthServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @Mock
     private JwtProperties jwtProperties;
 
     @Mock
@@ -67,7 +66,6 @@ class AuthServiceTest {
     @Mock
     private com.ticks.auth.service.UserEventPublisher userEventPublisher;
 
-    @Mock
     private LockoutProperties lockoutProperties;
 
     private AuthService authService;
@@ -81,6 +79,8 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
+        jwtProperties = new JwtProperties("test-secret", ACCESS_EXPIRATION, 604800000L);
+        lockoutProperties = new LockoutProperties(5, 15);
         authService = new AuthServiceImpl(
                 authenticationManager,
                 jwtService,
@@ -111,8 +111,6 @@ class AuthServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
-        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
-
         when(userMapper.toAuthResponse(user, ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION))
                 .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
 
@@ -198,8 +196,6 @@ class AuthServiceTest {
         user.incrementFailedLoginAttempts();
         user.incrementFailedLoginAttempts();
 
-        when(lockoutProperties.maxAttempts()).thenReturn(5);
-        when(lockoutProperties.lockDurationMinutes()).thenReturn(15);
         when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(user));
         when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
                 .thenThrow(new BadCredentialsException("Bad credentials"));
@@ -227,7 +223,6 @@ class AuthServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(USER_ID)).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn(REFRESH_TOKEN);
-        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
         when(userMapper.toAuthResponse(any(), any(), any(), anyLong()))
                 .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
 
@@ -251,8 +246,6 @@ class AuthServiceTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
         when(jwtService.generateAccessToken(USER_ID)).thenReturn("new-access");
         when(jwtService.generateRefreshToken(USER_ID)).thenReturn("new-refresh");
-        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
-
         when(userMapper.toAuthResponse(user, "new-access", "new-refresh", ACCESS_EXPIRATION))
                 .thenReturn(new AuthResponse("new-access", "new-refresh", ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
 
@@ -372,7 +365,6 @@ class AuthServiceTest {
         when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(jwtService.generateAccessToken(any())).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(any())).thenReturn(REFRESH_TOKEN);
-        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
         when(userMapper.toAuthResponse(any(UserEntity.class), eq(ACCESS_TOKEN), eq(REFRESH_TOKEN), eq(ACCESS_EXPIRATION)))
                 .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, USER_ID, EMAIL, "testuser", "Test User"));
 
@@ -402,7 +394,6 @@ class AuthServiceTest {
         UUID id = userId != null ? userId : USER_ID;
         when(jwtService.generateAccessToken(id)).thenReturn(ACCESS_TOKEN);
         when(jwtService.generateRefreshToken(id)).thenReturn(REFRESH_TOKEN);
-        when(jwtProperties.accessTokenExpiration()).thenReturn(ACCESS_EXPIRATION);
         when(userMapper.toAuthResponse(any(UserEntity.class), eq(ACCESS_TOKEN), eq(REFRESH_TOKEN), eq(ACCESS_EXPIRATION)))
                 .thenReturn(new AuthResponse(ACCESS_TOKEN, REFRESH_TOKEN, ACCESS_EXPIRATION, id, EMAIL, "testuser", "Test User"));
     }

@@ -2,6 +2,7 @@ package com.ticks.auth.service.impl;
 
 import com.ticks.auth.config.MfaProperties;
 import com.ticks.auth.config.PasswordResetProperties;
+import com.ticks.auth.config.EmailVerificationProperties;
 import com.ticks.auth.exception.EmailException;
 import com.ticks.auth.i18n.MessageManager;
 import com.ticks.auth.service.EmailService;
@@ -11,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
 public class EmailServiceImpl implements EmailService {
@@ -28,17 +30,20 @@ public class EmailServiceImpl implements EmailService {
     private final MfaProperties mfaProperties;
     private final PasswordResetProperties passwordResetProperties;
     private final MessageManager messageManager;
+    private final EmailVerificationProperties emailVerificationProperties;
 
     public EmailServiceImpl(
             JavaMailSender mailSender,
             MfaProperties mfaProperties,
             PasswordResetProperties passwordResetProperties,
-            MessageManager messageManager
+            MessageManager messageManager,
+            EmailVerificationProperties emailVerificationProperties
     ) {
         this.mailSender = mailSender;
         this.mfaProperties = mfaProperties;
         this.passwordResetProperties = passwordResetProperties;
         this.messageManager = messageManager;
+        this.emailVerificationProperties = emailVerificationProperties;
     }
 
     @Override
@@ -65,13 +70,23 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendVerificationEmail(String to, String token) {
+        String verificationUrl = buildVerificationUrl(token);
         sendEmail(
                 to,
                 EMAIL_VERIFY_SUBJECT,
                 EMAIL_VERIFY_BODY,
-                new Object[]{token, 10}
+                new Object[]{verificationUrl, emailVerificationProperties.tokenExpirationMinutes()}
         );
         log.info("Verification email sent to {}", to);
+    }
+
+    private String buildVerificationUrl(String token) {
+        return UriComponentsBuilder.fromUriString(emailVerificationProperties.frontendUrl())
+                .pathSegment("auth", "verify-email")
+                .queryParam("token", token)
+                .build()
+                .encode()
+                .toUriString();
     }
 
     private void sendEmail(String to, String subjectKey, String bodyKey, Object[] bodyArgs) {

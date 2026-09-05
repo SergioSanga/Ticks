@@ -18,7 +18,7 @@ public class GatewayConfig {
     );
 
     private static final List<String> ALLOWED_HEADERS = List.of(
-            "Authorization", "Content-Type", "X-Requested-With"
+            "Authorization", "Content-Type", "X-Requested-With", "Accept-Language"
     );
 
     private static final long MAX_AGE_SECONDS = 3600;

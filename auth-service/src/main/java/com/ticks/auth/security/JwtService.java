@@ -1,6 +1,7 @@
 package com.ticks.auth.security;
 
 import com.ticks.auth.config.JwtProperties;
+import com.ticks.auth.config.EmailVerificationProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.Jwts;
@@ -21,9 +22,12 @@ import java.util.function.Function;
 public class JwtService {
 
     private final JwtProperties jwtProperties;
+    private final EmailVerificationProperties emailVerificationProperties;
 
-    public JwtService(JwtProperties jwtProperties) {
+    public JwtService(JwtProperties jwtProperties,
+                      EmailVerificationProperties emailVerificationProperties) {
         this.jwtProperties = jwtProperties;
+        this.emailVerificationProperties = emailVerificationProperties;
     }
 
     @PostConstruct
@@ -44,7 +48,10 @@ public class JwtService {
     }
 
     public String generateVerificationToken(UUID userId) {
-        return buildToken(userId, Map.of("type", "email_verification"), Duration.ofMinutes(10).toMillis());
+        long expirationMillis = Duration.ofMinutes(
+                emailVerificationProperties.tokenExpirationMinutes()
+        ).toMillis();
+        return buildToken(userId, Map.of("type", "email_verification"), expirationMillis);
     }
 
     public UUID extractUserId(String token) {
