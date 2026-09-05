@@ -74,10 +74,12 @@ public class AuthServiceImpl implements AuthService {
         this.lockoutProperties = lockoutProperties;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     @Override
     public AuthResponse login(LoginRequest request) {
-        UserEntity user = userRepository.findByEmail(request.email()).orElse(null);
+        UserEntity user = userRepository.findByEmail(request.email())
+                .or(() -> userRepository.findByUsername(request.email()))
+                .orElse(null);
 
         if (user != null && user.isAccountLocked()) {
             long remainingMinutes = LocalDateTime.now().until(user.getLockedUntil(), ChronoUnit.MINUTES) + 1;

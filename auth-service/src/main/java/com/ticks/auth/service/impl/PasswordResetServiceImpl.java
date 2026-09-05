@@ -3,9 +3,11 @@ package com.ticks.auth.service.impl;
 import com.ticks.auth.config.PasswordResetProperties;
 import com.ticks.auth.dto.response.ResetChallengeResponse;
 import com.ticks.auth.entity.PasswordResetTokenEntity;
+import com.ticks.auth.entity.RefreshTokenEntity;
 import com.ticks.auth.entity.UserEntity;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.repository.PasswordResetTokenRepository;
+import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.EmailService;
 import com.ticks.auth.service.PasswordResetService;
@@ -31,19 +33,22 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetProperties properties;
+    private final RefreshTokenRepository refreshTokenRepository;
 
     public PasswordResetServiceImpl(
             UserRepository userRepository,
             PasswordResetTokenRepository tokenRepository,
             EmailService emailService,
             PasswordEncoder passwordEncoder,
-            PasswordResetProperties properties
+            PasswordResetProperties properties,
+            RefreshTokenRepository refreshTokenRepository
     ) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
+        this.refreshTokenRepository = refreshTokenRepository;
     }
 
     @Override
@@ -73,7 +78,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidTokenException.class)
     public void verifyCode(String challengeToken, String code) {
         PasswordResetTokenEntity entity = tokenRepository.findByToken(challengeToken)
                 .orElseThrow(() -> new InvalidTokenException("error.reset.not_found"));
@@ -105,7 +110,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     }
 
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = InvalidTokenException.class)
     public void resetPassword(String challengeToken, String newPassword) {
         PasswordResetTokenEntity entity = tokenRepository.findByToken(challengeToken)
                 .orElseThrow(() -> new InvalidTokenException("error.reset.not_found"));
@@ -127,7 +132,12 @@ public class PasswordResetServiceImpl implements PasswordResetService {
                 .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
 
         user.changePassword(passwordEncoder.encode(newPassword));
+        user.resetFailedLoginAttempts();
         userRepository.save(user);
+
+        var sessions = refreshTokenRepository.findByUserIdAndRevokedFalse(user.getId());
+        sessions.forEach(RefreshTokenEntity::revoke);
+        refreshTokenRepository.saveAll(sessions);
 
         entity.markUsed();
         tokenRepository.save(entity);
