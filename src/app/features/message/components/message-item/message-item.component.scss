@@ -79,6 +79,8 @@
     position: relative;
     width: fit-content;
     max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: var(--syn-space-3) var(--syn-space-4);
     border-radius: var(--syn-radius-lg);
     background: var(--syn-panel);
@@ -291,8 +293,8 @@
 }
 
 :host(.message--self) .message__actions {
-  right: auto;
-  left: 0.75rem;
+  left: auto;
+  right: 0.75rem;
 }
 
 :host(.message--self) .message__head {

@@ -52,6 +52,40 @@
     border-radius: var(--syn-radius-sm);
     background: var(--syn-panel-muted);
     color: var(--syn-graphite-secondary);
+    font-family: var(--syn-font-data);
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+
+    &--pdf {
+      background: var(--syn-danger-soft);
+      color: var(--syn-danger);
+    }
+
+    &--image {
+      background: var(--syn-go-soft);
+      color: var(--syn-go-strong);
+    }
+
+    &--sheet {
+      background: var(--syn-go-soft);
+      color: var(--syn-go-strong);
+    }
+
+    &--doc {
+      background: var(--syn-pulse-soft);
+      color: var(--syn-pulse-strong);
+    }
+
+    &--media {
+      background: var(--syn-relay-soft);
+      color: var(--syn-relay-strong);
+    }
+
+    &--archive {
+      background: var(--syn-risk-soft);
+      color: var(--syn-risk-strong);
+    }
   }
 
   &__meta {
@@ -95,5 +129,52 @@
     align-items: baseline;
     gap: var(--syn-space-2);
     min-width: 0;
+  }
+}
+
+:host(.attachment-list--grid) {
+  .attachment-list__items {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--syn-space-2);
+  }
+
+  .attachment-list__link {
+    width: 100%;
+    max-width: none;
+    padding: var(--syn-space-1);
+  }
+
+  .attachment-list__figure {
+    width: 100%;
+  }
+
+  .attachment-list__image {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+
+  .attachment-list__caption {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .attachment-list__name,
+  .attachment-list__size {
+    max-width: 100%;
+    font-size: 0.625rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .attachment-list__icon {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
   }
 }

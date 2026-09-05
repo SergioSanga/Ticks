@@ -33,7 +33,7 @@
       <i class="syn-icon-close" aria-hidden="true"></i>
     </button>
   </header>
-  <section class="syn-thread__messages" aria-label="Mensajes del hilo">
+  <section #messages class="syn-thread__messages" aria-label="Mensajes del hilo">
     <p class="syn-thread__label">Mensaje original</p>
     <app-message-item
       [message]="rootMessage()"
@@ -58,6 +58,10 @@
     }
   </section>
   <footer class="syn-thread__composer">
-    <app-message-composer [channelName]="channelName()" (send)="replySent.emit($event)" />
+    <app-message-composer
+      [channelName]="channelName()"
+      [compact]="true"
+      (send)="replySent.emit($event)"
+    />
   </footer>
 </aside>

@@ -1,14 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, of, startWith, switchMap } from 'rxjs';
 import { DatePipe } from '@angular/common';
-import { Channel, ChannelMemberDetail } from '../../models/channel.model';
+import {
+  Channel,
+  ChannelDetailsTab,
+  ChannelDetailsTabItem,
+  ChannelFilesState,
+  ChannelMemberDetail,
+} from '../../models/channel.model';
+import { MessageService } from '../../../message/services/message.service';
+import { MessageAttachmentsComponent } from '../../../message/components/message-attachments/message-attachments.component';
+import { ChatAttachment } from '../../../message/models/chat-view.model';
+import { ConversationFileDto } from '../../../message/models/message-dto.model';
+import { FileUtils } from '../../../../utils';
 
-type DetailsTab = 'about' | 'members' | 'files' | 'media';
+const FILES_ERROR = 'No se pudieron cargar los archivos.';
+const IDLE_FILES: ChannelFilesState = { loading: false, error: null, files: [] };
+const LOADING_FILES: ChannelFilesState = { loading: true, error: null, files: [] };
+const FAILED_FILES: ChannelFilesState = { loading: false, error: FILES_ERROR, files: [] };
 
 @Component({
   selector: 'app-channel-details-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe],
+  imports: [DatePipe, MessageAttachmentsComponent],
   templateUrl: './channel-details-panel.component.html',
   styleUrl: './channel-details-panel.component.scss',
 })
@@ -26,14 +50,15 @@ export class ChannelDetailsPanelComponent {
   readonly deleteRequested = output<void>();
   readonly addMemberRequested = output<void>();
 
-  readonly activeTab = signal<DetailsTab>('about');
+  readonly Tab = ChannelDetailsTab;
+  readonly activeTab = signal<ChannelDetailsTab>(ChannelDetailsTab.About);
   readonly memberSearchQuery = signal('');
 
-  readonly tabs: { id: DetailsTab; label: string; count?: number }[] = [
-    { id: 'about', label: 'Acerca de' },
-    { id: 'members', label: 'Miembros' },
-    { id: 'files', label: 'Archivos' },
-    { id: 'media', label: 'Media' },
+  readonly tabs: readonly ChannelDetailsTabItem[] = [
+    { id: ChannelDetailsTab.About, label: 'Acerca de' },
+    { id: ChannelDetailsTab.Members, label: 'Miembros' },
+    { id: ChannelDetailsTab.Files, label: 'Archivos' },
+    { id: ChannelDetailsTab.Media, label: 'Media' },
   ];
 
   readonly filteredMembers = computed(() => {
@@ -69,8 +94,70 @@ export class ChannelDetailsPanelComponent {
     return me?.role === 'OWNER' || me?.role === 'ADMIN';
   });
 
-  setTab(tab: DetailsTab): void {
+  private readonly messageService = inject(MessageService);
+  private readonly retryTick = signal(0);
+
+  private readonly filesRequest = computed(() => ({
+    channelId: this.open() ? (this.channel()?.id ?? null) : null,
+    tick: this.retryTick(),
+  }));
+
+  private readonly filesState = toSignal(
+    toObservable(this.filesRequest).pipe(
+      switchMap(({ channelId }) => {
+        if (!channelId) {
+          return of(IDLE_FILES);
+        }
+        return this.messageService.getConversationFiles(channelId).pipe(
+          map(files => ({ loading: false, error: null, files }) as ChannelFilesState),
+          catchError(() => of(FAILED_FILES)),
+          startWith(LOADING_FILES)
+        );
+      })
+    ),
+    { initialValue: IDLE_FILES }
+  );
+
+  readonly filesLoading = computed(() => this.filesState().loading);
+  readonly filesError = computed(() => this.filesState().error);
+
+  readonly documents = computed(() => this.toAttachments(f => !FileUtils.isImage(f.mimeType)));
+  readonly mediaFiles = computed(() => this.toAttachments(f => FileUtils.isImage(f.mimeType)));
+
+  private toAttachments(predicate: (file: ConversationFileDto) => boolean): ChatAttachment[] {
+    return this.filesState()
+      .files.filter(predicate)
+      .map(file => ({
+        fileItemId: file.fileItemId,
+        fileName: file.fileName,
+        mimeType: file.mimeType,
+        fileSize: file.fileSize,
+        isImage: FileUtils.isImage(file.mimeType),
+      }));
+  }
+
+  labelFor(tab: ChannelDetailsTabItem): string {
+    if (tab.id === ChannelDetailsTab.Members) {
+      return this.memberTabLabel();
+    }
+    if (this.filesLoading() || this.filesError()) {
+      return tab.label;
+    }
+    if (tab.id === ChannelDetailsTab.Files) {
+      return `${tab.label} ${this.documents().length}`;
+    }
+    if (tab.id === ChannelDetailsTab.Media) {
+      return `${tab.label} ${this.mediaFiles().length}`;
+    }
+    return tab.label;
+  }
+
+  setTab(tab: ChannelDetailsTab): void {
     this.activeTab.set(tab);
+  }
+
+  retryFiles(): void {
+    this.retryTick.update(tick => tick + 1);
   }
 
   onMemberSearch(event: Event): void {

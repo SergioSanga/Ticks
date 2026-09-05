@@ -27,6 +27,12 @@ export const RAIL_ITEMS: readonly RailItem[] = [
     route: FULL_ROUTES.TASKS,
   },
   {
+    id: RailDestination.Files,
+    icon: 'folder',
+    label: 'Archivos',
+    route: FULL_ROUTES.FILES,
+  },
+  {
     id: RailDestination.Notifications,
     icon: 'bell',
     label: 'Notificaciones',

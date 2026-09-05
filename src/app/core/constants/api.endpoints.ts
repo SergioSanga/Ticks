@@ -41,6 +41,7 @@ export const API_ENDPOINTS = {
     DIRECT_PIN: '/conversations/{conversationId}/pin',
     BLOCKS: '/blocks',
     BLOCK_BY_USER: '/blocks/{userId}',
+    CONVERSATION_FILES: '/conversations/{conversationId}/files',
     MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
     THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
     REACTIONS: '/conversations/{conversationId}/messages/{messageId}/reactions',

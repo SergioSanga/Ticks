@@ -15,6 +15,16 @@ export interface MessageFileResponseDto {
   readonly orderIndex: number;
 }
 
+export interface ConversationFileDto {
+  readonly fileItemId: string;
+  readonly fileName: string;
+  readonly mimeType: string | null;
+  readonly fileSize: number | null;
+  readonly messageId: string;
+  readonly userId: string;
+  readonly sharedAt: string;
+}
+
 export interface ReactionAggregateDto {
   readonly emoji: string;
   readonly count: number;

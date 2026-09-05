@@ -103,13 +103,13 @@
               [class.channel-panel__tab--active]="activeTab() === tab.id"
               (click)="setTab(tab.id)"
             >
-              {{ tab.id === 'members' ? memberTabLabel() : tab.label }}
+              {{ labelFor(tab) }}
             </button>
           }
         </nav>
 
         <div class="channel-panel__tab-content">
-          @if (activeTab() === 'about') {
+          @if (activeTab() === Tab.About) {
             <section class="channel-panel__about">
               <h3 class="channel-panel__section-title">Acerca del canal</h3>
               @if (ch.description) {
@@ -157,7 +157,7 @@
             </section>
           }
 
-          @if (activeTab() === 'members') {
+          @if (activeTab() === Tab.Members) {
             <section class="channel-panel__members">
               <div class="channel-panel__members-search">
                 <i
@@ -237,16 +237,44 @@
             </section>
           }
 
-          @if (activeTab() === 'files') {
-            <section class="channel-panel__placeholder">
-              <p>Próximamente</p>
-            </section>
-          }
-
-          @if (activeTab() === 'media') {
-            <section class="channel-panel__placeholder">
-              <p>Próximamente</p>
-            </section>
+          @if (activeTab() === Tab.Files || activeTab() === Tab.Media) {
+            @if (filesLoading()) {
+              <section class="channel-panel__placeholder">
+                <p>Cargando…</p>
+              </section>
+            } @else if (filesError()) {
+              <section class="channel-panel__placeholder">
+                <p>{{ filesError() }}</p>
+                <button
+                  type="button"
+                  class="syn-button syn-button--ghost syn-button--small"
+                  (click)="retryFiles()"
+                >
+                  Reintentar
+                </button>
+              </section>
+            } @else {
+              @let isFiles = activeTab() === Tab.Files;
+              @let items = isFiles ? documents() : mediaFiles();
+              @if (items.length) {
+                <section class="channel-panel__files">
+                  <app-message-attachments
+                    [attachments]="items"
+                    [variant]="isFiles ? 'inline' : 'grid'"
+                  />
+                </section>
+              } @else {
+                <section class="channel-panel__placeholder">
+                  <p>
+                    {{
+                      isFiles
+                        ? 'Todavía no se compartieron archivos en este canal.'
+                        : 'Todavía no se compartieron imágenes en este canal.'
+                    }}
+                  </p>
+                </section>
+              }
+            }
           }
         </div>
       }

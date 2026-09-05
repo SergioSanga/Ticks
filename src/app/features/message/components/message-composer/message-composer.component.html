@@ -8,7 +8,9 @@
 }
 
 <section class="composer__box">
-  <app-toolbar [commands]="formatCommands" />
+  @if (!compact()) {
+    <app-toolbar [commands]="formatCommands" />
+  }
 
   @if (attachments().length) {
     <app-composer-attachments
@@ -32,14 +34,16 @@
 
   <section class="composer__row">
     <nav class="composer__attach" aria-label="Adjuntos">
-      <button
-        type="button"
-        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-        title="Añadir"
-        aria-label="Añadir"
-      >
-        <i class="syn-icon-plus" aria-hidden="true"></i>
-      </button>
+      @if (!compact()) {
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+          title="Añadir"
+          aria-label="Añadir"
+        >
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+        </button>
+      }
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
@@ -57,36 +61,38 @@
         hidden
         (change)="onFilesSelected($event)"
       />
-      <button
-        type="button"
-        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-        title="Imagen"
-        aria-label="Imagen"
-      >
-        <i class="syn-icon-file-preview" aria-hidden="true"></i>
-      </button>
-      <button
-        type="button"
-        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-        title="Emoji"
-        aria-label="Emoji"
-      >
-        <svg
-          class="composer__emoji"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
+      @if (!compact()) {
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+          title="Imagen"
+          aria-label="Imagen"
         >
-          <circle cx="12" cy="12" r="10" />
-          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-          <line x1="9" y1="9" x2="9.01" y2="9" />
-          <line x1="15" y1="9" x2="15.01" y2="9" />
-        </svg>
-      </button>
+          <i class="syn-icon-file-preview" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+          title="Emoji"
+          aria-label="Emoji"
+        >
+          <svg
+            class="composer__emoji"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+            <line x1="9" y1="9" x2="9.01" y2="9" />
+            <line x1="15" y1="9" x2="15.01" y2="9" />
+          </svg>
+        </button>
+      }
     </nav>
 
     <div
@@ -95,7 +101,7 @@
       contenteditable="true"
       role="textbox"
       aria-label="Escribe un mensaje"
-      [attr.data-placeholder]="'Mensaje a #' + channelName()"
+      [attr.data-placeholder]="placeholder()"
       (input)="onEditorInput()"
       (keydown)="onKeydown($event)"
       (paste)="onPaste($event)"
@@ -103,14 +109,16 @@
       [attr.aria-expanded]="showSuggestions()"
     ></div>
 
-    <button
-      type="button"
-      class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-      title="Audio"
-      aria-label="Mensaje de audio"
-    >
-      <i class="syn-icon-mic" aria-hidden="true"></i>
-    </button>
+    @if (!compact()) {
+      <button
+        type="button"
+        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+        title="Audio"
+        aria-label="Mensaje de audio"
+      >
+        <i class="syn-icon-mic" aria-hidden="true"></i>
+      </button>
+    }
 
     <button
       type="button"

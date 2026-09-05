@@ -13,12 +13,16 @@ type ResolvedUrls = ReadonlyMap<string, string | null>;
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './message-attachments.component.html',
   styleUrl: './message-attachments.component.scss',
-  host: { class: 'attachment-list' },
+  host: {
+    class: 'attachment-list',
+    '[class.attachment-list--grid]': 'variant() === "grid"',
+  },
 })
 export class MessageAttachmentsComponent {
   private readonly attachmentUrls = inject(AttachmentUrlService);
 
   readonly attachments = input.required<readonly ChatAttachment[]>();
+  readonly variant = input<'inline' | 'grid'>('inline');
 
   private readonly resolved = toSignal(
     toObservable(this.attachments).pipe(
@@ -57,7 +61,11 @@ export class MessageAttachmentsComponent {
     return FileUtils.formatSize(size);
   }
 
-  protected iconFor(mimeType: string | null): string {
-    return FileUtils.iconFor(mimeType);
+  protected toneFor(mimeType: string | null): string {
+    return FileUtils.toneFor(mimeType);
+  }
+
+  protected extensionFor(fileName: string): string {
+    return FileUtils.extensionFor(fileName);
   }
 }

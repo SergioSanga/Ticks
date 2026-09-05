@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
 import {
   BlockStatusDto,
+  ConversationFileDto,
   ConversationResponseDto,
   CreateMessageRequest,
   MessageResponseDto,
@@ -45,6 +46,14 @@ export class MessageService {
         '{messageId}',
         messageId
       )
+    );
+  }
+
+  getConversationFiles(conversationId: string, limit = 50): Observable<ConversationFileDto[]> {
+    return this.http.get<ConversationFileDto[]>(
+      this.baseUrl +
+        API_ENDPOINTS.CONVERSATIONS.CONVERSATION_FILES.replace('{conversationId}', conversationId),
+      { params: new HttpParams().set('limit', String(limit)) }
     );
   }
 

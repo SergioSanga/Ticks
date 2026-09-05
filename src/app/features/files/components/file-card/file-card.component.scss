@@ -1,0 +1,121 @@
+:host {
+  display: block;
+}
+
+.file-card {
+  &__surface {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--syn-space-2);
+    width: 100%;
+    padding: var(--syn-space-3);
+    border: 1px solid var(--syn-border-subtle);
+    border-radius: var(--syn-radius-lg);
+    background: var(--syn-panel);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 150ms var(--syn-ease),
+      box-shadow 150ms var(--syn-ease);
+
+    &:hover {
+      border-color: var(--syn-border-strong);
+      box-shadow: var(--syn-shadow-card, 0 8px 20px -12px rgba(0, 0, 0, 0.25));
+    }
+
+    &--selected {
+      border-color: var(--syn-pulse);
+      box-shadow: 0 0 0 3px var(--syn-focus);
+    }
+  }
+
+  &__star {
+    position: absolute;
+    top: var(--syn-space-2);
+    left: var(--syn-space-2);
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--syn-border-strong);
+    cursor: pointer;
+
+    &--on {
+      color: var(--syn-risk);
+    }
+  }
+
+  &__preview {
+    display: grid;
+    place-items: center;
+    height: 4.5rem;
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--syn-radius-sm);
+    object-fit: cover;
+  }
+
+  &__badge {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 3rem;
+    border-radius: var(--syn-radius-sm);
+    background: var(--syn-panel-muted);
+    color: var(--syn-graphite-secondary);
+    font-family: var(--syn-font-data);
+    font-size: 0.5625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+
+    &--pdf {
+      background: var(--syn-danger-soft);
+      color: var(--syn-danger);
+    }
+
+    &--image {
+      background: var(--syn-go-soft);
+      color: var(--syn-go-strong);
+    }
+
+    &--sheet {
+      background: var(--syn-go-soft);
+      color: var(--syn-go-strong);
+    }
+
+    &--doc {
+      background: var(--syn-pulse-soft);
+      color: var(--syn-pulse-strong);
+    }
+
+    &--media {
+      background: var(--syn-relay-soft);
+      color: var(--syn-relay-strong);
+    }
+
+    &--archive {
+      background: var(--syn-risk-soft);
+      color: var(--syn-risk-strong);
+    }
+  }
+
+  &__name {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--syn-graphite);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__meta {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--syn-space-2);
+    font-size: 0.6875rem;
+    color: var(--syn-graphite-tertiary);
+  }
+}

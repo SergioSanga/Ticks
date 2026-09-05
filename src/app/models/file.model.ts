@@ -3,18 +3,38 @@ export enum FileItemType {
   Folder = 'FOLDER',
 }
 
-export interface FileItemDto {
+interface FileItemBase {
   readonly id: string;
   readonly workspaceId: string;
   readonly parentId: string | null;
-  readonly type: FileItemType;
   readonly name: string;
   readonly createdBy: string;
   readonly favorite: boolean;
-  readonly fileSize: number | null;
-  readonly mimeType: string | null;
   readonly url: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
 }
+
+export interface FileEntry extends FileItemBase {
+  readonly type: FileItemType.File;
+  readonly fileSize: number;
+  readonly mimeType: string;
+  readonly thumbnailUrl: string | null;
+  readonly category: string | null;
+}
+
+export interface FolderEntry extends FileItemBase {
+  readonly type: FileItemType.Folder;
+  readonly color: string | null;
+  readonly icon: string | null;
+}
+
+export type FileItemDto = FileEntry | FolderEntry;
+
+export const isFile = (item: FileItemDto): item is FileEntry => item.type === FileItemType.File;
+
+export const isFolder = (item: FileItemDto): item is FolderEntry =>
+  item.type === FileItemType.Folder;
 
 export interface FileUploadProgress {
   readonly percent: number;
