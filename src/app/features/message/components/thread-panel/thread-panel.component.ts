@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { ChatMessage } from '../../models/chat-view.model';
 import {
   ComposerSubmit,
@@ -15,6 +26,9 @@ import { MessageItemComponent } from '../message-item/message-item.component';
   styleUrl: './thread-panel.component.scss',
 })
 export class ThreadPanelComponent {
+  private readonly injector = inject(Injector);
+  private readonly messagesRef = viewChild<ElementRef<HTMLElement>>('messages');
+
   readonly rootMessage = input.required<ChatMessage>();
   readonly replies = input.required<ChatMessage[]>();
   readonly channelName = input.required<string>();
@@ -25,4 +39,20 @@ export class ThreadPanelComponent {
   readonly replySent = output<ComposerSubmit>();
   readonly followToggled = output<void>();
   readonly editRequested = output<{ messageId: string; content: string }>();
+
+  constructor() {
+    effect(() => {
+      if (this.replies().length === 0) {
+        return;
+      }
+      afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+    });
+  }
+
+  private scrollToBottom(): void {
+    const el = this.messagesRef()?.nativeElement;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
 }

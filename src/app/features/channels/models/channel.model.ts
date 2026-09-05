@@ -1,4 +1,24 @@
+import { ConversationFileDto } from '../../message/models/message-dto.model';
+
 export type ChannelVisibility = 'PUBLIC' | 'PRIVATE';
+
+export enum ChannelDetailsTab {
+  About = 'about',
+  Members = 'members',
+  Files = 'files',
+  Media = 'media',
+}
+
+export interface ChannelDetailsTabItem {
+  readonly id: ChannelDetailsTab;
+  readonly label: string;
+}
+
+export interface ChannelFilesState {
+  readonly loading: boolean;
+  readonly error: string | null;
+  readonly files: readonly ConversationFileDto[];
+}
 
 export interface ChannelMember {
   readonly userId: string;

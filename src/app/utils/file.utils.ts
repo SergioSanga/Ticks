@@ -1,5 +1,11 @@
 const UNITS: readonly string[] = ['B', 'KB', 'MB', 'GB'];
 
+export type FileTone = 'pdf' | 'image' | 'media' | 'sheet' | 'doc' | 'archive' | 'default';
+
+const SHEET_TYPES: readonly string[] = ['spreadsheet', 'excel', 'csv'];
+const DOC_TYPES: readonly string[] = ['word', 'document', 'text/', 'presentation', 'powerpoint'];
+const ARCHIVE_TYPES: readonly string[] = ['zip', 'rar', '7z', 'tar', 'gzip', 'compressed'];
+
 export const MAX_ATTACHMENTS_PER_MESSAGE = 10;
 export const MAX_ATTACHMENT_BYTES = 100 * 1024 * 1024;
 
@@ -31,6 +37,25 @@ export const FileUtils = {
 
   isImage(mimeType: string | null): boolean {
     return (mimeType ?? '').startsWith('image/');
+  },
+
+  toneFor(mimeType: string | null): FileTone {
+    const type = (mimeType ?? '').toLowerCase();
+    if (type === 'application/pdf') return 'pdf';
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('video/') || type.startsWith('audio/')) return 'media';
+    if (SHEET_TYPES.some(t => type.includes(t))) return 'sheet';
+    if (DOC_TYPES.some(t => type.includes(t))) return 'doc';
+    if (ARCHIVE_TYPES.some(t => type.includes(t))) return 'archive';
+    return 'default';
+  },
+
+  extensionFor(fileName: string): string {
+    const dot = fileName.lastIndexOf('.');
+    if (dot < 0 || dot === fileName.length - 1) {
+      return 'FILE';
+    }
+    return fileName.slice(dot + 1).toUpperCase().slice(0, 4);
   },
 
   iconFor(mimeType: string | null): string {

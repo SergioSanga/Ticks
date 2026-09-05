@@ -63,4 +63,10 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadChildren: () => import('./features/tasks/tasks.routes').then(m => m.TASKS_ROUTES),
   },
+  {
+    path: ROUTES.FILES.ROOT,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/files/pages/files/files.component').then(m => m.FilesComponent),
+  },
 ];

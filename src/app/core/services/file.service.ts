@@ -45,6 +45,12 @@ export class FileService {
       );
   }
 
+  listByWorkspace(workspaceId: string): Observable<FileItemDto[]> {
+    return this.http.get<FileItemDto[]>(
+      `${this.baseUrl}${API_ENDPOINTS.FILES.BY_WORKSPACE.replace('{workspaceId}', workspaceId)}`
+    );
+  }
+
   getById(fileId: string): Observable<FileItemDto> {
     return this.http.get<FileItemDto>(
       `${this.baseUrl}${API_ENDPOINTS.FILES.BY_ID.replace('{fileId}', fileId)}`

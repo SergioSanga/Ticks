@@ -30,6 +30,9 @@ export const ROUTES = {
   TASKS: {
     ROOT: 'tasks',
   },
+  FILES: {
+    ROOT: 'files',
+  },
 } as const;
 
 export const FULL_ROUTES = {
@@ -48,4 +51,5 @@ export const FULL_ROUTES = {
   CHANNELS_MANAGE: `/${ROUTES.CHANNELS.ROOT}/${ROUTES.CHANNELS.MANAGEMENT}`,
   NOTIFICATIONS: `/${ROUTES.NOTIFICATIONS.ROOT}`,
   TASKS: `/${ROUTES.TASKS.ROOT}`,
+  FILES: `/${ROUTES.FILES.ROOT}`,
 } as const;

@@ -1,0 +1,36 @@
+<button
+  type="button"
+  class="file-card__surface"
+  [class.file-card__surface--selected]="selected()"
+  [attr.aria-label]="'Abrir ' + file().name"
+  (click)="opened.emit(file().id)"
+>
+  <span
+    class="file-card__star"
+    [class.file-card__star--on]="file().favorite"
+    role="button"
+    tabindex="0"
+    [attr.aria-label]="file().favorite ? 'Quitar de destacados' : 'Destacar'"
+    (click)="favoriteToggled.emit(file().id); $event.stopPropagation()"
+    (keydown.enter)="favoriteToggled.emit(file().id); $event.stopPropagation()"
+  >
+    ★
+  </span>
+
+  <span class="file-card__preview">
+    @if (file().isImage && previewUrl()) {
+      <img class="file-card__image" [src]="previewUrl()" [alt]="file().name" loading="lazy" />
+    } @else {
+      <span class="file-card__badge" [class]="'file-card__badge--' + file().tone">
+        {{ file().extension }}
+      </span>
+    }
+  </span>
+
+  <span class="file-card__name" [title]="file().name">{{ file().name }}</span>
+
+  <span class="file-card__meta">
+    <span>{{ file().size }}</span>
+    <span>{{ file().date }}</span>
+  </span>
+</button>

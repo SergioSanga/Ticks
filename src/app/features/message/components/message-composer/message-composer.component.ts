@@ -52,7 +52,12 @@ export class MessageComposerComponent {
 
   readonly channelName = input.required<string>();
   readonly typingUserName = input<string | null>(null);
+  readonly compact = input(false);
   readonly send = output<ComposerSubmit>();
+
+  protected readonly placeholder = computed(() =>
+    this.compact() ? 'Responder en el hilo' : `Mensaje a #${this.channelName()}`
+  );
 
   protected readonly attachments = signal<readonly PendingAttachment[]>([]);
   protected readonly attachmentError = signal<string | null>(null);

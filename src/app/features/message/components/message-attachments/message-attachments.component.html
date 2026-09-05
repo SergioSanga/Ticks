@@ -25,8 +25,12 @@
               </figcaption>
             </figure>
           } @else {
-            <span class="attachment-list__icon" aria-hidden="true">
-              <i [class]="iconFor(attachment.mimeType)"></i>
+            <span
+              class="attachment-list__icon"
+              [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
+              aria-hidden="true"
+            >
+              {{ extensionFor(attachment.fileName) }}
             </span>
             <span class="attachment-list__meta">
               <span class="attachment-list__name">{{ attachment.fileName }}</span>
@@ -41,8 +45,12 @@
           class="attachment-list__link attachment-list__link--placeholder"
           [class.attachment-list__link--failed]="hasFailed(attachment)"
         >
-          <span class="attachment-list__icon" aria-hidden="true">
-            <i [class]="iconFor(attachment.mimeType)"></i>
+          <span
+            class="attachment-list__icon"
+            [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
+            aria-hidden="true"
+          >
+            {{ extensionFor(attachment.fileName) }}
           </span>
           <span class="attachment-list__meta">
             <span class="attachment-list__name">{{ attachment.fileName }}</span>
