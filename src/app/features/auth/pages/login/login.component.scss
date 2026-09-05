@@ -22,7 +22,7 @@
   &__card {
     background: var(--syn-panel);
     border: 1px solid var(--syn-border-subtle);
-    border-radius: var(--syn-radius-lg);
+    border-radius: var(--syn-radius-md);
     padding: var(--syn-space-6);
     box-shadow: var(--syn-shadow-sm);
   }
@@ -56,6 +56,11 @@
 
     &:hover:not(&--active) {
       color: var(--syn-graphite);
+    }
+
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--syn-focus);
     }
   }
 
@@ -115,15 +120,17 @@
   }
 
   &__icon {
+    z-index: 1;
     justify-self: start;
     align-self: center;
     margin-left: 14px;
     font-size: 18px;
-    color: var(--syn-graphite-muted);
+    color: var(--syn-graphite-secondary);
     pointer-events: none;
   }
 
   &__toggle {
+    z-index: 1;
     justify-self: end;
     align-self: center;
     margin-right: 8px;
@@ -142,12 +149,18 @@
       background: var(--syn-panel-muted);
     }
 
+    &:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--syn-focus);
+    }
+
     i {
       font-size: 18px;
     }
   }
 
   &__spinner {
+    z-index: 1;
     justify-self: end;
     align-self: center;
     margin-right: 14px;
@@ -160,6 +173,7 @@
   }
 
   &__status {
+    z-index: 1;
     justify-self: end;
     align-self: center;
     margin-right: 14px;
@@ -247,6 +261,23 @@
 
     &:hover {
       text-decoration: underline;
+    }
+  }
+}
+
+@media (max-width: 30rem) {
+  .login {
+    &__brand {
+      margin-bottom: var(--syn-space-5);
+    }
+
+    &__card {
+      padding: var(--syn-space-4);
+    }
+
+    &__options {
+      align-items: flex-start;
+      gap: var(--syn-space-3);
     }
   }
 }

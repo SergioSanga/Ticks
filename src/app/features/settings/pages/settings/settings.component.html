@@ -1,4 +1,20 @@
 <main class="settings">
+  <header class="settings__page-header">
+    <button
+      type="button"
+      class="settings__back"
+      aria-label="Volver a la pantalla anterior"
+      title="Volver"
+      (click)="goBack()"
+    >
+      <i class="syn-icon-chevron-left" aria-hidden="true"></i>
+    </button>
+    <div>
+      <h1 class="settings__page-title">Configuración</h1>
+      <p class="settings__page-subtitle">Preferencias de tu cuenta</p>
+    </div>
+  </header>
+
   <section class="settings__card">
     <h2 class="settings__title">Cuenta</h2>
     <ul class="settings__options">

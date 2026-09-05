@@ -6,6 +6,10 @@ import { CODE_INPUT, FORM_FIELD_NAMES, KEYBOARD_KEYS, PASSWORD } from '../../../
 import { FULL_ROUTES } from '../../../../core/constants/routes';
 import { StepperComponent, StepperStepDirective } from '../../../../shared/components/stepper';
 import { ButtonComponent } from '../../../../shared/components/button';
+import {
+  PASSWORDS_MISMATCH,
+  passwordsMatchValidator,
+} from '../../../../shared/validators/passwords-match.validator';
 import { AuthStore } from '../../store/auth.store';
 
 @Component({
@@ -37,6 +41,7 @@ export class PasswordResetStepperComponent {
   readonly FORM_FIELD_NAMES = FORM_FIELD_NAMES;
   readonly showNewPassword = signal(false);
   readonly showConfirmPassword = signal(false);
+  readonly passwordsMismatchError = PASSWORDS_MISMATCH;
 
   readonly codeValues = signal<string[]>(Array(CODE_INPUT.DEFAULT_LENGTH).fill(''));
   readonly codeLength = CODE_INPUT.DEFAULT_LENGTH;
@@ -47,17 +52,25 @@ export class PasswordResetStepperComponent {
     [FORM_FIELD_NAMES.EMAIL]: ['', [Validators.required, Validators.email]],
   });
 
-  readonly passwordForm: FormGroup = this.fb.group({
-    [FORM_FIELD_NAMES.NEW_PASSWORD]: [
-      '',
-      [
-        Validators.required,
-        Validators.minLength(PASSWORD.MIN_LENGTH),
-        Validators.maxLength(PASSWORD.MAX_LENGTH),
+  readonly passwordForm: FormGroup = this.fb.group(
+    {
+      [FORM_FIELD_NAMES.NEW_PASSWORD]: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(PASSWORD.MIN_LENGTH),
+          Validators.maxLength(PASSWORD.MAX_LENGTH),
+        ],
       ],
-    ],
-    [FORM_FIELD_NAMES.CONFIRM_PASSWORD]: ['', [Validators.required]],
-  });
+      [FORM_FIELD_NAMES.CONFIRM_PASSWORD]: ['', [Validators.required]],
+    },
+    {
+      validators: passwordsMatchValidator(
+        FORM_FIELD_NAMES.NEW_PASSWORD,
+        FORM_FIELD_NAMES.CONFIRM_PASSWORD
+      ),
+    }
+  );
 
   readonly isCodeComplete = computed(() => this.codeValues().every(c => c !== ''));
 
@@ -162,7 +175,7 @@ export class PasswordResetStepperComponent {
   }
 
   async onPasswordSubmit(): Promise<void> {
-    if (this.passwordForm.invalid || !this.passwordsMatch() || !this.challengeToken()) {
+    if (this.passwordForm.invalid || !this.challengeToken()) {
       this.passwordForm.markAllAsTouched();
       return;
     }
@@ -181,9 +194,5 @@ export class PasswordResetStepperComponent {
   isInvalid(form: FormGroup, field: string): boolean {
     const control = form.get(field);
     return control ? control.invalid && control.touched : false;
-  }
-
-  passwordsMatch(): boolean {
-    return this.passwordForm.value.newPassword === this.passwordForm.value.confirmPassword;
   }
 }

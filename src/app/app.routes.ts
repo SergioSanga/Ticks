@@ -9,6 +9,14 @@ export const routes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: `${ROUTES.AUTH.ROOT}/${ROUTES.AUTH.CHANGE_PASSWORD}`,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/auth/pages/change-password/change-password.component').then(
+        m => m.ChangePasswordComponent
+      ),
+  },
+  {
     path: ROUTES.AUTH.ROOT,
     loadComponent: () =>
       import('./layouts/auth-layout/auth-layout.component').then(m => m.AuthLayoutComponent),

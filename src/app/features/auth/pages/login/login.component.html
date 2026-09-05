@@ -4,28 +4,32 @@
       <img class="syn-logo__mark" src="assets/images/logo/ticks-logo.png" alt="Ticks" />
       <span class="syn-logo__wordmark">Ticks</span>
     </span>
-    <p class="login__tagline">Inicia sesion en tu cuenta</p>
+    <p class="login__tagline">Tu espacio de trabajo, en un solo lugar</p>
   </header>
 
   <section class="login__card">
-    <nav class="login__tabs" aria-label="Authentication mode">
+    <div class="login__tabs" role="tablist" aria-label="Acceso a la cuenta">
       <button
         type="button"
         class="login__tab"
+        role="tab"
         [class.login__tab--active]="isLoginMode()"
+        [attr.aria-selected]="isLoginMode()"
         (click)="setMode('login')"
       >
-        Iniciar sesion
+        Iniciar sesión
       </button>
       <button
         type="button"
         class="login__tab"
+        role="tab"
         [class.login__tab--active]="isRegisterMode()"
+        [attr.aria-selected]="isRegisterMode()"
         (click)="setMode('register')"
       >
         Registrarse
       </button>
-    </nav>
+    </div>
 
     @if (error()) {
       <p class="login__error" role="alert">
@@ -53,7 +57,7 @@
         </label>
 
         <label class="syn-field login__field">
-          <span class="syn-field__label">Contrasena</span>
+          <span class="syn-field__label">Contraseña</span>
           <i class="syn-icon-lock login__icon" aria-hidden="true"></i>
           <input
             class="syn-input login__input login__input--action"
@@ -67,7 +71,7 @@
             type="button"
             class="login__toggle"
             (click)="togglePasswordVisibility()"
-            [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
           >
             @if (showPassword()) {
               <i class="syn-icon-eye-off" aria-hidden="true"></i>
@@ -76,9 +80,9 @@
             }
           </button>
           @if (hasError(loginForm, 'password', 'required')) {
-            <span class="syn-field__error">La contrasena es requerida</span>
+            <span class="syn-field__error">La contraseña es requerida</span>
           } @else if (hasError(loginForm, 'password', 'minlength')) {
-            <span class="syn-field__error">Minimo 8 caracteres</span>
+            <span class="syn-field__error">Mínimo 8 caracteres</span>
           }
         </label>
 
@@ -91,13 +95,13 @@
           </li>
           <li>
             <a routerLink="/auth/forgot-password" class="login__forgot-link">
-              Olvide mi contrasena
+              Olvidé mi contraseña
             </a>
           </li>
         </ul>
 
         <app-button type="submit" size="lg" [fullWidth]="true" [loading]="isLoading()">
-          Iniciar sesion
+          Iniciar sesión
         </app-button>
       </form>
     } @else {
@@ -116,9 +120,9 @@
           @if (hasError(registerForm, 'name', 'required')) {
             <span class="syn-field__error">El nombre es requerido</span>
           } @else if (hasError(registerForm, 'name', 'minlength')) {
-            <span class="syn-field__error">Minimo 2 caracteres</span>
+            <span class="syn-field__error">Mínimo 2 caracteres</span>
           } @else if (hasError(registerForm, 'name', 'maxlength')) {
-            <span class="syn-field__error">Maximo 100 caracteres</span>
+            <span class="syn-field__error">Máximo 100 caracteres</span>
           }
         </label>
 
@@ -145,11 +149,11 @@
           @if (hasError(registerForm, 'username', 'required')) {
             <span class="syn-field__error">El usuario es requerido</span>
           } @else if (hasError(registerForm, 'username', 'minlength')) {
-            <span class="syn-field__error">Minimo 3 caracteres</span>
+            <span class="syn-field__error">Mínimo 3 caracteres</span>
           } @else if (hasError(registerForm, 'username', 'maxlength')) {
-            <span class="syn-field__error">Maximo 50 caracteres</span>
+            <span class="syn-field__error">Máximo 50 caracteres</span>
           } @else if (hasError(registerForm, 'username', 'pattern')) {
-            <span class="syn-field__error">Solo letras, numeros, _ y -</span>
+            <span class="syn-field__error">Solo letras, números, _ y -</span>
           } @else if (hasError(registerForm, 'username', 'usernameTaken')) {
             <span class="syn-field__error">El usuario ya esta en uso</span>
           }
@@ -169,14 +173,14 @@
           @if (hasError(registerForm, 'email', 'required')) {
             <span class="syn-field__error">El correo es requerido</span>
           } @else if (hasError(registerForm, 'email', 'email')) {
-            <span class="syn-field__error">Ingresa un correo valido</span>
+            <span class="syn-field__error">Ingresa un correo válido</span>
           } @else if (hasError(registerForm, 'email', 'maxlength')) {
-            <span class="syn-field__error">Maximo 255 caracteres</span>
+            <span class="syn-field__error">Máximo 255 caracteres</span>
           }
         </label>
 
         <label class="syn-field login__field">
-          <span class="syn-field__label">Contrasena</span>
+          <span class="syn-field__label">Contraseña</span>
           <i class="syn-icon-lock login__icon" aria-hidden="true"></i>
           <input
             class="syn-input login__input login__input--action"
@@ -190,7 +194,7 @@
             type="button"
             class="login__toggle"
             (click)="togglePasswordVisibility()"
-            [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+            [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
           >
             @if (showPassword()) {
               <i class="syn-icon-eye-off" aria-hidden="true"></i>
@@ -199,16 +203,16 @@
             }
           </button>
           @if (hasError(registerForm, 'password', 'required')) {
-            <span class="syn-field__error">La contrasena es requerida</span>
+            <span class="syn-field__error">La contraseña es requerida</span>
           } @else if (hasError(registerForm, 'password', 'minlength')) {
-            <span class="syn-field__error">Minimo 8 caracteres</span>
+            <span class="syn-field__error">Mínimo 8 caracteres</span>
           } @else if (hasError(registerForm, 'password', 'maxlength')) {
-            <span class="syn-field__error">Maximo 128 caracteres</span>
+            <span class="syn-field__error">Máximo 128 caracteres</span>
           }
         </label>
 
         <label class="syn-field login__field">
-          <span class="syn-field__label">Confirmar contrasena</span>
+          <span class="syn-field__label">Confirmar contraseña</span>
           <i class="syn-icon-lock login__icon" aria-hidden="true"></i>
           <input
             class="syn-input login__input login__input--action"
@@ -222,7 +226,7 @@
             type="button"
             class="login__toggle"
             (click)="toggleConfirmPasswordVisibility()"
-            [attr.aria-label]="showConfirmPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+            [attr.aria-label]="showConfirmPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
           >
             @if (showConfirmPassword()) {
               <i class="syn-icon-eye-off" aria-hidden="true"></i>
@@ -231,29 +235,23 @@
             }
           </button>
           @if (hasError(registerForm, 'confirmPassword', 'required')) {
-            <span class="syn-field__error">Confirma tu contrasena</span>
+            <span class="syn-field__error">Confirma tu contraseña</span>
           } @else if (
             registerForm.hasError(passwordsMismatchError) &&
             registerForm.get('confirmPassword')?.value
           ) {
-            <span class="syn-field__error">Las contrasenas no coinciden</span>
+            <span class="syn-field__error">Las contraseñas no coinciden</span>
           }
         </label>
 
         <p class="login__terms">
           Al registrarte, aceptas nuestros
-          <a href="#" class="login__link">Terminos de servicio</a>
+          <a href="#" class="login__link">Términos de servicio</a>
           y
-          <a href="#" class="login__link">Politica de privacidad</a>
+          <a href="#" class="login__link">Política de privacidad</a>
         </p>
 
-        <app-button
-          type="submit"
-          size="lg"
-          [fullWidth]="true"
-          [loading]="isLoading()"
-          [disabled]="registerForm.invalid"
-        >
+        <app-button type="submit" size="lg" [fullWidth]="true" [loading]="isLoading()">
           Crear cuenta
         </app-button>
       </form>
@@ -272,13 +270,13 @@
 
   <p class="login__footer">
     @if (isLoginMode()) {
-      No tienes cuenta?
+      ¿No tienes cuenta?
       <button type="button" class="login__switch" (click)="setMode('register')">
-        Registrate gratis
+        Regístrate gratis
       </button>
     } @else {
-      Ya tienes cuenta?
-      <button type="button" class="login__switch" (click)="setMode('login')">Inicia sesion</button>
+      ¿Ya tienes cuenta?
+      <button type="button" class="login__switch" (click)="setMode('login')">Inicia sesión</button>
     }
   </p>
 </main>

@@ -18,11 +18,4 @@ export const AUTH_ROUTES: Routes = [
         m => m.PasswordResetStepperComponent
       ),
   },
-  {
-    path: ROUTES.AUTH.CHANGE_PASSWORD,
-    loadComponent: () =>
-      import('./pages/change-password/change-password.component').then(
-        m => m.ChangePasswordComponent
-      ),
-  },
 ];
