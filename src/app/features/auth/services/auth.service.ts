@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { finalize, Observable, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS, STORAGE_KEYS } from '../../../core/constants';
 import {
@@ -29,6 +29,7 @@ import {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
+  private refreshRequest: Observable<AuthResponse> | undefined;
 
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
@@ -67,17 +68,34 @@ export class AuthService {
   logout(): Observable<void> {
     const refreshToken = this.getRefreshToken();
     const request: LogoutRequest = { refreshToken: refreshToken ?? '' };
+    this.clearTokens();
     return this.http
       .post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGOUT}`, request)
-      .pipe(tap(() => this.clearTokens()));
+      .pipe(timeout(10000));
   }
 
   refreshToken(): Observable<AuthResponse> {
+    if (this.refreshRequest) return this.refreshRequest;
     const refreshToken = this.getRefreshToken();
-    const request: RefreshTokenRequest = { refreshToken: refreshToken ?? '' };
-    return this.http
+    if (!refreshToken) return throwError(() => new Error('No refresh token available'));
+    const request: RefreshTokenRequest = { refreshToken };
+    const refreshRequest = this.http
       .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REFRESH}`, request)
-      .pipe(tap(response => this.storeTokens(response)));
+      .pipe(
+        timeout(10000),
+        tap(response => {
+          if (this.getRefreshToken() !== refreshToken) {
+            throw new Error('Authentication session changed');
+          }
+          this.storeTokens(response);
+        }),
+        finalize(() => {
+          if (this.refreshRequest === refreshRequest) this.refreshRequest = undefined;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    this.refreshRequest = refreshRequest;
+    return refreshRequest;
   }
 
   forgotPassword(request: ForgotPasswordRequest): Observable<ResetChallengeResponse> {
@@ -128,7 +146,8 @@ export class AuthService {
     localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
   }
 
-  private clearTokens(): void {
+  clearTokens(): void {
+    this.refreshRequest = undefined;
     localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
     localStorage.removeItem(STORAGE_KEYS.USER);

@@ -1,23 +1,67 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
-import { FULL_ROUTES, STORAGE_KEYS } from '../constants';
+import { catchError, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { AuthService } from '../../features/auth/services/auth.service';
+import { AuthStore } from '../../features/auth/store/auth.store';
+import { FULL_ROUTES } from '../constants';
+import { isApiRequest } from './auth.interceptor';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
+  const authService = inject(AuthService);
+  const authStore = inject(AuthStore);
+
+  const endSession = (): void => {
+    authStore.clearSession();
+    void router.navigate([FULL_ROUTES.LOGIN]);
+  };
+
+  const retryWithToken = (token: string) =>
+    next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401 && authService.getAccessToken() === token) endSession();
+        return throwError(() => error);
+      })
+    );
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      const hasAuthenticatedSession = Boolean(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN));
-
-      if (error.status === 401 && hasAuthenticatedSession) {
-        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-        localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-        router.navigate([FULL_ROUTES.LOGIN]);
+      const accessToken = authService.getAccessToken();
+      if (
+        error.status !== 401 ||
+        !isApiRequest(req.url) ||
+        req.url.startsWith(`${environment.apiUrl}/auth/`) ||
+        !req.headers.has('Authorization') ||
+        !accessToken
+      ) {
+        return throwError(() => error);
       }
 
-      return throwError(() => error);
+      // Another request may have already renewed this session.
+      if (req.headers.get('Authorization') !== `Bearer ${accessToken}`) {
+        return retryWithToken(accessToken);
+      }
+
+      const refreshToken = authService.getRefreshToken();
+      if (!refreshToken) {
+        endSession();
+        return throwError(() => error);
+      }
+
+      return authService.refreshToken().pipe(
+        catchError((refreshError: HttpErrorResponse) => {
+          if (
+            [400, 401, 403].includes(refreshError.status) &&
+            authService.getRefreshToken() === refreshToken
+          ) {
+            endSession();
+          }
+          return throwError(() => refreshError);
+        }),
+        switchMap(response => retryWithToken(response.accessToken))
+      );
     })
   );
 };

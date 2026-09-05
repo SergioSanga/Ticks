@@ -109,7 +109,14 @@ export const AuthStore = signalStore(
         });
       };
 
+      const clearSession = (): void => {
+        authService.clearTokens();
+        clearPendingVerificationEmail();
+        patchState(store, initialAuthState);
+      };
+
       return {
+        clearSession,
         clearError(): void {
           patchState(store, { error: null });
         },
@@ -191,14 +198,11 @@ export const AuthStore = signalStore(
         },
 
         async logout(): Promise<void> {
-          if (!store.isAuthenticated()) {
-            return;
-          }
-          patchState(store, { isLoading: true });
-          await firstValueFrom(authService.logout()).catch(() => undefined);
-          clearPendingVerificationEmail();
-          patchState(store, initialAuthState);
+          const logoutRequest = authService.logout();
+          clearSession();
+          const pendingLogout = firstValueFrom(logoutRequest).catch(() => undefined);
           await router.navigate([FULL_ROUTES.LOGIN]);
+          await pendingLogout;
         },
 
         async refreshToken(): Promise<void> {
@@ -313,10 +317,12 @@ export const AuthStore = signalStore(
               status: UserStatus.ONLINE,
             };
             patchState(store, { user, isAuthenticated: true });
-          } catch {
-            patchState(store, initialAuthState);
-            localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-            localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+          } catch (error) {
+            if (error instanceof HttpErrorResponse && error.status === 401) {
+              clearSession();
+            } else {
+              failRequest(error);
+            }
           }
         },
       };
