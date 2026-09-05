@@ -48,7 +48,7 @@ public interface MessageMapper {
 	@Mapping(target = "contentDeleted", ignore = true)
 	@Mapping(target = "deleted", ignore = true)
 	@Mapping(target = "deletedAt", ignore = true)
-	@Mapping(target = "content", expression = "java(request.content().trim())")
+	@Mapping(target = "content", expression = "java(request.content() != null ? request.content().trim() : \"\")")
 	@Mapping(target = "messageType", expression = "java(request.messageType() != null ? request.messageType() : MessageTypeEnum.TEXT)")
 	MessageEntity toEntity(CreateMessageRequestDto request);
 

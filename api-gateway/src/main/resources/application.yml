@@ -50,7 +50,7 @@ spring:
         - id: message-service
           uri: lb://message-service
           predicates:
-            - Path=/api/v1/channels/**,/api/v1/messages/**,/api/v1/direct-messages/**,/api/v1/files/**,/api/v1/status/**,/api/v1/conversations/**,/api/v1/blocks/**
+            - Path=/api/v1/channels/**,/api/v1/messages/**,/api/v1/direct-messages/**,/api/v1/status/**,/api/v1/conversations/**,/api/v1/blocks/**
           filters:
             - StripPrefix=2
             - PrefixPath=/api/v1
@@ -58,6 +58,18 @@ spring:
               args:
                 name: messageCircuitBreaker
                 fallbackUri: forward:/fallback/message
+
+        - id: file-service
+          uri: lb://file-service
+          predicates:
+            - Path=/api/v1/files/**
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api
+            - name: CircuitBreaker
+              args:
+                name: fileCircuitBreaker
+                fallbackUri: forward:/fallback/file
 
         - id: message-websocket
           uri: lb:ws://message-service
@@ -152,11 +164,16 @@ resilience4j:
         base-config: default
       notificationCircuitBreaker:
         base-config: default
+      fileCircuitBreaker:
+        base-config: default
 
   timelimiter:
     configs:
       default:
         timeout-duration: 3s
+    instances:
+      fileCircuitBreaker:
+        timeout-duration: 120s
 
 management:
   endpoints:
