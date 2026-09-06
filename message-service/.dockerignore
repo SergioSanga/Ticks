@@ -1,12 +1,8 @@
 target/
 .mvn/
-mvnw
-mvnw.cmd
+*.md
 .git/
 .gitignore
-README.md
-.idea/
-.vscode/
-*.iml
-*.log
-.DS_Store
+Dockerfile
+.dockerignore
+src/test/

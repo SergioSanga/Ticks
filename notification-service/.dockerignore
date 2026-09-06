@@ -1,12 +1,8 @@
 target/
-!target/notification-service-1.0.0.jar
+.mvn/
+*.md
 .git/
 .gitignore
-.mvn/
-mvnw
-mvnw.cmd
-*.md
-.idea/
-*.iml
-.vscode/
-.DS_Store
+Dockerfile
+.dockerignore
+src/test/
