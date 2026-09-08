@@ -43,6 +43,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc(addFilters = false)
 @ContextConfiguration(classes = {AuthController.class, GlobalExceptionHandler.class, MessageManager.class})
 class AuthControllerTest {
+    @MockBean private com.ticks.auth.command.auth.ResendMfaLoginCommand resendMfaLoginCommand;
+    @MockBean private com.ticks.auth.command.auth.CompleteMfaLoginCommand completeMfaLoginCommand;
 
     @Autowired
     private MockMvc mockMvc;

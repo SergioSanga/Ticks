@@ -45,6 +45,7 @@ class PasswordResetServiceTest {
     @Mock private PasswordResetTokenRepository tokenRepository;
     @Mock private EmailService emailService;
     @Mock private RefreshTokenRepository refreshTokenRepository;
+    @Mock private MfaService mfaService;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private PasswordResetService service;
@@ -58,7 +59,7 @@ class PasswordResetServiceTest {
         service = new PasswordResetServiceImpl(
                 userRepository, tokenRepository, emailService, passwordEncoder,
                 new PasswordResetProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS),
-                refreshTokenRepository);
+                refreshTokenRepository, mfaService);
         user = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test", null, UserStatus.OFFLINE);
         lenient().when(tokenRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     }

@@ -27,11 +27,14 @@ public class JwtTokenProvider {
 
     public boolean validateToken(String token) {
         try {
-            Jwts.parser()
+            Claims claims = Jwts.parser()
                     .verifyWith(secretKey)
                     .build()
-                    .parseSignedClaims(token);
-            return true;
+                    .parseSignedClaims(token)
+                    .getPayload();
+            if (claims.getSubject() == null) return false;
+            java.util.UUID.fromString(claims.getSubject());
+            return "access".equals(claims.get("type")) && claims.getExpiration() != null;
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }

@@ -12,5 +12,9 @@ public interface AuthService {
 
     AuthResponse refresh(String refreshTokenValue);
 
+    AuthResponse completeMfa(String challengeToken, String code);
+
+    AuthResponse resendMfa(String challengeToken);
+
     void logout(String refreshTokenValue);
 }

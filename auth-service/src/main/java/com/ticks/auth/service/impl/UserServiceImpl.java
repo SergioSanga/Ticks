@@ -47,12 +47,14 @@ public class UserServiceImpl implements UserService {
     private final JwtService jwtService;
     private final EmailService emailService;
     private final EmailVerificationProperties emailVerificationProperties;
+    private final com.ticks.auth.service.MfaService mfaService;
 
     public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
                            UserMapper userMapper, RefreshTokenRepository refreshTokenRepository,
                            UserEventPublisher userEventPublisher, JwtService jwtService,
                            EmailService emailService,
-                           EmailVerificationProperties emailVerificationProperties) {
+                           EmailVerificationProperties emailVerificationProperties,
+                           com.ticks.auth.service.MfaService mfaService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
@@ -61,6 +63,7 @@ public class UserServiceImpl implements UserService {
         this.jwtService = jwtService;
         this.emailService = emailService;
         this.emailVerificationProperties = emailVerificationProperties;
+        this.mfaService = mfaService;
     }
 
     @Transactional(readOnly = true)
@@ -218,6 +221,7 @@ public class UserServiceImpl implements UserService {
 
         user.changePassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        mfaService.invalidateChallenges(userId);
     }
 
     @Transactional

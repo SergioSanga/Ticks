@@ -67,6 +67,7 @@ class AuthServiceTest {
     private com.ticks.auth.service.UserEventPublisher userEventPublisher;
 
     private LockoutProperties lockoutProperties;
+    @Mock private MfaService mfaService;
 
     private AuthService authService;
 
@@ -91,7 +92,8 @@ class AuthServiceTest {
                 googleTokenVerifier,
                 passwordEncoder,
                 userEventPublisher,
-                lockoutProperties
+                lockoutProperties,
+                mfaService
         );
     }
 
@@ -240,7 +242,7 @@ class AuthServiceTest {
 
         RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
-        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.isRefreshTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
@@ -263,7 +265,7 @@ class AuthServiceTest {
     void refresh_deletedUser_throwsInvalidToken() {
         RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
 
-        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.isRefreshTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
@@ -273,7 +275,7 @@ class AuthServiceTest {
 
     @Test
     void refresh_expiredToken_throwsInvalidToken() {
-        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(false);
+        when(jwtService.isRefreshTokenValid(REFRESH_TOKEN)).thenReturn(false);
 
         assertThrows(InvalidTokenException.class, () -> authService.refresh(REFRESH_TOKEN));
         verify(refreshTokenRepository, never()).findByToken(any());
@@ -284,7 +286,7 @@ class AuthServiceTest {
         RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().plusDays(7));
         storedToken.revoke();
 
-        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.isRefreshTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
 
@@ -293,7 +295,7 @@ class AuthServiceTest {
 
     @Test
     void refresh_tokenNotFound_throwsInvalidToken() {
-        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.isRefreshTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.empty());
 
@@ -304,7 +306,7 @@ class AuthServiceTest {
     void refresh_dbExpiredToken_throwsInvalidToken() {
         RefreshTokenEntity storedToken = new RefreshTokenEntity(USER_ID, REFRESH_TOKEN, LocalDateTime.now().minusMinutes(1));
 
-        when(jwtService.isTokenValid(REFRESH_TOKEN)).thenReturn(true);
+        when(jwtService.isRefreshTokenValid(REFRESH_TOKEN)).thenReturn(true);
         when(jwtService.extractUserId(REFRESH_TOKEN)).thenReturn(USER_ID);
         when(refreshTokenRepository.findByToken(REFRESH_TOKEN)).thenReturn(Optional.of(storedToken));
 
@@ -335,7 +337,7 @@ class AuthServiceTest {
     @Test
     void loginWithGoogle_existingUser_linksAccount() {
         GoogleAuthRequest request = new GoogleAuthRequest("google-id-token");
-        GoogleUserInfo googleUser = new GoogleUserInfo(EMAIL, "Test User", "https://avatar", "google-sub-123");
+        GoogleUserInfo googleUser = new GoogleUserInfo(EMAIL, "Test User", "https://avatar", "google-sub-123", true);
         UserEntity existing = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
 
         when(googleTokenVerifier.verify("google-id-token")).thenReturn(googleUser);
@@ -349,6 +351,7 @@ class AuthServiceTest {
         assertEquals(ACCESS_TOKEN, response.accessToken());
         assertEquals(USER_ID, response.userId());
         assertEquals("google-sub-123", existing.getGoogleId());
+        assertTrue(existing.isEmailVerified());
         verify(refreshTokenRepository).save(any(RefreshTokenEntity.class));
         verify(userEventPublisher, never()).publishRegistered(any());
     }
@@ -356,7 +359,7 @@ class AuthServiceTest {
     @Test
     void loginWithGoogle_newUser_createsVerifiedAccount() {
         GoogleAuthRequest request = new GoogleAuthRequest("google-id-token");
-        GoogleUserInfo googleUser = new GoogleUserInfo("new.user@gmail.com", "New User", "https://avatar", "google-sub-456");
+        GoogleUserInfo googleUser = new GoogleUserInfo("new.user@gmail.com", "New User", "https://avatar", "google-sub-456", true);
 
         when(googleTokenVerifier.verify("google-id-token")).thenReturn(googleUser);
         when(userRepository.findByEmail("new.user@gmail.com")).thenReturn(Optional.empty());
@@ -387,6 +390,62 @@ class AuthServiceTest {
 
         assertThrows(InvalidTokenException.class, () -> authService.loginWithGoogle(request));
         verify(userRepository, never()).findByEmail(any());
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void loginWithGoogle_usesStableSubjectWhenEmailChanges() {
+        GoogleUserInfo googleUser = new GoogleUserInfo("changed@gmail.com", "Test User", null, "stable-subject", true);
+        UserEntity existing = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
+        existing.linkGoogleAccount("stable-subject");
+        when(googleTokenVerifier.verify("google-token")).thenReturn(googleUser);
+        when(userRepository.findByGoogleId("stable-subject")).thenReturn(Optional.of(existing));
+        when(userRepository.save(existing)).thenReturn(existing);
+        stubTokensFor(USER_ID);
+
+        assertEquals(USER_ID, authService.loginWithGoogle(new GoogleAuthRequest("google-token")).userId());
+        verify(userRepository, never()).findByEmail(anyString());
+        verify(userEventPublisher, never()).publishRegistered(any());
+    }
+
+    @Test
+    void loginWithGoogle_rejectsDifferentSubjectForLinkedEmail() {
+        GoogleUserInfo googleUser = new GoogleUserInfo(EMAIL, "Test User", null, "different-subject", true);
+        UserEntity existing = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
+        existing.linkGoogleAccount("original-subject");
+        when(googleTokenVerifier.verify("google-token")).thenReturn(googleUser);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+
+        assertThrows(InvalidTokenException.class, () -> authService.loginWithGoogle(new GoogleAuthRequest("google-token")));
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void loginWithGoogle_doesNotLinkAnEmailGoogleDoesNotControl() {
+        GoogleUserInfo googleUser = new GoogleUserInfo(EMAIL, "Test User", null, "external-subject", false);
+        UserEntity existing = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
+        when(googleTokenVerifier.verify("google-token")).thenReturn(googleUser);
+        when(userRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+        assertThrows(InvalidTokenException.class, () -> authService.loginWithGoogle(new GoogleAuthRequest("google-token")));
+        assertNull(existing.getGoogleId());
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void googleLoginAlsoRequiresMfaBeforeIssuingTokens() {
+        UserEntity user = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
+        user.linkGoogleAccount("google-sub");
+        when(googleTokenVerifier.verify("google-token"))
+                .thenReturn(new GoogleUserInfo(EMAIL, "Test User", null, "google-sub", true));
+        when(userRepository.findByGoogleId("google-sub")).thenReturn(Optional.of(user));
+        when(userRepository.save(user)).thenReturn(user);
+        when(mfaService.isMfaEnabled(USER_ID)).thenReturn(true);
+        when(mfaService.sendCode(USER_ID)).thenReturn(new com.ticks.auth.dto.response.MfaSendCodeResponse("challenge"));
+        when(jwtService.generateMfaLoginToken(USER_ID, "challenge")).thenReturn("mfa-proof");
+        AuthResponse response = authService.loginWithGoogle(new GoogleAuthRequest("google-token"));
+        assertEquals("mfa-proof", response.mfaChallengeToken());
+        assertNull(response.accessToken());
+        verify(jwtService, never()).generateAccessToken(any());
         verify(refreshTokenRepository, never()).save(any());
     }
 

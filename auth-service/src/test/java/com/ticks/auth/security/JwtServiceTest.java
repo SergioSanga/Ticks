@@ -50,6 +50,23 @@ class JwtServiceTest {
     }
 
     @Test
+    void tokenPurposesCannotBeInterchanged() {
+        UUID userId = UUID.randomUUID();
+        String access = jwtService.generateAccessToken(userId, java.util.Map.of("type", "refresh"));
+        assertEquals("access", jwtService.extractClaim(access, claims -> claims.get("type")));
+        assertFalse(jwtService.isRefreshTokenValid(access));
+        assertFalse(jwtService.isRefreshTokenValid(jwtService.generateVerificationToken(userId)));
+        assertTrue(jwtService.isRefreshTokenValid(jwtService.generateRefreshToken(userId)));
+    }
+
+    @Test
+    void malformedTokensReturnFalse() {
+        assertFalse(jwtService.isTokenValid("invalid.token"));
+        assertFalse(jwtService.isTokenValid(null));
+        assertFalse(jwtService.isRefreshTokenValid("invalid.token"));
+    }
+
+    @Test
     void expiredTokenIsInvalid() throws InterruptedException {
         JwtProperties shortLived = new JwtProperties(
                 "AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=",

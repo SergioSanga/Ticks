@@ -26,7 +26,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(readOnly = true, noRollbackFor = UsernameNotFoundException.class)
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
         Optional<UserEntity> userOpt = userRepository.findByEmail(login);
         if (userOpt.isEmpty()) {

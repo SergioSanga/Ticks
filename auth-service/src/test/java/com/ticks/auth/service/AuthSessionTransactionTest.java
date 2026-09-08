@@ -35,6 +35,13 @@ class AuthSessionTransactionTest {
     @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
+    void nonexistentLoginReturnsBadCredentialsWithoutRollbackFailure() {
+        String identifier = "missing-" + UUID.randomUUID() + "@example.test";
+        assertThatThrownBy(() -> authService.login(new LoginRequest(identifier, "WrongPassword123!")))
+                .isInstanceOf(BadCredentialsException.class);
+    }
+
+    @Test
     void failedLoginsPersistAndLockBothEmailAndUsername() {
         UserEntity user = createUser();
         try {

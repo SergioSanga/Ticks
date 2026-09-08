@@ -52,6 +52,7 @@ class UserServiceTest {
     @Mock private UserEventPublisher userEventPublisher;
     @Mock private JwtService jwtService;
     @Mock private EmailService emailService;
+    @Mock private MfaService mfaService;
 
     private PasswordEncoder passwordEncoder;
     private UserService userService;
@@ -64,7 +65,7 @@ class UserServiceTest {
                 "http://localhost:4200", 10, 60);
         userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper,
                 refreshTokenRepository, userEventPublisher, jwtService, emailService,
-                emailVerificationProperties);
+                emailVerificationProperties, mfaService);
     }
 
     @Test

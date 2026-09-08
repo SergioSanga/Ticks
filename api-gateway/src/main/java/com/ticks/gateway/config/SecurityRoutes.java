@@ -22,6 +22,9 @@ public final class SecurityRoutes {
 
     public static boolean isPublic(ServerHttpRequest request) {
         String path = request.getURI().getPath();
+        if (PATH_MATCHER.match("/api/v1/auth/mfa/**", path)) {
+            return path.equals("/api/v1/auth/mfa/verify");
+        }
         return PUBLIC_ENDPOINTS.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
     }
 

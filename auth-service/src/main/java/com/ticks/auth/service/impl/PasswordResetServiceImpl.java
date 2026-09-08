@@ -11,6 +11,7 @@ import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.EmailService;
 import com.ticks.auth.service.PasswordResetService;
+import com.ticks.auth.service.MfaService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +35,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetProperties properties;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final MfaService mfaService;
 
     public PasswordResetServiceImpl(
             UserRepository userRepository,
@@ -41,7 +43,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
             EmailService emailService,
             PasswordEncoder passwordEncoder,
             PasswordResetProperties properties,
-            RefreshTokenRepository refreshTokenRepository
+            RefreshTokenRepository refreshTokenRepository,
+            MfaService mfaService
     ) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
@@ -49,6 +52,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
         this.refreshTokenRepository = refreshTokenRepository;
+        this.mfaService = mfaService;
     }
 
     @Override
@@ -134,6 +138,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         user.changePassword(passwordEncoder.encode(newPassword));
         user.resetFailedLoginAttempts();
         userRepository.save(user);
+
+        mfaService.invalidateChallenges(user.getId());
 
         var sessions = refreshTokenRepository.findByUserIdAndRevokedFalse(user.getId());
         sessions.forEach(RefreshTokenEntity::revoke);
