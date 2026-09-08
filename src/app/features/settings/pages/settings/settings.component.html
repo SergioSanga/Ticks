@@ -43,6 +43,27 @@
     </ul>
   </section>
 
+  <section class="settings__card">
+    <h2 class="settings__title">Seguridad</h2>
+    <label class="settings__option-btn">
+      <i class="syn-icon-lock" aria-hidden="true"></i>
+      <span class="settings__option-text">
+        <span class="settings__option-label">Verificación en dos pasos</span>
+        <span class="settings__option-desc">Código por correo electrónico</span>
+      </span>
+      <input
+        type="checkbox"
+        role="switch"
+        [checked]="mfaEnabled()"
+        [disabled]="mfaLoading() || !mfaReady()"
+        (change)="toggleMfa($event)"
+      />
+    </label>
+    @if (mfaError()) {
+      <p class="syn-field__error" role="alert">{{ mfaError() }}</p>
+    }
+  </section>
+
   <section class="settings__card settings__card--danger">
     <header class="settings__danger-header">
       <h2 class="settings__danger-title">Cerrar sesión</h2>

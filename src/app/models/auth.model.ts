@@ -19,6 +19,7 @@ export interface ResendVerificationRequest {
 }
 
 export interface AuthResponse {
+  mfaChallengeToken?: null;
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
@@ -27,6 +28,15 @@ export interface AuthResponse {
   username: string;
   name: string;
 }
+
+export interface MfaChallengeResponse {
+  mfaChallengeToken: string;
+}
+
+export type LoginResponse = AuthResponse | MfaChallengeResponse;
+
+export const isMfaChallenge = (response: LoginResponse): response is MfaChallengeResponse =>
+  typeof response.mfaChallengeToken === 'string' && response.mfaChallengeToken.length > 0;
 
 export interface RefreshTokenRequest {
   refreshToken: string;

@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
-import { API_ENDPOINTS } from '../../../core/constants';
+import { API_ENDPOINTS, STORAGE_KEYS } from '../../../core/constants';
+import { clearAuthStorage } from '../../../core/auth-storage';
 import { RegisterRequest } from '../../../models';
 import { AuthService } from './auth.service';
 
@@ -11,6 +12,7 @@ describe('AuthService', () => {
   let httpController: HttpTestingController;
 
   beforeEach(() => {
+    clearAuthStorage();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -19,7 +21,39 @@ describe('AuthService', () => {
     httpController = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpController.verify());
+  afterEach(() => {
+    httpController.verify();
+    clearAuthStorage();
+  });
+
+  it('stores no session when the first factor requires MFA', () => {
+    service.login({ email: 'user@test.com', password: 'Password123!' }, false).subscribe();
+    httpController
+      .expectOne(`${environment.apiUrl}/auth/login`)
+      .flush({ mfaChallengeToken: 'mfa-proof', accessToken: null, refreshToken: null });
+    expect(service.getAccessToken()).toBeNull();
+    expect(service.getRefreshToken()).toBeNull();
+  });
+
+  it('stores MFA completion in the requested temporary storage', () => {
+    service.completeMfa('mfa-proof', '123456', false).subscribe();
+    const request = httpController.expectOne(`${environment.apiUrl}/auth/login/mfa`);
+    expect(request.request.body).toEqual({ challengeToken: 'mfa-proof', code: '123456' });
+    request.flush({ accessToken: 'access', refreshToken: 'refresh' });
+    expect(sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('access');
+    expect(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBeNull();
+  });
+
+  it('preserves temporary storage after refresh', () => {
+    sessionStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, 'old-access');
+    sessionStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, 'old-refresh');
+    service.refreshToken().subscribe();
+    httpController
+      .expectOne(`${environment.apiUrl}/auth/refresh`)
+      .flush({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    expect(sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('new-access');
+    expect(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBeNull();
+  });
 
   it('registers a user through the public registration endpoint', () => {
     const request: RegisterRequest = {

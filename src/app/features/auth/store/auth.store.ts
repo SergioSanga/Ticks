@@ -7,6 +7,8 @@ import { firstValueFrom, timer } from 'rxjs';
 import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import {
   AuthResponse,
+  LoginResponse,
+  isMfaChallenge,
   ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginRequest,
@@ -29,6 +31,8 @@ export interface AuthState {
   error: string | null;
   challengeToken: string | null;
   pendingVerificationEmail: string | null;
+  mfaChallengeToken: string | null;
+  rememberMfaSession: boolean;
 }
 
 export const initialAuthState: AuthState = {
@@ -38,6 +42,8 @@ export const initialAuthState: AuthState = {
   error: null,
   challengeToken: null,
   pendingVerificationEmail: null,
+  mfaChallengeToken: null,
+  rememberMfaSession: false,
 };
 
 const createInitialAuthState = (): AuthState => ({
@@ -109,6 +115,23 @@ export const AuthStore = signalStore(
         });
       };
 
+      const finishLogin = async (response: LoginResponse, rememberMe: boolean): Promise<void> => {
+        if (isMfaChallenge(response)) {
+          patchState(store, {
+            mfaChallengeToken: response.mfaChallengeToken,
+            rememberMfaSession: rememberMe,
+            user: null,
+            isAuthenticated: false,
+            isLoading: false,
+            error: null,
+          });
+          return;
+        }
+        applyAuthResponse(response);
+        patchState(store, { mfaChallengeToken: null });
+        await router.navigate([FULL_ROUTES.WELCOME]);
+      };
+
       const clearSession = (): void => {
         authService.clearTokens();
         clearPendingVerificationEmail();
@@ -117,17 +140,44 @@ export const AuthStore = signalStore(
 
       return {
         clearSession,
+        cancelMfa(): void {
+          patchState(store, { mfaChallengeToken: null, rememberMfaSession: false, error: null });
+        },
+        async resendMfa(): Promise<void> {
+          const challenge = store.mfaChallengeToken();
+          if (!challenge || !startRequest()) return;
+          try {
+            const response = await firstValueFrom(authService.resendMfa(challenge));
+            patchState(store, { mfaChallengeToken: response.mfaChallengeToken, isLoading: false });
+          } catch (error) {
+            failRequest(error);
+          }
+        },
+        async completeMfa(code: string): Promise<void> {
+          const challenge = store.mfaChallengeToken();
+          if (!challenge || !startRequest()) return;
+          try {
+            const response = await firstValueFrom(
+              authService.completeMfa(challenge, code, store.rememberMfaSession())
+            );
+            await finishLogin(response, store.rememberMfaSession());
+          } catch (error) {
+            failRequest(error);
+          }
+        },
         clearError(): void {
           patchState(store, { error: null });
         },
 
-        async login(request: LoginRequest): Promise<void> {
+        async login(request: LoginRequest, rememberMe = true): Promise<void> {
           if (!startRequest()) {
             return;
           }
           try {
-            applyAuthResponse(await firstValueFrom(authService.login(request)));
-            await router.navigate([FULL_ROUTES.WELCOME]);
+            await finishLogin(
+              await firstValueFrom(authService.login(request, rememberMe)),
+              rememberMe
+            );
           } catch (error) {
             failRequest(error);
           }
@@ -185,13 +235,15 @@ export const AuthStore = signalStore(
           }
         },
 
-        async socialLogin(idToken: string): Promise<void> {
+        async socialLogin(idToken: string, rememberMe = true): Promise<void> {
           if (!startRequest()) {
             return;
           }
           try {
-            applyAuthResponse(await firstValueFrom(authService.loginWithGoogle(idToken)));
-            await router.navigate([FULL_ROUTES.WELCOME]);
+            await finishLogin(
+              await firstValueFrom(authService.loginWithGoogle(idToken, rememberMe)),
+              rememberMe
+            );
           } catch (error) {
             failRequest(error);
           }

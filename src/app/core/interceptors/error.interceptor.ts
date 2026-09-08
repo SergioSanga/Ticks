@@ -12,6 +12,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const authService = inject(AuthService);
   const authStore = inject(AuthStore);
+  const protectedMfaRoute = /^\/auth\/mfa\/(status|enable|disable|send-code)$/.test(
+    req.url.slice(environment.apiUrl.length).split('?')[0]
+  );
 
   const endSession = (): void => {
     authStore.clearSession();
@@ -32,7 +35,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       if (
         error.status !== 401 ||
         !isApiRequest(req.url) ||
-        req.url.startsWith(`${environment.apiUrl}/auth/`) ||
+        (req.url.startsWith(`${environment.apiUrl}/auth/`) && !protectedMfaRoute) ||
         !req.headers.has('Authorization') ||
         !accessToken
       ) {

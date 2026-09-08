@@ -32,54 +32,72 @@ export class GoogleSignInService {
     return !!this.googleClientId.trim();
   }
 
-  /**
-   * Renders the official Google "Sign in with Google" button into `container`.
-   * Fails silently if GSI cannot be loaded or if no client id is configured,
-   * so the email/password login keeps working as a fallback.
-   */
-  renderButton(container: HTMLElement, onCredential: (idToken: string) => void): void {
+  renderButton(
+    container: HTMLElement,
+    onCredential: (idToken: string) => void,
+    onError: () => void = () => undefined
+  ): void {
     if (!this.enabled) {
       return;
     }
     this.loadScript()
       .then(() => {
         const google = window.google;
-        if (!google) {
+        if (!container.isConnected) {
           return;
         }
+        if (!google) throw new Error('Google Identity Services is unavailable');
         google.accounts.id.initialize({
           client_id: this.googleClientId,
-          callback: response => onCredential(response.credential),
+          callback: response => {
+            if (container.isConnected && response.credential) onCredential(response.credential);
+          },
         });
         google.accounts.id.renderButton(container, {
           type: 'standard',
           theme: 'outline',
           size: 'large',
-          width: 380,
+          width: Math.min(400, container.clientWidth || 200),
         });
       })
       .catch(() => {
-        // GSI no disponible: se mantiene el login por correo como fallback.
+        if (container.isConnected) onError();
       });
   }
 
   private loadScript(): Promise<void> {
+    if (window.google) return Promise.resolve();
     if (!this.scriptPromise) {
       this.scriptPromise = new Promise<void>((resolve, reject) => {
         const existing = document.querySelector(
           `script[src="${GSI_SCRIPT_URL}"]`
         ) as HTMLScriptElement | null;
-        if (existing) {
-          resolve();
-          return;
-        }
-        const script = document.createElement('script');
+        const script = existing ?? document.createElement('script');
         script.src = GSI_SCRIPT_URL;
         script.async = true;
         script.defer = true;
-        script.onload = () => resolve();
-        script.onerror = () => reject(new Error('Google Identity Services failed to load'));
-        document.head.appendChild(script);
+        const cleanup = () => {
+          clearTimeout(timeout);
+          script.removeEventListener('load', onLoad);
+          script.removeEventListener('error', onFailure);
+        };
+        const onLoad = () => {
+          if (!window.google) return onFailure();
+          cleanup();
+          resolve();
+        };
+        const onFailure = () => {
+          cleanup();
+          script.remove();
+          reject(new Error('Google Identity Services failed to load'));
+        };
+        const timeout = setTimeout(onFailure, 10000);
+        script.addEventListener('load', onLoad);
+        script.addEventListener('error', onFailure);
+        if (!existing) document.head.appendChild(script);
+      }).catch(error => {
+        this.scriptPromise = null;
+        throw error;
       });
     }
     return this.scriptPromise;
