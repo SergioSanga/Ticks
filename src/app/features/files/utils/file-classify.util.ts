@@ -20,7 +20,7 @@ const extensionOf = (name: string): string => {
   return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
 };
 
-export const categoryOf = (item: FileEntry): FileCategory | null => {
+const categoryOf = (item: FileEntry): FileCategory | null => {
   const mime = (item.mimeType ?? '').toLowerCase();
   const extension = extensionOf(item.name);
 
@@ -44,3 +44,38 @@ export const categoryOf = (item: FileEntry): FileCategory | null => {
 
 export const matchesCategory = (item: FileEntry, category: FileCategory): boolean =>
   categoryOf(item) === category;
+
+const BADGE_BY_EXTENSION: Readonly<Record<string, string>> = {
+  pdf: 'pdf',
+  fig: 'fig',
+  sketch: 'skt',
+  xd: 'skt',
+  psd: 'skt',
+  ai: 'skt',
+  xls: 'xls',
+  xlsx: 'xls',
+  csv: 'xls',
+  doc: 'doc',
+  docx: 'doc',
+  txt: 'doc',
+  md: 'doc',
+  png: 'img',
+  jpg: 'img',
+  jpeg: 'img',
+  gif: 'img',
+  webp: 'img',
+  svg: 'img',
+  mp4: 'vid',
+  mov: 'vid',
+  webm: 'vid',
+  zip: 'zip',
+  rar: 'zip',
+  '7z': 'zip',
+  tar: 'zip',
+  gz: 'zip',
+};
+
+export const extensionBadgeOf = (fileName: string): string => {
+  const extension = extensionOf(fileName);
+  return BADGE_BY_EXTENSION[extension] ?? (extension.slice(0, 3) || 'file');
+};

@@ -1,11 +1,6 @@
-import {
-  FileCategory,
-  FileCategoryItem,
-  FileFilter,
-  FileFilterItem,
-} from '../models/file-view.model';
+import { FileCategory, FileFilter, FileNavOption } from '../models/file-view.model';
 
-export const FILE_FILTERS: readonly FileFilterItem[] = [
+export const FILE_FILTERS: readonly FileNavOption<FileFilter>[] = [
   { id: FileFilter.All, icon: 'folder', label: 'Todos los archivos' },
   { id: FileFilter.Recent, icon: 'calendar', label: 'Recientes' },
   { id: FileFilter.Starred, icon: 'pin', label: 'Destacados' },
@@ -13,7 +8,7 @@ export const FILE_FILTERS: readonly FileFilterItem[] = [
   { id: FileFilter.Mine, icon: 'user', label: 'Mis archivos' },
 ];
 
-export const FILE_CATEGORIES: readonly FileCategoryItem[] = [
+export const FILE_CATEGORIES: readonly FileNavOption<FileCategory>[] = [
   { id: FileCategory.Images, icon: 'file-preview', label: 'Imágenes' },
   { id: FileCategory.Documents, icon: 'files', label: 'Documentos' },
   { id: FileCategory.Design, icon: 'grid', label: 'Diseño' },

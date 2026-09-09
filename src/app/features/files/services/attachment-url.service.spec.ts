@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { AttachmentUrlService } from './attachment-url.service';
 import { FileService } from './file.service';
-import { FileItemDto, FileItemType } from '../../models';
+import { FileItemDto, FileItemType } from '../../../models';
 
 const item = (url: string | null): FileItemDto => ({
   id: 'file-1',
@@ -35,7 +35,10 @@ describe('AttachmentUrlService', () => {
     httpMock = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => httpMock.verify());
+  afterEach(() => {
+    httpMock.verify();
+    jest.restoreAllMocks();
+  });
 
   it('resolves the presigned url for a file', () => {
     let resolved: string | null = 'unset';
@@ -67,11 +70,11 @@ describe('AttachmentUrlService', () => {
     expect(resolved).toEqual(['https://s3/photo.png', 'https://s3/photo.png']);
   });
 
-  it('refetches after the cached entry is invalidated', () => {
+  it('refetches after the cached entry expires', () => {
     service.resolve('file-1').subscribe();
     httpMock.expectOne(r => r.url.endsWith('/files/file-1')).flush(item('https://s3/old.png'));
 
-    service.invalidate('file-1');
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 60 * 60 * 1000);
 
     let resolved: string | null = 'unset';
     service.resolve('file-1').subscribe(url => (resolved = url));

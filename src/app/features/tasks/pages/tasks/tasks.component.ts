@@ -16,6 +16,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 import { TasksStore } from '../../store/tasks.store';
 import { Task, TaskFilter } from '../../models/task.model';
 import type { CreateTaskDto, UpdateTaskDto } from '../../services/tasks.service';
+import type { Workspace } from '../../../../models';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
@@ -262,7 +263,7 @@ export class TasksComponent implements OnInit {
     });
   }
 
-  async onWorkspaceSelected(workspace: import('../../../../models').Workspace): Promise<void> {
+  async onWorkspaceSelected(workspace: Workspace): Promise<void> {
     try {
       this.workspaceStore.setSelectedWorkspace(workspace);
       this.showToast(`Trabajando en ${workspace.name}`);

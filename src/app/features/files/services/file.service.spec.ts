@@ -2,7 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { FileService } from './file.service';
-import { FileItemDto, FileItemType, FileUploadProgress } from '../../models';
+import { FileItemDto, FileItemType, FileUploadProgress } from '../../../models';
 
 const item: FileItemDto = {
   id: 'file-1',

@@ -21,32 +21,49 @@
           <span class="task-modal__label">Codigo</span>
           <input
             class="task-modal__input"
+            [class.task-modal__input--error]="codeTouched() && !!codeError()"
             placeholder="Ej. SYN-128"
             maxlength="20"
             [value]="codeValue()"
-            (input)="codeValue.set($any($event.target).value)"
+            (input)="codeValue.set($any($event.target).value); codeTouched.set(true)"
+            (blur)="codeTouched.set(true)"
           />
+          @if (codeTouched() && codeError(); as err) {
+            <span class="task-modal__error">{{ err }}</span>
+          }
         </label>
 
         <label class="task-modal__field">
           <span class="task-modal__label">Titulo</span>
           <input
             class="task-modal__input"
+            [class.task-modal__input--error]="titleTouched() && !!titleError()"
             placeholder="Ej. Preparar handoff de analítica"
+            maxlength="100"
             [value]="titleValue()"
-            (input)="titleValue.set($any($event.target).value)"
+            (input)="titleValue.set($any($event.target).value); titleTouched.set(true)"
+            (blur)="titleTouched.set(true)"
           />
+          @if (titleTouched() && titleError(); as err) {
+            <span class="task-modal__error">{{ err }}</span>
+          }
         </label>
 
         <label class="task-modal__field">
           <span class="task-modal__label">Descripcion</span>
           <textarea
             class="task-modal__textarea"
+            [class.task-modal__input--error]="descriptionTouched() && !!descriptionError()"
             placeholder="Añade el resultado esperado"
+            maxlength="500"
             rows="3"
             [value]="descriptionValue()"
-            (input)="descriptionValue.set($any($event.target).value)"
+            (input)="descriptionValue.set($any($event.target).value); descriptionTouched.set(true)"
+            (blur)="descriptionTouched.set(true)"
           ></textarea>
+          @if (descriptionTouched() && descriptionError(); as err) {
+            <span class="task-modal__error">{{ err }}</span>
+          }
         </label>
 
         <div class="task-modal__row">
@@ -180,9 +197,7 @@
         <button
           class="task-modal__btn task-modal__btn--primary"
           type="button"
-          [disabled]="
-            !titleValue().trim() || codeValue().trim().length < 3 || codeValue().trim().length > 20
-          "
+          [disabled]="isFormInvalid()"
           (click)="onConfirm()"
         >
           {{ submitLabel() }}

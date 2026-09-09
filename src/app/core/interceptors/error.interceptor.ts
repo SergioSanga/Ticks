@@ -7,11 +7,13 @@ import { AuthService } from '../../features/auth/services/auth.service';
 import { AuthStore } from '../../features/auth/store/auth.store';
 import { FULL_ROUTES } from '../constants';
 import { isApiRequest } from './auth.interceptor';
+import { TokenRefreshService } from '../services/token-refresh.service';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const authService = inject(AuthService);
   const authStore = inject(AuthStore);
+  const tokenRefresh = inject(TokenRefreshService);
   const protectedMfaRoute = /^\/auth\/mfa\/(status|enable|disable|send-code)$/.test(
     req.url.slice(environment.apiUrl.length).split('?')[0]
   );
@@ -53,7 +55,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      return authService.refreshToken().pipe(
+      return tokenRefresh.refresh().pipe(
         catchError((refreshError: HttpErrorResponse) => {
           if (
             [400, 401, 403].includes(refreshError.status) &&
@@ -63,7 +65,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           }
           return throwError(() => refreshError);
         }),
-        switchMap(response => retryWithToken(response.accessToken))
+        switchMap(token => retryWithToken(token))
       );
     })
   );

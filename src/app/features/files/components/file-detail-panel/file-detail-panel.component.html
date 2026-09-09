@@ -43,16 +43,14 @@
 </dl>
 
 <footer class="file-detail__actions">
-  @if (previewUrl(); as url) {
-    <a
-      class="syn-button syn-button--primary file-detail__action"
-      [href]="url"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Descargar
-    </a>
-  }
+  <button
+    type="button"
+    class="syn-button syn-button--primary file-detail__action"
+    [disabled]="downloading()"
+    (click)="downloadRequested.emit(file().id)"
+  >
+    {{ downloading() ? 'Descargando…' : 'Descargar' }}
+  </button>
   <button
     type="button"
     class="syn-button syn-button--ghost file-detail__action file-detail__action--danger"

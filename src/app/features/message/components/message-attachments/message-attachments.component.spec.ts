@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { MessageAttachmentsComponent } from './message-attachments.component';
-import { AttachmentUrlService } from '../../../../core/services/attachment-url.service';
+import { AttachmentUrlService } from '../../../files/services/attachment-url.service';
 import { ChatAttachment } from '../../models/chat-view.model';
 
 const attachment = (overrides: Partial<ChatAttachment> = {}): ChatAttachment => ({

@@ -7,19 +7,17 @@
 />
 
 <app-files-sidebar
-  [filters]="filters"
-  [categories]="categories"
+  [filters]="store.filterItems()"
+  [categories]="store.categoryItems()"
   [folders]="folders()"
-  [activeFilter]="activeFilter()"
-  [activeCategory]="activeCategory()"
-  [activeFolderId]="activeFolderId()"
-  [countFor]="countFor()"
-  [countForCategory]="countForCategory()"
-  [query]="query()"
-  (filterSelected)="onFilterSelected($event)"
-  (categorySelected)="onCategorySelected($event)"
-  (folderSelected)="onFolderSelected($event)"
-  (queryChanged)="query.set($event)"
+  [activeFilter]="store.activeFilter()"
+  [activeCategory]="store.activeCategory()"
+  [activeFolderId]="store.activeFolderId()"
+  [query]="store.query()"
+  (filterSelected)="store.setFilter($event)"
+  (categorySelected)="store.setCategory($event)"
+  (folderSelected)="store.setFolder($event)"
+  (queryChanged)="store.setQuery($event)"
   (uploadRequested)="openFilePicker()"
 />
 
@@ -27,10 +25,10 @@
   <app-user-header />
 
   <div class="files">
-    @if (error(); as err) {
+    @if (store.error(); as err) {
       <app-banner class="files__banner" tone="error" [message]="err" />
     }
-    @if (uploadError(); as err) {
+    @if (store.actionError(); as err) {
       <app-banner class="files__banner" tone="error" [message]="err" />
     }
 
@@ -48,18 +46,18 @@
           <button
             type="button"
             class="files__view-button"
-            [class.files__view-button--active]="viewMode() === ViewMode.Grid"
+            [class.files__view-button--active]="store.viewMode() === ViewMode.Grid"
             aria-label="Vista en grilla"
-            (click)="viewMode.set(ViewMode.Grid)"
+            (click)="store.setViewMode(ViewMode.Grid)"
           >
             <i class="syn-icon-grid" aria-hidden="true"></i>
           </button>
           <button
             type="button"
             class="files__view-button"
-            [class.files__view-button--active]="viewMode() === ViewMode.List"
+            [class.files__view-button--active]="store.viewMode() === ViewMode.List"
             aria-label="Vista en lista"
-            (click)="viewMode.set(ViewMode.List)"
+            (click)="store.setViewMode(ViewMode.List)"
           >
             <i class="syn-icon-list" aria-hidden="true"></i>
           </button>
@@ -78,11 +76,11 @@
 
     <input #fileInput type="file" multiple hidden (change)="onFilesSelected($event)" />
 
-    @if (loading()) {
+    @if (store.isLoading()) {
       <section class="files__placeholder">
         <p>Cargando archivos…</p>
       </section>
-    } @else if (!error()) {
+    } @else if (!store.error()) {
       @if (folders().length) {
         <section class="files__section">
           <h2 class="files__section-title">Carpetas</h2>
@@ -91,8 +89,8 @@
               <button
                 type="button"
                 class="files__folder"
-                [class.files__folder--active]="activeFolderId() === folder.id"
-                (click)="onFolderSelected(folder.id)"
+                [class.files__folder--active]="store.activeFolderId() === folder.id"
+                (click)="store.setFolder(folder.id)"
               >
                 <i class="syn-icon-folder" aria-hidden="true"></i>
                 <span class="files__folder-name">{{ folder.name }}</span>
@@ -106,16 +104,24 @@
       <section class="files__section">
         <h2 class="files__section-title">Archivos</h2>
         @if (cards().length) {
-          <div class="files__grid" [class.files__grid--list]="viewMode() === ViewMode.List">
-            @for (card of cards(); track card.id) {
-              <app-file-card
-                [file]="card"
-                [previewUrl]="previewUrlOf(card.id)"
-                [selected]="selectedId() === card.id"
-                (opened)="onOpenFile($event)"
-              />
-            }
-          </div>
+          @if (store.viewMode() === ViewMode.List) {
+            <app-table
+              [columns]="tableColumns"
+              [rows]="tableRows()"
+              (rowSelected)="store.toggleSelection($event)"
+            />
+          } @else {
+            <div class="files__grid">
+              @for (card of cards(); track card.id) {
+                <app-file-card
+                  [file]="card"
+                  [previewUrl]="previewUrlOf(card.id)"
+                  [selected]="store.selectedId() === card.id"
+                  (opened)="store.toggleSelection($event)"
+                />
+              }
+            </div>
+          }
         } @else {
           <section class="files__placeholder">
             <p>No hay archivos que coincidan con este filtro.</p>
@@ -126,12 +132,14 @@
   </div>
 </main>
 
-@if (selectedFile(); as file) {
+@if (store.selectedFile(); as file) {
   <app-file-detail-panel
     [file]="file"
-    [uploaderName]="uploaderNameOf(file)"
+    [uploaderName]="store.uploaderNameOf(file)"
     [previewUrl]="file.url"
-    (closed)="selectedId.set(null)"
-    (deleteRequested)="onDelete($event)"
+    [downloading]="store.downloadingId() === file.id"
+    (closed)="store.toggleSelection(null)"
+    (downloadRequested)="store.download($event)"
+    (deleteRequested)="store.remove($event)"
   />
 }

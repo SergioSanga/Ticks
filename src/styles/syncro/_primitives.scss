@@ -213,6 +213,7 @@
   width: 36px;
   height: 42px;
   border-radius: 5px;
+  background: linear-gradient(135deg, var(--syn-graphite-tertiary), var(--syn-graphite-secondary));
   color: var(--syn-on-accent);
   font-weight: 700;
   font-size: 9px;
@@ -239,6 +240,18 @@
 
 .syn-file-ext--doc {
   background: linear-gradient(135deg, var(--syn-blue-400), var(--syn-blue-700));
+}
+
+.syn-file-ext--img {
+  background: linear-gradient(135deg, var(--syn-green-400), var(--syn-green-700));
+}
+
+.syn-file-ext--vid {
+  background: linear-gradient(135deg, var(--syn-violet-500), var(--syn-violet-700));
+}
+
+.syn-file-ext--zip {
+  background: linear-gradient(135deg, var(--syn-amber-500), var(--syn-amber-800));
 }
 
 .syn-skeleton {

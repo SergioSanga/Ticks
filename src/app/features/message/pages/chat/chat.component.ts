@@ -33,7 +33,7 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
 import { TaskModalComponent } from '../../../tasks/components/task-modal/task-modal.component';
 import { TaskDetailAsideComponent } from '../../../tasks/components/task-detail-aside/task-detail-aside.component';
 import { TasksStore } from '../../../tasks/store/tasks.store';
-import type { CreateTaskDto } from '../../../tasks/services/tasks.service';
+import type { CreateTaskDto, UpdateTaskDto } from '../../../tasks/services/tasks.service';
 import type { Task } from '../../../tasks/models/task.model';
 import { ChannelsService, WorkspaceMemberDto } from '../../../channels/services/channels.service';
 import { ChannelMemberDetail } from '../../../channels/models/channel.model';
@@ -116,7 +116,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly taskModalTask = signal<Task | null>(null);
   protected readonly taskModalChannelId = signal<string | null>(null);
   protected readonly taskModalMessageId = signal<string | null>(null);
-  protected readonly taskModalInitialTitle = signal<string | null>(null);
+  protected readonly taskModalInitialDescription = signal<string | null>(null);
   protected readonly taskModalInitialChannelName = signal<string | null>(null);
   protected readonly taskModalMessageAuthorId = signal<string | null>(null);
   private readonly tasksStore = inject(TasksStore);
@@ -607,7 +607,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalTask.set(null);
     this.taskModalChannelId.set(this.store.activeChannelId());
     this.taskModalMessageId.set(message.id);
-    this.taskModalInitialTitle.set(message.body.trim().slice(0, 255));
+    this.taskModalInitialDescription.set(message.body.trim());
     this.taskModalInitialChannelName.set(
       this.store.activeChannelName() || this.store.activeChannel()?.name || null
     );
@@ -621,7 +621,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalTask.set(task);
     this.taskModalChannelId.set(task.channelId ?? null);
     this.taskModalMessageId.set(task.messageId ?? null);
-    this.taskModalInitialTitle.set(null);
+    this.taskModalInitialDescription.set(null);
     this.taskModalInitialChannelName.set(null);
     this.taskModalMessageAuthorId.set(null);
     this.taskModalOpen.set(true);
@@ -631,21 +631,16 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalOpen.set(false);
     this.taskModalChannelId.set(null);
     this.taskModalMessageId.set(null);
-    this.taskModalInitialTitle.set(null);
+    this.taskModalInitialDescription.set(null);
     this.taskModalInitialChannelName.set(null);
     this.taskModalMessageAuthorId.set(null);
     this.taskModalTask.set(null);
   }
 
-  protected async onConfirmTaskFromMessage(
-    dto: CreateTaskDto | import('../../../tasks/services/tasks.service').UpdateTaskDto
-  ): Promise<void> {
+  protected async onConfirmTaskFromMessage(dto: CreateTaskDto | UpdateTaskDto): Promise<void> {
     if (this.taskModalMode() === 'edit' && this.taskModalTask()) {
       const task = this.taskModalTask()!;
-      const ok = await this.tasksStore.updateTask(
-        task.id,
-        dto as import('../../../tasks/services/tasks.service').UpdateTaskDto
-      );
+      const ok = await this.tasksStore.updateTask(task.id, dto as UpdateTaskDto);
       if (ok) {
         this.closeTaskModal();
         this.showToast('Tarea actualizada');
