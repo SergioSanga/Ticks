@@ -210,13 +210,6 @@
   &__reaction {
     cursor: pointer;
     touch-action: manipulation;
-
-    &--add {
-      color: var(--syn-graphite-tertiary);
-      min-width: 2.75rem;
-      min-height: 2.75rem;
-      justify-content: center;
-    }
   }
 
   &__reaction-add {

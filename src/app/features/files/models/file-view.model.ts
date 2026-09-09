@@ -53,4 +53,3 @@ export interface FileCriteria {
   readonly filter: FileFilter;
   readonly userId: string;
 }
-

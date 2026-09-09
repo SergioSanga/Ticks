@@ -608,7 +608,9 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalChannelId.set(this.store.activeChannelId());
     this.taskModalMessageId.set(message.id);
     this.taskModalInitialDescription.set(message.body.trim());
-    this.taskModalInitialChannelName.set(this.store.activeChannelName() || this.store.activeChannel()?.name || null);
+    this.taskModalInitialChannelName.set(
+      this.store.activeChannelName() || this.store.activeChannel()?.name || null
+    );
     this.taskModalMessageAuthorId.set(message.author.userId ?? null);
     this.taskModalOpen.set(true);
   }
@@ -650,7 +652,11 @@ export class ChatComponent implements OnInit, OnDestroy {
     const rawAssignees = (dto as CreateTaskDto).assigneeIds;
     const fallbackAssignee = this.taskModalMessageAuthorId();
     const assigneeIds =
-      rawAssignees && rawAssignees.length > 0 ? rawAssignees : fallbackAssignee ? [fallbackAssignee] : [];
+      rawAssignees && rawAssignees.length > 0
+        ? rawAssignees
+        : fallbackAssignee
+          ? [fallbackAssignee]
+          : [];
     const merged: CreateTaskDto = {
       ...(dto as CreateTaskDto),
       assigneeIds,

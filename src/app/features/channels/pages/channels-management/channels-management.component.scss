@@ -149,11 +149,21 @@
     color: var(--syn-graphite-secondary);
     letter-spacing: 0.05em;
 
-    &:nth-child(1) { width: auto; }
-    &:nth-child(2) { width: 280px; }
-    &:nth-child(3) { width: 110px; }
-    &:nth-child(4) { width: 120px; }
-    &:nth-child(5) { width: 300px; }
+    &:nth-child(1) {
+      width: auto;
+    }
+    &:nth-child(2) {
+      width: 280px;
+    }
+    &:nth-child(3) {
+      width: 110px;
+    }
+    &:nth-child(4) {
+      width: 120px;
+    }
+    &:nth-child(5) {
+      width: 300px;
+    }
 
     &--right {
       text-align: right;

@@ -116,10 +116,18 @@
     color: var(--syn-graphite-secondary);
     letter-spacing: 0.05em;
 
-    &:nth-child(1) { width: auto; }
-    &:nth-child(2) { width: 120px; }
-    &:nth-child(3) { width: 140px; }
-    &:nth-child(4) { width: 220px; }
+    &:nth-child(1) {
+      width: auto;
+    }
+    &:nth-child(2) {
+      width: 120px;
+    }
+    &:nth-child(3) {
+      width: 140px;
+    }
+    &:nth-child(4) {
+      width: 220px;
+    }
 
     &--right {
       text-align: right;

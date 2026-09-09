@@ -48,21 +48,22 @@
     } @else {
       <div class="ws-list__table-container">
         <table class="ws-list__table">
-          <caption class="syn-sr-only">Listado de workspaces</caption>
+          <caption class="syn-sr-only">
+            Listado de workspaces
+          </caption>
           <thead>
             <tr class="ws-list__table-header">
               <th scope="col" class="ws-list__table-header-cell">Workspace</th>
               <th scope="col" class="ws-list__table-header-cell">Miembros</th>
               <th scope="col" class="ws-list__table-header-cell">Rol</th>
-              <th scope="col" class="ws-list__table-header-cell ws-list__table-header-cell--center">Acciones</th>
+              <th scope="col" class="ws-list__table-header-cell ws-list__table-header-cell--center">
+                Acciones
+              </th>
             </tr>
           </thead>
           <tbody>
             @for (ws of paginatedWorkspaces(); track ws.id) {
-              <tr
-                class="ws-list__table-row"
-                [class.ws-list__table-row--selected]="isSelected(ws)"
-              >
+              <tr class="ws-list__table-row" [class.ws-list__table-row--selected]="isSelected(ws)">
                 <td class="ws-list__table-cell">
                   <span class="ws-list__ws-name" [title]="ws.name">#{{ ws.name }}</span>
                 </td>
@@ -129,10 +130,21 @@
       @if (visibleWorkspaces().length > pageSize) {
         <nav class="ws-list__pagination" aria-label="Paginación">
           <span class="ws-list__pagination-info">
-            {{ (currentPage() - 1) * pageSize + 1 }}–{{ Math.min(currentPage() * pageSize, visibleWorkspaces().length) }} de {{ visibleWorkspaces().length }}
+            {{ (currentPage() - 1) * pageSize + 1 }}–{{
+              Math.min(currentPage() * pageSize, visibleWorkspaces().length)
+            }}
+            de {{ visibleWorkspaces().length }}
           </span>
           <div class="ws-list__pagination-actions">
-            <button type="button" class="ws-list__pagination-btn" [disabled]="currentPage() === 1" (click)="prevPage()" aria-label="Anterior">‹</button>
+            <button
+              type="button"
+              class="ws-list__pagination-btn"
+              [disabled]="currentPage() === 1"
+              (click)="prevPage()"
+              aria-label="Anterior"
+            >
+              ‹
+            </button>
             @for (p of paginationRange(); track p) {
               <button
                 type="button"
@@ -143,7 +155,15 @@
                 {{ p }}
               </button>
             }
-            <button type="button" class="ws-list__pagination-btn" [disabled]="currentPage() === totalPages()" (click)="nextPage()" aria-label="Siguiente">›</button>
+            <button
+              type="button"
+              class="ws-list__pagination-btn"
+              [disabled]="currentPage() === totalPages()"
+              (click)="nextPage()"
+              aria-label="Siguiente"
+            >
+              ›
+            </button>
           </div>
         </nav>
       }

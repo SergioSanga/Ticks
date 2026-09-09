@@ -94,6 +94,31 @@
 
       @if ((!isOwnThreadOpen() && !inThread()) || self()) {
         <menu class="message__actions" aria-label="Acciones del mensaje">
+          <li>
+            <button
+              type="button"
+              class="message__action"
+              aria-label="Añadir reacción"
+              title="Añadir reacción"
+              [attr.aria-expanded]="showPicker()"
+              (click)="togglePicker(); $event.stopPropagation()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                <line x1="9" y1="9" x2="9.01" y2="9" />
+                <line x1="15" y1="9" x2="15.01" y2="9" />
+              </svg>
+            </button>
+          </li>
           @if (!isOwnThreadOpen() && !inThread()) {
             <li>
               <button
@@ -151,9 +176,13 @@
   </section>
 
   @if (hasTask()) {
-    <button type="button" class="message__task-badge" (click)="openTask.emit(linkedTask()!); $event.stopPropagation()">
+    <button
+      type="button"
+      class="message__task-badge"
+      (click)="openTask.emit(linkedTask()!); $event.stopPropagation()"
+    >
       <i class="syn-icon-tasks" aria-hidden="true"></i>
-      <span>{{ (linkedTask()?.code ?? 'Tarea') | taskCode }}</span>
+      <span>{{ linkedTask()?.code ?? 'Tarea' | taskCode }}</span>
     </button>
   }
 
@@ -174,30 +203,6 @@
           </button>
         </li>
       }
-      <li>
-        <button
-          type="button"
-          class="syn-tag message__reaction message__reaction--add"
-          aria-label="Añadir reacción"
-          [attr.aria-expanded]="showPicker()"
-          (click)="togglePicker(); $event.stopPropagation()"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-          </svg>
-        </button>
-      </li>
     </ol>
     @if (showPicker()) {
       <section class="message__picker" role="dialog" aria-label="Selector de reacciones">

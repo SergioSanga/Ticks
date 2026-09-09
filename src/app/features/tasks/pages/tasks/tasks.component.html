@@ -51,7 +51,7 @@
           <caption class="syn-sr-only">
             Listado de tareas
           </caption>
-            <thead>
+          <thead>
             <tr class="tasks-main__table-header">
               <th scope="col" class="tasks-main__table-header-cell">Codigo</th>
               <th scope="col" class="tasks-main__table-header-cell">Nombre</th>
@@ -72,17 +72,25 @@
             @for (task of paginatedTasks(); track task.id) {
               <tr
                 class="tasks-main__table-row"
-                [class.tasks-main__table-row--danger]="(task.dueDate | dueDateUrgency: task.status) === 'danger'"
-                [class.tasks-main__table-row--overdue]="(task.dueDate | dueDateUrgency: task.status) === 'overdue'"
+                [class.tasks-main__table-row--danger]="
+                  (task.dueDate | dueDateUrgency: task.status) === 'danger'
+                "
+                [class.tasks-main__table-row--overdue]="
+                  (task.dueDate | dueDateUrgency: task.status) === 'overdue'
+                "
                 [class.tasks-main__table-row--done]="task.status === 'done'"
               >
-                <td class="tasks-main__table-cell tasks-main__table-cell--mono">{{ task.code | taskCode }}</td>
+                <td class="tasks-main__table-cell tasks-main__table-cell--mono">
+                  {{ task.code | taskCode }}
+                </td>
                 <td class="tasks-main__table-cell">
                   <span class="tasks-main__task-title">{{ task.title | capitalize }}</span>
                 </td>
                 <td class="tasks-main__table-cell">
                   @if (task.createdByName; as name) {
-                    <span class="tasks-main__assignee" [title]="name">{{ gestorInitials(task) }}</span>
+                    <span class="tasks-main__assignee" [title]="name">{{
+                      gestorInitials(task)
+                    }}</span>
                   } @else {
                     <span class="tasks-main__muted">—</span>
                   }
@@ -105,7 +113,12 @@
                   </span>
                 </td>
                 <td class="tasks-main__table-cell">
-                  <span class="tasks-main__badge due-badge" appDueDateBadge [dueDate]="task.dueDate" [status]="task.status">
+                  <span
+                    class="tasks-main__badge due-badge"
+                    appDueDateBadge
+                    [dueDate]="task.dueDate"
+                    [status]="task.status"
+                  >
                     {{ task.dueDate | taskDate }}
                   </span>
                 </td>
@@ -156,10 +169,21 @@
       @if (tasksStore.filteredTasks().length > pageSize) {
         <nav class="tasks-main__pagination" aria-label="Paginación">
           <span class="tasks-main__pagination-info">
-            {{ (currentPage() - 1) * pageSize + 1 }}–{{ Math.min(currentPage() * pageSize, tasksStore.filteredTasks().length) }} de {{ tasksStore.filteredTasks().length }}
+            {{ (currentPage() - 1) * pageSize + 1 }}–{{
+              Math.min(currentPage() * pageSize, tasksStore.filteredTasks().length)
+            }}
+            de {{ tasksStore.filteredTasks().length }}
           </span>
           <div class="tasks-main__pagination-actions">
-            <button type="button" class="tasks-main__pagination-btn" [disabled]="currentPage() === 1" (click)="prevPage()" aria-label="Anterior">‹</button>
+            <button
+              type="button"
+              class="tasks-main__pagination-btn"
+              [disabled]="currentPage() === 1"
+              (click)="prevPage()"
+              aria-label="Anterior"
+            >
+              ‹
+            </button>
             @for (p of paginationRange(); track p) {
               <button
                 type="button"
@@ -170,7 +194,15 @@
                 {{ p }}
               </button>
             }
-            <button type="button" class="tasks-main__pagination-btn" [disabled]="currentPage() === totalPages()" (click)="nextPage()" aria-label="Siguiente">›</button>
+            <button
+              type="button"
+              class="tasks-main__pagination-btn"
+              [disabled]="currentPage() === totalPages()"
+              (click)="nextPage()"
+              aria-label="Siguiente"
+            >
+              ›
+            </button>
           </div>
         </nav>
       }
@@ -201,12 +233,12 @@
   (confirmed)="confirmDelete()"
 >
   @if (deleteModal().data; as task) {
-    <p style="margin:0; line-height:1.6; color:var(--syn-graphite-secondary);">
+    <p style="margin: 0; line-height: 1.6; color: var(--syn-graphite-secondary)">
       ¿Estás seguro de que quieres eliminar la tarea
       <strong>«{{ task.title }}»</strong>? Esta acción no se puede deshacer.
     </p>
   }
-  <div modalFooter style="display:flex; justify-content:flex-end; gap:var(--syn-space-3);">
+  <div modalFooter style="display: flex; justify-content: flex-end; gap: var(--syn-space-3)">
     <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
     <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
       Eliminar

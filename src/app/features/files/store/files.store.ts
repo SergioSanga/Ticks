@@ -6,12 +6,7 @@ import { FileUtils, MAX_ATTACHMENT_BYTES } from '../../../utils';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { AuthStore } from '../../auth/store/auth.store';
 import { FileService } from '../services/file.service';
-import {
-  FileCategory,
-  FileFilter,
-  FileNavItem,
-  FileViewMode,
-} from '../models/file-view.model';
+import { FileCategory, FileFilter, FileNavItem, FileViewMode } from '../models/file-view.model';
 import { FILE_CATEGORIES, FILE_FILTERS } from '../data/file-nav';
 import { matchesCategory } from '../utils/file-classify.util';
 import { filterFiles, matchesFilter } from '../utils/file-filter.util';

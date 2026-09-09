@@ -81,9 +81,7 @@ export class FilesComponent implements OnInit {
     color: AvatarColor.Blurple,
   }));
 
-  readonly folders = computed(() =>
-    toFolderCards(this.store.folders(), this.store.files())
-  );
+  readonly folders = computed(() => toFolderCards(this.store.folders(), this.store.files()));
   readonly cards = computed(() => toFileCards(this.store.visibleFiles()));
   readonly tableRows = computed(() =>
     toTableRows(this.store.visibleFiles(), this.store.selectedId())

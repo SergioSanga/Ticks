@@ -22,6 +22,7 @@ export enum NotificationGroup {
   Today = 'today',
   Yesterday = 'yesterday',
   ThisWeek = 'thisWeek',
+  Older = 'older',
 }
 
 export interface NotificationUser {
@@ -110,6 +111,7 @@ export const GROUP_LABELS = {
   Today: 'Hoy',
   Yesterday: 'Ayer',
   ThisWeek: 'Esta semana',
+  Older: 'Anteriores',
 } as const;
 
 export function avatarColorFromInitials(initials: string): AvatarColor {
