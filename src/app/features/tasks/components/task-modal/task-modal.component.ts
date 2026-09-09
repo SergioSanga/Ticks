@@ -20,7 +20,7 @@ export class TaskModalComponent {
   readonly task = input<Task | null>(null);
   readonly initialChannelId = input<string | null>(null);
   readonly initialMessageId = input<string | null>(null);
-  readonly initialTitle = input<string | null>(null);
+  readonly initialDescription = input<string | null>(null);
   readonly initialChannelName = input<string | null>(null);
 
   readonly closed = output<void>();
@@ -43,6 +43,33 @@ export class TaskModalComponent {
 
   readonly availableChannels = signal<readonly Channel[]>([]);
 
+  readonly codeTouched = signal(false);
+  readonly titleTouched = signal(false);
+  readonly descriptionTouched = signal(false);
+
+  readonly codeError = computed(() => {
+    const c = this.codeValue().trim();
+    if (!c) return 'Codigo requerido';
+    if (c.length < 3 || c.length > 20) return 'Codigo 3-20 caracteres';
+    return null;
+  });
+
+  readonly titleError = computed(() => {
+    const t = this.titleValue().trim();
+    if (!t) return 'Titulo requerido';
+    if (t.length > 100) return 'Max 100 caracteres';
+    return null;
+  });
+
+  readonly descriptionError = computed(() => {
+    const d = this.descriptionValue().trim();
+    if (!d) return null;
+    if (d.length > 500) return 'Caracteres permitidos superados, considere bajar a un maximo de 500';
+    return null;
+  });
+
+  readonly isFormInvalid = computed(() => !!this.codeError() || !!this.titleError() || !!this.descriptionError());
+
   private readonly tasksService = inject(TasksService);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly channelsService = inject(ChannelsService);
@@ -56,7 +83,7 @@ export class TaskModalComponent {
         const t = this.task();
         const ch = this.initialChannelId();
         const mode = this.mode();
-        const preTitle = this.initialTitle();
+        const preDescription = this.initialDescription();
         if (!isOpen) return;
         const seq = ++this.channelsSeq;
         if (t && mode === 'edit') {
@@ -70,8 +97,8 @@ export class TaskModalComponent {
           this.selectedAssignees.set([...t.assignees]);
         } else {
           this.codeValue.set('');
-          this.titleValue.set(preTitle ?? '');
-          this.descriptionValue.set('');
+          this.titleValue.set('');
+          this.descriptionValue.set(preDescription ?? '');
           this.statusValue.set('todo');
           this.priorityValue.set('medium');
           this.dueDateValue.set('');
@@ -80,6 +107,9 @@ export class TaskModalComponent {
         }
         this.assigneeQuery.set('');
         this.assigneeOptions.set([]);
+        this.codeTouched.set(false);
+        this.titleTouched.set(false);
+        this.descriptionTouched.set(false);
         const wsId = this.workspaceStore.selectedWorkspace()?.id;
         if (wsId) {
           void firstValueFrom(this.channelsService.loadWithMembership(wsId)).then(chs => {
@@ -138,9 +168,12 @@ export class TaskModalComponent {
   }
 
   onConfirm(): void {
+    this.codeTouched.set(true);
+    this.titleTouched.set(true);
+    this.descriptionTouched.set(true);
+    if (this.isFormInvalid()) return;
     const code = this.codeValue().trim();
     const title = this.titleValue().trim();
-    if (!title || code.length < 3 || code.length > 20) return;
     const priorityMap: Record<TaskPriority, 'LOW' | 'MEDIUM' | 'HIGH'> = {
       low: 'LOW',
       medium: 'MEDIUM',

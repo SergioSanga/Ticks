@@ -118,12 +118,30 @@
   border-color: var(--syn-border-strong);
 }
 
+.task-modal__input--error,
+.task-modal__textarea.task-modal__input--error {
+  border-color: var(--syn-danger);
+}
+
+.task-modal__error {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--syn-danger);
+  line-height: 1.2;
+}
+
 .task-modal__input:focus,
 .task-modal__textarea:focus,
 .task-modal__select:focus {
   border-color: var(--syn-pulse);
   background: var(--syn-panel);
   box-shadow: 0 0 0 3px var(--syn-focus);
+}
+
+.task-modal__input--error:focus,
+.task-modal__textarea.task-modal__input--error:focus {
+  border-color: var(--syn-danger);
+  box-shadow: 0 0 0 3px var(--syn-danger-soft);
 }
 
 .task-modal__select-wrap {
