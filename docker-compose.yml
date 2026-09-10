@@ -76,6 +76,7 @@ services:
       timeout: 5s
       retries: 5
 
+  # One-shot mc client: creates the bucket on minio, then exits; no second server.
   minio-init:
     image: minio/minio:latest
     entrypoint: ["/usr/bin/mc"]
