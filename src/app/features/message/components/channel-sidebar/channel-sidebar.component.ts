@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  HostListener,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import {
   NavigationComponent,
   NavigationItem,
@@ -8,6 +18,7 @@ import {
 import { UserStatus } from '../../../../models';
 import { AvatarColor, WorkspaceSummary } from '../../../workspace/models/chat-view.model';
 import { ChannelListItem, ChannelSection, DirectMessageItem } from '../../models/chat-view.model';
+import { Workspace } from '../../../../models';
 
 const AVATAR_COLOR_TO_NAVIGATION: Record<AvatarColor, NavigationItemColor> = {
   [AvatarColor.Blurple]: 'pulse',
@@ -48,15 +59,51 @@ const toDirectMessageItem = (dm: DirectMessageItem): NavigationItem => ({
   host: { class: 'sidebar' },
 })
 export class ChannelSidebarComponent {
+  private readonly el = inject(ElementRef);
+
   readonly workspace = input.required<WorkspaceSummary>();
   readonly sections = input.required<readonly ChannelSection[]>();
   readonly directMessages = input.required<readonly DirectMessageItem[]>();
   readonly activeChannelId = input<string | null>(null);
+  readonly searchQuery = input('');
+  readonly workspaces = input<readonly Workspace[]>([]);
+  readonly selectedWorkspaceId = input<string | null>(null);
 
   readonly selectChannel = output<string>();
   readonly selectDirectMessage = output<string>();
   readonly addChannel = output<void>();
   readonly addDirectMessage = output<void>();
+  readonly searchChanged = output<string>();
+  readonly workspaceSelected = output<Workspace>();
+
+  protected readonly dropdownOpen = signal(false);
+
+  protected readonly currentWorkspaceName = computed(() => {
+    const id = this.selectedWorkspaceId();
+    return this.workspaces().find(w => w.id === id)?.name ?? '';
+  });
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!this.el.nativeElement.contains(target)) {
+      this.dropdownOpen.set(false);
+    }
+  }
+
+  toggleDropdown(): void {
+    this.dropdownOpen.update(v => !v);
+  }
+
+  onWorkspaceOptionClick(ws: Workspace): void {
+    this.dropdownOpen.set(false);
+    this.workspaceSelected.emit(ws);
+  }
+
+  onSearchInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.searchChanged.emit(value);
+  }
 
   protected readonly navigationSections = computed(() =>
     this.sections().map(section => ({

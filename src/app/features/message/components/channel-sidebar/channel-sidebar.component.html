@@ -1,16 +1,48 @@
-<button type="button" class="sidebar__workspace">
-  <span class="sidebar__workspace-icon">{{ workspace().initial }}</span>
-  <span class="sidebar__workspace-meta">
-    <span class="sidebar__workspace-name">{{ workspace().name }}</span>
-    <span class="sidebar__workspace-members">{{ workspace().memberCount }} miembros</span>
-  </span>
-  <i class="syn-icon-chevron-down sidebar__workspace-chevron" aria-hidden="true"></i>
-</button>
+<div class="sidebar__workspace-select">
+  <button
+    type="button"
+    class="sidebar__workspace-trigger"
+    [class.sidebar__workspace-trigger--open]="dropdownOpen()"
+    (click)="toggleDropdown()"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="dropdownOpen()"
+  >
+    <span class="sidebar__workspace-icon">{{ workspace().initial }}</span>
+    <span class="sidebar__workspace-name">{{ currentWorkspaceName() }}</span>
+    <i
+      class="syn-icon-chevron-down sidebar__workspace-chevron"
+      [class.sidebar__workspace-chevron--open]="dropdownOpen()"
+      aria-hidden="true"
+    ></i>
+  </button>
+  @if (dropdownOpen()) {
+    <div class="sidebar__workspace-dropdown" role="listbox" aria-label="Cambiar workspace">
+      @for (ws of workspaces(); track ws.id) {
+        <button
+          type="button"
+          class="sidebar__workspace-option"
+          [class.sidebar__workspace-option--active]="ws.id === selectedWorkspaceId()"
+          role="option"
+          [attr.aria-selected]="ws.id === selectedWorkspaceId()"
+          (click)="onWorkspaceOptionClick(ws)"
+        >
+          <span class="sidebar__workspace-option-icon">{{ ws.name.charAt(0).toUpperCase() }}</span>
+          <span class="sidebar__workspace-option-name">{{ ws.name }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>
 
-<div class="syn-search syn-search--sm sidebar__search">
-  <i class="syn-icon-search syn-search__icon" aria-hidden="true"></i>
-  <span class="sidebar__search-label">Buscar</span>
-  <kbd class="sidebar__search-key">Ctrl K</kbd>
+<div class="sidebar__search">
+  <i class="syn-icon-search sidebar__search-icon" aria-hidden="true"></i>
+  <input
+    class="sidebar__search-input"
+    type="text"
+    placeholder="Buscar"
+    [value]="searchQuery()"
+    (input)="onSearchInput($event)"
+  />
 </div>
 
 <div class="sidebar__scroll">

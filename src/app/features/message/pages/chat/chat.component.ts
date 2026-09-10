@@ -54,6 +54,29 @@ import { BreakpointService } from '../../../../core/services/breakpoint.service'
 import { FULL_ROUTES } from '../../../../core/constants';
 import { TextUtils, assignColor } from '../../../../utils';
 import { toErrorMessage } from '../../../channels/utils/api-error.util';
+import { ChannelsStore } from '../../../channels/store/channels.store';
+import { Channel } from '../../../channels/models/channel.model';
+import { Workspace } from '../../../../models';
+
+interface ModalState<T> {
+  open: boolean;
+  data: T | null;
+  name: string;
+  description: string;
+  isPrivate: boolean;
+  loading: boolean;
+  error: string | null;
+}
+
+const initialModalState = <T>(): ModalState<T> => ({
+  open: false,
+  data: null,
+  name: '',
+  description: '',
+  isPrivate: false,
+  loading: false,
+  error: null,
+});
 
 @Component({
   selector: 'app-chat',
@@ -82,9 +105,10 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
 export class ChatComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly workspaceStore = inject(WorkspaceStore);
+  protected readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
   private readonly channelsService = inject(ChannelsService);
+  private readonly channelsStore = inject(ChannelsStore);
   private readonly presenceService = inject(PresenceService);
 
   protected readonly store = inject(MessageStore);
@@ -103,6 +127,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly addMemberModalLoading = signal(false);
   protected readonly dmModalOpen = signal(false);
   protected readonly dmSearchQuery = signal('');
+  protected readonly channelSidebarSearchQuery = signal('');
   protected readonly profileMember = signal<MemberProfile | null>(null);
   private readonly workspaceMembers = signal<readonly WorkspaceMemberDto[]>([]);
 
@@ -112,6 +137,8 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly deleteModalOpen = signal(false);
   protected readonly deleteModalLoading = signal(false);
   protected readonly deleteModalError = signal<string | null>(null);
+
+  protected readonly createModal = signal<ModalState<Channel>>(initialModalState());
 
   protected readonly taskModalOpen = signal(false);
   protected readonly taskModalMode = signal<'create' | 'edit'>('create');
@@ -167,17 +194,27 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly profileStatus = this.presenceService.currentStatus;
 
   protected readonly sections = computed<readonly ChannelSection[]>(() => {
+    const query = this.channelSidebarSearchQuery().toLowerCase();
     const channels = this.store.channels().filter(ch => ch.isJoined);
+    const filtered = query
+      ? channels.filter(ch => ch.name.toLowerCase().includes(query))
+      : channels;
     return [
       {
         title: 'Canales',
-        channels: channels.map(ch => ({
+        channels: filtered.map(ch => ({
           id: ch.id,
           name: ch.name,
           isPrivate: ch.isPrivate,
         })),
       },
     ];
+  });
+
+  protected readonly filteredDirectMessages = computed(() => {
+    const query = this.channelSidebarSearchQuery().toLowerCase();
+    const dms = this.store.directMessages();
+    return query ? dms.filter(dm => dm.name.toLowerCase().includes(query)) : dms;
   });
 
   async ngOnInit(): Promise<void> {
@@ -274,6 +311,69 @@ export class ChatComponent implements OnInit, OnDestroy {
     void this.store.selectDirectMessage(conversationId);
     if (this.isMobile()) {
       this.closeSidebar();
+    }
+  }
+
+  protected onChannelSidebarSearchChanged(value: string): void {
+    this.channelSidebarSearchQuery.set(value);
+  }
+
+  protected onWorkspaceSelected(workspace: Workspace): void {
+    if (workspace.id === this.workspaceStore.selectedWorkspace()?.id) return;
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    this.store.resetChat();
+    void this.store.loadChannels();
+    void this.store.loadDirectMessages();
+    this.showToast(`Trabajando en ${workspace.name}`);
+  }
+
+  protected onAddChannel(): void {
+    this.createModal.set({
+      open: true,
+      data: null,
+      name: '',
+      description: '',
+      isPrivate: false,
+      loading: false,
+      error: null,
+    });
+  }
+
+  protected closeCreateModal(): void {
+    this.createModal.set(initialModalState());
+  }
+
+  protected onCreateNameInput(event: Event): void {
+    const name = (event.target as HTMLInputElement).value;
+    this.createModal.update(m => ({ ...m, name }));
+  }
+
+  protected onCreateDescriptionInput(event: Event): void {
+    const description = (event.target as HTMLInputElement).value;
+    this.createModal.update(m => ({ ...m, description }));
+  }
+
+  protected onCreatePrivateToggle(): void {
+    this.createModal.update(m => ({ ...m, isPrivate: !m.isPrivate }));
+  }
+
+  async confirmCreateChannel(): Promise<void> {
+    const { name, description, isPrivate } = this.createModal();
+    if (name.trim().length < 2) return;
+
+    this.createModal.update(m => ({ ...m, loading: true, error: null }));
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id ?? '';
+    const success = await this.channelsStore.createChannel(workspaceId, {
+      name: name.trim(),
+      description: description.trim(),
+      visibility: isPrivate ? 'PRIVATE' : 'PUBLIC',
+    });
+
+    if (success) {
+      this.closeCreateModal();
+      this.showToast('Canal creado');
+    } else {
+      this.createModal.update(m => ({ ...m, loading: false, error: this.channelsStore.error() }));
     }
   }
 
