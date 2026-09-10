@@ -218,7 +218,7 @@ public class MessageServiceImpl implements MessageService {
 			LocalDate from, LocalDate to,
 			UUID authorId, Pageable pageable) {
 		LocalDateTime fromDateTime = from != null ? from.atStartOfDay() : LocalDateTime.of(2000, 1, 1, 0, 0, 0);
-		LocalDateTime toDateTime = to != null ? to.atTime(23, 59, 59) : LocalDateTime.of(9999, 12, 31, 23, 59, 59);
+		LocalDateTime toDateTime = to != null ? to.plusDays(1).atStartOfDay() : LocalDateTime.of(10000, 1, 1, 0, 0);
 		String escapedQuery = query.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 		Page<MessageEntity> page = authorId != null
 			? messageRepository.searchByContentAndAuthorInWorkspace(workspaceId, userId, channelId, escapedQuery, fromDateTime, toDateTime, authorId, pageable)

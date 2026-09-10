@@ -117,6 +117,66 @@ class ConversationMessagingFlowIT {
     }
 
     @Test
+    void workspaceSearchCombinesFiltersAndIncludesLastFractionalSecond() {
+        UUID userId = UUID.randomUUID();
+        UUID channelId = createChannel(userId, "search-primary").id();
+        UUID otherChannel = createChannel(userId, "search-other").id();
+        UUID outsider = UUID.randomUUID();
+        UUID privateChannel = createChannel(outsider, "search-unjoined").id();
+        sendMessage(outsider, privateChannel, "search needle hidden", null);
+        MessageResponseDto lastSecond = sendMessage(userId, channelId, "search needle", null);
+        MessageResponseDto nextDay = sendMessage(userId, channelId, "search needle next day", null);
+        MessageResponseDto other = sendMessage(userId, otherChannel, "search needle other", null);
+        jdbcTemplate.update("UPDATE messages SET created_at = TIMESTAMP '2026-09-10 23:59:59.999999' WHERE id = ?", lastSecond.id());
+        jdbcTemplate.update("UPDATE messages SET created_at = TIMESTAMP '2026-09-11 00:00:00' WHERE id = ?", nextDay.id());
+        jdbcTemplate.update("UPDATE messages SET created_at = TIMESTAMP '2026-09-10 12:00:00' WHERE id = ?", other.id());
+        HttpHeaders headers = userHeaders(userId);
+        headers.set(SecurityConstants.WORKSPACE_ID_HEADER, WORKSPACE_ID.toString());
+        String base = "/api/v1/messages/search?q=needle";
+        ResponseEntity<com.fasterxml.jackson.databind.JsonNode> response = rest.exchange(
+            base + "&channel=" + channelId + "&from=2026-09-10&to=2026-09-10&author=me",
+            HttpMethod.GET, new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isEqualTo(1);
+        assertThat(response.getBody().path("content").get(0).path("id").asText()).isEqualTo(lastSecond.id().toString());
+
+        response = rest.exchange(base + "&from=2026-09-10&to=2026-09-10", HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isEqualTo(2);
+
+        response = rest.exchange(base + "&channel=" + channelId, HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isEqualTo(2);
+
+        response = rest.exchange(base + "&from=2026-09-11", HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isEqualTo(1);
+
+        response = rest.exchange(base + "&to=2026-09-10", HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isEqualTo(2);
+
+        response = rest.exchange(base + "&channel=" + privateChannel, HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isZero();
+
+        response = rest.exchange(base + "&from=2026-09-11&to=2026-09-10", HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        headers.set(SecurityConstants.WORKSPACE_ID_HEADER, UUID.randomUUID().toString());
+        response = rest.exchange(base + "&channel=" + channelId, HttpMethod.GET,
+            new HttpEntity<>(headers), com.fasterxml.jackson.databind.JsonNode.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().path("totalElements").asInt()).isZero();
+    }
+
+    @Test
     void fullChannelMessagingFlow_createChannelSendListReply() {
         UUID userId = UUID.randomUUID();
 
