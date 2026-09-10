@@ -16,8 +16,11 @@ RUN apk add --no-cache wget
 
 COPY --from=builder /build/target/message-service-1.0.0.jar app.jar
 
-# EXPOSE is documentary only: service uses server.port=${SERVER_PORT:0} (random port via Eureka)
+ENV SERVER_PORT=8082
 EXPOSE 8082
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:${SERVER_PORT}/actuator/health || exit 1
 
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
 

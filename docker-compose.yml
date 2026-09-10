@@ -76,6 +76,19 @@ services:
       timeout: 5s
       retries: 5
 
+  # One-shot mc client: creates the bucket on minio, then exits; no second server.
+  minio-init:
+    image: minio/minio:latest
+    entrypoint: ["/usr/bin/mc"]
+    command: ["mb", "--ignore-existing", "local/ticks-files"]
+    environment:
+      MC_HOST_local: http://minioadmin:minioadmin@minio:9000
+    depends_on:
+      minio:
+        condition: service_healthy
+    networks:
+      - ticks-network
+
   file-db:
     image: postgres:16-alpine
     container_name: file-database
@@ -228,6 +241,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       TRUSTED_PROXY_ADDRESSES: ${TRUSTED_PROXY_ADDRESSES:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://127.0.0.1:4200}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
     depends_on:
       eureka-server:
@@ -370,6 +384,7 @@ services:
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
       S3_BUCKET_NAME: ticks-files
       S3_REGION: us-east-1
       S3_ACCESS_KEY: minioadmin
@@ -377,6 +392,8 @@ services:
     depends_on:
       file-db:
         condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
       eureka-server:
         condition: service_healthy
       kafka:

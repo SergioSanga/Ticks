@@ -1,0 +1,9 @@
+# Use a disposable clone: Config Server's Git backend writes to this directory.
+services:
+  config-server:
+    volumes:
+      - ${LOCAL_CONFIG_CHECKOUT:?Set LOCAL_CONFIG_CHECKOUT to a disposable config clone}:/local-config
+    environment:
+      SPRING_CLOUD_CONFIG_SERVER_GIT_URI: file:///local-config
+      SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL: ${LOCAL_CONFIG_LABEL:-bugfix/auth-gateway-contract}
+      SPRING_CLOUD_CONFIG_SERVER_GIT_CLONE_ON_START: "true"
