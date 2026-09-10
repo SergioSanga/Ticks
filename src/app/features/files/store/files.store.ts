@@ -1,6 +1,6 @@
 import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, lastValueFrom } from 'rxjs';
 import { FileEntry, FileItemDto, isFile, isFolder } from '../../../models';
 import { FileUtils, MAX_ATTACHMENT_BYTES } from '../../../utils';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
@@ -156,7 +156,7 @@ export const FilesStore = signalStore(
               continue;
             }
             try {
-              await firstValueFrom(fileService.upload(wsId, file, parentId));
+              await lastValueFrom(fileService.upload(wsId, file, parentId));
             } catch {
               patchState(store, { actionError: `${UPLOAD_ERROR} (${file.name})` });
             }

@@ -5,6 +5,8 @@ import { provideRouter, Router } from '@angular/router';
 import { FULL_ROUTES } from '../../../../core/constants';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { SettingsComponent } from './settings.component';
+import { AuthService } from '../../../auth/services/auth.service';
+import { of, throwError } from 'rxjs';
 
 describe('SettingsComponent', () => {
   const back = jest.fn();
@@ -16,6 +18,10 @@ describe('SettingsComponent', () => {
       imports: [SettingsComponent],
       providers: [
         provideRouter([]),
+        {
+          provide: AuthService,
+          useValue: { getMfaStatus: () => of({ enabled: false }), setMfaEnabled: () => of({}) },
+        },
         { provide: Location, useValue: { back } },
         {
           provide: AuthStore,
@@ -35,6 +41,24 @@ describe('SettingsComponent', () => {
     fixture.nativeElement.querySelector('.settings__back').click();
 
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps MFA disabled when the server rejects the change', async () => {
+    jest
+      .spyOn(TestBed.inject(AuthService), 'setMfaEnabled')
+      .mockReturnValue(throwError(() => new Error('offline')));
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const toggle = fixture.nativeElement.querySelector('[role="switch"]') as HTMLInputElement;
+    toggle.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(toggle.checked).toBe(false);
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'No pudimos actualizar'
+    );
   });
 
   it('should preserve settings as the change-password return page', () => {

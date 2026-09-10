@@ -12,6 +12,13 @@ export const AUTH_ROUTES: Routes = [
     loadComponent: () => import('./pages/login/login.component').then(m => m.LoginComponent),
   },
   {
+    path: ROUTES.AUTH.VERIFY_EMAIL,
+    loadComponent: () =>
+      import('./pages/email-verification/email-verification.component').then(
+        m => m.EmailVerificationComponent
+      ),
+  },
+  {
     path: ROUTES.AUTH.FORGOT_PASSWORD,
     loadComponent: () =>
       import('./pages/password-reset-stepper/password-reset-stepper.component').then(

@@ -8,7 +8,12 @@
   </header>
 
   <section class="login__card">
-    <div class="login__tabs" role="tablist" aria-label="Acceso a la cuenta">
+    <div
+      class="login__tabs"
+      role="tablist"
+      aria-label="Acceso a la cuenta"
+      [hidden]="mfaChallengeToken()"
+    >
       <button
         type="button"
         class="login__tab"
@@ -38,7 +43,44 @@
       </p>
     }
 
-    @if (isLoginMode()) {
+    @if (mfaChallengeToken()) {
+      <form class="login__form login__mfa" [formGroup]="mfaForm" (ngSubmit)="submitMfa()">
+        <h1 class="login__mfa-title">Verificación en dos pasos</h1>
+        <p>Enviamos un código a tu correo de seguridad.</p>
+        <label class="syn-field">
+          <span class="syn-field__label">Código de seguridad</span>
+          <input
+            class="syn-input"
+            formControlName="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            aria-describedby="mfa-code-error"
+          />
+        </label>
+        @if (mfaForm.controls.code.invalid && mfaForm.controls.code.touched) {
+          <p id="mfa-code-error" class="syn-field__error">Ingresa los 6 dígitos del código.</p>
+        }
+        <app-button type="submit" [fullWidth]="true" [loading]="isLoading()"
+          >Verificar e ingresar</app-button
+        >
+        <button
+          type="button"
+          class="login__switch"
+          [disabled]="isLoading() || mfaResendCountdown() > 0"
+          (click)="resendMfa()"
+        >
+          @if (mfaResendCountdown() > 0) {
+            Reenviar en {{ mfaResendCountdown() }} s
+          } @else {
+            Reenviar código
+          }
+        </button>
+        <button type="button" class="login__switch" [disabled]="isLoading()" (click)="cancelMfa()">
+          Volver al inicio de sesión
+        </button>
+      </form>
+    } @else if (isLoginMode()) {
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login__form">
         <label class="syn-field login__field">
           <span class="syn-field__label">Correo o usuario</span>
@@ -128,7 +170,7 @@
 
         <label class="syn-field login__field">
           <span class="syn-field__label">Usuario</span>
-          <i class="syn-icon-user login__icon" aria-hidden="true"></i>
+          <span class="login__icon" aria-hidden="true">&#64;</span>
           <input
             class="syn-input login__input login__input--action"
             id="reg-username"
@@ -160,7 +202,7 @@
         </label>
 
         <label class="syn-field login__field">
-          <span class="syn-field__label">Correo electronico</span>
+          <span class="syn-field__label">Correo electrónico</span>
           <i class="syn-icon-envelope login__icon" aria-hidden="true"></i>
           <input
             class="syn-input login__input"
@@ -251,24 +293,35 @@
           <a href="#" class="login__link">Política de privacidad</a>
         </p>
 
-        <app-button type="submit" size="lg" [fullWidth]="true" [loading]="isLoading()">
+        <app-button
+          type="submit"
+          size="lg"
+          [fullWidth]="true"
+          [loading]="isLoading()"
+          [disabled]="checkingUsername()"
+        >
           Crear cuenta
         </app-button>
       </form>
     }
 
-    <footer class="login__bottom">
+    <footer class="login__bottom" [hidden]="mfaChallengeToken()">
       <div class="syn-divider syn-divider--labeled" role="separator">
-        <span class="syn-divider__label">o continua con</span>
+        <span class="syn-divider__label">o continúa con</span>
       </div>
 
       @if (googleEnabled) {
         <div #googleButton class="login__google" aria-label="Continuar con Google"></div>
+        @if (googleUnavailable()) {
+          <p class="syn-field__error" role="status">
+            Google no está disponible. Intenta ingresar con tu correo.
+          </p>
+        }
       }
     </footer>
   </section>
 
-  <p class="login__footer">
+  <p class="login__footer" [hidden]="mfaChallengeToken()">
     @if (isLoginMode()) {
       ¿No tienes cuenta?
       <button type="button" class="login__switch" (click)="setMode('register')">

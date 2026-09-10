@@ -7,13 +7,17 @@ import { firstValueFrom, timer } from 'rxjs';
 import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import {
   AuthResponse,
+  LoginResponse,
+  isMfaChallenge,
   ChangePasswordRequest,
   ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResendVerificationRequest,
   ResetPasswordRequest,
   UpdateStatusRequest,
   UpdateUsernameRequest,
+  VerifyEmailRequest,
   VerifyResetCodeRequest,
   User,
   UserStatus,
@@ -26,6 +30,9 @@ export interface AuthState {
   isLoading: boolean;
   error: string | null;
   challengeToken: string | null;
+  pendingVerificationEmail: string | null;
+  mfaChallengeToken: string | null;
+  rememberMfaSession: boolean;
 }
 
 export const initialAuthState: AuthState = {
@@ -34,10 +41,36 @@ export const initialAuthState: AuthState = {
   isLoading: false,
   error: null,
   challengeToken: null,
+  pendingVerificationEmail: null,
+  mfaChallengeToken: null,
+  rememberMfaSession: false,
 };
 
-const toErrorMessage = (error: unknown): string =>
-  error instanceof HttpErrorResponse ? (error.error?.message ?? error.message) : String(error);
+const createInitialAuthState = (): AuthState => ({
+  ...initialAuthState,
+  pendingVerificationEmail: sessionStorage.getItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL),
+});
+
+const CONNECTION_ERROR_MESSAGE =
+  'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.';
+
+const toErrorMessage = (error: unknown): string => {
+  if (!(error instanceof HttpErrorResponse)) {
+    return String(error);
+  }
+  if (error.status === 0) {
+    return CONNECTION_ERROR_MESSAGE;
+  }
+  return typeof error.error?.message === 'string' ? error.error.message : error.message;
+};
+
+const savePendingVerificationEmail = (email: string): void => {
+  sessionStorage.setItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL, email);
+};
+
+const clearPendingVerificationEmail = (): void => {
+  sessionStorage.removeItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL);
+};
 
 const mapAuthResponseToUser = (response: AuthResponse): User => ({
   id: response.userId,
@@ -53,7 +86,7 @@ const RESET_PASSWORD_REDIRECT_DELAY_MS = 2000;
 
 export const AuthStore = signalStore(
   { providedIn: 'root' },
-  withState<AuthState>(initialAuthState),
+  withState<AuthState>(createInitialAuthState),
   withMethods(
     (
       store,
@@ -82,56 +115,146 @@ export const AuthStore = signalStore(
         });
       };
 
+      const finishLogin = async (response: LoginResponse, rememberMe: boolean): Promise<void> => {
+        if (isMfaChallenge(response)) {
+          patchState(store, {
+            mfaChallengeToken: response.mfaChallengeToken,
+            rememberMfaSession: rememberMe,
+            user: null,
+            isAuthenticated: false,
+            isLoading: false,
+            error: null,
+          });
+          return;
+        }
+        applyAuthResponse(response);
+        patchState(store, { mfaChallengeToken: null });
+        await router.navigate([FULL_ROUTES.WELCOME]);
+      };
+
+      const clearSession = (): void => {
+        authService.clearTokens();
+        clearPendingVerificationEmail();
+        patchState(store, initialAuthState);
+      };
+
       return {
+        clearSession,
+        cancelMfa(): void {
+          patchState(store, { mfaChallengeToken: null, rememberMfaSession: false, error: null });
+        },
+        async resendMfa(): Promise<void> {
+          const challenge = store.mfaChallengeToken();
+          if (!challenge || !startRequest()) return;
+          try {
+            const response = await firstValueFrom(authService.resendMfa(challenge));
+            patchState(store, { mfaChallengeToken: response.mfaChallengeToken, isLoading: false });
+          } catch (error) {
+            failRequest(error);
+          }
+        },
+        async completeMfa(code: string): Promise<void> {
+          const challenge = store.mfaChallengeToken();
+          if (!challenge || !startRequest()) return;
+          try {
+            const response = await firstValueFrom(
+              authService.completeMfa(challenge, code, store.rememberMfaSession())
+            );
+            await finishLogin(response, store.rememberMfaSession());
+          } catch (error) {
+            failRequest(error);
+          }
+        },
         clearError(): void {
           patchState(store, { error: null });
         },
 
-        async login(request: LoginRequest): Promise<void> {
+        async login(request: LoginRequest, rememberMe = true): Promise<void> {
           if (!startRequest()) {
             return;
           }
           try {
-            applyAuthResponse(await firstValueFrom(authService.login(request)));
-            await router.navigate([FULL_ROUTES.WELCOME]);
+            await finishLogin(
+              await firstValueFrom(authService.login(request, rememberMe)),
+              rememberMe
+            );
           } catch (error) {
             failRequest(error);
           }
         },
 
-        async register(request: RegisterRequest): Promise<void> {
+        async register(request: RegisterRequest): Promise<boolean> {
           if (!startRequest()) {
-            return;
+            return false;
           }
           try {
             await firstValueFrom(authService.register(request));
-            patchState(store, { isLoading: false });
-            await router.navigate([FULL_ROUTES.LOGIN]);
+            savePendingVerificationEmail(request.email);
+            patchState(store, {
+              isLoading: false,
+              pendingVerificationEmail: request.email,
+            });
+            await router.navigate([FULL_ROUTES.VERIFY_EMAIL]);
+            return true;
           } catch (error) {
             failRequest(error);
+            return false;
           }
         },
 
-        async socialLogin(idToken: string): Promise<void> {
+        async verifyEmail(request: VerifyEmailRequest): Promise<boolean> {
+          if (!startRequest()) {
+            return false;
+          }
+          try {
+            await firstValueFrom(authService.verifyEmail(request));
+            clearPendingVerificationEmail();
+            patchState(store, { isLoading: false, pendingVerificationEmail: null });
+            return true;
+          } catch (error) {
+            failRequest(error);
+            return false;
+          }
+        },
+
+        async resendVerification(request: ResendVerificationRequest): Promise<boolean> {
+          if (!startRequest()) {
+            return false;
+          }
+          try {
+            await firstValueFrom(authService.resendVerification(request));
+            savePendingVerificationEmail(request.email);
+            patchState(store, {
+              isLoading: false,
+              pendingVerificationEmail: request.email,
+            });
+            return true;
+          } catch (error) {
+            failRequest(error);
+            return false;
+          }
+        },
+
+        async socialLogin(idToken: string, rememberMe = true): Promise<void> {
           if (!startRequest()) {
             return;
           }
           try {
-            applyAuthResponse(await firstValueFrom(authService.loginWithGoogle(idToken)));
-            await router.navigate([FULL_ROUTES.WELCOME]);
+            await finishLogin(
+              await firstValueFrom(authService.loginWithGoogle(idToken, rememberMe)),
+              rememberMe
+            );
           } catch (error) {
             failRequest(error);
           }
         },
 
         async logout(): Promise<void> {
-          if (!store.isAuthenticated()) {
-            return;
-          }
-          patchState(store, { isLoading: true });
-          await firstValueFrom(authService.logout()).catch(() => undefined);
-          patchState(store, initialAuthState);
+          const logoutRequest = authService.logout();
+          clearSession();
+          const pendingLogout = firstValueFrom(logoutRequest).catch(() => undefined);
           await router.navigate([FULL_ROUTES.LOGIN]);
+          await pendingLogout;
         },
 
         async refreshToken(): Promise<void> {
@@ -246,10 +369,12 @@ export const AuthStore = signalStore(
               status: UserStatus.ONLINE,
             };
             patchState(store, { user, isAuthenticated: true });
-          } catch {
-            patchState(store, initialAuthState);
-            localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-            localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+          } catch (error) {
+            if (error instanceof HttpErrorResponse && error.status === 401) {
+              clearSession();
+            } else {
+              failRequest(error);
+            }
           }
         },
       };

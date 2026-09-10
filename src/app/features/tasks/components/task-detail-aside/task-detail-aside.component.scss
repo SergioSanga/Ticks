@@ -1,5 +1,7 @@
 .task-detail__backdrop {
   position: fixed;
+  padding: 0;
+  border: 0;
   inset: 0;
   z-index: var(--syn-z-overlay);
   background: oklch(0.17 0.038 255 / 0.28);

@@ -1,0 +1,96 @@
+<main class="verification">
+  <header class="verification__brand">
+    <span class="syn-logo syn-logo--stacked">
+      <img class="syn-logo__mark" src="assets/images/logo/ticks-logo.png" alt="Ticks" />
+      <span class="syn-logo__wordmark">Ticks</span>
+    </span>
+  </header>
+
+  <section class="verification__card" aria-labelledby="verification-title">
+    @switch (status()) {
+      @case ('verifying') {
+        <span class="verification__icon" aria-hidden="true">
+          <span class="verification__spinner"></span>
+        </span>
+        <h1 id="verification-title" class="verification__title">Confirmando tu correo</h1>
+        <p class="verification__description">Estamos validando el enlace de forma segura.</p>
+      }
+      @case ('verified') {
+        <span class="verification__icon verification__icon--success" aria-hidden="true">
+          <i class="syn-icon-check"></i>
+        </span>
+        <h1 id="verification-title" class="verification__title">Correo confirmado</h1>
+        <p class="verification__description">
+          Tu cuenta ya está activa. Te llevaremos al inicio de sesión.
+        </p>
+        <a class="verification__login" [routerLink]="loginRoute">Iniciar sesión ahora</a>
+      }
+      @case ('failed') {
+        <span class="verification__icon verification__icon--error" aria-hidden="true">
+          <i class="syn-icon-alert"></i>
+        </span>
+        <h1 id="verification-title" class="verification__title">No pudimos confirmar el correo</h1>
+        <p class="verification__description" role="alert">{{ error() }}</p>
+        <ng-container *ngTemplateOutlet="resendForm" />
+      }
+      @default {
+        <span class="verification__icon" aria-hidden="true">
+          <i class="syn-icon-envelope"></i>
+        </span>
+        <h1 id="verification-title" class="verification__title">Revisa tu correo</h1>
+        <p class="verification__notice" role="status">{{ notification() }}</p>
+        @if (maskedEmail()) {
+          <p class="verification__email">{{ maskedEmail() }}</p>
+        }
+        <p class="verification__description">
+          Abre el enlace que te enviamos para activar tu cuenta. El enlace expira en 10 minutos.
+        </p>
+        <ng-container *ngTemplateOutlet="resendForm" />
+      }
+    }
+
+    <ng-template #resendForm>
+      <form class="verification__form" [formGroup]="emailForm" (ngSubmit)="resendEmail()">
+        @if (!email() || status() === 'failed') {
+          <label class="syn-field verification__field">
+            <span class="syn-field__label">Correo electrónico</span>
+            <i class="syn-icon-envelope verification__field-icon" aria-hidden="true"></i>
+            <input
+              class="syn-input verification__input"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              [attr.aria-invalid]="
+                (emailForm.controls.email.invalid && emailForm.controls.email.touched) || null
+              "
+            />
+            @if (emailForm.controls.email.invalid && emailForm.controls.email.touched) {
+              <span class="syn-field__error">Ingresa un correo válido</span>
+            }
+          </label>
+        }
+
+        <app-button
+          type="submit"
+          variant="secondary"
+          [fullWidth]="true"
+          [loading]="isLoading()"
+          [disabled]="resendCountdown() > 0"
+        >
+          @if (resendCountdown() > 0) {
+            Reenviar en {{ resendCountdown() }} s
+          } @else {
+            Reenviar enlace
+          }
+        </app-button>
+      </form>
+    </ng-template>
+
+    @if (status() !== 'verified') {
+      <a class="verification__back" [routerLink]="loginRoute">
+        <i class="syn-icon-chevron-left" aria-hidden="true"></i>
+        Volver al inicio de sesión
+      </a>
+    }
+  </section>
+</main>

@@ -88,9 +88,9 @@ export class FilesComponent implements OnInit {
   );
   readonly totalLabel = computed(() => toTotalLabel(this.store.visibleFiles()));
 
-  ngOnInit(): void {
-    void this.workspaceStore.loadWorkspaces();
-    void this.store.load();
+  async ngOnInit(): Promise<void> {
+    await this.workspaceStore.loadWorkspaces();
+    await this.store.load();
   }
 
   openFilePicker(): void {
