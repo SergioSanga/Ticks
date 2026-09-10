@@ -114,8 +114,8 @@
               >
                 <circle cx="12" cy="12" r="10" />
                 <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                <line x1="9" y1="9" x2="9.01" y2="9" />
-                <line x1="15" y1="9" x2="15.01" y2="9" />
+                <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" />
+                <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" />
               </svg>
             </button>
           </li>
@@ -172,6 +172,22 @@
           </li>
         </menu>
       }
+      @if (showPicker()) {
+        <section
+          class="message__picker"
+          role="dialog"
+          aria-label="Selector de reacciones"
+          (click)="$event.stopPropagation()"
+          (keydown.escape)="showPicker.set(false)"
+          tabindex="-1"
+        >
+          <app-reaction-picker
+            [sections]="reactionSections"
+            (picked)="onPick($event)"
+            (closed)="showPicker.set(false)"
+          />
+        </section>
+      }
     }
   </section>
 
@@ -204,14 +220,5 @@
         </li>
       }
     </ol>
-    @if (showPicker()) {
-      <section class="message__picker" role="dialog" aria-label="Selector de reacciones">
-        <app-reaction-picker
-          [sections]="reactionSections"
-          (picked)="onPick($event)"
-          (closed)="showPicker.set(false)"
-        />
-      </section>
-    }
   </section>
 </div>

@@ -202,8 +202,8 @@
 
   &__picker {
     position: absolute;
-    top: -0.875rem;
-    right: 0.75rem;
+    top: 100%;
+    left: 0.75rem;
     z-index: 2;
   }
 
@@ -299,8 +299,8 @@
 }
 
 :host(.message--self) .message__picker {
-  right: auto;
-  left: 0.75rem;
+  left: auto;
+  right: 0.75rem;
 }
 
 :host(.message--self) .message__reactions-list {
