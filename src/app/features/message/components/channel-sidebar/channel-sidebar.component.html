@@ -4,8 +4,12 @@
     class="sidebar__workspace-trigger"
     [class.sidebar__workspace-trigger--open]="dropdownOpen()"
     (click)="toggleDropdown()"
+    (keydown)="onTriggerKeydown($event)"
     aria-haspopup="listbox"
     [attr.aria-expanded]="dropdownOpen()"
+    [attr.aria-activedescendant]="
+      dropdownOpen() && activeIndex() >= 0 ? 'sidebar-ws-option-' + activeIndex() : null
+    "
   >
     <span class="sidebar__workspace-icon">{{ workspace().initial }}</span>
     <span class="sidebar__workspace-name">{{ currentWorkspaceName() }}</span>
@@ -17,13 +21,17 @@
   </button>
   @if (dropdownOpen()) {
     <div class="sidebar__workspace-dropdown" role="listbox" aria-label="Cambiar workspace">
-      @for (ws of workspaces(); track ws.id) {
+      @for (ws of workspaces(); track ws.id; let i = $index) {
         <button
           type="button"
+          [id]="'sidebar-ws-option-' + i"
           class="sidebar__workspace-option"
-          [class.sidebar__workspace-option--active]="ws.id === selectedWorkspaceId()"
+          [class.sidebar__workspace-option--active]="
+            ws.id === selectedWorkspaceId() || i === activeIndex()
+          "
           role="option"
           [attr.aria-selected]="ws.id === selectedWorkspaceId()"
+          tabindex="-1"
           (click)="onWorkspaceOptionClick(ws)"
         >
           <span class="sidebar__workspace-option-icon">{{ ws.name.charAt(0).toUpperCase() }}</span>

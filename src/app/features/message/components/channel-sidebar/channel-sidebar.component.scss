@@ -139,6 +139,11 @@
       background: var(--syn-pulse-soft);
       color: var(--syn-pulse);
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-pulse);
+      outline-offset: -2px;
+    }
   }
 
   &__workspace-option-icon {

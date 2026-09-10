@@ -77,6 +77,7 @@ export class ChannelSidebarComponent {
   readonly workspaceSelected = output<Workspace>();
 
   protected readonly dropdownOpen = signal(false);
+  protected readonly activeIndex = signal(-1);
 
   protected readonly currentWorkspaceName = computed(() => {
     const id = this.selectedWorkspaceId();
@@ -88,16 +89,61 @@ export class ChannelSidebarComponent {
     const target = event.target as HTMLElement;
     if (!this.el.nativeElement.contains(target)) {
       this.dropdownOpen.set(false);
+      this.activeIndex.set(-1);
     }
   }
 
   toggleDropdown(): void {
     this.dropdownOpen.update(v => !v);
+    if (!this.dropdownOpen()) {
+      this.activeIndex.set(-1);
+    }
   }
 
   onWorkspaceOptionClick(ws: Workspace): void {
     this.dropdownOpen.set(false);
+    this.activeIndex.set(-1);
     this.workspaceSelected.emit(ws);
+  }
+
+  onTriggerKeydown(event: KeyboardEvent): void {
+    const isOpen = this.dropdownOpen();
+    const ws = this.workspaces();
+
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        if (!isOpen) {
+          this.dropdownOpen.set(true);
+        }
+        this.activeIndex.update(i => (i < ws.length - 1 ? i + 1 : 0));
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        if (!isOpen) {
+          this.dropdownOpen.set(true);
+          this.activeIndex.set(ws.length - 1);
+        } else {
+          this.activeIndex.update(i => (i > 0 ? i - 1 : ws.length - 1));
+        }
+        break;
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        if (isOpen && this.activeIndex() >= 0) {
+          this.onWorkspaceOptionClick(ws[this.activeIndex()]);
+        } else {
+          this.toggleDropdown();
+        }
+        break;
+      case 'Escape':
+        if (isOpen) {
+          event.preventDefault();
+          this.dropdownOpen.set(false);
+          this.activeIndex.set(-1);
+        }
+        break;
+    }
   }
 
   onSearchInput(event: Event): void {
