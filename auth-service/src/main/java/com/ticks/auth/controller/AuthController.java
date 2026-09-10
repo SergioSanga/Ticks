@@ -3,6 +3,10 @@ package com.ticks.auth.controller;
 import com.ticks.auth.command.auth.ForgotPasswordCommand;
 import com.ticks.auth.command.auth.GoogleLoginCommand;
 import com.ticks.auth.command.auth.LoginCommand;
+import com.ticks.auth.command.auth.CompleteMfaLoginCommand;
+import com.ticks.auth.command.auth.ResendMfaLoginCommand;
+import com.ticks.auth.dto.request.MfaLoginChallengeRequest;
+import com.ticks.auth.dto.request.MfaVerifyRequest;
 import com.ticks.auth.command.auth.LogoutCommand;
 import com.ticks.auth.command.auth.RefreshCommand;
 import com.ticks.auth.command.auth.RegisterCommand;
@@ -51,6 +55,8 @@ public class AuthController {
     private final ResetPasswordCommand resetPasswordCommand;
     private final VerifyEmailCommand verifyEmailCommand;
     private final ResendVerificationCommand resendVerificationCommand;
+    private final CompleteMfaLoginCommand completeMfaLoginCommand;
+    private final ResendMfaLoginCommand resendMfaLoginCommand;
 
     public AuthController(
             RegisterCommand registerCommand,
@@ -62,7 +68,9 @@ public class AuthController {
             VerifyResetCodeCommand verifyResetCodeCommand,
             ResetPasswordCommand resetPasswordCommand,
             VerifyEmailCommand verifyEmailCommand,
-            ResendVerificationCommand resendVerificationCommand) {
+            ResendVerificationCommand resendVerificationCommand,
+            CompleteMfaLoginCommand completeMfaLoginCommand,
+            ResendMfaLoginCommand resendMfaLoginCommand) {
         this.registerCommand = registerCommand;
         this.loginCommand = loginCommand;
         this.googleLoginCommand = googleLoginCommand;
@@ -73,6 +81,8 @@ public class AuthController {
         this.resetPasswordCommand = resetPasswordCommand;
         this.verifyEmailCommand = verifyEmailCommand;
         this.resendVerificationCommand = resendVerificationCommand;
+        this.completeMfaLoginCommand = completeMfaLoginCommand;
+        this.resendMfaLoginCommand = resendMfaLoginCommand;
     }
 
     @PostMapping(ApiRoutes.REGISTER)
@@ -96,13 +106,23 @@ public class AuthController {
         return ResponseEntity.ok(loginCommand.execute(request));
     }
 
+    @PostMapping("/login/mfa")
+    public ResponseEntity<AuthResponse> completeMfa(@Valid @RequestBody MfaVerifyRequest request) {
+        return ResponseEntity.ok(completeMfaLoginCommand.execute(request));
+    }
+
+    @PostMapping("/login/mfa/resend")
+    public ResponseEntity<AuthResponse> resendMfa(@Valid @RequestBody MfaLoginChallengeRequest request) {
+        return ResponseEntity.ok(resendMfaLoginCommand.execute(request));
+    }
+
     @PostMapping(ApiRoutes.OAUTH2_GOOGLE)
     @Operation(summary = "Login or sign up with a Google ID token")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Authentication successful, returns JWT tokens"),
         @ApiResponse(responseCode = "400", description = "Missing token"),
         @ApiResponse(responseCode = "401", description = "Invalid Google token or unverified email"),
-        @ApiResponse(responseCode = "502", description = "Google tokeninfo endpoint unavailable")
+        @ApiResponse(responseCode = "502", description = "Google signing keys unavailable")
     })
     public ResponseEntity<AuthResponse> loginWithGoogle(@Valid @RequestBody GoogleAuthRequest request) {
         return ResponseEntity.ok(googleLoginCommand.execute(request));

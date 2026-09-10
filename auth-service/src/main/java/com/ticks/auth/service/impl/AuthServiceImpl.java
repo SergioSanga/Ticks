@@ -17,6 +17,7 @@ import com.ticks.auth.security.GoogleTokenVerifier;
 import com.ticks.auth.security.GoogleTokenVerifier.GoogleUserInfo;
 import com.ticks.auth.security.JwtService;
 import com.ticks.auth.service.AuthService;
+import com.ticks.auth.service.MfaService;
 import com.ticks.auth.service.UserEventPublisher;
 
 import org.slf4j.Logger;
@@ -49,6 +50,7 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final UserEventPublisher userEventPublisher;
     private final LockoutProperties lockoutProperties;
+    private final MfaService mfaService;
 
     public AuthServiceImpl(
             AuthenticationManager authenticationManager,
@@ -60,7 +62,8 @@ public class AuthServiceImpl implements AuthService {
             GoogleTokenVerifier googleTokenVerifier,
             PasswordEncoder passwordEncoder,
             UserEventPublisher userEventPublisher,
-            LockoutProperties lockoutProperties
+            LockoutProperties lockoutProperties,
+            MfaService mfaService
     ) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
@@ -72,12 +75,15 @@ public class AuthServiceImpl implements AuthService {
         this.passwordEncoder = passwordEncoder;
         this.userEventPublisher = userEventPublisher;
         this.lockoutProperties = lockoutProperties;
+        this.mfaService = mfaService;
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     @Override
     public AuthResponse login(LoginRequest request) {
-        UserEntity user = userRepository.findByEmail(request.email()).orElse(null);
+        UserEntity user = userRepository.findByEmail(request.email())
+                .or(() -> userRepository.findByUsername(request.email()))
+                .orElse(null);
 
         if (user != null && user.isAccountLocked()) {
             long remainingMinutes = LocalDateTime.now().until(user.getLockedUntil(), ChronoUnit.MINUTES) + 1;
@@ -102,6 +108,10 @@ public class AuthServiceImpl implements AuthService {
 
         authenticatedUser.resetFailedLoginAttempts();
         userRepository.save(authenticatedUser);
+
+        if (mfaService.isMfaEnabled(userId)) {
+            return beginMfa(userId);
+        }
 
         String accessToken = jwtService.generateAccessToken(userId);
         String refreshToken = jwtService.generateRefreshToken(userId);
@@ -128,9 +138,14 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
         GoogleUserInfo googleUser = googleTokenVerifier.verify(request.token());
 
-        UserEntity user = userRepository.findByEmail(googleUser.email())
+        UserEntity user = userRepository.findByGoogleId(googleUser.subject())
+                .or(() -> userRepository.findByEmail(googleUser.email()))
                 .map(existing -> linkGoogleAccount(existing, googleUser))
                 .orElseGet(() -> createGoogleUser(googleUser));
+
+        if (mfaService.isMfaEnabled(user.getId())) {
+            return beginMfa(user.getId());
+        }
 
         String accessToken = jwtService.generateAccessToken(user.getId());
         String refreshToken = jwtService.generateRefreshToken(user.getId());
@@ -142,13 +157,71 @@ public class AuthServiceImpl implements AuthService {
         return userMapper.toAuthResponse(user, accessToken, refreshToken, jwtProperties.accessTokenExpiration());
     }
 
+    private AuthResponse beginMfa(UUID userId) {
+        String challenge = mfaService.sendCode(userId).challengeToken();
+        return AuthResponse.mfaRequired(jwtService.generateMfaLoginToken(userId, challenge));
+    }
+
+    @Transactional(noRollbackFor = InvalidTokenException.class)
+    @Override
+    public AuthResponse completeMfa(String challengeToken, String code) {
+        String challenge;
+        UUID userId;
+        try {
+            challenge = jwtService.extractMfaChallenge(challengeToken);
+            userId = jwtService.extractUserId(challengeToken);
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+            throw new InvalidTokenException("error.token.expired_or_invalid");
+        }
+        if (challenge == null || !mfaService.isMfaEnabled(userId)) {
+            throw new InvalidTokenException("error.mfa.no_challenge");
+        }
+        var verification = mfaService.verifyCode(challenge, code);
+        if (!verification.valid() || !userId.toString().equals(verification.userId())) {
+            throw new InvalidTokenException(verification.error() != null ? verification.error() : "error.mfa.no_challenge");
+        }
+        UserEntity user = userRepository.findById(userId)
+                .orElseThrow(() -> new InvalidTokenException("error.user.not_found"));
+        String accessToken = jwtService.generateAccessToken(userId);
+        String refreshToken = jwtService.generateRefreshToken(userId);
+        saveRefreshToken(userId, refreshToken);
+        return userMapper.toAuthResponse(user, accessToken, refreshToken, jwtProperties.accessTokenExpiration());
+    }
+
+    @Transactional
+    @Override
+    public AuthResponse resendMfa(String challengeToken) {
+        String challenge;
+        UUID userId;
+        try {
+            challenge = jwtService.extractMfaChallenge(challengeToken);
+            userId = jwtService.extractUserId(challengeToken);
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException e) {
+            throw new InvalidTokenException("error.token.expired_or_invalid");
+        }
+        if (!mfaService.isMfaEnabled(userId) || !mfaService.canResendChallenge(userId, challenge)) {
+            throw new InvalidTokenException("error.mfa.no_challenge");
+        }
+        return beginMfa(userId);
+    }
+
     private UserEntity linkGoogleAccount(UserEntity existing, GoogleUserInfo googleUser) {
+        if (existing.getGoogleId() != null && !existing.getGoogleId().isBlank()
+                && !existing.getGoogleId().equals(googleUser.subject())) {
+            throw new InvalidTokenException("error.oauth2.invalid_token");
+        }
         if (existing.getGoogleId() == null || existing.getGoogleId().isBlank()) {
+            if (!googleUser.authoritativeEmail()) {
+                throw new InvalidTokenException("error.oauth2.linking_requires_login");
+            }
             existing.linkGoogleAccount(googleUser.subject());
             log.info("Linked Google account to existing user {}", existing.getId());
         }
         if (existing.getAvatarUrl() == null && googleUser.picture() != null) {
             existing.updateAvatar(googleUser.picture());
+        }
+        if (googleUser.authoritativeEmail() && existing.getEmail().equals(googleUser.email())) {
+            existing.markEmailVerified();
         }
         return userRepository.save(existing);
     }
@@ -198,7 +271,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse refresh(String refreshTokenValue) {
         UUID userId;
         try {
-            if (!jwtService.isTokenValid(refreshTokenValue)) {
+            if (!jwtService.isRefreshTokenValid(refreshTokenValue)) {
                 throw new InvalidTokenException("error.token.expired_or_invalid");
             }
             userId = jwtService.extractUserId(refreshTokenValue);

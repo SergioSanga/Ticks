@@ -18,4 +18,8 @@ public interface MfaService {
     MfaSendCodeResponse sendCode(UUID userId);
 
     MfaVerifyResponse verifyCode(String challengeToken, String code);
+
+    void invalidateChallenges(UUID userId);
+
+    boolean canResendChallenge(UUID userId, String challengeToken);
 }

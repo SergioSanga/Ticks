@@ -6,12 +6,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record OAuth2Properties(Google google) {
 
     public record Google(
-            String tokeninfoUrl,
+            String jwkSetUri,
             String clientId
     ) {
         public Google {
-            if (tokeninfoUrl == null || tokeninfoUrl.isBlank()) {
-                tokeninfoUrl = "https://oauth2.googleapis.com/tokeninfo";
+            if (jwkSetUri == null || jwkSetUri.isBlank()) {
+                jwkSetUri = "https://www.googleapis.com/oauth2/v3/certs";
             }
         }
     }

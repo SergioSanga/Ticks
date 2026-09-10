@@ -1,8 +1,9 @@
 package com.ticks.auth.security;
 
 import com.ticks.auth.config.JwtProperties;
+import com.ticks.auth.config.EmailVerificationProperties;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -13,6 +14,7 @@ import javax.crypto.SecretKey;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -21,9 +23,12 @@ import java.util.function.Function;
 public class JwtService {
 
     private final JwtProperties jwtProperties;
+    private final EmailVerificationProperties emailVerificationProperties;
 
-    public JwtService(JwtProperties jwtProperties) {
+    public JwtService(JwtProperties jwtProperties,
+                      EmailVerificationProperties emailVerificationProperties) {
         this.jwtProperties = jwtProperties;
+        this.emailVerificationProperties = emailVerificationProperties;
     }
 
     @PostConstruct
@@ -32,7 +37,9 @@ public class JwtService {
     }
 
     public String generateAccessToken(UUID userId, Map<String, Object> claims) {
-        return buildToken(userId, claims, jwtProperties.accessTokenExpiration());
+        Map<String, Object> accessClaims = new HashMap<>(claims);
+        accessClaims.put("type", "access");
+        return buildToken(userId, accessClaims, jwtProperties.accessTokenExpiration());
     }
 
     public String generateAccessToken(UUID userId) {
@@ -40,11 +47,27 @@ public class JwtService {
     }
 
     public String generateRefreshToken(UUID userId) {
-        return buildToken(userId, Map.of("jti", UUID.randomUUID().toString()), jwtProperties.refreshTokenExpiration());
+        return buildToken(userId, Map.of("type", "refresh", "jti", UUID.randomUUID().toString()),
+                jwtProperties.refreshTokenExpiration());
+    }
+
+    public String generateMfaLoginToken(UUID userId, String challengeToken) {
+        return buildToken(userId, Map.of("type", "mfa_login", "challenge", challengeToken),
+                jwtProperties.accessTokenExpiration());
+    }
+
+    public String extractMfaChallenge(String token) {
+        if (!isTokenValid(token) || !"mfa_login".equals(extractClaim(token, claims -> claims.get("type")))) {
+            throw new IllegalArgumentException("Invalid MFA login token");
+        }
+        return extractClaim(token, claims -> claims.get("challenge", String.class));
     }
 
     public String generateVerificationToken(UUID userId) {
-        return buildToken(userId, Map.of("type", "email_verification"), Duration.ofMinutes(10).toMillis());
+        long expirationMillis = Duration.ofMinutes(
+                emailVerificationProperties.tokenExpirationMinutes()
+        ).toMillis();
+        return buildToken(userId, Map.of("type", "email_verification"), expirationMillis);
     }
 
     public UUID extractUserId(String token) {
@@ -57,8 +80,17 @@ public class JwtService {
 
     public boolean isTokenValid(String token) {
         try {
-            return !extractExpiration(token).before(new Date());
-        } catch (ExpiredJwtException e) {
+            Date expiration = extractExpiration(token);
+            return expiration != null && expiration.after(new Date());
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public boolean isRefreshTokenValid(String token) {
+        try {
+            return isTokenValid(token) && "refresh".equals(extractClaim(token, claims -> claims.get("type")));
+        } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
     }

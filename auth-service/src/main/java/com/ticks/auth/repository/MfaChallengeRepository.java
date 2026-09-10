@@ -11,6 +11,7 @@ import java.util.UUID;
 @Repository
 public interface MfaChallengeRepository extends JpaRepository<MfaChallengeEntity, UUID> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<MfaChallengeEntity> findByChallengeToken(String challengeToken);
 
     Optional<MfaChallengeEntity> findFirstByUserIdOrderByCreatedAtDesc(UUID userId);

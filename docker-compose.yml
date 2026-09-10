@@ -227,6 +227,7 @@ services:
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      TRUSTED_PROXY_ADDRESSES: ${TRUSTED_PROXY_ADDRESSES:-}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
     depends_on:
       eureka-server:
@@ -263,6 +264,8 @@ services:
       SMTP_HOST: ${SMTP_HOST:-mailhog}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_AUTH: ${SMTP_AUTH:-false}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       auth-db:
         condition: service_healthy

@@ -11,5 +11,15 @@ public record AuthResponse(
     UUID userId,
     String email,
     String username,
-    String name
-) {}
+    String name,
+    @ToString.Exclude String mfaChallengeToken
+) {
+    public AuthResponse(String accessToken, String refreshToken, long expiresIn, UUID userId,
+                        String email, String username, String name) {
+        this(accessToken, refreshToken, expiresIn, userId, email, username, name, null);
+    }
+
+    public static AuthResponse mfaRequired(String challengeToken) {
+        return new AuthResponse(null, null, 0, null, null, null, null, challengeToken);
+    }
+}

@@ -1,5 +1,6 @@
 server:
   port: 8080
+  forward-headers-strategy: none
 
 spring:
   config:
@@ -12,6 +13,10 @@ spring:
 
   cloud:
     gateway:
+      forwarded:
+        enabled: false
+      x-forwarded:
+        enabled: false
       discovery:
         locator:
           enabled: true
@@ -132,6 +137,7 @@ application:
       max-requests-per-minute: 5
       window-seconds: 60
   security:
+    trusted-proxy-addresses: ${TRUSTED_PROXY_ADDRESSES:}
     jwt:
       secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
 

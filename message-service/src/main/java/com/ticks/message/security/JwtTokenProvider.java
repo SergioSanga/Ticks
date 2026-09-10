@@ -23,8 +23,10 @@ public class JwtTokenProvider {
 
     public boolean validateToken(String token) {
         try {
-            parseClaims(token);
-            return true;
+            Claims claims = parseClaims(token);
+            if (claims.getSubject() == null) return false;
+            java.util.UUID.fromString(claims.getSubject());
+            return "access".equals(claims.get("type")) && claims.getExpiration() != null;
         } catch (JwtException | IllegalArgumentException e) {
             log.warn("JWT validation failed: {}", e.getMessage());
             return false;
@@ -48,4 +50,3 @@ public class JwtTokenProvider {
                 .getPayload();
     }
 }
-

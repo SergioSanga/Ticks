@@ -1,6 +1,7 @@
 package com.ticks.auth.service.impl;
 
 import com.ticks.auth.dto.request.ChangePasswordRequest;
+import com.ticks.auth.config.EmailVerificationProperties;
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
 import com.ticks.auth.dto.response.UsernameAvailabilityResponse;
@@ -13,6 +14,7 @@ import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.InvalidTokenException;
 import com.ticks.auth.exception.NotFoundException;
+import com.ticks.auth.exception.VerificationRateLimitException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -35,7 +37,6 @@ import java.util.UUID;
 public class UserServiceImpl implements UserService {
 
     private static final Logger log = LoggerFactory.getLogger(UserServiceImpl.class);
-    private static final long VERIFICATION_COOLDOWN_SECONDS = 60;
     private static final String VERIFICATION_TOKEN_TYPE = "email_verification";
 
     private final UserRepository userRepository;
@@ -45,11 +46,15 @@ public class UserServiceImpl implements UserService {
     private final UserEventPublisher userEventPublisher;
     private final JwtService jwtService;
     private final EmailService emailService;
+    private final EmailVerificationProperties emailVerificationProperties;
+    private final com.ticks.auth.service.MfaService mfaService;
 
     public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
                            UserMapper userMapper, RefreshTokenRepository refreshTokenRepository,
                            UserEventPublisher userEventPublisher, JwtService jwtService,
-                           EmailService emailService) {
+                           EmailService emailService,
+                           EmailVerificationProperties emailVerificationProperties,
+                           com.ticks.auth.service.MfaService mfaService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
@@ -57,6 +62,8 @@ public class UserServiceImpl implements UserService {
         this.userEventPublisher = userEventPublisher;
         this.jwtService = jwtService;
         this.emailService = emailService;
+        this.emailVerificationProperties = emailVerificationProperties;
+        this.mfaService = mfaService;
     }
 
     @Transactional(readOnly = true)
@@ -100,8 +107,7 @@ public class UserServiceImpl implements UserService {
         }
 
         if (userRepository.existsByEmail(request.email())) {
-            UserEntity existing = userRepository.findByEmail(request.email()).orElseThrow();
-            return userMapper.toResponse(existing);
+            throw new DuplicateResourceException("error.duplicate.email", request.email());
         }
 
         UserEntity user = new UserEntity(null, request.email(), request.username(),
@@ -142,6 +148,7 @@ public class UserServiceImpl implements UserService {
         log.info("Email verified for user {}", userId);
     }
 
+    @Transactional
     @Override
     public void resendVerification(String email) {
         UserEntity user = userRepository.findByEmail(email).orElse(null);
@@ -154,9 +161,10 @@ public class UserServiceImpl implements UserService {
         }
 
         if (user.getLastVerificationSentAt() != null
-                && user.getLastVerificationSentAt().plusSeconds(VERIFICATION_COOLDOWN_SECONDS)
+                && user.getLastVerificationSentAt()
+                        .plusSeconds(emailVerificationProperties.resendCooldownSeconds())
                         .isAfter(LocalDateTime.now())) {
-            throw new InvalidTokenException("error.email.verify_rate_limit");
+            throw new VerificationRateLimitException("error.email.verify_rate_limit");
         }
 
         sendVerificationEmail(user);
@@ -213,6 +221,7 @@ public class UserServiceImpl implements UserService {
 
         user.changePassword(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
+        mfaService.invalidateChallenges(userId);
     }
 
     @Transactional

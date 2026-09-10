@@ -88,6 +88,11 @@ application:
     code-expiration-minutes: 10
     max-attempts: 3
 
+  email-verification:
+    frontend-url: ${FRONTEND_URL:http://localhost:4200}
+    token-expiration-minutes: 10
+    resend-cooldown-seconds: 60
+
   mfa:
     code-length: 6
     code-expiration-minutes: 5
@@ -105,7 +110,7 @@ application:
 
   oauth2:
     google:
-      tokeninfo-url: https://oauth2.googleapis.com/tokeninfo
+      jwk-set-uri: https://www.googleapis.com/oauth2/v3/certs
       client-id: ${GOOGLE_CLIENT_ID:}
 
 management:

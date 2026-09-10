@@ -31,7 +31,10 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         ServerHttpRequest request = exchange.getRequest();
 
         if (SecurityRoutes.isPublic(request)) {
-            return chain.filter(exchange);
+            ServerHttpRequest publicRequest = request.mutate()
+                    .headers(headers -> headers.remove(USER_ID_HEADER))
+                    .build();
+            return chain.filter(exchange.mutate().request(publicRequest).build());
         }
 
         String token = extractToken(request);

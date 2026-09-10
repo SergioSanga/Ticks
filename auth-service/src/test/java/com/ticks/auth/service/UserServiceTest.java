@@ -1,5 +1,6 @@
 package com.ticks.auth.service;
 
+import com.ticks.auth.config.EmailVerificationProperties;
 import com.ticks.auth.dto.request.ChangePasswordRequest;
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.request.UpdateUsernameRequest;
@@ -11,6 +12,7 @@ import com.ticks.auth.enums.UserStatus;
 import com.ticks.auth.exception.DuplicateResourceException;
 import com.ticks.auth.exception.InvalidPasswordException;
 import com.ticks.auth.exception.NotFoundException;
+import com.ticks.auth.exception.VerificationRateLimitException;
 import com.ticks.auth.mapper.UserMapper;
 import com.ticks.auth.repository.RefreshTokenRepository;
 import com.ticks.auth.repository.UserRepository;
@@ -50,15 +52,20 @@ class UserServiceTest {
     @Mock private UserEventPublisher userEventPublisher;
     @Mock private JwtService jwtService;
     @Mock private EmailService emailService;
+    @Mock private MfaService mfaService;
 
     private PasswordEncoder passwordEncoder;
     private UserService userService;
+    private EmailVerificationProperties emailVerificationProperties;
 
     @BeforeEach
     void setUp() {
         passwordEncoder = new BCryptPasswordEncoder();
+        emailVerificationProperties = new EmailVerificationProperties(
+                "http://localhost:4200", 10, 60);
         userService = new UserServiceImpl(userRepository, passwordEncoder, userMapper,
-                refreshTokenRepository, userEventPublisher, jwtService, emailService);
+                refreshTokenRepository, userEventPublisher, jwtService, emailService,
+                emailVerificationProperties, mfaService);
     }
 
     @Test
@@ -124,28 +131,48 @@ class UserServiceTest {
     }
 
     @Test
-    void createUser_emailExists_returnsSuccessForExistingUser() {
-        UUID existingUserId = UUID.randomUUID();
+    void createUserThrowsWhenEmailExists() {
         RegisterRequest request = new RegisterRequest("jane_doe", "existing@test.com", "password123", "Jane Doe");
-
-        UserEntity existingUser = new UserEntity(existingUserId, "existing@test.com", "existing_user", null, "Existing", null, UserStatus.OFFLINE);
 
         when(userRepository.findByUsernameIgnoreCase("jane_doe")).thenReturn(Collections.emptyList());
         when(userRepository.existsByEmail("existing@test.com")).thenReturn(true);
-        when(userRepository.findByEmail("existing@test.com")).thenReturn(Optional.of(existingUser));
 
-        UserResponse expectedResponse = new UserResponse(
-                existingUserId, "existing_user", "existing@test.com", "Existing",
-                null, "OFFLINE", LocalDateTime.now(), LocalDateTime.now()
-        );
-        when(userMapper.toResponse(existingUser)).thenReturn(expectedResponse);
+        DuplicateResourceException exception = assertThrows(
+                DuplicateResourceException.class,
+                () -> userService.createUser(request));
 
-        UserResponse response = userService.createUser(request);
-
-        assertEquals(existingUserId, response.id());
-        assertEquals("existing_user", response.username());
+        assertEquals("existing@test.com", exception.getArgs()[0]);
         verify(userRepository, never()).save(any(UserEntity.class));
         verify(userEventPublisher, never()).publishRegistered(any());
+    }
+
+    @Test
+    void resendVerificationSendsEmailForUnverifiedUser() {
+        UserEntity user = new UserEntity(
+                UUID.randomUUID(), "user@test.com", "user", null, "User", null,
+                UserStatus.OFFLINE);
+        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+        when(jwtService.generateVerificationToken(user.getId())).thenReturn("verification-token");
+
+        userService.resendVerification("user@test.com");
+
+        verify(emailService).sendVerificationEmail("user@test.com", "verification-token");
+        assertNotNull(user.getLastVerificationSentAt());
+    }
+
+    @Test
+    void resendVerificationRejectsRequestsDuringCooldown() {
+        UserEntity user = new UserEntity(
+                UUID.randomUUID(), "user@test.com", "user", null, "User", null,
+                UserStatus.OFFLINE);
+        user.updateLastVerificationSentAt(LocalDateTime.now());
+        when(userRepository.findByEmail("user@test.com")).thenReturn(Optional.of(user));
+
+        assertThrows(
+                VerificationRateLimitException.class,
+                () -> userService.resendVerification("user@test.com"));
+
+        verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
     }
 
     @Test

@@ -85,6 +85,7 @@ public class MfaServiceImpl implements MfaService {
     @Transactional
     @Override
     public void disableMfa(UUID userId) {
+        invalidatePreviousChallenges(userId);
         mfaSettingRepository.findByUserId(userId).ifPresent(setting -> {
             setting.disable();
             mfaSettingRepository.save(setting);
@@ -166,6 +167,20 @@ public class MfaServiceImpl implements MfaService {
         log.info("MFA verified for user {}", entity.getUserId());
 
         return new MfaVerifyResponse(true, entity.getUserId().toString(), null);
+    }
+
+    @Transactional
+    @Override
+    public void invalidateChallenges(UUID userId) {
+        invalidatePreviousChallenges(userId);
+    }
+
+    @Transactional
+    @Override
+    public boolean canResendChallenge(UUID userId, String challengeToken) {
+        return mfaChallengeRepository.findByChallengeToken(challengeToken)
+                .filter(challenge -> challenge.getUserId().equals(userId) && !challenge.isVerified())
+                .isPresent();
     }
 
     private void invalidatePreviousChallenges(UUID userId) {

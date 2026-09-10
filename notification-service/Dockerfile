@@ -12,14 +12,12 @@ FROM eclipse-temurin:21-jre-alpine
 
 WORKDIR /app
 
-COPY --from=builder /build/target/notification-service-1.0.0.jar app.jar
-
-EXPOSE 8084
-
 RUN apk add --no-cache wget
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8084/actuator/health || exit 1
+COPY --from=builder /build/target/notification-service-1.0.0.jar app.jar
+
+# EXPOSE is documentary only: service uses server.port=${SERVER_PORT:0} (random port via Eureka)
+EXPOSE 8084
 
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
 

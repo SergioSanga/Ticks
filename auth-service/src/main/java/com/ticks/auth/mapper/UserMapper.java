@@ -16,5 +16,6 @@ public interface UserMapper {
     @Mapping(target = "accessToken", source = "accessToken")
     @Mapping(target = "refreshToken", source = "refreshToken")
     @Mapping(target = "expiresIn", source = "expiresIn")
+    @Mapping(target = "mfaChallengeToken", ignore = true)
     AuthResponse toAuthResponse(UserEntity user, String accessToken, String refreshToken, long expiresIn);
 }

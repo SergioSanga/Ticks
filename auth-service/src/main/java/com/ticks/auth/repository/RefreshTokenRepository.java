@@ -13,6 +13,7 @@ import java.util.UUID;
 @Repository
 public interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity, UUID> {
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<RefreshTokenEntity> findByToken(String token);
 
     List<RefreshTokenEntity> findByUserId(UUID userId);

@@ -284,6 +284,7 @@ class ConversationMessagingFlowIT {
         SecretKey key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(jwtSecretKey));
         Instant now = Instant.now();
         return Jwts.builder()
+                .claim("type", "access")
                 .subject(userId.toString())
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(3600)))
