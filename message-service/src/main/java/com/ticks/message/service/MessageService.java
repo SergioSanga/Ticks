@@ -32,4 +32,11 @@ public interface MessageService {
 		String query, LocalDate from,
 		LocalDate to, UUID authorId, Pageable pageable
 	);
+
+	Page<MessageResponseDto> searchMessagesInWorkspace(
+		UUID workspaceId, UUID userId,
+		String query, UUID channelId,
+		LocalDate from, LocalDate to,
+		UUID authorId, Pageable pageable
+	);
 }

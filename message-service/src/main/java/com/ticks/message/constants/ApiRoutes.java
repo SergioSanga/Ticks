@@ -29,6 +29,8 @@ public final class ApiRoutes {
     public static final String BLOCK_BY_USER = BLOCKS + "/{blockedUserId}";
 
     public static final String MESSAGES_SEARCH = "/search";
+    // workspace-scoped search across all of the user's member conversations
+    public static final String WORKSPACE_MESSAGES_SEARCH = API_V1 + "/messages/search";
     public static final String MESSAGE_BY_ID = "/{messageId}";
     public static final String MESSAGE_REPLIES = "/{messageId}/replies";
     public static final String THREAD_FOLLOW = "/{messageId}/follow";

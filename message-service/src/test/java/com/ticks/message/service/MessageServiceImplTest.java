@@ -74,6 +74,36 @@ class MessageServiceImplTest {
     }
 
     @Test
+    void workspaceSearchUsesExclusiveNextDayWithCombinedFilters() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        LocalDate day = LocalDate.of(2026, 9, 10);
+        Pageable pageable = PageRequest.of(0, 20);
+        when(messageRepository.searchByContentInWorkspace(workspaceId, userId, channelId,
+            "hello", day.atStartOfDay(), day.plusDays(1).atStartOfDay(), pageable))
+            .thenReturn(Page.empty());
+
+        assertThat(service.searchMessagesInWorkspace(workspaceId, userId, "hello", channelId,
+            day, day, null, pageable)).isEmpty();
+        verify(messageRepository).searchByContentInWorkspace(workspaceId, userId, channelId,
+            "hello", day.atStartOfDay(), day.plusDays(1).atStartOfDay(), pageable);
+    }
+
+    @Test
+    void workspaceSearchCombinesAuthorAndDates() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        LocalDate day = LocalDate.of(2026, 9, 10);
+        Pageable pageable = PageRequest.of(0, 20);
+        when(messageRepository.searchByContentAndAuthorInWorkspace(workspaceId, userId, null,
+            "hello", day.atStartOfDay(), day.plusDays(1).atStartOfDay(), userId, pageable))
+            .thenReturn(Page.empty());
+        assertThat(service.searchMessagesInWorkspace(workspaceId, userId, "hello", null,
+            day, day, userId, pageable)).isEmpty();
+    }
+
+    @Test
     void createChannelMessageThrowsWhenChannelNotFound() {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
