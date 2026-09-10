@@ -42,5 +42,4 @@ export class AttachmentUrlService {
     this.inFlight.set(fileItemId, request);
     return request;
   }
-
 }

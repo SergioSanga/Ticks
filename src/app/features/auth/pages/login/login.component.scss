@@ -287,3 +287,36 @@
     transform: rotate(360deg);
   }
 }
+
+:host [hidden] {
+  display: none !important;
+}
+
+.login__mfa-title {
+  font-size: 20px;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.login__mfa {
+  gap: var(--syn-space-4);
+
+  > p {
+    line-height: 1.5;
+  }
+
+  .syn-input {
+    font-size: 20px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .login__switch {
+    min-height: 40px;
+
+    &:disabled {
+      color: var(--syn-graphite-muted);
+      cursor: default;
+    }
+  }
+}

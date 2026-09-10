@@ -59,9 +59,9 @@ export class FileService {
 
   getDownloadUrl(fileId: string): Observable<string> {
     return this.http
-      .get<{ url: string }>(
-        `${this.baseUrl}${API_ENDPOINTS.FILES.DOWNLOAD_URL.replace('{fileId}', fileId)}`
-      )
+      .get<{
+        url: string;
+      }>(`${this.baseUrl}${API_ENDPOINTS.FILES.DOWNLOAD_URL.replace('{fileId}', fileId)}`)
       .pipe(map(response => response.url));
   }
 

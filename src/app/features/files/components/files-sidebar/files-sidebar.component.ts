@@ -1,10 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import {
-  FileCategory,
-  FileFilter,
-  FileNavItem,
-  FolderCard,
-} from '../../models/file-view.model';
+import { FileCategory, FileFilter, FileNavItem, FolderCard } from '../../models/file-view.model';
 
 @Component({
   selector: 'app-files-sidebar',

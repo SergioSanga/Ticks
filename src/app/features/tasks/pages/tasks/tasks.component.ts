@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { TaskFilterSidebarComponent } from '../../components/task-filter-sidebar/task-filter-sidebar.component';
 import { ButtonComponent } from '../../../../shared/components/button';
@@ -63,12 +70,18 @@ export class TasksComponent implements OnInit {
   readonly selectedTask = signal<Task | null>(null);
   readonly detailOpen = signal(false);
   readonly detailTask = signal<Task | null>(null);
-  readonly deleteModal = signal<{ open: boolean; data: Task | null; loading: boolean }>({ open: false, data: null, loading: false });
+  readonly deleteModal = signal<{ open: boolean; data: Task | null; loading: boolean }>({
+    open: false,
+    data: null,
+    loading: false,
+  });
 
   readonly pageSize = 10;
   readonly currentPage = signal(1);
 
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.tasksStore.filteredTasks().length / this.pageSize)));
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.tasksStore.filteredTasks().length / this.pageSize))
+  );
   readonly paginatedTasks = computed(() => {
     const all = this.tasksStore.filteredTasks();
     const page = Math.min(this.currentPage(), this.totalPages());
@@ -245,7 +258,9 @@ export class TasksComponent implements OnInit {
 
   onGoToMessage(task: Task): void {
     if (!task.channelId || !task.messageId) return;
-    void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams: { channelId: task.channelId, messageId: task.messageId } });
+    void this.router.navigate([FULL_ROUTES.MESSAGES], {
+      queryParams: { channelId: task.channelId, messageId: task.messageId },
+    });
   }
 
   async onWorkspaceSelected(workspace: Workspace): Promise<void> {

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Task } from '../../models/task.model';
 import { TaskDatePipe } from '../../pipes/task-date.pipe';
@@ -75,11 +84,13 @@ export class TaskDetailAsideComponent {
               const found = msgs.find(m => m.id === t.messageId);
               this.messageContent.set(found?.content ?? null);
               if (found) {
-                void firstValueFrom(this.channelsService.getWorkspaceMembers(wsId)).then(members => {
-                  if (seq !== this.detailSeq) return;
-                  const author = members.find(m => m.userId === found.userId);
-                  this.messageAuthorName.set(author ? `@${author.username}` : null);
-                });
+                void firstValueFrom(this.channelsService.getWorkspaceMembers(wsId)).then(
+                  members => {
+                    if (seq !== this.detailSeq) return;
+                    const author = members.find(m => m.userId === found.userId);
+                    this.messageAuthorName.set(author ? `@${author.username}` : null);
+                  }
+                );
               }
             })
             .catch(() => {

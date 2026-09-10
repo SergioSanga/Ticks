@@ -24,10 +24,7 @@ const matchesFolder = (file: FileEntry, folderId: string | null): boolean =>
 const matchesSearch = (file: FileEntry, search: string): boolean =>
   !search || file.name.toLowerCase().includes(search);
 
-export const filterFiles = (
-  files: readonly FileEntry[],
-  criteria: FileCriteria
-): FileEntry[] => {
+export const filterFiles = (files: readonly FileEntry[], criteria: FileCriteria): FileEntry[] => {
   const { folderId, category, search, filter, userId } = criteria;
 
   return files.filter(file => {

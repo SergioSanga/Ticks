@@ -1,4 +1,14 @@
-import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  computed,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { interval, take } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -30,6 +40,8 @@ import { AuthStore } from '../../store/auth.store';
 export class PasswordResetStepperComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authStore = inject(AuthStore);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly isLoading = this.authStore.isLoading;
   readonly error = this.authStore.error;
@@ -37,6 +49,9 @@ export class PasswordResetStepperComponent {
 
   readonly stepLabels = ['Correo', 'Verificar', 'Contraseña'];
   readonly currentStep = signal(1);
+  readonly completed = signal(false);
+  readonly resendCountdown = signal(0);
+  readonly PASSWORD = PASSWORD;
   readonly CODE_INPUT = CODE_INPUT;
   readonly FORM_FIELD_NAMES = FORM_FIELD_NAMES;
   readonly showNewPassword = signal(false);
@@ -72,9 +87,15 @@ export class PasswordResetStepperComponent {
     }
   );
 
-  readonly isCodeComplete = computed(() => this.codeValues().every(c => c !== ''));
+  readonly isCodeComplete = computed(() => this.codeValues().every(c => /^\d$/.test(c)));
+
+  constructor() {
+    this.authStore.clearError();
+  }
 
   async onEmailSubmit(): Promise<void> {
+    if (this.isLoading() || this.resendCountdown() > 0) return;
+    this.emailForm.get(FORM_FIELD_NAMES.EMAIL)?.setValue(this.emailForm.value.email.trim());
     if (this.emailForm.invalid) {
       this.emailForm.markAllAsTouched();
       return;
@@ -85,29 +106,38 @@ export class PasswordResetStepperComponent {
     });
 
     if (succeeded) {
+      this.codeValues.set(Array(this.codeLength).fill(''));
       this.currentStep.set(2);
+      this.resendCountdown.set(60);
+      interval(1000)
+        .pipe(take(60), takeUntilDestroyed(this.destroyRef))
+        .subscribe(elapsed => {
+          this.resendCountdown.set(59 - elapsed);
+        });
     }
+  }
+
+  changeEmail(): void {
+    if (this.isLoading()) return;
+    this.authStore.clearError();
+    this.codeValues.set(Array(this.codeLength).fill(''));
+    this.currentStep.set(1);
   }
 
   onCodeInput(event: Event, index: number): void {
     const input = event.target as HTMLInputElement;
-    const value = input.value.replace(/\D/g, '');
-
-    if (!value) return;
+    const value = input.value.replace(/\D/g, '').slice(0, this.codeLength - index);
+    input.value = value.slice(0, 1);
 
     this.codeValues.update(values => {
       const next = [...values];
-      next[index] = value;
+      next[index] = '';
+      [...value].forEach((digit, offset) => (next[index + offset] = digit));
       return next;
     });
 
-    if (index < this.codeLength - 1) {
-      const next = document.getElementById(`${CODE_INPUT.PREFIX}${index + 1}`);
-      next?.focus();
-    }
-
-    if (this.isCodeComplete()) {
-      setTimeout(() => this.onCodeSubmit(), CODE_INPUT.AUTO_SUBMIT_DELAY_MS);
+    if (value) {
+      this.focusCode(Math.min(index + value.length, this.codeLength - 1));
     }
   }
 
@@ -121,8 +151,8 @@ export class PasswordResetStepperComponent {
           next[index - 1] = '';
           return next;
         });
-        const prev = document.getElementById(`${CODE_INPUT.PREFIX}${index - 1}`);
-        prev?.focus();
+        event.preventDefault();
+        this.focusCode(index - 1);
       }
     }
   }
@@ -137,7 +167,7 @@ export class PasswordResetStepperComponent {
     if (!pasted) return;
 
     this.codeValues.update(values => {
-      const next = [...values];
+      const next: string[] = Array(values.length).fill('');
       for (let i = 0; i < pasted.length && i < this.codeLength; i++) {
         next[i] = pasted[i];
       }
@@ -145,16 +175,23 @@ export class PasswordResetStepperComponent {
     });
 
     const nextIndex = Math.min(pasted.length, this.codeLength - 1);
-    const next = document.getElementById(`${CODE_INPUT.PREFIX}${nextIndex}`);
-    next?.focus();
+    this.focusCode(nextIndex);
+  }
 
-    if (pasted.length === this.codeLength) {
-      setTimeout(() => this.onCodeSubmit(), CODE_INPUT.AUTO_SUBMIT_DELAY_MS);
-    }
+  private focusCode(index: number): void {
+    this.element.nativeElement
+      .querySelector<HTMLInputElement>(`#${CODE_INPUT.PREFIX}${index}`)
+      ?.focus();
   }
 
   async onCodeSubmit(): Promise<void> {
-    if (!this.isCodeComplete() || !this.challengeToken()) return;
+    if (
+      this.isLoading() ||
+      this.currentStep() !== 2 ||
+      !this.isCodeComplete() ||
+      !this.challengeToken()
+    )
+      return;
 
     const succeeded = await this.authStore.verifyResetCode({
       challengeToken: this.challengeToken()!,
@@ -175,15 +212,20 @@ export class PasswordResetStepperComponent {
   }
 
   async onPasswordSubmit(): Promise<void> {
+    if (this.isLoading() || this.completed()) return;
     if (this.passwordForm.invalid || !this.challengeToken()) {
       this.passwordForm.markAllAsTouched();
       return;
     }
 
-    await this.authStore.resetPassword({
+    const succeeded = await this.authStore.resetPassword({
       challengeToken: this.challengeToken()!,
       newPassword: this.passwordForm.value.newPassword,
     });
+    if (succeeded) {
+      this.completed.set(true);
+      this.passwordForm.reset();
+    }
   }
 
   hasError(form: FormGroup, field: string, error: string): boolean {

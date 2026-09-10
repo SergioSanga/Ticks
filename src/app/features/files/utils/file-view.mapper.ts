@@ -29,10 +29,7 @@ export const toFileCards = (files: readonly FileEntry[]): FileCard[] =>
     favorite: file.favorite,
   }));
 
-export const toTableRows = (
-  files: readonly FileEntry[],
-  selectedId: string | null
-): TableRow[] =>
+export const toTableRows = (files: readonly FileEntry[], selectedId: string | null): TableRow[] =>
   files.map(file => ({
     id: file.id,
     selected: file.id === selectedId,

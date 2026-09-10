@@ -25,7 +25,8 @@ import {
 } from '../utils/message.mapper';
 import { TextUtils, assignColor } from '../../../utils';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { STORAGE_KEYS, conversationTopic } from '../../../core/constants';
+import { conversationTopic } from '../../../core/constants';
+import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
 
@@ -290,7 +291,7 @@ export const MessageStore = signalStore(
 
       const listenToChannel = (wsId: string, channelId: string): void => {
         stopListening();
-        const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) ?? '';
+        const token = getAccessToken() ?? '';
         realtime.connect(token);
         unsubscribeFromChannel = realtime.subscribe<RealtimeMessageEvent>(
           conversationTopic(channelId),

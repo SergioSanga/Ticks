@@ -1,13 +1,20 @@
-import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
+import { GoogleSignInService } from '../../services/google-sign-in.service';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../services/auth.service';
-import { AuthResponse } from '../../../../models';
+import { AuthResponse, UserStatus } from '../../../../models';
+import { FULL_ROUTES, STORAGE_KEYS } from '../../../../core/constants';
 import { AuthStore } from '../../store/auth.store';
 
 describe('LoginComponent', () => {
-  let authService: { login: jest.Mock; register: jest.Mock; checkUsername: jest.Mock };
+  let authService: {
+    login: jest.Mock;
+    register: jest.Mock;
+    checkUsername: jest.Mock;
+    completeMfa: jest.Mock;
+  };
 
   const authResponse: AuthResponse = {
     accessToken: 'access-token',
@@ -20,15 +27,21 @@ describe('LoginComponent', () => {
   };
 
   beforeEach(async () => {
+    sessionStorage.clear();
     authService = {
       login: jest.fn(),
+      completeMfa: jest.fn(),
       register: jest.fn(),
-      checkUsername: () => throwError(() => new Error('unavailable')),
+      checkUsername: jest.fn(() => throwError(() => new Error('unavailable'))),
     };
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
-      providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authService },
+        { provide: GoogleSignInService, useValue: { enabled: true, renderButton: jest.fn() } },
+      ],
     }).compileComponents();
   });
 
@@ -97,12 +110,99 @@ describe('LoginComponent', () => {
     await fixture.whenStable();
 
     const store = TestBed.inject(AuthStore);
-    expect(authService.login).toHaveBeenCalledWith({
-      email: 'user@test.com',
-      password: 'password123',
-    });
+    expect(authService.login).toHaveBeenCalledWith(
+      {
+        email: 'user@test.com',
+        password: 'password123',
+      },
+      false
+    );
     expect(store.isAuthenticated()).toBe(true);
     expect(store.user()?.name).toBe('User');
+  });
+
+  it('should continue registration on the email verification page', async () => {
+    authService.register.mockReturnValue(
+      of({
+        id: 'user-1',
+        email: 'new-user@test.com',
+        username: 'new-user',
+        name: 'New User',
+        status: UserStatus.OFFLINE,
+        createdAt: '2026-09-05T00:00:00Z',
+        updatedAt: '2026-09-05T00:00:00Z',
+      })
+    );
+    const fixture = create();
+    const store = TestBed.inject(AuthStore);
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const succeeded = await store.register({
+      name: 'New User',
+      username: 'new-user',
+      email: 'new-user@test.com',
+      password: 'password123',
+    });
+
+    expect(succeeded).toBe(true);
+    expect(store.pendingVerificationEmail()).toBe('new-user@test.com');
+    expect(sessionStorage.getItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL)).toBe(
+      'new-user@test.com'
+    );
+    expect(router.navigate).toHaveBeenCalledWith([FULL_ROUTES.VERIFY_EMAIL]);
+    fixture.destroy();
+  });
+
+  it('should wait for username validation before submitting registration', fakeAsync(() => {
+    const availability = new Subject<{ available: boolean }>();
+    authService.checkUsername.mockReturnValue(availability);
+    const fixture = create();
+    const component = fixture.componentInstance;
+    component.setMode('register');
+    component.registerForm.patchValue({
+      name: 'New User',
+      username: 'new-user',
+      email: 'new@test.com',
+      password: 'password123',
+      confirmPassword: 'password123',
+    });
+    tick(500);
+    expect(component.checkingUsername()).toBe(true);
+    component.onSubmit();
+    expect(authService.register).not.toHaveBeenCalled();
+    availability.next({ available: false });
+    availability.complete();
+    expect(component.checkingUsername()).toBe(false);
+    expect(component.registerForm.invalid).toBe(true);
+    fixture.destroy();
+  }));
+
+  it('waits for MFA before authenticating and preserves Remember me', async () => {
+    authService.login.mockReturnValue(of({ mfaChallengeToken: 'pending-mfa' }));
+    authService.completeMfa.mockReturnValue(of(authResponse));
+    const fixture = create();
+    const component = fixture.componentInstance;
+    const store = TestBed.inject(AuthStore);
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    component.loginForm.patchValue({
+      email: 'user@test.com',
+      password: 'password123',
+      rememberMe: false,
+    });
+    component.onSubmit();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(store.isAuthenticated()).toBe(false);
+    expect(router.navigate).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Verificación en dos pasos');
+    component.mfaForm.controls.code.setValue('123456');
+    component.submitMfa();
+    await fixture.whenStable();
+    expect(authService.completeMfa).toHaveBeenCalledWith('pending-mfa', '123456', false);
+    expect(store.isAuthenticated()).toBe(true);
+    expect(store.mfaChallengeToken()).toBeNull();
   });
 
   it('should expose field errors only when touched', () => {

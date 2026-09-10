@@ -55,7 +55,10 @@ export const FileUtils = {
     if (dot < 0 || dot === fileName.length - 1) {
       return 'FILE';
     }
-    return fileName.slice(dot + 1).toUpperCase().slice(0, 4);
+    return fileName
+      .slice(dot + 1)
+      .toUpperCase()
+      .slice(0, 4);
   },
 
   iconFor(mimeType: string | null): string {

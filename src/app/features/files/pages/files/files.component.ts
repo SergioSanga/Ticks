@@ -81,18 +81,16 @@ export class FilesComponent implements OnInit {
     color: AvatarColor.Blurple,
   }));
 
-  readonly folders = computed(() =>
-    toFolderCards(this.store.folders(), this.store.files())
-  );
+  readonly folders = computed(() => toFolderCards(this.store.folders(), this.store.files()));
   readonly cards = computed(() => toFileCards(this.store.visibleFiles()));
   readonly tableRows = computed(() =>
     toTableRows(this.store.visibleFiles(), this.store.selectedId())
   );
   readonly totalLabel = computed(() => toTotalLabel(this.store.visibleFiles()));
 
-  ngOnInit(): void {
-    void this.workspaceStore.loadWorkspaces();
-    void this.store.load();
+  async ngOnInit(): Promise<void> {
+    await this.workspaceStore.loadWorkspaces();
+    await this.store.load();
   }
 
   openFilePicker(): void {

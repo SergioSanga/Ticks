@@ -1,52 +1,71 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { API_ENDPOINTS, FULL_ROUTES } from '../constants';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../features/auth/services/auth.service';
+import { AuthStore } from '../../features/auth/store/auth.store';
+import { FULL_ROUTES } from '../constants';
+import { isApiRequest } from './auth.interceptor';
 import { TokenRefreshService } from '../services/token-refresh.service';
-
-const UNAUTHORIZED = 401;
-
-const PUBLIC_AUTH_ENDPOINTS: readonly string[] = [
-  API_ENDPOINTS.AUTH.LOGIN,
-  API_ENDPOINTS.AUTH.REGISTER,
-  API_ENDPOINTS.AUTH.REFRESH,
-  API_ENDPOINTS.AUTH.OAUTH2_GOOGLE,
-  API_ENDPOINTS.AUTH.FORGOT_PASSWORD,
-  API_ENDPOINTS.AUTH.VERIFY_RESET_CODE,
-  API_ENDPOINTS.AUTH.RESET_PASSWORD,
-];
-
-const isPublicAuthRequest = (url: string): boolean =>
-  PUBLIC_AUTH_ENDPOINTS.some(endpoint => url.includes(endpoint));
-
-const withAccessToken = <T>(request: HttpRequest<T>, token: string): HttpRequest<T> =>
-  request.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const authService = inject(AuthService);
+  const authStore = inject(AuthStore);
   const tokenRefresh = inject(TokenRefreshService);
+  const protectedMfaRoute = /^\/auth\/mfa\/(status|enable|disable|send-code)$/.test(
+    req.url.slice(environment.apiUrl.length).split('?')[0]
+  );
 
-  const endSession = (error: unknown) => {
-    authService.clearTokens();
+  const endSession = (): void => {
+    authStore.clearSession();
     void router.navigate([FULL_ROUTES.LOGIN]);
-    return throwError(() => error);
   };
+
+  const retryWithToken = (token: string) =>
+    next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401 && authService.getAccessToken() === token) endSession();
+        return throwError(() => error);
+      })
+    );
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status !== UNAUTHORIZED) {
+      const accessToken = authService.getAccessToken();
+      if (
+        error.status !== 401 ||
+        !isApiRequest(req.url) ||
+        (req.url.startsWith(`${environment.apiUrl}/auth/`) && !protectedMfaRoute) ||
+        !req.headers.has('Authorization') ||
+        !accessToken
+      ) {
         return throwError(() => error);
       }
-      if (isPublicAuthRequest(req.url)) {
+
+      // Another request may have already renewed this session.
+      if (req.headers.get('Authorization') !== `Bearer ${accessToken}`) {
+        return retryWithToken(accessToken);
+      }
+
+      const refreshToken = authService.getRefreshToken();
+      if (!refreshToken) {
+        endSession();
         return throwError(() => error);
       }
 
       return tokenRefresh.refresh().pipe(
-        switchMap(token => next(withAccessToken(req, token))),
-        catchError(endSession)
+        catchError((refreshError: HttpErrorResponse) => {
+          if (
+            [400, 401, 403].includes(refreshError.status) &&
+            authService.getRefreshToken() === refreshToken
+          ) {
+            endSession();
+          }
+          return throwError(() => refreshError);
+        }),
+        switchMap(token => retryWithToken(token))
       );
     })
   );

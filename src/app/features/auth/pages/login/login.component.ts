@@ -7,8 +7,10 @@ import {
   AfterViewInit,
   viewChild,
   ElementRef,
+  effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonComponent } from '../../../../shared/components/button';
@@ -50,16 +52,54 @@ export class LoginComponent implements AfterViewInit {
 
   readonly isLoading = this.authStore.isLoading;
   readonly error = this.authStore.error;
+  readonly mfaChallengeToken = this.authStore.mfaChallengeToken;
+  readonly mfaResendCountdown = signal(0);
+
+  constructor() {
+    effect(
+      onCleanup => {
+        if (!this.mfaChallengeToken()) return;
+        this.mfaResendCountdown.set(60);
+        const timer = setInterval(
+          () => this.mfaResendCountdown.update(value => Math.max(0, value - 1)),
+          1000
+        );
+        onCleanup(() => clearInterval(timer));
+      },
+      { allowSignalWrites: true }
+    );
+  }
+
+  resendMfa(): void {
+    if (this.mfaResendCountdown() > 0 || this.isLoading()) return;
+    this.mfaForm.reset();
+    void this.authStore.resendMfa();
+  }
+  readonly mfaForm = this.fb.nonNullable.group({
+    code: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+  });
+
+  submitMfa(): void {
+    if (this.mfaForm.invalid || this.isLoading()) {
+      this.mfaForm.markAllAsTouched();
+      return;
+    }
+    void this.authStore.completeMfa(this.mfaForm.getRawValue().code);
+  }
+
+  cancelMfa(): void {
+    if (this.isLoading()) return;
+    this.authStore.cancelMfa();
+    this.mfaForm.reset();
+  }
 
   readonly mode = signal<AuthMode>('login');
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
+  readonly googleUnavailable = signal(false);
 
   readonly isLoginMode = computed(() => this.mode() === 'login');
   readonly isRegisterMode = computed(() => this.mode() === 'register');
-  readonly checkingUsername = computed(
-    () => this.registerForm.get(RegisterControl.Username)?.pending ?? false
-  );
 
   readonly passwordsMismatchError = PASSWORDS_MISMATCH;
 
@@ -103,6 +143,12 @@ export class LoginComponent implements AfterViewInit {
     }
   );
 
+  private readonly usernameStatus = toSignal(
+    this.registerForm.get(RegisterControl.Username)!.statusChanges,
+    { initialValue: this.registerForm.get(RegisterControl.Username)!.status }
+  );
+  readonly checkingUsername = computed(() => this.usernameStatus() === 'PENDING');
+
   get activeForm(): FormGroup {
     return this.isLoginMode() ? this.loginForm : this.registerForm;
   }
@@ -121,14 +167,14 @@ export class LoginComponent implements AfterViewInit {
   }
 
   onSubmit(): void {
-    if (this.activeForm.invalid) {
+    if (this.isLoading() || !this.activeForm.valid) {
       this.activeForm.markAllAsTouched();
       return;
     }
 
     if (this.isLoginMode()) {
-      const { email, password } = this.loginForm.value;
-      void this.authStore.login({ email, password });
+      const { email, password, rememberMe } = this.loginForm.value;
+      void this.authStore.login({ email, password }, rememberMe);
     } else {
       const { name, username, email, password } = this.registerForm.value;
       void this.authStore.register({ name, username, email, password });
@@ -136,7 +182,7 @@ export class LoginComponent implements AfterViewInit {
   }
 
   onSocialLogin(idToken: string): void {
-    void this.authStore.socialLogin(idToken);
+    void this.authStore.socialLogin(idToken, this.loginForm.value.rememberMe);
   }
 
   ngAfterViewInit(): void {
@@ -144,7 +190,11 @@ export class LoginComponent implements AfterViewInit {
     if (!container) {
       return;
     }
-    this.googleSignIn.renderButton(container, idToken => this.onSocialLogin(idToken));
+    this.googleSignIn.renderButton(
+      container,
+      idToken => this.onSocialLogin(idToken),
+      () => this.googleUnavailable.set(true)
+    );
   }
 
   hasError(form: FormGroup, field: string, error: string): boolean {
