@@ -23,7 +23,7 @@
 }
 
 .syn-header--channel {
-  background: var(--syn-panel-muted);
+  background: var(--syn-header-bg, var(--syn-panel-muted));
 }
 
 .syn-header--channel .syn-header__row,

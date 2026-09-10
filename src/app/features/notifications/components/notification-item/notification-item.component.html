@@ -9,10 +9,8 @@
   <app-avatar [initials]="item().user.initials" [color]="item().user.color" [size]="40" />
   <div class="notifications__item-content">
     <div class="notifications__item-header">
-      @if (item().type === NotificationType.Mention) {
-        <span class="notifications__item-name">{{ item().user.name }}</span>
-        <span class="notifications__item-type">{{ typeLabel() }}</span>
-      }
+      <span class="notifications__item-name">{{ item().user.name }}</span>
+      <span class="notifications__item-type">{{ typeLabel() }}</span>
     </div>
     <div class="notifications__item-body">
       <span class="notifications__item-title">{{ item().title }}</span>

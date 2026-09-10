@@ -1,20 +1,45 @@
 <div class="channel-sidebar__header">
-  <span class="channel-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
-  <span class="channel-sidebar__select-wrap">
-    <select
-      class="channel-sidebar__select"
-      aria-label="Cambiar workspace"
-      [value]="selectedWorkspaceId() ?? ''"
-      (change)="onWorkspaceSelect($event)"
-    >
-      @for (ws of workspaces(); track ws.id) {
-        <option [value]="ws.id" [selected]="ws.id === selectedWorkspaceId()">#{{ ws.name }}</option>
+  <button
+    type="button"
+    class="channel-sidebar__trigger"
+    [class.channel-sidebar__trigger--open]="dropdownOpen()"
+    (click)="toggleDropdown()"
+    (keydown)="onTriggerKeydown($event)"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="dropdownOpen()"
+    [attr.aria-activedescendant]="
+      dropdownOpen() && activeIndex() >= 0 ? 'ch-filter-option-' + activeIndex() : null
+    "
+  >
+    <span class="channel-sidebar__workspace-icon">{{ workspaceInitial() }}</span>
+    <span class="channel-sidebar__name">{{ currentWorkspaceName() }}</span>
+    <i
+      class="syn-icon-chevron-down channel-sidebar__chevron"
+      [class.channel-sidebar__chevron--open]="dropdownOpen()"
+      aria-hidden="true"
+    ></i>
+  </button>
+  @if (dropdownOpen()) {
+    <div class="channel-sidebar__dropdown" role="listbox" aria-label="Cambiar workspace">
+      @for (ws of workspaces(); track ws.id; let i = $index) {
+        <button
+          type="button"
+          [id]="'ch-filter-option-' + i"
+          class="channel-sidebar__option"
+          [class.channel-sidebar__option--active]="
+            ws.id === selectedWorkspaceId() || i === activeIndex()
+          "
+          role="option"
+          [attr.aria-selected]="ws.id === selectedWorkspaceId()"
+          tabindex="-1"
+          (click)="onWorkspaceOptionClick(ws)"
+        >
+          <span class="channel-sidebar__option-icon">{{ ws.name.charAt(0).toUpperCase() }}</span>
+          <span class="channel-sidebar__option-name">{{ ws.name }}</span>
+        </button>
       }
-      @if (workspaces().length === 0) {
-        <option value="" disabled>{{ workspaceName() || 'Sin workspaces' }}</option>
-      }
-    </select>
-  </span>
+    </div>
+  }
 </div>
 
 <div class="channel-sidebar__search">

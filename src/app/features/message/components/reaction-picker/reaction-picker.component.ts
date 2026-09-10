@@ -47,7 +47,8 @@ export class ReactionPickerComponent {
     this.#query.set(value);
   }
 
-  pick(emoji: string): void {
+  pick(emoji: string, event: Event): void {
+    event.stopPropagation();
     this.picked.emit(emoji);
     this.closed.emit();
   }

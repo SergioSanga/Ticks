@@ -94,6 +94,31 @@
 
       @if ((!isOwnThreadOpen() && !inThread()) || self()) {
         <menu class="message__actions" aria-label="Acciones del mensaje">
+          <li>
+            <button
+              type="button"
+              class="message__action"
+              aria-label="Añadir reacción"
+              title="Añadir reacción"
+              [attr.aria-expanded]="showPicker()"
+              (click)="togglePicker(); $event.stopPropagation()"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" />
+                <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+          </li>
           @if (!isOwnThreadOpen() && !inThread()) {
             <li>
               <button
@@ -147,6 +172,22 @@
           </li>
         </menu>
       }
+      @if (showPicker()) {
+        <section
+          class="message__picker"
+          role="dialog"
+          aria-label="Selector de reacciones"
+          (click)="$event.stopPropagation()"
+          (keydown.escape)="showPicker.set(false)"
+          tabindex="-1"
+        >
+          <app-reaction-picker
+            [sections]="reactionSections"
+            (picked)="onPick($event)"
+            (closed)="showPicker.set(false)"
+          />
+        </section>
+      }
     }
   </section>
 
@@ -171,46 +212,13 @@
             [class.syn-tag--active]="reaction.reacted"
             [attr.aria-pressed]="reaction.reacted"
             [attr.aria-label]="'Reaccionar con ' + reaction.emoji + ' ' + reaction.count"
-            (click)="onToggleReaction(reaction.emoji); $event.stopPropagation()"
+            (click)="onToggleReaction(reaction.emoji, $event)"
           >
             <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
             <span class="message__reaction-count">{{ reaction.count }}</span>
           </button>
         </li>
       }
-      <li>
-        <button
-          type="button"
-          class="syn-tag message__reaction message__reaction--add"
-          aria-label="Añadir reacción"
-          [attr.aria-expanded]="showPicker()"
-          (click)="togglePicker(); $event.stopPropagation()"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-          </svg>
-        </button>
-      </li>
     </ol>
-    @if (showPicker()) {
-      <section class="message__picker" role="dialog" aria-label="Selector de reacciones">
-        <app-reaction-picker
-          [sections]="reactionSections"
-          (picked)="onPick($event)"
-          (closed)="showPicker.set(false)"
-        />
-      </section>
-    }
   </section>
 </div>

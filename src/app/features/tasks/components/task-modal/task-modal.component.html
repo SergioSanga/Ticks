@@ -1,5 +1,10 @@
 @if (open()) {
-  <div class="task-modal" role="presentation" (click)="closed.emit()">
+  <div
+    class="task-modal"
+    role="presentation"
+    (click)="closed.emit()"
+    (keyup.escape)="closed.emit()"
+  >
     <section
       class="task-modal__dialog"
       role="dialog"
@@ -107,24 +112,20 @@
               (input)="dueDateValue.set($any($event.target).value)"
             />
           </label>
-          @if (isFromMessage()) {
-            <label class="task-modal__field">
-              <span class="task-modal__label">Canal</span>
-              <input
-                class="task-modal__input task-modal__input--readonly"
-                readonly
-                [value]="
-                  initialChannelName()
-                    ? '# ' + initialChannelName()
-                    : '# ' + channelValue().slice(0, 8)
-                "
-              />
-            </label>
-          } @else {
-            <label class="task-modal__field">
-              <span class="task-modal__label">Canal</span>
+          <label class="task-modal__field" for="channel-select">
+            <span class="task-modal__label">Canal</span>
+            @if (isFromMessage()) {
+              <div class="task-modal__input task-modal__input--readonly">
+                @if (initialChannelName(); as name) {
+                  # {{ name }}
+                } @else {
+                  # {{ channelValue().slice(0, 8) }}
+                }
+              </div>
+            } @else {
               <span class="task-modal__select-wrap">
                 <select
+                  id="channel-select"
                   class="task-modal__select"
                   [value]="channelValue()"
                   (change)="channelValue.set($any($event.target).value)"
@@ -138,11 +139,11 @@
                   }
                 </select>
               </span>
-            </label>
-          }
+            }
+          </label>
         </div>
 
-        <div class="task-modal__field">
+        <label class="task-modal__field">
           <span class="task-modal__label">Responsables</span>
           <div class="task-modal__assignees">
             @for (a of selectedAssignees(); track a.id) {
@@ -183,7 +184,7 @@
               }
             </div>
           }
-        </div>
+        </label>
       </div>
 
       <footer class="task-modal__footer">

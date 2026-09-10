@@ -20,12 +20,18 @@
 <app-channel-sidebar
   [workspace]="workspace()"
   [sections]="sections()"
-  [directMessages]="store.directMessages()"
+  [directMessages]="filteredDirectMessages()"
   [activeChannelId]="store.activeChannelId()"
+  [searchQuery]="channelSidebarSearchQuery()"
+  [workspaces]="workspaceStore.workspaces()"
+  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
   [class.sidebar--open]="showSidebar()"
   (selectChannel)="onSelectChannel($event)"
   (selectDirectMessage)="onSelectDirectMessage($event)"
+  (addChannel)="onAddChannel()"
   (addDirectMessage)="onNewDirectMessage()"
+  (searchChanged)="onChannelSidebarSearchChanged($event)"
+  (workspaceSelected)="onWorkspaceSelected($event)"
 />
 
 @if (showSidebar()) {
@@ -39,6 +45,7 @@
 }
 
 <main class="chat">
+  <app-user-header />
   <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />
   <section class="chat__body">
     <section class="chat__main">
@@ -255,6 +262,50 @@
   (pinToggled)="onPinToggled($event)"
   (blockToggled)="onBlockToggled($event)"
 />
+
+<app-modal
+  [open]="createModal().open"
+  title="Crear canal"
+  (closed)="closeCreateModal()"
+  (confirmed)="confirmCreateChannel()"
+>
+  <label class="chat__field">
+    <span class="chat__field-label">Nombre del canal</span>
+    <input
+      class="chat__field-input"
+      type="text"
+      placeholder="ej: mi-equipo"
+      [value]="createModal().name"
+      (input)="onCreateNameInput($event)"
+    />
+  </label>
+  <label class="chat__field">
+    <span class="chat__field-label">Descripción (opcional)</span>
+    <input
+      class="chat__field-input"
+      type="text"
+      placeholder="Descripción breve del canal"
+      [value]="createModal().description"
+      (input)="onCreateDescriptionInput($event)"
+    />
+  </label>
+  <label class="chat__checkbox">
+    <input type="checkbox" [checked]="createModal().isPrivate" (change)="onCreatePrivateToggle()" />
+    <span>Canal privado</span>
+  </label>
+  @if (createModal().error; as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeCreateModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="createModal().name.trim().length < 2 || createModal().loading"
+      (click)="confirmCreateChannel()"
+    >
+      Crear
+    </app-button>
+  </div>
+</app-modal>
 
 <app-toast [visible]="toastVisible()" [message]="toastMessage()" />
 

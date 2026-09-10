@@ -1,4 +1,10 @@
 @if (open()) {
+  <div
+    class="task-detail__backdrop"
+    tabindex="-1"
+    (click)="closed.emit()"
+    (keyup.escape)="closed.emit()"
+  ></div>
   <button
     type="button"
     class="task-detail__backdrop"

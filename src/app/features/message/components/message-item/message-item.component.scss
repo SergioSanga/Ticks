@@ -202,21 +202,14 @@
 
   &__picker {
     position: absolute;
-    top: -0.875rem;
-    right: 0.75rem;
+    top: 100%;
+    left: 0.75rem;
     z-index: 2;
   }
 
   &__reaction {
     cursor: pointer;
     touch-action: manipulation;
-
-    &--add {
-      color: var(--syn-graphite-tertiary);
-      min-width: 2.75rem;
-      min-height: 2.75rem;
-      justify-content: center;
-    }
   }
 
   &__reaction-add {
@@ -306,8 +299,8 @@
 }
 
 :host(.message--self) .message__picker {
-  right: auto;
-  left: 0.75rem;
+  left: auto;
+  right: 0.75rem;
 }
 
 :host(.message--self) .message__reactions-list {

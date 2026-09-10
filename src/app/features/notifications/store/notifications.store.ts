@@ -119,25 +119,29 @@ export const NotificationsStore = signalStore(
       );
 
       const now = new Date();
-      const yesterday = new Date(now);
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const yesterday = new Date(startOfToday);
       yesterday.setDate(yesterday.getDate() - 1);
-      const weekStart = new Date(now);
+      const weekStart = new Date(startOfToday);
       weekStart.setDate(weekStart.getDate() - weekStart.getDay());
 
       const groups: Record<NotificationGroup, Notification[]> = {
         [NotificationGroup.Today]: [],
         [NotificationGroup.Yesterday]: [],
         [NotificationGroup.ThisWeek]: [],
+        [NotificationGroup.Older]: [],
       };
 
       for (const item of filtered) {
         const date = new Date(item.createdAt);
-        if (date >= now) {
+        if (date >= startOfToday) {
           groups[NotificationGroup.Today].push(item);
         } else if (date >= yesterday) {
           groups[NotificationGroup.Yesterday].push(item);
         } else if (date >= weekStart) {
           groups[NotificationGroup.ThisWeek].push(item);
+        } else {
+          groups[NotificationGroup.Older].push(item);
         }
       }
 
@@ -156,6 +160,11 @@ export const NotificationsStore = signalStore(
           label: GROUP_LABELS.ThisWeek,
           id: NotificationGroup.ThisWeek,
           items: groups[NotificationGroup.ThisWeek],
+        },
+        {
+          label: GROUP_LABELS.Older,
+          id: NotificationGroup.Older,
+          items: groups[NotificationGroup.Older],
         },
       ].filter(g => g.items.length > 0);
     }),
