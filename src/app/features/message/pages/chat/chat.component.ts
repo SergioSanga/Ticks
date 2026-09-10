@@ -32,6 +32,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 import { TaskModalComponent } from '../../../tasks/components/task-modal/task-modal.component';
 import { TaskDetailAsideComponent } from '../../../tasks/components/task-detail-aside/task-detail-aside.component';
+import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { TasksStore } from '../../../tasks/store/tasks.store';
 import type { CreateTaskDto, UpdateTaskDto } from '../../../tasks/services/tasks.service';
 import type { Task } from '../../../tasks/models/task.model';
@@ -73,6 +74,7 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
     ToastComponent,
     TaskModalComponent,
     TaskDetailAsideComponent,
+    UserHeaderComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',

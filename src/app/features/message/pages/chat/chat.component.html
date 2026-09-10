@@ -39,6 +39,7 @@
 }
 
 <main class="chat">
+  <app-user-header />
   <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />
   <section class="chat__body">
     <section class="chat__main">
