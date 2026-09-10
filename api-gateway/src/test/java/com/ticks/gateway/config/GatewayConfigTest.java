@@ -30,6 +30,32 @@ class GatewayConfigTest {
     }
 
     @Test
+    void allowsWorkspaceHeaderForAuthenticatedBrowserRequests() {
+        webClient.options().uri("/api/v1/channels")
+                .header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type,x-workspace-id")
+                .exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void rejectsUnconfiguredOrigins() {
+        webClient.options().uri("/api/v1/auth/register")
+                .header(HttpHeaders.ORIGIN, "https://untrusted.example")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
+    void rejectsBrowserSuppliedIdentityHeader() {
+        webClient.options().uri("/api/v1/channels")
+                .header(HttpHeaders.ORIGIN, FRONTEND_ORIGIN)
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
+                .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-user-id")
+                .exchange().expectStatus().isForbidden();
+    }
+
+    @Test
     void allowsRegistrationPreflightFromConfiguredFrontend() {
         webClient.options()
                 .uri("/api/v1/auth/register")

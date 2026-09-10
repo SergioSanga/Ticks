@@ -42,8 +42,10 @@ public class S3Config {
                 .region(Region.of(props.region()))
                 .credentialsProvider(credentials);
 
-        if (props.endpoint() != null && !props.endpoint().isBlank()) {
-            builder.endpointOverride(URI.create(props.endpoint()))
+        String endpoint = props.publicEndpoint() == null || props.publicEndpoint().isBlank()
+                ? props.endpoint() : props.publicEndpoint();
+        if (endpoint != null && !endpoint.isBlank()) {
+            builder.endpointOverride(URI.create(endpoint))
                    .serviceConfiguration(S3Configuration.builder()
                            .pathStyleAccessEnabled(true)
                            .build());

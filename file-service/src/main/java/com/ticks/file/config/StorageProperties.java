@@ -9,5 +9,6 @@ public record StorageProperties(
         String region,
         String accessKey,
         String secretKey,
-        long presignedUrlExpirationMinutes
+        long presignedUrlExpirationMinutes,
+        String publicEndpoint
 ) {}
