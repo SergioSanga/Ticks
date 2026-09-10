@@ -3,9 +3,33 @@
   display: block;
   width: 100%;
   max-width: 560px;
+  box-sizing: border-box;
+  padding: var(--syn-space-3);
+  background: var(--syn-canvas);
+  border: 1px solid var(--syn-border);
+  border-radius: 8px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
 }
 
 .message-search {
+  &__heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--syn-space-2);
+
+    h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+    button {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+    }
+  }
   &__form {
     display: flex;
     flex-direction: column;
@@ -16,6 +40,45 @@
     display: flex;
     align-items: center;
     gap: var(--syn-space-2);
+    flex-wrap: wrap;
+  }
+
+  &__filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--syn-space-2);
+    align-items: end;
+
+    > button {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: var(--syn-space-1);
+      min-width: 0;
+      font-size: 0.875rem;
+    }
+    input,
+    select {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      min-height: 40px;
+      padding: var(--syn-space-2);
+      color: var(--syn-graphite);
+      background: var(--syn-panel-inset, var(--syn-panel-muted));
+      border: 1px solid var(--syn-border);
+      border-radius: 4px;
+      font: inherit;
+    }
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--syn-pulse);
+      outline-offset: 2px;
+    }
   }
 
   &__input-wrapper {
@@ -28,6 +91,15 @@
     border-radius: var(--message-search-radius);
     padding-inline: var(--syn-space-2);
     padding-block: var(--syn-space-1);
+
+    &:focus-within {
+      border-color: var(--syn-pulse);
+      outline: 2px solid var(--syn-focus);
+    }
+  }
+
+  &__channel-filter {
+    grid-column: 1 / -1;
   }
 
   &__icon {
@@ -38,6 +110,7 @@
   }
 
   &__input {
+    min-width: 0;
     all: unset;
     flex: 1;
     font: inherit;
@@ -98,6 +171,8 @@
   }
 
   &__result-head {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: var(--syn-space-2);

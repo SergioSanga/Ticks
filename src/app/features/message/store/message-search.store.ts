@@ -31,6 +31,9 @@ const toSearchErrorMessage = (error: unknown): string => {
 };
 
 export interface MessageSearchState {
+  readonly channel: string;
+  readonly from: string;
+  readonly to: string;
   readonly query: string;
   readonly author: MessageAuthorFilter;
   readonly results: MessageSearchResult[];
@@ -41,6 +44,9 @@ export interface MessageSearchState {
 }
 
 const initialMessageSearchState: MessageSearchState = {
+  channel: '',
+  from: '',
+  to: '',
   query: '',
   author: 'all',
   results: [],
@@ -70,18 +76,30 @@ export const MessageSearchStore = signalStore(
     (
       store,
       searchService = inject(MessageSearchService),
-      workspaceStore = inject(WorkspaceStore),
-      messageStore = inject(MessageStore)
+      workspaceStore = inject(WorkspaceStore)
     ) => {
       const workspaceId = (): string => workspaceStore.selectedWorkspace()?.id ?? '';
 
-      const conversationId = (): string | null => messageStore.activeChannelId() ?? null;
+      let requestId = 0;
 
       const runSearch = async (page: number): Promise<boolean> => {
+        const currentRequest = ++requestId;
         const wsId = workspaceId();
-        const convId = conversationId();
-        if (!wsId || !convId) {
-          patchState(store, { error: 'No hay workspace ni conversación activa' });
+        if (!wsId) {
+          patchState(store, { error: 'No hay workspace activo', isLoading: false });
+          return false;
+        }
+        const dates = [store.from(), store.to()].filter(Boolean);
+        if (
+          dates.some(
+            date =>
+              !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+              Number.isNaN(Date.parse(date)) ||
+              new Date(date).toISOString().slice(0, 10) !== date
+          ) ||
+          (store.from() && store.to() && store.from() > store.to())
+        ) {
+          patchState(store, { error: 'Selecciona un rango de fechas válido', isLoading: false });
           return false;
         }
         const trimmed = store.query().trim();
@@ -109,13 +127,17 @@ export const MessageSearchStore = signalStore(
         const params: SearchParams = {
           query: store.query(),
           author: store.author(),
+          channel: store.channel(),
+          from: store.from(),
+          to: store.to(),
           page,
           size: DEFAULT_SEARCH_SIZE,
         };
 
         patchState(store, { isLoading: true, error: null });
         try {
-          const response = await firstValueFrom(searchService.search(wsId, convId, params));
+          const response = await firstValueFrom(searchService.search(wsId, params));
+          if (currentRequest !== requestId) return false;
           const content: MessageSearchResult[] = Array.isArray(response)
             ? (response as unknown as MessageSearchResult[])
             : response.content;
@@ -138,13 +160,35 @@ export const MessageSearchStore = signalStore(
           });
           return true;
         } catch (error) {
+          if (currentRequest !== requestId) return false;
           patchState(store, { isLoading: false, error: toSearchErrorMessage(error) });
           return false;
         }
       };
 
       return {
+        applyFilters(
+          filters: Pick<MessageSearchState, 'query' | 'author' | 'channel' | 'from' | 'to'>
+        ): void {
+          if (
+            store.query() === filters.query &&
+            store.author() === filters.author &&
+            store.channel() === filters.channel &&
+            store.from() === filters.from &&
+            store.to() === filters.to
+          )
+            return;
+          patchState(store, {
+            ...filters,
+            results: [],
+            totalElements: 0,
+            hasNext: false,
+            error: null,
+          });
+          void runSearch(0);
+        },
         setQuery(query: string): void {
+          ++requestId;
           patchState(store, { query, results: [], totalElements: 0, hasNext: false, error: null });
           const trimmed = query.trim();
           if (trimmed.length === 0) {
@@ -196,6 +240,7 @@ export const MessageSearchStore = signalStore(
         },
 
         clear(): void {
+          ++requestId;
           patchState(store, initialMessageSearchState);
         },
 

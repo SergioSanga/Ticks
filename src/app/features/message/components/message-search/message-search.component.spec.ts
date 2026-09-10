@@ -5,6 +5,7 @@ import { MessageSearchStore } from '../../store/message-search.store';
 import { MessageAuthorFilter, MessageSearchResult } from '../../models/message-search.model';
 import { AvatarColor } from '../../../workspace/models/chat-view.model';
 import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
 
 describe('MessageSearchComponent', () => {
   let fixture: ComponentFixture<MessageSearchComponent>;
@@ -12,7 +13,7 @@ describe('MessageSearchComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MessageSearchComponent],
-      providers: [provideHttpClient()],
+      providers: [provideHttpClient(), provideRouter([])],
     }).compileComponents();
 
     TestBed.inject(MessageSearchStore).clear();
@@ -22,6 +23,47 @@ describe('MessageSearchComponent', () => {
 
   it('should create', () => {
     expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('restores filters from the URL when the component is recreated', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigate([], {
+      queryParams: {
+        q: 'hello',
+        channel: 'channel-123',
+        from: '2026-09-01',
+        to: '2026-09-10',
+        author: 'me',
+      },
+    });
+    fixture.destroy();
+    fixture = TestBed.createComponent(MessageSearchComponent);
+    fixture.detectChanges();
+    const store = TestBed.inject(MessageSearchStore);
+    expect(store.query()).toBe('hello');
+    expect(store.channel()).toBe('channel-123');
+    expect(store.from()).toBe('2026-09-01');
+    expect(store.to()).toBe('2026-09-10');
+    expect(store.author()).toBe('me');
+  });
+
+  it('writes filters to the URL and clears them without dropping navigation parameters', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigate([], { queryParams: { channelId: 'current' } });
+    fixture.detectChanges();
+    fixture.debugElement
+      .query(By.css('input[name="from"]'))
+      .triggerEventHandler('ngModelChange', '2026-09-01');
+    await fixture.whenStable();
+    expect(router.parseUrl(router.url).queryParams).toMatchObject({
+      channelId: 'current',
+      from: '2026-09-01',
+    });
+    fixture.debugElement
+      .query(By.css('.message-search__filters button'))
+      .triggerEventHandler('click', null);
+    await fixture.whenStable();
+    expect(router.parseUrl(router.url).queryParams).toEqual({ channelId: 'current' });
   });
 
   it('should render "Todos" and "Mis mensajes" toggle options', () => {
