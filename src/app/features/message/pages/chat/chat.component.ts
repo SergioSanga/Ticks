@@ -234,10 +234,18 @@ export class ChatComponent implements OnInit, OnDestroy {
     });
   }
 
+  private searchNavigationKey: string | null = null;
+
   private async handleQueryParams(params: ParamMap): Promise<void> {
+    if (['q', 'channel', 'from', 'to', 'author'].some(key => params.has(key))) {
+      this.showSearch.set(true);
+    }
     const channelId = params.get('channelId');
     const conversationId = params.get('conversationId');
     const messageId = params.get('messageId');
+    const navigationKey = JSON.stringify([channelId, conversationId, messageId]);
+    if (this.searchNavigationKey === navigationKey) return;
+    this.searchNavigationKey = navigationKey;
 
     if (conversationId) {
       await this.store.selectDirectMessage(conversationId);
@@ -681,14 +689,22 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected onCloseSearch(): void {
     this.showSearch.set(false);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: null, channel: null, from: null, to: null, author: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
-  protected onResultClicked(messageId: string, conversationId: string): void {
-    this.showSearch.set(false);
+  protected async onResultClicked(messageId: string, conversationId: string): Promise<void> {
+    this.onCloseSearch();
     if (conversationId !== this.store.activeChannelId()) {
       const channel = this.store.channels().find(c => c.id === conversationId);
       if (channel) {
-        void this.store.selectChannel(channel);
+        await this.store.selectChannel(channel);
+      } else {
+        await this.store.selectDirectMessage(conversationId);
       }
     }
     void this.scrollToMessage(messageId);

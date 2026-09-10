@@ -37,6 +37,7 @@ export const API_ENDPOINTS = {
     VISIBILITY: '/channels',
   },
   CONVERSATIONS: {
+    WORKSPACE_SEARCH: '/messages/search',
     MESSAGES: '/conversations',
     DIRECT: '/conversations/direct',
     DIRECT_TARGET: '/conversations/direct/{targetUserId}',
