@@ -99,7 +99,12 @@ export class MessageItemComponent {
     this.showPicker.update(v => !v);
   }
 
-  protected onToggleReaction(emoji: string): void {
+  protected onToggleReaction(emoji: string, event: Event): void {
+    event.stopPropagation();
+    this.toggleReaction(emoji);
+  }
+
+  private toggleReaction(emoji: string): void {
     this.reactionToggled.emit({ messageId: this.message().id, emoji });
     if (this.messageStore) {
       void this.messageStore.toggleReaction(this.message().id, emoji);
@@ -108,6 +113,6 @@ export class MessageItemComponent {
 
   protected onPick(emoji: string): void {
     this.showPicker.set(false);
-    this.onToggleReaction(emoji);
+    this.toggleReaction(emoji);
   }
 }

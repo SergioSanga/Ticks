@@ -212,7 +212,7 @@
             [class.syn-tag--active]="reaction.reacted"
             [attr.aria-pressed]="reaction.reacted"
             [attr.aria-label]="'Reaccionar con ' + reaction.emoji + ' ' + reaction.count"
-            (click)="onToggleReaction(reaction.emoji); $event.stopPropagation()"
+            (click)="onToggleReaction(reaction.emoji, $event)"
           >
             <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
             <span class="message__reaction-count">{{ reaction.count }}</span>
