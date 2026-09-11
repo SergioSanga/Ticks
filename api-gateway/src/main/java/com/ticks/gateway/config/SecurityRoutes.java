@@ -31,4 +31,10 @@ public final class SecurityRoutes {
     public static boolean isWebSocketHandshake(ServerHttpRequest request) {
         return PATH_MATCHER.match(ApiRoutes.WEBSOCKET_HANDSHAKE, request.getURI().getPath());
     }
+
+    public static boolean isNotificationWebSocketHandshake(ServerHttpRequest request) {
+        return PATH_MATCHER.match(
+                ApiRoutes.NOTIFICATION_WEBSOCKET_HANDSHAKE,
+                request.getURI().getPath());
+    }
 }

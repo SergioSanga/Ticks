@@ -13,4 +13,5 @@ public final class ApiRoutes {
     public static final String PUBLIC_ACTUATOR_INFO = "/actuator/info";
 
     public static final String WEBSOCKET_HANDSHAKE = "/ws/**";
+    public static final String NOTIFICATION_WEBSOCKET_HANDSHAKE = "/ws/notifications/**";
 }

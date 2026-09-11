@@ -47,4 +47,21 @@ class JwtAuthenticationFilterTest {
             return Mono.empty();
         }).block();
     }
+
+    @Test
+    void validatesNotificationWebSocketQueryTokenAndInjectsIdentity() {
+        when(provider.validateToken("access")).thenReturn(true);
+        when(provider.getUserIdFromToken("access")).thenReturn("verified-user");
+        var exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/ws/notifications?token=access")
+                        .header("Authorization", "Bearer ignored")
+                        .header("X-User-Id", "spoofed"));
+
+        filter.filter(exchange, forwarded -> {
+            assertEquals(
+                    java.util.List.of("verified-user"),
+                    forwarded.getRequest().getHeaders().get("X-User-Id"));
+            return Mono.empty();
+        }).block();
+    }
 }
