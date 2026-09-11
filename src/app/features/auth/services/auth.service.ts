@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { finalize, Observable, shareReplay, tap, throwError, timeout } from 'rxjs';
+import { BehaviorSubject, finalize, Observable, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants';
 import {
@@ -39,7 +39,10 @@ import {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
+  private readonly accessTokenSubject = new BehaviorSubject<string | null>(getAccessToken());
   private refreshRequest: Observable<AuthResponse> | undefined;
+
+  readonly accessTokenChanges = this.accessTokenSubject.asObservable();
 
   login(request: LoginRequest, rememberMe = true): Observable<LoginResponse> {
     return this.http
@@ -178,10 +181,12 @@ export class AuthService {
 
   private storeTokens(response: AuthResponse, rememberMe = isPersistentSession()): void {
     storeAuthTokens(response.accessToken, response.refreshToken, rememberMe);
+    this.accessTokenSubject.next(response.accessToken);
   }
 
   clearTokens(): void {
     this.refreshRequest = undefined;
     clearAuthStorage();
+    this.accessTokenSubject.next(null);
   }
 }

@@ -3,11 +3,13 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { firstValueFrom } from 'rxjs';
 import {
   GROUP_LABELS,
+  BackendNotificationDto,
   Notification,
   NotificationCounts,
   NotificationFilter,
   NotificationGroup,
   NotificationType,
+  mapBackendNotification,
 } from '../models/notification.model';
 import { NotificationsService } from '../services/notifications.service';
 import { ChannelsService } from '../../channels/services/channels.service';
@@ -78,7 +80,19 @@ const initialNotificationsState: NotificationsState = {
   hasMore: false,
 };
 
-const countUnread = (items: readonly Notification[]): number => items.filter(n => !n.read).length;
+const newestFirst = (a: Notification, b: Notification): number =>
+  new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+
+const mergeById = (
+  preferred: readonly Notification[],
+  fallback: readonly Notification[]
+): readonly Notification[] => {
+  const merged = new Map<string, Notification>();
+  [...preferred, ...fallback].forEach(notification => {
+    if (!merged.has(notification.id)) merged.set(notification.id, notification);
+  });
+  return [...merged.values()].sort(newestFirst);
+};
 
 const resolveActors = async (
   items: readonly Notification[],
@@ -196,104 +210,156 @@ export const NotificationsStore = signalStore(
       notificationsService = inject(NotificationsService),
       channelsService = inject(ChannelsService),
       workspaceStore = inject(WorkspaceStore)
-    ) => ({
-      async loadNotifications(): Promise<void> {
-        if (!workspaceStore.selectedWorkspace()) {
-          await workspaceStore.loadWorkspaces();
-        }
-        patchState(store, { isLoading: true, error: null });
-        try {
-          const result = await firstValueFrom(notificationsService.getNotifications(0));
-          const enriched = await resolveActors(result.items, channelsService, workspaceStore);
+    ) => {
+      let isLoadingFirstPage = false;
+      let isLoadingUnreadCount = false;
+      let sessionGeneration = 0;
+
+      return {
+        async loadNotifications(): Promise<void> {
+          if (isLoadingFirstPage) return;
+          isLoadingFirstPage = true;
+          const requestGeneration = sessionGeneration;
+          const itemsAtStart = store.items();
+          const idsAtStart = new Set(itemsAtStart.map(item => item.id));
+          patchState(store, { isLoading: true, error: null });
+          try {
+            if (!workspaceStore.selectedWorkspace()) {
+              await workspaceStore.loadWorkspaces();
+            }
+            const result = await firstValueFrom(notificationsService.getNotifications(0));
+            const enriched = await resolveActors(result.items, channelsService, workspaceStore);
+            if (requestGeneration !== sessionGeneration) return;
+            const concurrent = store.items().filter(item => !idsAtStart.has(item.id));
+            patchState(store, {
+              items: mergeById(concurrent, mergeById(enriched, itemsAtStart)),
+              isLoading: false,
+              currentPage: result.page.number,
+              totalPages: result.page.totalPages,
+              totalElements: Math.max(
+                store.totalElements(),
+                result.page.totalElements +
+                  concurrent.filter(item => !enriched.some(loaded => loaded.id === item.id)).length
+              ),
+              hasMore: !result.page.last,
+            });
+          } catch (error) {
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, { error: toErrorMessage(error), isLoading: false });
+          } finally {
+            if (requestGeneration === sessionGeneration) isLoadingFirstPage = false;
+          }
+        },
+
+        async loadNextPage(): Promise<void> {
+          if (store.isLoadingMore() || !store.hasMore()) {
+            return;
+          }
+          patchState(store, { isLoadingMore: true, error: null });
+          const requestGeneration = sessionGeneration;
+          try {
+            const nextPage = store.currentPage() + 1;
+            const result = await firstValueFrom(notificationsService.getNotifications(nextPage));
+            const enriched = await resolveActors(result.items, channelsService, workspaceStore);
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, {
+              items: mergeById(store.items(), enriched),
+              isLoadingMore: false,
+              currentPage: result.page.number,
+              totalPages: result.page.totalPages,
+              totalElements: Math.max(store.totalElements(), result.page.totalElements),
+              hasMore: !result.page.last,
+            });
+          } catch (error) {
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, { error: toErrorMessage(error), isLoadingMore: false });
+          }
+        },
+
+        async loadUnreadCount(force = false): Promise<void> {
+          if (isLoadingUnreadCount || (!force && store.unreadCount() !== null)) {
+            return;
+          }
+          isLoadingUnreadCount = true;
+          const requestGeneration = sessionGeneration;
+          try {
+            const count = await firstValueFrom(notificationsService.getUnreadCount());
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, { unreadCount: count });
+          } catch {
+            return;
+          } finally {
+            if (requestGeneration === sessionGeneration) isLoadingUnreadCount = false;
+          }
+        },
+
+        receiveNotification(dto: BackendNotificationDto): void {
+          const notification = mapBackendNotification(dto);
+          if (store.items().some(item => item.id === notification.id)) return;
           patchState(store, {
-            items: enriched,
-            unreadCount: countUnread(enriched),
-            isLoading: false,
-            currentPage: result.page.number,
-            totalPages: result.page.totalPages,
-            totalElements: result.page.totalElements,
-            hasMore: !result.page.last,
+            items: mergeById([notification], store.items()),
+            unreadCount: notification.read ? store.unreadCount() : (store.unreadCount() ?? 0) + 1,
+            totalElements: store.totalElements() + 1,
           });
-        } catch (error) {
-          patchState(store, { error: toErrorMessage(error), isLoading: false });
-        }
-      },
+        },
 
-      async loadNextPage(): Promise<void> {
-        if (store.isLoadingMore() || !store.hasMore()) {
-          return;
-        }
-        patchState(store, { isLoadingMore: true, error: null });
-        try {
-          const nextPage = store.currentPage() + 1;
-          const result = await firstValueFrom(notificationsService.getNotifications(nextPage));
-          const enriched = await resolveActors(result.items, channelsService, workspaceStore);
+        reset(): void {
+          sessionGeneration++;
+          isLoadingFirstPage = false;
+          isLoadingUnreadCount = false;
+          patchState(store, initialNotificationsState);
+        },
+
+        setFilter(filter: NotificationFilter): void {
+          patchState(store, { activeFilter: filter });
+        },
+
+        setSearchQuery(query: string): void {
+          patchState(store, { searchQuery: query });
+        },
+
+        async markAsRead(id: string): Promise<void> {
+          const previous = store.items();
+          const notification = previous.find(item => item.id === id);
+          if (!notification || notification.read) return;
+          const requestGeneration = sessionGeneration;
+          const previousUnreadCount = store.unreadCount();
           patchState(store, {
-            items: [...store.items(), ...enriched],
-            isLoadingMore: false,
-            currentPage: result.page.number,
-            totalPages: result.page.totalPages,
-            totalElements: result.page.totalElements,
-            hasMore: !result.page.last,
+            items: previous.map(n => (n.id === id ? { ...n, read: true } : n)),
+            unreadCount: previousUnreadCount === null ? null : Math.max(0, previousUnreadCount - 1),
           });
-        } catch (error) {
-          patchState(store, { error: toErrorMessage(error), isLoadingMore: false });
-        }
-      },
+          try {
+            await firstValueFrom(notificationsService.markAsRead(id));
+          } catch (error) {
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, {
+              items: previous,
+              unreadCount: previousUnreadCount,
+              error: toErrorMessage(error),
+            });
+          }
+        },
 
-      async loadUnreadCount(force = false): Promise<void> {
-        if (!force && store.unreadCount() !== null) {
-          return;
-        }
-        try {
-          const count = await firstValueFrom(notificationsService.getUnreadCount());
-          patchState(store, { unreadCount: count });
-        } catch {
-          patchState(store, { unreadCount: null });
-        }
-      },
-
-      setFilter(filter: NotificationFilter): void {
-        patchState(store, { activeFilter: filter });
-      },
-
-      setSearchQuery(query: string): void {
-        patchState(store, { searchQuery: query });
-      },
-
-      async markAsRead(id: string): Promise<void> {
-        const previous = store.items();
-        patchState(store, {
-          items: previous.map(n => (n.id === id ? { ...n, read: true } : n)),
-          unreadCount: Math.max(0, (store.unreadCount() ?? 0) - 1),
-        });
-        try {
-          await firstValueFrom(notificationsService.markAsRead(id));
-        } catch (error) {
+        async markAllRead(): Promise<void> {
+          const previous = store.items();
+          const requestGeneration = sessionGeneration;
+          const previousUnreadCount = store.unreadCount();
           patchState(store, {
-            items: previous,
-            unreadCount: countUnread(previous),
-            error: toErrorMessage(error),
+            items: previous.map(n => ({ ...n, read: true })),
+            unreadCount: 0,
           });
-        }
-      },
-
-      async markAllRead(): Promise<void> {
-        const previous = store.items();
-        patchState(store, {
-          items: previous.map(n => ({ ...n, read: true })),
-          unreadCount: 0,
-        });
-        try {
-          await firstValueFrom(notificationsService.markAllRead());
-        } catch (error) {
-          patchState(store, {
-            items: previous,
-            unreadCount: countUnread(previous),
-            error: toErrorMessage(error),
-          });
-        }
-      },
-    })
+          try {
+            await firstValueFrom(notificationsService.markAllRead());
+          } catch (error) {
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, {
+              items: previous,
+              unreadCount: previousUnreadCount,
+              error: toErrorMessage(error),
+            });
+          }
+        },
+      };
+    }
   )
 );
