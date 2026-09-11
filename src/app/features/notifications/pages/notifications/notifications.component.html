@@ -45,6 +45,17 @@
         @for (group of items(); track group.id) {
           <app-notification-group [group]="group" (view)="onViewNotification($event)" />
         }
+        @if (hasMore()) {
+          <div class="notifications__load-more">
+            <app-button variant="ghost" [disabled]="isLoadingMore()" (click)="onLoadNextPage()">
+              @if (isLoadingMore()) {
+                Cargando más…
+              } @else {
+                Cargar más notificaciones
+              }
+            </app-button>
+          </div>
+        }
       }
     </div>
   </div>

@@ -35,10 +35,13 @@ export class NotificationsService {
     return `${this.baseUrl}${path}`;
   }
 
-  getNotifications(): Observable<Notification[]> {
+  getNotifications(
+    page = 0,
+    size = NOTIFICATIONS_PAGE_SIZE
+  ): Observable<{ items: Notification[]; page: NotificationPage }> {
     const params = new HttpParams()
-      .set('page', '0')
-      .set('size', String(NOTIFICATIONS_PAGE_SIZE))
+      .set('page', String(page))
+      .set('size', String(size))
       .set('sort', 'createdAt,desc');
 
     return this.http
@@ -47,7 +50,10 @@ export class NotificationsService {
       >(this.buildUrl(API_ENDPOINTS.NOTIFICATIONS.ROOT), { params })
       .pipe(
         map(toPage),
-        map(page => page.content.map(dto => mapBackendNotification(dto)))
+        map(notificationPage => ({
+          items: notificationPage.content.map(dto => mapBackendNotification(dto)),
+          page: notificationPage,
+        }))
       );
   }
 

@@ -46,7 +46,10 @@ export class NotificationsComponent implements OnInit {
   readonly unreadCount = this.store.unreadCount;
   readonly activeFilter = this.store.activeFilter;
   readonly isLoading = this.store.isLoading;
+  readonly isLoadingMore = this.store.isLoadingMore;
   readonly error = this.store.error;
+  readonly hasMore = this.store.hasMore;
+  readonly totalElements = this.store.totalElements;
   readonly hasUnread = computed(() => (this.unreadCount() ?? 0) > 0);
 
   protected readonly railItems = RAIL_ITEMS;
@@ -82,6 +85,10 @@ export class NotificationsComponent implements OnInit {
 
   onMarkAllRead(): void {
     void this.store.markAllRead();
+  }
+
+  onLoadNextPage(): void {
+    void this.store.loadNextPage();
   }
 
   onViewNotification(notification: Notification): void {

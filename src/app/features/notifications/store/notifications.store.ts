@@ -20,8 +20,13 @@ export interface NotificationsState {
   readonly activeFilter: NotificationFilter;
   readonly searchQuery: string;
   readonly isLoading: boolean;
+  readonly isLoadingMore: boolean;
   readonly error: string | null;
   readonly unreadCount: number | null;
+  readonly currentPage: number;
+  readonly totalPages: number;
+  readonly totalElements: number;
+  readonly hasMore: boolean;
 }
 
 function filterNotifications(
@@ -64,8 +69,13 @@ const initialNotificationsState: NotificationsState = {
   activeFilter: NotificationFilter.All,
   searchQuery: '',
   isLoading: false,
+  isLoadingMore: false,
   error: null,
   unreadCount: null,
+  currentPage: 0,
+  totalPages: 0,
+  totalElements: 0,
+  hasMore: false,
 };
 
 const countUnread = (items: readonly Notification[]): number => items.filter(n => !n.read).length;
@@ -193,15 +203,41 @@ export const NotificationsStore = signalStore(
         }
         patchState(store, { isLoading: true, error: null });
         try {
-          const items = await firstValueFrom(notificationsService.getNotifications());
-          const enriched = await resolveActors(items, channelsService, workspaceStore);
+          const result = await firstValueFrom(notificationsService.getNotifications(0));
+          const enriched = await resolveActors(result.items, channelsService, workspaceStore);
           patchState(store, {
             items: enriched,
             unreadCount: countUnread(enriched),
             isLoading: false,
+            currentPage: result.page.number,
+            totalPages: result.page.totalPages,
+            totalElements: result.page.totalElements,
+            hasMore: !result.page.last,
           });
         } catch (error) {
           patchState(store, { error: toErrorMessage(error), isLoading: false });
+        }
+      },
+
+      async loadNextPage(): Promise<void> {
+        if (store.isLoadingMore() || !store.hasMore()) {
+          return;
+        }
+        patchState(store, { isLoadingMore: true, error: null });
+        try {
+          const nextPage = store.currentPage() + 1;
+          const result = await firstValueFrom(notificationsService.getNotifications(nextPage));
+          const enriched = await resolveActors(result.items, channelsService, workspaceStore);
+          patchState(store, {
+            items: [...store.items(), ...enriched],
+            isLoadingMore: false,
+            currentPage: result.page.number,
+            totalPages: result.page.totalPages,
+            totalElements: result.page.totalElements,
+            hasMore: !result.page.last,
+          });
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoadingMore: false });
         }
       },
 
