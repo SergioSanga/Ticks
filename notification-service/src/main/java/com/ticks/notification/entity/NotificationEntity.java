@@ -48,6 +48,12 @@ public class NotificationEntity extends Audit {
 
     private UUID conversationId;
 
+    private UUID threadId;
+    private UUID replyId;
+    private String threadPreview;
+    private String replyPreview;
+    private String conversationName;
+
     @Indexed
     private Boolean read = false;
 
@@ -65,7 +71,8 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
-        this(id, userId, workspaceId, null, type, title, message, linkType, linkId, null, null, null, null, null, null);
+        this(id, userId, workspaceId, null, type, title, message, linkType, linkId,
+            null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public NotificationEntity(
@@ -79,7 +86,8 @@ public class NotificationEntity extends Audit {
             LinkTypeEnum linkType,
             UUID linkId
     ) {
-        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, null, null, null, null, null, null);
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId,
+            null, null, null, null, null, null, null, null, null, null, null);
     }
 
     public NotificationEntity(
@@ -94,7 +102,8 @@ public class NotificationEntity extends Audit {
             UUID linkId,
             UUID actorUserId
     ) {
-        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId, actorUserId, null, null, null, null, null);
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId,
+            actorUserId, null, null, null, null, null, null, null, null, null, null);
     }
 
     public NotificationEntity(
@@ -112,7 +121,12 @@ public class NotificationEntity extends Audit {
             String titleKey,
             List<String> titleArgs,
             String messageKey,
-            List<String> messageArgs
+            List<String> messageArgs,
+            UUID threadId,
+            UUID replyId,
+            String threadPreview,
+            String replyPreview,
+            String conversationName
     ) {
         this.id = id;
         this.userId = userId;
@@ -129,7 +143,23 @@ public class NotificationEntity extends Audit {
         this.linkType = linkType;
         this.linkId = linkId;
         this.conversationId = conversationId;
+        this.threadId = threadId;
+        this.replyId = replyId;
+        this.threadPreview = threadPreview;
+        this.replyPreview = replyPreview;
+        this.conversationName = conversationName;
         this.read = false;
+    }
+
+    public NotificationEntity(
+            UUID id, UUID userId, UUID workspaceId, String sourceEventId,
+            NotificationTypeEnum type, String title, String message, LinkTypeEnum linkType,
+            UUID linkId, UUID actorUserId, UUID conversationId, String titleKey,
+            List<String> titleArgs, String messageKey, List<String> messageArgs
+    ) {
+        this(id, userId, workspaceId, sourceEventId, type, title, message, linkType, linkId,
+            actorUserId, conversationId, titleKey, titleArgs, messageKey, messageArgs,
+            null, null, null, null, null);
     }
 
     public UUID getId() { return id; }
@@ -161,6 +191,12 @@ public class NotificationEntity extends Audit {
     public UUID getLinkId() { return linkId; }
 
     public UUID getConversationId() { return conversationId; }
+
+    public UUID getThreadId() { return threadId; }
+    public UUID getReplyId() { return replyId; }
+    public String getThreadPreview() { return threadPreview; }
+    public String getReplyPreview() { return replyPreview; }
+    public String getConversationName() { return conversationName; }
 
     public Boolean getRead() { return read; }
 

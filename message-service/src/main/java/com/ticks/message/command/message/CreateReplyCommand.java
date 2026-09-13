@@ -4,10 +4,10 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.CreateReplyInput;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
-import com.ticks.message.entity.ThreadFollowerEntity;
-import com.ticks.message.repository.ThreadFollowerRepository;
 import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
+import com.ticks.message.service.ThreadFollowerService;
+import com.ticks.message.service.ThreadNotificationContext;
 import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
@@ -26,16 +26,16 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
     private final MessageService messageService;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final MessageEventPublisher messageEventPublisher;
-    private final ThreadFollowerRepository threadFollowerRepository;
+    private final ThreadFollowerService threadFollowerService;
 
     @Autowired
     public CreateReplyCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
-                              MessageEventPublisher messageEventPublisher,
-                              ThreadFollowerRepository threadFollowerRepository) {
+                               MessageEventPublisher messageEventPublisher,
+                               ThreadFollowerService threadFollowerService) {
         this.messageService = messageService;
         this.realtimeEventPublisher = realtimeEventPublisher;
         this.messageEventPublisher = messageEventPublisher;
-        this.threadFollowerRepository = threadFollowerRepository;
+        this.threadFollowerService = threadFollowerService;
     }
 
     public CreateReplyCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
@@ -50,6 +50,8 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
 
     @Override
     protected MessageResponseDto onExecute(CreateReplyInput input) {
+        ThreadNotificationContext context = messageService.getThreadNotificationContext(
+            input.conversationId(), input.messageId(), input.userId());
         CreateMessageRequestDto requestWithParent = new CreateMessageRequestDto(
             input.request().content(),
             input.request().messageType(),
@@ -57,10 +59,8 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
             input.request().fileItemIds()
         );
         MessageResponseDto response = messageService.sendMessage(input.conversationId(), input.userId(), requestWithParent);
-        if (threadFollowerRepository != null
-            && !threadFollowerRepository.existsByThreadIdAndUserId(input.messageId(), input.userId())) {
-            threadFollowerRepository.save(new ThreadFollowerEntity(input.messageId(), input.userId(), input.conversationId()));
-            log.info("Auto-followed thread {} for user {}", input.messageId(), input.userId());
+        if (threadFollowerService != null) {
+            threadFollowerService.autoFollow(input.messageId(), input.userId(), input.conversationId());
         }
         RealtimeEvent<Object> event = RealtimeEvent.now(
             RealtimeEventTypeEnum.MESSAGE_CREATED,
@@ -70,8 +70,10 @@ public class CreateReplyCommand extends CommandExecutor<CreateReplyInput, Messag
         );
         realtimeEventPublisher.publishToConversation(WebSocketRoutes.TOPIC_CONVERSATIONS + input.conversationId(), event);
         messageEventPublisher.publishMentions(response, input.request().content());
-        List<UUID> threadParticipantIds = messageService.getThreadParticipantIds(input.messageId());
-        messageEventPublisher.publishThreadReply(response, threadParticipantIds);
+        List<UUID> followerIds = threadFollowerService == null
+            ? List.of()
+            : threadFollowerService.activeFollowerIds(input.messageId(), input.userId());
+        messageEventPublisher.publishThreadReply(response, context, followerIds);
         return response;
     }
 

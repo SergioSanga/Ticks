@@ -11,11 +11,13 @@ import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
+import com.ticks.message.service.ThreadFollowerService;
 import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.UUID;
 
@@ -27,14 +29,24 @@ public class SendMessageCommand extends CommandExecutor<SendMessageInput, Messag
 	private final RealtimeEventPublisher realtimeEventPublisher;
 	private final MessageEventPublisher messageEventPublisher;
 	private final ConversationMemberRepository conversationMemberRepository;
+	private final ThreadFollowerService threadFollowerService;
 
+	@Autowired
 	public SendMessageCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
 									 MessageEventPublisher messageEventPublisher,
-									 ConversationMemberRepository conversationMemberRepository) {
+									 ConversationMemberRepository conversationMemberRepository,
+									 ThreadFollowerService threadFollowerService) {
 		this.messageService = messageService;
 		this.realtimeEventPublisher = realtimeEventPublisher;
 		this.messageEventPublisher = messageEventPublisher;
 		this.conversationMemberRepository = conversationMemberRepository;
+		this.threadFollowerService = threadFollowerService;
+	}
+
+	public SendMessageCommand(MessageService messageService, RealtimeEventPublisher realtimeEventPublisher,
+									 MessageEventPublisher messageEventPublisher,
+									 ConversationMemberRepository conversationMemberRepository) {
+		this(messageService, realtimeEventPublisher, messageEventPublisher, conversationMemberRepository, null);
 	}
 
 	@Override
@@ -45,6 +57,9 @@ public class SendMessageCommand extends CommandExecutor<SendMessageInput, Messag
 	@Override
 	protected MessageResponseDto onExecute(SendMessageInput input) {
 		MessageResponseDto response = messageService.sendMessage(input.conversationId(), input.userId(), input.request());
+		if (response.parentId() == null && threadFollowerService != null) {
+			threadFollowerService.autoFollow(response.id(), input.userId(), input.conversationId());
+		}
 		RealtimeEvent<Object> event = RealtimeEvent.now(
 			RealtimeEventTypeEnum.MESSAGE_CREATED,
 			response.workspaceId().toString(),

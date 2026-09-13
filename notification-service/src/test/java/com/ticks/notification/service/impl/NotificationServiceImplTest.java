@@ -10,6 +10,7 @@ import com.ticks.notification.exception.NotFoundException;
 import com.ticks.notification.i18n.MessageManager;
 import com.ticks.notification.mapper.NotificationMapper;
 import com.ticks.notification.repository.NotificationRepository;
+import com.ticks.notification.websocket.NotificationPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +49,9 @@ class NotificationServiceImplTest {
     @Mock
     private MessageManager messageManager;
 
+    @Mock
+    private NotificationPublisher notificationPublisher;
+
     private NotificationServiceImpl service;
 
     private UUID userId;
@@ -59,7 +63,8 @@ class NotificationServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        service = new NotificationServiceImpl(notificationRepository, notificationMapper, messageManager);
+        service = new NotificationServiceImpl(
+                notificationRepository, notificationMapper, messageManager, notificationPublisher);
 
         userId = UUID.randomUUID();
         otherUserId = UUID.randomUUID();
@@ -103,6 +108,7 @@ class NotificationServiceImplTest {
         assertThat(saved.getId()).isNotNull();
 
         assertThat(result).isEqualTo(responseDto);
+        verify(notificationPublisher).publish(userId, responseDto);
     }
 
     @Test
@@ -120,6 +126,7 @@ class NotificationServiceImplTest {
         assertThat(result).isEqualTo(responseDto);
         verify(notificationRepository).findBySourceEventId(sourceEventId);
         verify(notificationRepository, never()).save(any());
+        verifyNoInteractions(notificationPublisher);
     }
 
     @Test
@@ -138,6 +145,7 @@ class NotificationServiceImplTest {
         ArgumentCaptor<NotificationEntity> captor = ArgumentCaptor.forClass(NotificationEntity.class);
         verify(notificationRepository).save(captor.capture());
         assertThat(captor.getValue().getSourceEventId()).isEqualTo(sourceEventId);
+        verify(notificationPublisher).publish(userId, responseDto);
     }
 
     @Test

@@ -52,6 +52,9 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     private String extractToken(ServerHttpRequest request) {
+        if (SecurityRoutes.isNotificationWebSocketHandshake(request)) {
+            return request.getQueryParams().getFirst(TOKEN_QUERY_PARAM);
+        }
         String bearerToken = request.getHeaders().getFirst(AUTHORIZATION_HEADER);
         if (bearerToken != null && bearerToken.startsWith(BEARER_PREFIX)) {
             return bearerToken.substring(BEARER_PREFIX.length());

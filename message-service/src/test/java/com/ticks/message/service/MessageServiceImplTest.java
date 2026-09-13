@@ -180,7 +180,7 @@ class MessageServiceImplTest {
 
         when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageMapper.toEntity(request)).thenReturn(messageEntity);
-        when(messageRepository.findById(parentId)).thenReturn(Optional.of(parentEntity));
+        when(messageRepository.findByIdAndConversation_Id(parentId, channelId)).thenReturn(Optional.of(parentEntity));
         when(messageRepository.save(messageEntity)).thenReturn(messageEntity);
         when(messageMapper.toResponse(messageEntity)).thenReturn(expected);
 
@@ -202,7 +202,7 @@ class MessageServiceImplTest {
 
         when(conversationRepository.findById(channelId)).thenReturn(Optional.of(channel));
         when(messageMapper.toEntity(request)).thenReturn(messageEntity);
-        when(messageRepository.findById(parentId)).thenReturn(Optional.empty());
+        when(messageRepository.findByIdAndConversation_Id(parentId, channelId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.sendMessage(channelId, userId, request))
             .isInstanceOf(NotFoundException.class)

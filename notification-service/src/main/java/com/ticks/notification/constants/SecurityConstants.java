@@ -11,4 +11,9 @@ public final class SecurityConstants {
     public static final String WORKSPACE_ROLE_HEADER = "X-Workspace-Role";
     public static final String ROLE_AUTHORITY_PREFIX = "ROLE_";
     public static final String PERMISSION_AUTHORITY_PREFIX = "PERMISSION_";
+    public static final String NOTIFICATIONS_WEBSOCKET_ENDPOINT = "/ws/notifications";
+    public static final String QUEUE_DESTINATION_PREFIX = "/queue";
+    public static final String USER_DESTINATION_PREFIX = "/user";
+    public static final String NOTIFICATIONS_DESTINATION = "/queue/notifications";
+    public static final String USER_NOTIFICATIONS_DESTINATION = "/user/queue/notifications";
 }

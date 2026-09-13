@@ -105,17 +105,10 @@ spring:
                 name: notificationCircuitBreaker
                 fallbackUri: forward:/fallback/notification
 
-        - id: notification-service-ws
-          uri: lb://notification-service
+        - id: notification-websocket
+          uri: lb:ws://notification-service
           predicates:
-            - Path=/ws/**
-          filters:
-            - StripPrefix=1
-            - PrefixPath=/api/v1
-            - name: CircuitBreaker
-              args:
-                name: notificationCircuitBreaker
-                fallbackUri: forward:/fallback/notification
+            - Path=/ws/notifications/**
 
       default-filters:
         - name: RequestRateLimiter

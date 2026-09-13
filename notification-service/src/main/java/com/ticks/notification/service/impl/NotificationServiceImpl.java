@@ -9,6 +9,7 @@ import com.ticks.notification.i18n.MessageManager;
 import com.ticks.notification.mapper.NotificationMapper;
 import com.ticks.notification.repository.NotificationRepository;
 import com.ticks.notification.service.NotificationService;
+import com.ticks.notification.websocket.NotificationPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -25,13 +26,16 @@ public class NotificationServiceImpl implements NotificationService {
     private final NotificationRepository notificationRepository;
     private final NotificationMapper notificationMapper;
     private final MessageManager messageManager;
+    private final NotificationPublisher notificationPublisher;
 
     public NotificationServiceImpl(NotificationRepository notificationRepository,
                                    NotificationMapper notificationMapper,
-                                   MessageManager messageManager) {
+                                   MessageManager messageManager,
+                                   NotificationPublisher notificationPublisher) {
         this.notificationRepository = notificationRepository;
         this.notificationMapper = notificationMapper;
         this.messageManager = messageManager;
+        this.notificationPublisher = notificationPublisher;
     }
 
     @Override
@@ -62,11 +66,18 @@ public class NotificationServiceImpl implements NotificationService {
                 dto.titleKey(),
                 dto.titleArgs(),
                 dto.messageKey(),
-                dto.messageArgs()
+                dto.messageArgs(),
+                dto.threadId(),
+                dto.replyId(),
+                dto.threadPreview(),
+                dto.replyPreview(),
+                dto.conversationName()
         );
 
         NotificationEntity saved = notificationRepository.save(notification);
-        return toResponse(saved);
+        NotificationResponseDto response = toResponse(saved);
+        notificationPublisher.publish(userId, response);
+        return response;
     }
 
     @Override
@@ -157,7 +168,12 @@ public class NotificationServiceImpl implements NotificationService {
                 dto.read(),
                 dto.readAt(),
                 dto.createdAt(),
-                dto.updatedAt()
+                dto.updatedAt(),
+                dto.threadId(),
+                dto.replyId(),
+                dto.threadPreview(),
+                dto.replyPreview(),
+                dto.conversationName()
         );
     }
 

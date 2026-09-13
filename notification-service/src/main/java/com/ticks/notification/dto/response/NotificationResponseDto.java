@@ -52,7 +52,13 @@ public record NotificationResponseDto(
         LocalDateTime createdAt,
 
         @Schema(description = "Last update timestamp")
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+
+        UUID threadId,
+        UUID replyId,
+        String threadPreview,
+        String replyPreview,
+        String conversationName
 ) {
 
     public NotificationResponseDto(
@@ -69,6 +75,18 @@ public record NotificationResponseDto(
             LocalDateTime createdAt,
             LocalDateTime updatedAt
     ) {
-        this(id, userId, workspaceId, type, title, message, null, linkType, linkId, null, null, read, readAt, createdAt, updatedAt);
+        this(id, userId, workspaceId, type, title, message, null, linkType, linkId, null,
+            null, read, readAt, createdAt, updatedAt, null, null, null, null, null);
+    }
+
+    public NotificationResponseDto(
+            UUID id, UUID userId, UUID workspaceId, NotificationTypeEnum type,
+            String title, String message, String titleKey, LinkTypeEnum linkType,
+            UUID linkId, UUID actorUserId, UUID conversationId, Boolean read,
+            LocalDateTime readAt, LocalDateTime createdAt, LocalDateTime updatedAt
+    ) {
+        this(id, userId, workspaceId, type, title, message, titleKey, linkType, linkId,
+            actorUserId, conversationId, read, readAt, createdAt, updatedAt,
+            null, null, null, null, null);
     }
 }
