@@ -1,13 +1,3 @@
-// Agent requirements: Git, JDK 21, Maven 3.9+, sha256sum and Docker for Testcontainers.
-// Jenkins plugins: Pipeline, Git, Credentials Binding, JUnit, Timestamper and SonarQube Scanner.
-// Load this file from a trusted SCM branch, independently of the BRANCH parameter.
-// Configure SONARQUBE_INSTALLATION (default: SonarQube) and its analysis credential.
-// Configure MAVEN_DEPLOY_URL, MAVEN_DEPLOY_REPOSITORY_ID and
-// MAVEN_SETTINGS_CREDENTIAL_ID (Secret file containing settings.xml with that server ID).
-// DEPLOY_BRANCH defaults to develop. Restrict job configuration to trusted maintainers.
-// Deploy publishes existing JARs and POMs; it does not start application services.
-// Release versions must be unique in an immutable repository; do not enable overwrites.
-
 def projects = [
     'eureka-server', 'config-server', 'api-gateway', 'auth-service',
     'message-service', 'workspace-service', 'notification-service', 'file-service'
@@ -40,7 +30,6 @@ pipeline {
                     withEnv(["REQUESTED_BRANCH=${params.BRANCH}"]) {
                         sh 'git check-ref-format "refs/heads/$REQUESTED_BRANCH"'
                     }
-                    // Only the requested head is fetched; tags and fallback branches are excluded.
                     deleteDir()
                     checkout([
                         $class: 'GitSCM',
@@ -67,7 +56,6 @@ pipeline {
             steps {
                 sh 'java -version && mvn --version && docker info > /dev/null'
                 script {
-                    // Older Testcontainers clients need an explicit API version on recent Docker engines.
                     env.DOCKER_API_VERSION = sh(
                         script: "docker version --format '{{.Server.APIVersion}}'", returnStdout: true
                     ).trim()
@@ -99,7 +87,6 @@ pipeline {
             when { expression { params.RUN_SONAR } }
             steps {
                 script {
-                    // Separate branch projects also work without commercial branch-analysis support.
                     withEnv(["REQUESTED_BRANCH=${params.BRANCH}"]) {
                         env.SONAR_BRANCH_KEY = sh(
                             script: 'printf "%s" "$REQUESTED_BRANCH" | sha256sum | cut -d " " -f 1',
@@ -110,7 +97,6 @@ pipeline {
                         dir(project) {
                             withSonarQubeEnv(env.SONARQUBE_INSTALLATION ?: 'SonarQube') {
                                 withEnv(["SONAR_PROJECT_KEY=ticks-backend:${project}:${env.SONAR_BRANCH_KEY}"]) {
-                                    // Each scan waits for its own gate before the next project starts.
                                     sh '''
                                         set +x
                                         export SONAR_TOKEN="$SONAR_AUTH_TOKEN"
@@ -145,7 +131,6 @@ pipeline {
                     if (!env.MAVEN_DEPLOY_URL.startsWith('https://')) {
                         error('MAVEN_DEPLOY_URL must use HTTPS; configure certificates on the agent.')
                     }
-                    // Validate every artifact before starting any remote publication.
                     projects.each { project ->
                         dir(project) { sh 'sha256sum --check target/build.sha256' }
                     }
