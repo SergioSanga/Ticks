@@ -38,6 +38,9 @@ public class ThreadFollowerEntity extends Audit {
     @Column(name = "conversation_id", nullable = false)
     private UUID conversationId;
 
+    @Column(name = "following")
+    private Boolean following = true;
+
     public ThreadFollowerEntity() {}
 
     public ThreadFollowerEntity(UUID threadId, UUID userId, UUID conversationId) {
@@ -57,6 +60,11 @@ public class ThreadFollowerEntity extends Audit {
 
     public UUID getConversationId() { return conversationId; }
     public void setConversationId(UUID conversationId) { this.conversationId = conversationId; }
+
+    public Boolean getFollowing() { return following; }
+    public void setFollowing(Boolean following) { this.following = following; }
+
+    public boolean isFollowing() { return !Boolean.FALSE.equals(following); }
 
     @Override
     public boolean equals(Object o) {

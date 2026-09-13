@@ -49,7 +49,13 @@ public record NotificationCreateRequestDto(
         UUID actorUserId,
 
         @Schema(description = "Conversation (channel or DM) ID this notification links to", nullable = true)
-        UUID conversationId
+        UUID conversationId,
+
+        UUID threadId,
+        UUID replyId,
+        String threadPreview,
+        String replyPreview,
+        String conversationName
 ) {
 
     public NotificationCreateRequestDto(
@@ -60,6 +66,17 @@ public record NotificationCreateRequestDto(
             UUID linkId,
             UUID workspaceId
     ) {
-        this(type, title, message, null, null, null, null, linkType, linkId, workspaceId, null, null);
+        this(type, title, message, null, null, null, null, linkType, linkId, workspaceId,
+            null, null, null, null, null, null, null);
+    }
+
+    public NotificationCreateRequestDto(
+            NotificationTypeEnum type, String title, String message, String titleKey,
+            List<String> titleArgs, String messageKey, List<String> messageArgs,
+            LinkTypeEnum linkType, UUID linkId, UUID workspaceId, UUID actorUserId,
+            UUID conversationId
+    ) {
+        this(type, title, message, titleKey, titleArgs, messageKey, messageArgs, linkType,
+            linkId, workspaceId, actorUserId, conversationId, null, null, null, null, null);
     }
 }

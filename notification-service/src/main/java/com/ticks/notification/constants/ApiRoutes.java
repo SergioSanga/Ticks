@@ -11,4 +11,5 @@ public final class ApiRoutes {
     public static final String NOTIFICATION_MARK_READ = "/{id}/read";
     public static final String NOTIFICATION_MARK_ALL_READ = "/read-all";
     public static final String NOTIFICATION_UNREAD_COUNT = "/unread-count";
+    public static final String NOTIFICATION_PREFERENCES = "/preferences/{workspaceId}";
 }

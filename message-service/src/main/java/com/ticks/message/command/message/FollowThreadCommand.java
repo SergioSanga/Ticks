@@ -4,13 +4,13 @@ import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.FollowThreadInput;
 import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.entity.ConversationEntity;
-import com.ticks.message.entity.ThreadFollowerEntity;
+import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.repository.ConversationRepository;
 import com.ticks.message.repository.MessageRepository;
-import com.ticks.message.repository.ThreadFollowerRepository;
 import com.ticks.message.service.ConversationAccessGuard;
+import com.ticks.message.service.ThreadFollowerService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,18 +19,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 public class FollowThreadCommand extends CommandExecutor<FollowThreadInput, Void> {
 
-    private final ThreadFollowerRepository threadFollowerRepository;
+    private final ThreadFollowerService threadFollowerService;
     private final MessageRepository messageRepository;
     private final ConversationRepository conversationRepository;
     private final ConversationAccessGuard conversationAccessGuard;
     private final WorkspaceServiceClient workspaceServiceClient;
 
-    public FollowThreadCommand(ThreadFollowerRepository threadFollowerRepository,
+    public FollowThreadCommand(ThreadFollowerService threadFollowerService,
                                MessageRepository messageRepository,
                                ConversationRepository conversationRepository,
                                ConversationAccessGuard conversationAccessGuard,
                                WorkspaceServiceClient workspaceServiceClient) {
-        this.threadFollowerRepository = threadFollowerRepository;
+        this.threadFollowerService = threadFollowerService;
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
         this.conversationAccessGuard = conversationAccessGuard;
@@ -46,15 +46,9 @@ public class FollowThreadCommand extends CommandExecutor<FollowThreadInput, Void
     @Transactional
     protected Void onExecute(FollowThreadInput input) {
         validateConversationMembership(input);
-        validateThreadExists(input.threadId());
+        validateThreadExists(input);
 
-        if (threadFollowerRepository.existsByThreadIdAndUserId(input.threadId(), input.userId())) {
-            log.info("User {} already follows thread {}", input.userId(), input.threadId());
-            return null;
-        }
-
-        ThreadFollowerEntity entity = new ThreadFollowerEntity(input.threadId(), input.userId(), input.conversationId());
-        threadFollowerRepository.save(entity);
+        threadFollowerService.follow(input.threadId(), input.userId(), input.conversationId());
         log.info("User {} followed thread {}", input.userId(), input.threadId());
         return null;
     }
@@ -69,8 +63,10 @@ public class FollowThreadCommand extends CommandExecutor<FollowThreadInput, Void
         conversationAccessGuard.ensureVisible(conversation, input.userId());
     }
 
-    private void validateThreadExists(java.util.UUID threadId) {
-        if (!messageRepository.existsById(threadId)) {
+    private void validateThreadExists(FollowThreadInput input) {
+        MessageEntity thread = messageRepository.findByIdAndConversation_Id(input.threadId(), input.conversationId())
+            .orElseThrow(() -> new NotFoundException("error.message.notFound"));
+        if (thread.getParent() != null) {
             throw new NotFoundException("error.message.notFound");
         }
     }

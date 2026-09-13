@@ -25,7 +25,9 @@ public interface MessageService {
 
 	List<MessageResponseDto> getThreadReplies(UUID conversationId, UUID messageId, UUID userId);
 
-	List<UUID> getThreadParticipantIds(UUID messageId);
+	MessageResponseDto getMessage(UUID conversationId, UUID messageId, UUID userId);
+
+	ThreadNotificationContext getThreadNotificationContext(UUID conversationId, UUID threadId, UUID userId);
 
 	Page<MessageResponseDto> searchMessages(
 		UUID conversationId, UUID userId,

@@ -66,7 +66,12 @@ public class NotificationServiceImpl implements NotificationService {
                 dto.titleKey(),
                 dto.titleArgs(),
                 dto.messageKey(),
-                dto.messageArgs()
+                dto.messageArgs(),
+                dto.threadId(),
+                dto.replyId(),
+                dto.threadPreview(),
+                dto.replyPreview(),
+                dto.conversationName()
         );
 
         NotificationEntity saved = notificationRepository.save(notification);
@@ -163,7 +168,12 @@ public class NotificationServiceImpl implements NotificationService {
                 dto.read(),
                 dto.readAt(),
                 dto.createdAt(),
-                dto.updatedAt()
+                dto.updatedAt(),
+                dto.threadId(),
+                dto.replyId(),
+                dto.threadPreview(),
+                dto.replyPreview(),
+                dto.conversationName()
         );
     }
 

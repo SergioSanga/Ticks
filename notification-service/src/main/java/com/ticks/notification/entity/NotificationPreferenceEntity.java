@@ -3,12 +3,14 @@ package com.ticks.notification.entity;
 import com.ticks.notification.constants.NotificationScheduleEnum;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.Objects;
 import java.util.UUID;
 
 @Document(collection = "notification_preferences")
+@CompoundIndex(name = "uk_notification_preference_user_workspace", def = "{'userId': 1, 'workspaceId': 1}", unique = true)
 public class NotificationPreferenceEntity extends Audit {
 
     @Id

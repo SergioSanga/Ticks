@@ -4,6 +4,7 @@ import com.ticks.message.constants.KafkaTopics;
 import com.ticks.message.constants.LinkTypeEnum;
 import com.ticks.message.constants.NotificationTypeEnum;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.service.ThreadNotificationContext;
 import com.ticks.message.event.NotificationEvent;
 import com.ticks.message.gateway.authservice.AuthServiceClient;
 import com.ticks.message.gateway.authservice.dto.response.UserResponse;
@@ -96,10 +97,14 @@ public class MessageEventPublisher {
         ));
     }
 
-    public void publishThreadReply(MessageResponseDto reply, List<UUID> threadParticipantIds) {
-        for (UUID recipientId : threadParticipantIds) {
-            if (!recipientId.equals(reply.userId())) {
-                publish(new NotificationEvent(
+    public void publishThreadReply(
+            MessageResponseDto reply,
+            ThreadNotificationContext context,
+            List<UUID> followerIds) {
+        String threadPreview = preview(context.thread());
+        String replyPreview = preview(reply);
+        for (UUID recipientId : followerIds) {
+            publish(new NotificationEvent(
                         UUID.randomUUID().toString(),
                         KafkaTopics.MESSAGE_REPLY_CREATED,
                         recipientId,
@@ -107,7 +112,7 @@ public class MessageEventPublisher {
                         reply.workspaceId(),
                         NotificationTypeEnum.MESSAGE.name(),
                         messageManager.getMessage("notification.threadReply.title"),
-                        trimContent(reply.content()),
+                        replyPreview,
                         LinkTypeEnum.MESSAGE.name(),
                         reply.parentId(),
                         reply.conversationId(),
@@ -116,9 +121,13 @@ public class MessageEventPublisher {
                         "notification.threadReply.title",
                         null,
                         null,
-                        null
-                ));
-            }
+                        null,
+                        context.thread().id(),
+                        reply.id(),
+                        threadPreview,
+                        replyPreview,
+                        context.conversationName()
+            ));
         }
     }
 
@@ -159,5 +168,15 @@ public class MessageEventPublisher {
             return content;
         }
         return content.substring(0, 237) + "...";
+    }
+
+    private String preview(MessageResponseDto message) {
+        if (message.content() != null && !message.content().isBlank()) {
+            return trimContent(message.content());
+        }
+        if (message.files() != null && !message.files().isEmpty()) {
+            return trimContent("[Attachment: " + message.files().getFirst().fileName() + "]");
+        }
+        return "[Attachment]";
     }
 }

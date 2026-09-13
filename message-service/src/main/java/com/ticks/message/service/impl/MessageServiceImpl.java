@@ -6,6 +6,7 @@ import com.ticks.message.gateway.fileservice.dto.response.FileItemDto;
 import com.ticks.message.service.ConversationAccessGuard;
 import com.ticks.message.service.MessageAttachmentResolver;
 import com.ticks.message.service.MessageService;
+import com.ticks.message.service.ThreadNotificationContext;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -85,8 +86,11 @@ public class MessageServiceImpl implements MessageService {
 		message.setUserId(userId);
 
 		if (request.parentId() != null) {
-			MessageEntity parent = messageRepository.findById(request.parentId())
+			MessageEntity parent = messageRepository.findByIdAndConversation_Id(request.parentId(), conversationId)
 					.orElseThrow(() -> new NotFoundException("error.message.parentNotFound"));
+			if (parent.getParent() != null) {
+				throw new NotFoundException("error.message.parentNotFound");
+			}
 			message.setParent(parent);
 		}
 
@@ -178,8 +182,7 @@ public class MessageServiceImpl implements MessageService {
 		ConversationEntity conversation = findConversation(conversationId);
 		ensureWorkspaceMemberIfChannel(conversation, userId);
 		conversationAccessGuard.ensureVisible(conversation, userId);
-		messageRepository.findById(messageId)
-			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+		findThreadRoot(conversationId, messageId);
 		return messageRepository.findByParent_IdOrderByCreatedAtAsc(messageId)
 			.stream()
 			.map(reply -> withReplyCount(messageMapper.toResponse(reply), 0L))
@@ -188,11 +191,25 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public List<UUID> getThreadParticipantIds(UUID messageId) {
-		return messageRepository.findByIdOrParent_Id(messageId, messageId).stream()
-			.map(MessageEntity::getUserId)
-			.distinct()
-			.toList();
+	public MessageResponseDto getMessage(UUID conversationId, UUID messageId, UUID userId) {
+		ConversationEntity conversation = findConversation(conversationId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
+		MessageEntity message = messageRepository.findByIdAndConversation_Id(messageId, conversationId)
+			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+		return withReplyCount(messageMapper.toResponse(message), replyCountFor(message));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ThreadNotificationContext getThreadNotificationContext(UUID conversationId, UUID threadId, UUID userId) {
+		ConversationEntity conversation = findConversation(conversationId);
+		ensureWorkspaceMemberIfChannel(conversation, userId);
+		conversationAccessGuard.ensureVisible(conversation, userId);
+		MessageEntity thread = findThreadRoot(conversationId, threadId);
+		return new ThreadNotificationContext(
+			withReplyCount(messageMapper.toResponse(thread), replyCountFor(thread)),
+			conversation.getName());
 	}
 
 	@Override
@@ -229,6 +246,15 @@ public class MessageServiceImpl implements MessageService {
 	private ConversationEntity findConversation(UUID conversationId) {
 		return conversationRepository.findById(conversationId)
 				.orElseThrow(() -> new NotFoundException("error.conversation.notFound"));
+	}
+
+	private MessageEntity findThreadRoot(UUID conversationId, UUID threadId) {
+		MessageEntity thread = messageRepository.findByIdAndConversation_Id(threadId, conversationId)
+			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
+		if (thread.getParent() != null) {
+			throw new NotFoundException("error.message.notFound");
+		}
+		return thread;
 	}
 
 	private void ensureWorkspaceMemberIfChannel(ConversationEntity conversation, UUID userId) {

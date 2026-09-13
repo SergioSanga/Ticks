@@ -5,7 +5,9 @@ import com.ticks.notification.command.notification.CreateNotificationCommand;
 import com.ticks.notification.dto.request.NotificationCreateRequestDto;
 import com.ticks.notification.exception.NonRetryableException;
 import com.ticks.notification.kafka.event.NotificationEvent;
+import com.ticks.notification.service.NotificationPreferenceService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -14,16 +16,31 @@ public class NotificationEventHandler {
 
     private final CreateNotificationCommand createNotificationCommand;
     private final NotificationEventMetrics metrics;
+    private final NotificationPreferenceService notificationPreferenceService;
 
-    public NotificationEventHandler(CreateNotificationCommand createNotificationCommand, NotificationEventMetrics metrics) {
+    @Autowired
+    public NotificationEventHandler(CreateNotificationCommand createNotificationCommand,
+                                    NotificationEventMetrics metrics,
+                                    NotificationPreferenceService notificationPreferenceService) {
         this.createNotificationCommand = createNotificationCommand;
         this.metrics = metrics;
+        this.notificationPreferenceService = notificationPreferenceService;
+    }
+
+    public NotificationEventHandler(CreateNotificationCommand createNotificationCommand, NotificationEventMetrics metrics) {
+        this(createNotificationCommand, metrics, null);
     }
 
     public void handle(NotificationEvent event, String topic, String key) {
         validate(event, topic, key);
 
         try {
+            if (isReplySuppressed(event)) {
+                metrics.consumed(topic, event.eventType());
+                log.info("Notification event suppressed by preference eventId={} recipientUserId={} workspaceId={}",
+                    event.eventId(), event.recipientUserId(), event.workspaceId());
+                return;
+            }
             NotificationCreateRequestDto request = new NotificationCreateRequestDto(
                     event.notificationType(),
                     event.title(),
@@ -36,7 +53,12 @@ public class NotificationEventHandler {
                     event.linkId(),
                     event.workspaceId(),
                     event.actorUserId(),
-                    event.conversationId()
+                    event.conversationId(),
+                    event.threadId(),
+                    event.replyId(),
+                    event.threadPreview(),
+                    event.replyPreview(),
+                    event.conversationName()
             );
 
             createNotificationCommand.execute(new CreateNotificationInput(
@@ -54,6 +76,13 @@ public class NotificationEventHandler {
                     event.eventId(), event.eventType(), topic, key, event.correlationId(), ex.getMessage());
             throw ex;
         }
+    }
+
+    private boolean isReplySuppressed(NotificationEvent event) {
+        return "message-reply.created".equals(event.eventType())
+            && notificationPreferenceService != null
+            && !notificationPreferenceService.shouldNotifyOnReplies(
+                event.recipientUserId(), event.workspaceId());
     }
 
     private void validate(NotificationEvent event, String topic, String key) {

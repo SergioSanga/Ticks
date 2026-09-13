@@ -9,6 +9,7 @@ import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.repository.ConversationMemberRepository;
 import com.ticks.message.service.MessageEventPublisher;
 import com.ticks.message.service.MessageService;
+import com.ticks.message.service.ThreadFollowerService;
 import com.ticks.message.websocket.constants.WebSocketRoutes;
 import com.ticks.message.websocket.event.RealtimeEvent;
 import com.ticks.message.websocket.service.RealtimeEventPublisher;
@@ -44,11 +45,15 @@ class SendMessageCommandTest {
     @Mock
     private ConversationMemberRepository conversationMemberRepository;
 
+    @Mock
+    private ThreadFollowerService threadFollowerService;
+
     private SendMessageCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new SendMessageCommand(messageService, realtimeEventPublisher, messageEventPublisher, conversationMemberRepository);
+        command = new SendMessageCommand(messageService, realtimeEventPublisher, messageEventPublisher,
+            conversationMemberRepository, threadFollowerService);
     }
 
     @Test
@@ -100,5 +105,41 @@ class SendMessageCommandTest {
         assertThat(result).isSameAs(response);
         verify(messageEventPublisher).publishDirectMessageCreated(response, recipientId);
         verify(messageEventPublisher, never()).publishMentions(any(), any());
+    }
+
+    @Test
+    void executeAutoFollowsThreadRootWhenMessageHasNoParent() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        CreateMessageRequestDto request = new CreateMessageRequestDto("Hello", MessageTypeEnum.TEXT, null, null);
+        MessageResponseDto response = new MessageResponseDto(
+            UUID.randomUUID(), channelId, workspaceId, userId,
+            null, "Hello", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
+
+        when(messageService.sendMessage(channelId, userId, request)).thenReturn(response);
+
+        command.execute(new SendMessageInput(channelId, userId, request));
+
+        verify(threadFollowerService).autoFollow(response.id(), userId, channelId);
+    }
+
+    @Test
+    void executeDoesNotAutoFollowWhenMessageIsReply() {
+        UUID channelId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID workspaceId = UUID.randomUUID();
+        LocalDateTime now = LocalDateTime.now();
+        CreateMessageRequestDto request = new CreateMessageRequestDto("A reply", MessageTypeEnum.TEXT, null, null);
+        MessageResponseDto response = new MessageResponseDto(
+            UUID.randomUUID(), channelId, workspaceId, userId,
+            UUID.randomUUID(), "A reply", MessageTypeEnum.TEXT, false, false, false, now, now, 0L, List.of(), ConversationTypeEnum.CHANNEL);
+
+        when(messageService.sendMessage(channelId, userId, request)).thenReturn(response);
+
+        command.execute(new SendMessageInput(channelId, userId, request));
+
+        verify(threadFollowerService, never()).autoFollow(any(), any(), any());
     }
 }

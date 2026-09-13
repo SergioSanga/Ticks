@@ -8,6 +8,7 @@ import com.ticks.message.command.input.EditMessageInput;
 import com.ticks.message.command.input.FollowThreadInput;
 import com.ticks.message.command.input.GetFollowStatusInput;
 import com.ticks.message.command.input.GetMessagesInput;
+import com.ticks.message.command.input.GetMessageInput;
 import com.ticks.message.command.input.GetThreadRepliesInput;
 import com.ticks.message.command.input.ListReactionsInput;
 import com.ticks.message.command.input.RemoveReactionInput;
@@ -21,6 +22,7 @@ import com.ticks.message.command.message.EditMessageCommand;
 import com.ticks.message.command.message.FollowThreadCommand;
 import com.ticks.message.command.message.GetFollowStatusCommand;
 import com.ticks.message.command.message.GetMessagesCommand;
+import com.ticks.message.command.message.GetMessageCommand;
 import com.ticks.message.command.message.GetThreadRepliesCommand;
 import com.ticks.message.command.message.ListReactionsCommand;
 import com.ticks.message.command.message.RemoveReactionCommand;
@@ -88,6 +90,7 @@ public class MessageController {
 
 	private final SendMessageCommand sendMessageCommand;
 	private final GetMessagesCommand getMessagesCommand;
+	private final GetMessageCommand getMessageCommand;
 	private final SearchMessagesCommand searchMessagesCommand;
 	private final CreateReplyCommand createReplyCommand;
 	private final GetThreadRepliesCommand getThreadRepliesCommand;
@@ -99,6 +102,26 @@ public class MessageController {
 	private final AddReactionCommand addReactionCommand;
 	private final RemoveReactionCommand removeReactionCommand;
 	private final ListReactionsCommand listReactionsCommand;
+
+	public MessageController(
+		SendMessageCommand sendMessageCommand,
+		GetMessagesCommand getMessagesCommand,
+		SearchMessagesCommand searchMessagesCommand,
+		CreateReplyCommand createReplyCommand,
+		GetThreadRepliesCommand getThreadRepliesCommand,
+		EditMessageCommand editMessageCommand,
+		DeleteMessageCommand deleteMessageCommand,
+		FollowThreadCommand followThreadCommand,
+		UnfollowThreadCommand unfollowThreadCommand,
+		GetFollowStatusCommand getFollowStatusCommand,
+		AddReactionCommand addReactionCommand,
+		RemoveReactionCommand removeReactionCommand,
+		ListReactionsCommand listReactionsCommand) {
+		this(sendMessageCommand, getMessagesCommand, searchMessagesCommand, createReplyCommand,
+			getThreadRepliesCommand, editMessageCommand, deleteMessageCommand, followThreadCommand,
+			unfollowThreadCommand, getFollowStatusCommand, addReactionCommand, removeReactionCommand,
+			listReactionsCommand, null);
+	}
 
 	@Autowired
 	public MessageController(
@@ -114,9 +137,11 @@ public class MessageController {
 		GetFollowStatusCommand getFollowStatusCommand,
 		AddReactionCommand addReactionCommand,
 		RemoveReactionCommand removeReactionCommand,
-		ListReactionsCommand listReactionsCommand) {
+		ListReactionsCommand listReactionsCommand,
+		GetMessageCommand getMessageCommand) {
 		this.sendMessageCommand = sendMessageCommand;
 		this.getMessagesCommand = getMessagesCommand;
+		this.getMessageCommand = getMessageCommand;
 		this.searchMessagesCommand = searchMessagesCommand;
 		this.createReplyCommand = createReplyCommand;
 		this.getThreadRepliesCommand = getThreadRepliesCommand;
@@ -198,6 +223,17 @@ public class MessageController {
 	) {
 		return ResponseEntity.ok(getMessagesCommand.execute(
                 new GetMessagesInput(conversationId, userId, before, limit)));
+	}
+
+	@GetMapping(ApiRoutes.MESSAGE_BY_ID)
+	@Operation(summary = "Get a message by ID in a conversation")
+	public ResponseEntity<MessageResponseDto> findById(
+		@Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
+		@Parameter(in = ParameterIn.PATH, description = "Conversation ID") @PathVariable UUID conversationId,
+		@Parameter(in = ParameterIn.PATH, description = "Message ID") @PathVariable UUID messageId
+	) {
+		return ResponseEntity.ok(getMessageCommand.execute(
+			new GetMessageInput(conversationId, messageId, userId)));
 	}
 
 	@PatchMapping(ApiRoutes.MESSAGE_BY_ID)
