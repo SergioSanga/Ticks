@@ -67,6 +67,8 @@ Backend de la aplicación Ticks - Sistema de comunicación y gestión de proyect
 | Kafka | 9092 | Eventos asíncronos entre servicios |
 | Zookeeper | 2181 | Coordinación de Kafka |
 | MailHog | 8025 | Testing de emails en desarrollo |
+| Jenkins | 8090 | CI/CD (perfil `ci`) - pipelines por servicio |
+| SonarQube | 9002 | Análisis estático de código (perfil `ci`) |
 
 ## Requisitos previos
 

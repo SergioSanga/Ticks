@@ -1,0 +1,114 @@
+#!/usr/bin/env groovy
+// Jenkinsfile for workspace-service
+// Stages: Checkout -> Build -> Sonar (optional) -> Deploy
+// Job config: Point the job's "Script Path" to workspace-service/Jenkinsfile.
+
+def SERVICE_NAME = 'workspace-service'
+def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
+def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
+def REGISTRY     = ''                    // e.g. 'registry.example.com/ticks' - leave empty to skip image push
+def REGISTRY_CREDENTIALS = 'docker-registry' // Credentials ID for the registry login (only used if REGISTRY is set)
+
+pipeline {
+    agent any
+
+    // The pipeline performs its own explicit checkout of the requested branch.
+    options {
+        skipDefaultCheckout(true)
+        timestamps()
+    }
+
+    parameters {
+        string(name: 'BRANCH', defaultValue: 'develop', description: 'Branch to checkout, build and deploy')
+        string(name: 'RUN_SONAR', defaultValue: 'false', description: 'Run SonarQube static analysis? (true/false - accepts boolean or string)')
+    }
+
+    environment {
+        // RUN_SONAR is parsed tolerantly so it works whether the job passes a
+        // boolean or a string ("true"/"false"/"True"/"yes").
+        RUN_SONAR = "${params.RUN_SONAR.toString().toBoolean()}"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo "Checking out branch ${params.BRANCH} for ${SERVICE_NAME}"
+                git branch: params.BRANCH, url: REPO_URL, poll: false
+            }
+        }
+
+        stage('Build') {
+            steps {
+                echo "Building ${SERVICE_NAME}"
+                // Tests are skipped: no Test stage is defined for this pipeline.
+                // To run them, remove -DskipTests (integration tests need Docker).
+                sh "mvn -B -ntp -f ${SERVICE_NAME}/pom.xml clean package -DskipTests"
+            }
+            post {
+                success {
+                    archiveArtifacts artifacts: "${SERVICE_NAME}/target/*.jar", fingerprint: true
+                }
+            }
+        }
+
+        stage('Sonar') {
+            when {
+                expression { env.RUN_SONAR == 'true' }
+            }
+            steps {
+                echo "Running SonarQube analysis for ${SERVICE_NAME}"
+                withSonarQubeEnv(SONARQUBE_SERVER) {
+                    sh """
+                        mvn -B -ntp -f ${SERVICE_NAME}/pom.xml sonar:sonar \
+                            -Dsonar.projectKey=${SERVICE_NAME} \
+                            -Dsonar.projectName=${SERVICE_NAME} \
+                            -Dsonar.sources=${SERVICE_NAME}/src/main/java \
+                            -Dsonar.tests=${SERVICE_NAME}/src/test/java \
+                            -Dsonar.java.binaries=${SERVICE_NAME}/target/classes \
+                            -Dsonar.java.test.binaries=${SERVICE_NAME}/target/test-classes \
+                            -Dsonar.coverage.jacoco.xmlReportPaths=${SERVICE_NAME}/target/site/jacoco/jacoco.xml
+                    """
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                echo "Deploying ${SERVICE_NAME}"
+                script {
+                    def image = "${SERVICE_NAME}:${env.BUILD_NUMBER}"
+                    sh "docker build -t ${image} -t ${SERVICE_NAME}:latest ${SERVICE_NAME}"
+
+                    if (REGISTRY && REGISTRY_CREDENTIALS) {
+                        withCredentials([usernamePassword(
+                            credentialsId: REGISTRY_CREDENTIALS,
+                            usernameVariable: 'REGISTRY_USER',
+                            passwordVariable: 'REGISTRY_PASS')]) {
+                            sh """
+                                echo "\$REGISTRY_PASS" | docker login ${REGISTRY.split('/')[0]} -u "\$REGISTRY_USER" --password-stdin
+                                docker tag ${image} ${REGISTRY}/${image}
+                                docker tag ${SERVICE_NAME}:latest ${REGISTRY}/${SERVICE_NAME}:latest
+                                docker push ${REGISTRY}/${image}
+                                docker push ${REGISTRY}/${SERVICE_NAME}:latest
+                            """
+                        }
+                    } else {
+                        echo "REGISTRY is not configured - image ${image} built locally, push skipped."
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            cleanWs()
+        }
+        failure {
+            echo "Pipeline FAILED for ${SERVICE_NAME} (branch: ${params.BRANCH}, build: ${env.BUILD_NUMBER})"
+        }
+        success {
+            echo "Pipeline succeeded for ${SERVICE_NAME} (branch: ${params.BRANCH}, build: ${env.BUILD_NUMBER})"
+        }
+    }
+}
