@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.clearInvocations;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -112,7 +113,7 @@ class MfaFlowIT {
 
         ResponseEntity<MfaSendCodeResponse> sendCodeResponse = rest.postForEntity(
                 "/auth/mfa/send-code",
-                new MfaSendCodeRequest(userId.toString()),
+                new HttpEntity<>(new MfaSendCodeRequest(userId.toString()), userHeaders(userId)),
                 MfaSendCodeResponse.class);
         assertThat(sendCodeResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(sendCodeResponse.getBody()).isNotNull();
@@ -158,13 +159,15 @@ class MfaFlowIT {
 
         ResponseEntity<MfaSendCodeResponse> sendCodeResponse = rest.postForEntity(
                 "/auth/mfa/send-code",
-                new MfaSendCodeRequest(userId.toString()),
+                new HttpEntity<>(new MfaSendCodeRequest(userId.toString()), userHeaders(userId)),
                 MfaSendCodeResponse.class);
+        assertThat(sendCodeResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         String challengeToken = sendCodeResponse.getBody().challengeToken();
+        String wrongCode = extractSentCode().equals("000000") ? "000001" : "000000";
 
         ResponseEntity<MfaVerifyResponse> verifyResponse = rest.postForEntity(
                 "/auth/mfa/verify",
-                new MfaVerifyRequest(challengeToken, "000000"),
+                new MfaVerifyRequest(challengeToken, wrongCode),
                 MfaVerifyResponse.class);
 
         assertThat(verifyResponse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
@@ -178,6 +181,7 @@ class MfaFlowIT {
                 new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME),
                 UserResponse.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        clearInvocations(mailSender);
         return response.getBody().id();
     }
 

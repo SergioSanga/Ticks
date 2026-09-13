@@ -5,6 +5,11 @@ import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.response.AuthResponse;
 import com.ticks.auth.dto.response.UserResponse;
 import com.ticks.auth.repository.UserRepository;
+import com.ticks.auth.service.UserEventPublisher;
+import org.mockito.ArgumentCaptor;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,8 +28,10 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
@@ -56,6 +63,12 @@ class AuthServiceIT {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @MockBean
+    private JavaMailSender mailSender;
+
+    @MockBean
+    private UserEventPublisher userEventPublisher;
+
     private static final String TEST_USERNAME = "integration_test";
     private static final String TEST_EMAIL = "integration@test.com";
     private static final String TEST_PASSWORD = "TestPass123!";
@@ -63,6 +76,8 @@ class AuthServiceIT {
 
     @BeforeEach
     void setUp() {
+        jdbcTemplate.execute("DELETE FROM login_attempts");
+        jdbcTemplate.execute("DELETE FROM refresh_tokens");
         jdbcTemplate.execute("DELETE FROM users");
     }
 
@@ -119,9 +134,7 @@ class AuthServiceIT {
 
     @Test
     void login_afterRegister_shouldReturnTokens() {
-        rest.postForEntity("/auth/register",
-                new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME),
-                UserResponse.class);
+        registerVerifiedUser();
 
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/auth/login",
@@ -149,9 +162,7 @@ class AuthServiceIT {
 
     @Test
     void refreshToken_afterLogin_shouldReturnNewTokens() {
-        rest.postForEntity("/auth/register",
-                new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME),
-                UserResponse.class);
+        registerVerifiedUser();
 
         AuthResponse login = rest.postForEntity(
                 "/auth/login",
@@ -172,9 +183,7 @@ class AuthServiceIT {
 
     @Test
     void logout_afterLogin_shouldInvalidateToken() {
-        rest.postForEntity("/auth/register",
-                new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME),
-                UserResponse.class);
+        registerVerifiedUser();
 
         AuthResponse login = rest.postForEntity(
                 "/auth/login",
@@ -192,9 +201,7 @@ class AuthServiceIT {
 
     @Test
     void userProfile_withUserIdHeader_shouldReturnProfile() {
-        rest.postForEntity("/auth/register",
-                new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME),
-                UserResponse.class);
+        registerVerifiedUser();
 
         AuthResponse login = rest.postForEntity(
                 "/auth/login",
@@ -237,9 +244,15 @@ class AuthServiceIT {
         assertThat(taken.getBody().get("available")).isEqualTo(false);
     }
 
-    private org.springframework.http.HttpHeaders createAuthHeaders(String token) {
-        org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
-        headers.setBearerAuth(token);
-        return headers;
+    private void registerVerifiedUser() {
+        var registration = rest.postForEntity("/auth/register",
+                new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME), UserResponse.class);
+        assertThat(registration.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        var mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mailSender).send(mail.capture());
+        var token = Pattern.compile("token=([A-Za-z0-9._-]+)").matcher(mail.getValue().getText());
+        assertThat(token.find()).as("Registration email contains a verification token").isTrue();
+        var verification = rest.postForEntity("/auth/verify-email", Map.of("token", token.group(1)), Void.class);
+        assertThat(verification.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
 }
