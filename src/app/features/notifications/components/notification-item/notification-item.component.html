@@ -11,11 +11,32 @@
     <div class="notifications__item-header">
       <span class="notifications__item-name">{{ item().user.name }}</span>
       <span class="notifications__item-type">{{ typeLabel() }}</span>
+      @if (item().type === NotificationType.Reply && item().conversationName) {
+        <span class="notifications__item-channel">{{ item().conversationName }}</span>
+      }
     </div>
     <div class="notifications__item-body">
-      <span class="notifications__item-title">{{ item().title }}</span>
-      @if (item().message) {
-        <span class="notifications__item-message">{{ item().message }}</span>
+      @if (item().type === NotificationType.Reply) {
+        @if (!item().threadPreview && !item().replyPreview && !item().message) {
+          <span class="notifications__item-title">{{ item().title }}</span>
+        }
+        @if (item().threadPreview) {
+          <span class="notifications__item-preview">
+            <span class="notifications__item-preview-label">Hilo</span>
+            {{ item().threadPreview }}
+          </span>
+        }
+        @if (item().replyPreview || item().message) {
+          <span class="notifications__item-preview notifications__item-preview--reply">
+            <span class="notifications__item-preview-label">Respuesta</span>
+            {{ item().replyPreview || item().message }}
+          </span>
+        }
+      } @else {
+        <span class="notifications__item-title">{{ item().title }}</span>
+        @if (item().message) {
+          <span class="notifications__item-message">{{ item().message }}</span>
+        }
       }
     </div>
     <div class="notifications__item-meta">

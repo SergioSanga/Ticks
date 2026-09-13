@@ -75,6 +75,20 @@ export class MessageService {
     });
   }
 
+  getMessageById(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<MessageResponseDto> {
+    const path = API_ENDPOINTS.CONVERSATIONS.MESSAGE_BY_ID.replace(
+      '{conversationId}',
+      conversationId
+    ).replace('{messageId}', messageId);
+    return this.http.get<MessageResponseDto>(`${this.baseUrl}${path}`, {
+      headers: this.buildHeaders(workspaceId),
+    });
+  }
+
   sendMessage(
     workspaceId: string,
     conversationId: string,

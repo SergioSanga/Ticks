@@ -96,9 +96,13 @@ describe('MessageStore', () => {
           useValue: {
             getWorkspaceMembers: jest.fn(),
             getMessages: jest.fn(),
+            getMessageById: jest.fn(),
             sendMessage: jest.fn(),
             getMessageReplies: jest.fn(),
             sendReply: jest.fn(),
+            isFollowing: jest.fn().mockReturnValue(of({ following: false })),
+            followThread: jest.fn().mockReturnValue(of(void 0)),
+            unfollowThread: jest.fn().mockReturnValue(of(void 0)),
           },
         },
         {
@@ -210,8 +214,30 @@ describe('MessageStore', () => {
     const root = store.messages()[0];
     await store.openThread(root);
 
-    expect(store.threadRoot()).toBe(root);
+    expect(store.threadRoot()?.id).toBe(root.id);
     expect(store.threadReplies()).toHaveLength(1);
+  });
+
+  it('fetches an old root and highlights its target reply', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'getMessageById')
+      .mockReturnValue(of(dto({ id: 'old-root', content: 'Mensaje anterior' })));
+    jest
+      .spyOn(messageService, 'getMessageReplies')
+      .mockReturnValue(of([dto({ id: 'target-reply', parentId: 'old-root' })]));
+
+    await store.selectChannel(channel);
+    await store.openThreadById('old-root', 'target-reply');
+
+    expect(messageService.getMessageById).toHaveBeenCalledWith(
+      'workspace-1',
+      'channel-1',
+      'old-root'
+    );
+    expect(store.threadRoot()?.id).toBe('old-root');
+    expect(store.highlightedReplyId()).toBe('target-reply');
   });
 
   it('closes the thread', async () => {
@@ -244,6 +270,61 @@ describe('MessageStore', () => {
     expect(sent).toBe(true);
     expect(store.threadReplies()).toHaveLength(1);
     expect(store.messages()[0].threadCount).toBe(1);
+  });
+
+  it('does not increment the thread count for the realtime echo of a local reply', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'sendReply')
+      .mockReturnValue(of(dto({ id: 'reply-echo', parentId: 'msg-1' })));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.sendReply('Respuesta');
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'MESSAGE_CREATED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: dto({ id: 'reply-echo', parentId: 'msg-1' }),
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.threadReplies()).toHaveLength(1);
+    expect(store.messages()[0].threadCount).toBe(1);
+  });
+
+  it('keeps an explicitly unfollowed thread unfollowed after replying', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({ following: false })]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'sendReply')
+      .mockReturnValue(of(dto({ id: 'reply-1', parentId: 'msg-1', following: true })));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.sendReply('Respuesta');
+
+    expect(store.threadIsFollowing()).toBe(false);
+    expect(store.threadRoot()?.isFollowing).toBe(false);
+    expect(store.messages()[0].isFollowing).toBe(false);
+  });
+
+  it('propagates follow changes to the thread root and message list', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({ following: true })]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest.spyOn(messageService, 'isFollowing').mockReturnValue(of({ following: true }));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.unfollowThread();
+
+    expect(store.threadIsFollowing()).toBe(false);
+    expect(store.threadRoot()?.isFollowing).toBe(false);
+    expect(store.messages()[0].isFollowing).toBe(false);
   });
 
   it('subscribes to the active channel topic and appends created messages', async () => {

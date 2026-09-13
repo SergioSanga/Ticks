@@ -73,4 +73,16 @@ describe('SettingsComponent', () => {
       queryParams: { returnUrl: FULL_ROUTES.SETTINGS },
     });
   });
+
+  it('opens workspace notification settings', () => {
+    const fixture = TestBed.createComponent(SettingsComponent);
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.settings__option-btn');
+    buttons[1].click();
+
+    expect(router.navigate).toHaveBeenCalledWith([FULL_ROUTES.SETTINGS_NOTIFICATIONS]);
+  });
 });

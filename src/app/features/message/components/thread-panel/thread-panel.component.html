@@ -49,12 +49,20 @@
       <p class="syn-thread__empty">Sé el primero en responder</p>
     }
     @for (reply of replies(); track reply.id) {
-      <app-message-item
-        [message]="reply"
-        [self]="reply.author.userId === currentUserId()"
-        [inThread]="true"
-        (editRequested)="editRequested.emit($event)"
-      />
+      <div
+        class="syn-thread__reply"
+        [class.syn-thread__reply--highlighted]="reply.id === highlightedReplyId()"
+        [attr.data-reply-id]="reply.id"
+        [attr.aria-label]="reply.id === highlightedReplyId() ? 'Respuesta destacada' : null"
+        tabindex="-1"
+      >
+        <app-message-item
+          [message]="reply"
+          [self]="reply.author.userId === currentUserId()"
+          [inThread]="true"
+          (editRequested)="editRequested.emit($event)"
+        />
+      </div>
     }
   </section>
   <footer class="syn-thread__composer">

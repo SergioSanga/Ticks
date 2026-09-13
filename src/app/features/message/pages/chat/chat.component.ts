@@ -220,6 +220,11 @@ export class ChatComponent implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     this.store.resetChat();
     await this.workspaceStore.loadWorkspaces();
+    const targetWorkspaceId = this.route.snapshot.queryParamMap.get('workspaceId');
+    if (targetWorkspaceId && !this.selectWorkspaceById(targetWorkspaceId)) {
+      await this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
+      return;
+    }
     const wsId = this.workspaceStore.selectedWorkspace()?.id;
     if (!wsId) {
       await this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
@@ -236,6 +241,23 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   private searchNavigationKey: string | null = null;
 
+  private selectWorkspaceById(workspaceId: string): boolean {
+    if (this.workspaceStore.selectedWorkspace()?.id === workspaceId) return true;
+    const workspace = this.workspaceStore.workspaces().find(item => item.id === workspaceId);
+    if (!workspace) return false;
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    return true;
+  }
+
+  private async activateQueryWorkspace(workspaceId: string | null): Promise<boolean> {
+    if (!workspaceId || this.workspaceStore.selectedWorkspace()?.id === workspaceId) return true;
+    if (!this.selectWorkspaceById(workspaceId)) return false;
+    this.store.resetChat();
+    await this.store.loadChannels();
+    await this.store.loadDirectMessages();
+    return true;
+  }
+
   private async handleQueryParams(params: ParamMap): Promise<void> {
     if (['q', 'channel', 'from', 'to', 'author'].some(key => params.has(key))) {
       this.showSearch.set(true);
@@ -243,12 +265,30 @@ export class ChatComponent implements OnInit, OnDestroy {
     const channelId = params.get('channelId');
     const conversationId = params.get('conversationId');
     const messageId = params.get('messageId');
-    const navigationKey = JSON.stringify([channelId, conversationId, messageId]);
+    const workspaceId = params.get('workspaceId');
+    const threadId = params.get('threadId');
+    const replyId = params.get('replyId');
+    const navigationKey = JSON.stringify([
+      workspaceId,
+      channelId,
+      conversationId,
+      messageId,
+      threadId,
+      replyId,
+    ]);
     if (this.searchNavigationKey === navigationKey) return;
     this.searchNavigationKey = navigationKey;
 
+    if (!(await this.activateQueryWorkspace(workspaceId))) return;
+
     if (conversationId) {
-      await this.store.selectDirectMessage(conversationId);
+      const directConversation = this.store.directChannels().some(c => c.id === conversationId);
+      if (directConversation) {
+        await this.store.selectDirectMessage(conversationId);
+      } else {
+        const channel = this.store.channels().find(c => c.id === conversationId);
+        if (channel) await this.store.selectChannel(channel);
+      }
     } else if (channelId) {
       const channel = this.store.channels().find(c => c.id === channelId);
       if (channel) {
@@ -261,7 +301,9 @@ export class ChatComponent implements OnInit, OnDestroy {
       }
     }
 
-    if (messageId) {
+    if (threadId) {
+      await this.store.openThreadById(threadId, replyId);
+    } else if (messageId) {
       void this.scrollToMessage(messageId);
     }
   }

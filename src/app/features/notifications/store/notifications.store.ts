@@ -12,7 +12,7 @@ import {
   mapBackendNotification,
 } from '../models/notification.model';
 import { NotificationsService } from '../services/notifications.service';
-import { ChannelsService } from '../../channels/services/channels.service';
+import { ChannelsService, WorkspaceMemberDto } from '../../channels/services/channels.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { toErrorMessage } from '../../channels/utils/api-error.util';
 import { TextUtils, assignColor } from '../../../utils';
@@ -99,20 +99,36 @@ const resolveActors = async (
   channelsService: ChannelsService,
   workspaceStore: InstanceType<typeof WorkspaceStore>
 ): Promise<readonly Notification[]> => {
-  const hasActors = items.some(n => n.actorUserId !== undefined);
-  const workspaceId = workspaceStore.selectedWorkspace()?.id;
-  if (!hasActors || !workspaceId) {
-    return items;
-  }
-
-  const members = await firstValueFrom(channelsService.getWorkspaceMembers(workspaceId));
-  const membersById = new Map(members.map(m => [m.userId, m]));
+  const selectedWorkspaceId = workspaceStore.selectedWorkspace()?.id;
+  const workspaceIds = new Set(
+    items
+      .filter(notification => notification.actorUserId)
+      .map(notification => notification.workspaceId ?? selectedWorkspaceId)
+      .filter((id): id is string => Boolean(id))
+  );
+  const membersByWorkspace = new Map<string, Map<string, WorkspaceMemberDto>>();
+  await Promise.all(
+    [...workspaceIds].map(async workspaceId => {
+      try {
+        const members = await firstValueFrom(channelsService.getWorkspaceMembers(workspaceId));
+        membersByWorkspace.set(
+          workspaceId,
+          new Map(members.map(member => [member.userId, member]))
+        );
+      } catch {
+        membersByWorkspace.set(workspaceId, new Map());
+      }
+    })
+  );
 
   return items.map(n => {
     if (!n.actorUserId) {
       return n;
     }
-    const member = membersById.get(n.actorUserId);
+    const workspaceId = n.workspaceId ?? selectedWorkspaceId;
+    const member = workspaceId
+      ? membersByWorkspace.get(workspaceId)?.get(n.actorUserId)
+      : undefined;
     if (!member) {
       return n;
     }

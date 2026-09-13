@@ -48,6 +48,7 @@ export const API_ENDPOINTS = {
     MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
     THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
     REACTIONS: '/conversations/{conversationId}/messages/{messageId}/reactions',
+    MESSAGE_BY_ID: '/conversations/{conversationId}/messages/{messageId}',
   },
   FILES: {
     ROOT: '/files',
@@ -61,5 +62,6 @@ export const API_ENDPOINTS = {
     MARK_READ: '/notifications/{id}/read',
     MARK_ALL_READ: '/notifications/read-all',
     UNREAD_COUNT: '/notifications/unread-count',
+    PREFERENCES: '/notifications/preferences/{workspaceId}',
   },
 } as const;
