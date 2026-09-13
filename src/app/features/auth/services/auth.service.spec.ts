@@ -36,12 +36,15 @@ describe('AuthService', () => {
   });
 
   it('stores MFA completion in the requested temporary storage', () => {
+    const tokens: Array<string | null> = [];
+    service.accessTokenChanges.subscribe(token => tokens.push(token));
     service.completeMfa('mfa-proof', '123456', false).subscribe();
     const request = httpController.expectOne(`${environment.apiUrl}/auth/login/mfa`);
     expect(request.request.body).toEqual({ challengeToken: 'mfa-proof', code: '123456' });
     request.flush({ accessToken: 'access', refreshToken: 'refresh' });
     expect(sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('access');
     expect(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBeNull();
+    expect(tokens).toEqual([null, 'access']);
   });
 
   it('preserves temporary storage after refresh', () => {
@@ -53,6 +56,19 @@ describe('AuthService', () => {
       .flush({ accessToken: 'new-access', refreshToken: 'new-refresh' });
     expect(sessionStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('new-access');
     expect(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBeNull();
+  });
+
+  it('emits refreshed and cleared access tokens', () => {
+    const tokens: Array<string | null> = [];
+    service.accessTokenChanges.subscribe(token => tokens.push(token));
+    sessionStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, 'old-refresh');
+    service.refreshToken().subscribe();
+    httpController
+      .expectOne(`${environment.apiUrl}/auth/refresh`)
+      .flush({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    service.clearTokens();
+
+    expect(tokens).toEqual([null, 'new-access', null]);
   });
 
   it('registers a user through the public registration endpoint', () => {

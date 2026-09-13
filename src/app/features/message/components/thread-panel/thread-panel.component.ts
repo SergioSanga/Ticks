@@ -35,6 +35,7 @@ export class ThreadPanelComponent {
   readonly currentUserId = input<string>('');
   readonly isFollowing = input<boolean | null>(null);
   readonly isFollowLoading = input<boolean>(false);
+  readonly highlightedReplyId = input<string | null>(null);
   readonly closed = output<void>();
   readonly replySent = output<ComposerSubmit>();
   readonly followToggled = output<void>();
@@ -42,11 +43,25 @@ export class ThreadPanelComponent {
 
   constructor() {
     effect(() => {
-      if (this.replies().length === 0) {
+      const replies = this.replies();
+      if (replies.length === 0) {
         return;
       }
-      afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+      const highlightedReplyId = this.highlightedReplyId();
+      afterNextRender(() => this.revealReply(highlightedReplyId), { injector: this.injector });
     });
+  }
+
+  private revealReply(replyId: string | null): void {
+    if (!replyId) {
+      this.scrollToBottom();
+      return;
+    }
+    const replies =
+      this.messagesRef()?.nativeElement.querySelectorAll<HTMLElement>('[data-reply-id]');
+    const reply = Array.from(replies ?? []).find(element => element.dataset['replyId'] === replyId);
+    reply?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    reply?.focus({ preventScroll: true });
   }
 
   private scrollToBottom(): void {

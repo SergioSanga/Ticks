@@ -100,6 +100,17 @@ describe('MessageService', () => {
     req.flush([dto]);
   });
 
+  it('gets one message for an old thread deep link', () => {
+    service.getMessageById('workspace-1', 'channel-1', 'msg-1').subscribe(result => {
+      expect(result).toEqual(dto);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages/msg-1');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush(dto);
+  });
+
   it('sends a reply', () => {
     service.sendReply('workspace-1', 'channel-1', 'msg-1', 'Respuesta').subscribe(result => {
       expect(result).toEqual(dto);

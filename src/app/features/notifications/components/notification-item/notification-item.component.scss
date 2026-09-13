@@ -71,6 +71,26 @@
   white-space: nowrap;
 }
 
+.notifications__item-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline-start: var(--syn-space-2);
+  border-inline-start: 2px solid var(--syn-border);
+}
+
+.notifications__item-preview--reply {
+  color: var(--syn-graphite);
+  border-inline-start-color: var(--syn-pulse-line);
+}
+
+.notifications__item-preview-label {
+  margin-inline-end: var(--syn-space-1);
+  color: var(--syn-graphite-muted);
+  font-size: var(--syn-text-xs);
+  font-weight: 600;
+}
+
 .notifications__item-meta {
   display: flex;
   align-items: center;

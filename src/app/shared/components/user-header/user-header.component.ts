@@ -39,8 +39,8 @@ export class UserHeaderComponent {
     const count = this.unreadCount() ?? 0;
     return count > 99 ? '99+' : String(count);
   });
-  protected readonly notificationsLoading = this.notificationsStore.isLoading;
-  protected readonly latestItems = computed(() => this.notificationsStore.items().slice(0, 10));
+  protected readonly notificationsLoading = this.notificationsStore.isLoadingRecent;
+  protected readonly latestItems = this.notificationsStore.latestItems;
   protected readonly isOpen = signal(false);
 
   constructor() {
@@ -82,7 +82,7 @@ export class UserHeaderComponent {
     const open = (event.target as HTMLDetailsElement).open;
     this.isOpen.set(open);
     if (open) {
-      void this.notificationsStore.loadNotifications();
+      void this.notificationsStore.refreshRecent();
     }
   }
 

@@ -36,7 +36,7 @@ const SETTINGS_OPTIONS: readonly SettingsOption[] = [
     label: 'Notificaciones',
     description: 'Configura cómo recibir alertas',
     icon: 'bell',
-    enabled: false,
+    enabled: true,
   },
   {
     id: 'privacy',
@@ -105,6 +105,8 @@ export class SettingsComponent implements OnInit {
       void this.router.navigate([FULL_ROUTES.CHANGE_PASSWORD], {
         queryParams: { returnUrl: FULL_ROUTES.SETTINGS },
       });
+    } else if (option.id === 'notifications') {
+      void this.router.navigate([FULL_ROUTES.SETTINGS_NOTIFICATIONS]);
     }
   }
 

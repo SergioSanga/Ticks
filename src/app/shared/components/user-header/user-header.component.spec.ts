@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '../../../features/auth/store/auth.store';
 import { NotificationsStore } from '../../../features/notifications/store/notifications.store';
 import { PresenceService } from '../../../core/services/presence.service';
+import { I18nService } from '../../../core/services/i18n.service';
 import { UserHeaderComponent } from './user-header.component';
 import { UserStatus } from '../../../models/user.model';
 import {
@@ -16,13 +17,13 @@ describe('UserHeaderComponent', () => {
   let router: Router;
   let userMock: jest.Mock;
   let currentStatus: ReturnType<typeof signal<UserStatus>>;
-  let itemsSignal: ReturnType<typeof signal<Notification[]>>;
+  let latestItemsSignal: ReturnType<typeof signal<Notification[]>>;
   let notificationsStore: {
     unreadCount: ReturnType<typeof signal<number | null>>;
-    items: ReturnType<typeof signal<Notification[]>>;
-    isLoading: ReturnType<typeof signal<boolean>>;
+    latestItems: ReturnType<typeof signal<Notification[]>>;
+    isLoadingRecent: ReturnType<typeof signal<boolean>>;
     loadUnreadCount: jest.Mock;
-    loadNotifications: jest.Mock;
+    refreshRecent: jest.Mock;
     markAsRead: jest.Mock;
     markAllRead: jest.Mock;
   };
@@ -36,14 +37,14 @@ describe('UserHeaderComponent', () => {
       status: UserStatus.ONLINE,
     }));
     currentStatus = signal<UserStatus>(UserStatus.ONLINE);
-    itemsSignal = signal<Notification[]>([]);
+    latestItemsSignal = signal<Notification[]>([]);
 
     notificationsStore = {
       unreadCount: signal<number | null>(0),
-      items: itemsSignal,
-      isLoading: signal(false),
+      latestItems: latestItemsSignal,
+      isLoadingRecent: signal(false),
       loadUnreadCount: jest.fn(),
-      loadNotifications: jest.fn(),
+      refreshRecent: jest.fn(),
       markAsRead: jest.fn(),
       markAllRead: jest.fn(),
     };
@@ -54,6 +55,7 @@ describe('UserHeaderComponent', () => {
         provideRouter([]),
         { provide: AuthStore, useValue: { user: userMock } },
         { provide: NotificationsStore, useValue: notificationsStore },
+        { provide: I18nService, useValue: { translate: (key: string) => key } },
         {
           provide: PresenceService,
           useValue: {
@@ -123,7 +125,7 @@ describe('UserHeaderComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/settings']);
   });
 
-  it('loads notifications when the bell dropdown is opened', () => {
+  it('refreshes recent notifications when the bell dropdown is opened', () => {
     const fixture = TestBed.createComponent(UserHeaderComponent);
     fixture.detectChanges();
 
@@ -134,11 +136,11 @@ describe('UserHeaderComponent', () => {
     details.dispatchEvent(new Event('toggle'));
     fixture.detectChanges();
 
-    expect(notificationsStore.loadNotifications).toHaveBeenCalled();
+    expect(notificationsStore.refreshRecent).toHaveBeenCalled();
   });
 
   it('marks the notification as read and navigates when an item is clicked', () => {
-    itemsSignal.set([
+    latestItemsSignal.set([
       {
         id: 'n1',
         type: NotificationType.Dm,

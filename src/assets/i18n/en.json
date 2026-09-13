@@ -18,5 +18,37 @@
     "email": "Email",
     "password": "Password",
     "forgotPassword": "Forgot password?"
+  },
+  "notification": {
+    "mention": {
+      "title": "You were mentioned"
+    },
+    "directMessage": {
+      "title": "New direct message"
+    },
+    "threadReply": {
+      "title": "New reply in thread"
+    },
+    "workspaceJoined": {
+      "title": "Workspace joined"
+    },
+    "workspaceRemoved": {
+      "title": "Workspace access removed"
+    },
+    "taskAssigned": {
+      "title": "Task assigned"
+    },
+    "calendarInvite": {
+      "title": "Calendar invite"
+    },
+    "welcome": {
+      "title": "Welcome to Ticks"
+    },
+    "profileUpdated": {
+      "title": "Profile updated"
+    },
+    "accountDeleted": {
+      "title": "Account deleted"
+    }
   }
 }

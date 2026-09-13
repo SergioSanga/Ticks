@@ -81,6 +81,7 @@
         [currentUserId]="currentUserId()"
         [isFollowing]="store.threadIsFollowing()"
         [isFollowLoading]="store.isFollowLoading()"
+        [highlightedReplyId]="store.highlightedReplyId()"
         (closed)="onCloseThread()"
         (replySent)="onSendReply($event)"
         (followToggled)="store.toggleFollow()"
