@@ -10,7 +10,7 @@ import {
   mapBackendNotification,
 } from '../models/notification.model';
 
-export const NOTIFICATIONS_PAGE_SIZE = 50;
+export const NOTIFICATIONS_PAGE_SIZE = 20;
 
 const toPage = (response: NotificationPage | BackendNotificationDto[]): NotificationPage =>
   Array.isArray(response)

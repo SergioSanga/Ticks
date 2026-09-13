@@ -118,6 +118,20 @@ const AVATAR_COLORS: readonly AvatarColor[] = [
 
 export const DEFAULT_USER_LABEL = 'Usuario';
 
+export const SYSTEM_NOTIFICATION_TITLE_KEYS: ReadonlySet<string> = new Set([
+  'notification.welcome.title',
+  'notification.workspaceJoined.title',
+  'notification.workspaceRemoved.title',
+  'notification.profileUpdated.title',
+  'notification.accountDeleted.title',
+]);
+
+export function isSystemNotification(notification: Pick<Notification, 'titleKey'>): boolean {
+  return Boolean(
+    notification.titleKey && SYSTEM_NOTIFICATION_TITLE_KEYS.has(notification.titleKey)
+  );
+}
+
 export const GROUP_LABELS = {
   Today: 'Hoy',
   Yesterday: 'Ayer',

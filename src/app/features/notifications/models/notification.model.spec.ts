@@ -1,6 +1,7 @@
 import {
   BackendNotificationDto,
   NotificationType,
+  isSystemNotification,
   mapBackendNotification,
 } from './notification.model';
 
@@ -37,5 +38,22 @@ describe('mapBackendNotification', () => {
       conversationName: 'general',
       user: { name: 'Usuario' },
     });
+  });
+});
+
+describe('isSystemNotification', () => {
+  it.each([
+    'notification.welcome.title',
+    'notification.workspaceJoined.title',
+    'notification.workspaceRemoved.title',
+    'notification.profileUpdated.title',
+    'notification.accountDeleted.title',
+  ])('returns true for a system title key (%s)', titleKey => {
+    expect(isSystemNotification({ titleKey })).toBe(true);
+  });
+
+  it('returns false for non-system notifications', () => {
+    expect(isSystemNotification({ titleKey: 'notification.mention.title' })).toBe(false);
+    expect(isSystemNotification({ titleKey: undefined })).toBe(false);
   });
 });

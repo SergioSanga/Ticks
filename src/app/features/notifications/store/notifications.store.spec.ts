@@ -29,15 +29,20 @@ const dto = (id: string, createdAt: string, read = false): BackendNotificationDt
   updatedAt: createdAt,
 });
 
-const page = (items: BackendNotificationDto[], totalElements = items.length) => ({
+const page = (
+  items: BackendNotificationDto[],
+  totalElements = items.length,
+  number = 0,
+  totalPages = Math.ceil(totalElements / 50) || 1
+) => ({
   items: items.map(mapBackendNotification),
   page: {
     content: items,
     totalElements,
-    totalPages: 1,
-    number: 0,
+    totalPages,
+    number,
     size: 50,
-    last: true,
+    last: number === totalPages - 1,
   } satisfies NotificationPage,
 });
 
@@ -63,6 +68,36 @@ describe('NotificationsStore', () => {
       ],
     });
     store = TestBed.inject(NotificationsStore);
+  });
+
+  it('resolves the actor name for a realtime notification', async () => {
+    (TestBed.inject(ChannelsService).getWorkspaceMembers as jest.Mock).mockReturnValue(
+      of([
+        {
+          id: 'member-2',
+          userId: 'user-2',
+          username: 'alice',
+          name: 'Alice',
+          roleName: 'MEMBER',
+          createdAt: '2026-01-01T00:00:00Z',
+          isActive: true,
+        },
+      ])
+    );
+
+    const notification = {
+      ...dto('mention', '2026-09-11T12:00:00Z'),
+      actorUserId: 'user-2',
+    };
+    await store.receiveNotification(notification);
+    const item = store.items().find(n => n.id === 'mention');
+
+    expect(TestBed.inject(ChannelsService).getWorkspaceMembers).toHaveBeenCalledWith('workspace-1');
+    expect(item?.user).toEqual({
+      name: 'Alice',
+      initials: 'A',
+      color: expect.any(String),
+    });
   });
 
   it('prepends newest notifications, deduplicates, and updates counts only once', () => {
@@ -110,6 +145,29 @@ describe('NotificationsStore', () => {
     expect(store.unreadCount()).toBe(7);
   });
 
+  it('navigates between pages, replacing items and tracking nearby pages', async () => {
+    const pageZero = page(
+      [dto('zero', '2026-09-11T12:00:00Z'), dto('one', '2026-09-11T11:00:00Z')],
+      8,
+      0,
+      4
+    );
+    const pageOne = page([dto('two', '2026-09-11T10:00:00Z')], 8, 1, 4);
+    service.getNotifications.mockReturnValueOnce(of(pageZero)).mockReturnValueOnce(of(pageOne));
+
+    await store.loadNotifications();
+    expect(store.items().map(item => item.id)).toEqual(['zero', 'one']);
+    expect(store.currentPage()).toBe(0);
+    expect(store.hasNextPage()).toBe(true);
+    expect(store.hasPreviousPage()).toBe(false);
+
+    await store.goToPage(1);
+    expect(service.getNotifications).toHaveBeenCalledWith(1);
+    expect(store.items().map(item => item.id)).toEqual(['two']);
+    expect(store.currentPage()).toBe(1);
+    expect(store.hasNextPage()).toBe(true);
+    expect(store.hasPreviousPage()).toBe(true);
+  });
   it('does not mark missing or read items and restores authoritative count on rollback', async () => {
     service.getUnreadCount.mockReturnValue(of(9));
     await store.loadUnreadCount(true);

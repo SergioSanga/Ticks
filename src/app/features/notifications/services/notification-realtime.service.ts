@@ -72,7 +72,7 @@ export class NotificationRealtimeService {
   private receive(frame: IMessage): void {
     if (!frame.body) return;
     try {
-      this.store.receiveNotification(JSON.parse(frame.body) as BackendNotificationDto);
+      void this.store.receiveNotification(JSON.parse(frame.body) as BackendNotificationDto);
     } catch {
       return;
     }

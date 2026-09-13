@@ -9,6 +9,7 @@ import { UserHeaderComponent } from '../../../../shared/components/user-header/u
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { NotificationFiltersComponent } from '../../components/notification-filters/notification-filters.component';
 import { NotificationGroupComponent } from '../../components/notification-group/notification-group.component';
+import { NotificationPaginationComponent } from '../../components/notification-pagination/notification-pagination.component';
 import { NotificationsEmptyComponent } from '../../components/notifications-empty/notifications-empty.component';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
@@ -30,6 +31,7 @@ import { FULL_ROUTES } from '../../../../core/constants';
     WorkspaceRailComponent,
     NotificationFiltersComponent,
     NotificationGroupComponent,
+    NotificationPaginationComponent,
     NotificationsEmptyComponent,
   ],
   templateUrl: './notifications.component.html',
@@ -46,10 +48,12 @@ export class NotificationsComponent implements OnInit {
   readonly unreadCount = this.store.unreadCount;
   readonly activeFilter = this.store.activeFilter;
   readonly isLoading = this.store.isLoading;
-  readonly isLoadingMore = this.store.isLoadingMore;
   readonly error = this.store.error;
-  readonly hasMore = this.store.hasMore;
+  readonly currentPage = this.store.currentPage;
+  readonly totalPages = this.store.totalPages;
   readonly totalElements = this.store.totalElements;
+  readonly hasNextPage = this.store.hasNextPage;
+  readonly hasPreviousPage = this.store.hasPreviousPage;
   readonly hasUnread = computed(() => (this.unreadCount() ?? 0) > 0);
 
   protected readonly railItems = RAIL_ITEMS;
@@ -87,8 +91,8 @@ export class NotificationsComponent implements OnInit {
     void this.store.markAllRead();
   }
 
-  onLoadNextPage(): void {
-    void this.store.loadNextPage();
+  onGoToPage(page: number): void {
+    void this.store.goToPage(page);
   }
 
   onViewNotification(notification: Notification): void {

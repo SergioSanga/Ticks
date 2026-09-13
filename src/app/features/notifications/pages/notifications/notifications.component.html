@@ -36,6 +36,15 @@
       (filterSelected)="onFilterSelected($event)"
     />
 
+    @if (totalElements() > 0) {
+      <app-notification-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        (pageChange)="onGoToPage($event)"
+      />
+    }
+
     <div class="notifications__list">
       @if (isLoading()) {
         <p class="notifications__loading">Cargando notificaciones…</p>
@@ -44,17 +53,6 @@
       } @else {
         @for (group of items(); track group.id) {
           <app-notification-group [group]="group" (view)="onViewNotification($event)" />
-        }
-        @if (hasMore()) {
-          <div class="notifications__load-more">
-            <app-button variant="ghost" [disabled]="isLoadingMore()" (click)="onLoadNextPage()">
-              @if (isLoadingMore()) {
-                Cargando más…
-              } @else {
-                Cargar más notificaciones
-              }
-            </app-button>
-          </div>
         }
       }
     </div>

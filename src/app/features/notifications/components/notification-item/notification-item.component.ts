@@ -1,7 +1,13 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Notification, NotificationType } from '../../models/notification.model';
+import {
+  Notification,
+  NotificationType,
+  isSystemNotification,
+} from '../../models/notification.model';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
+import { AvatarColor } from '../../../workspace/models/chat-view.model';
+import { I18nService } from '../../../../core/services/i18n.service';
 
 @Component({
   selector: 'app-notification-item',
@@ -15,6 +21,27 @@ export class NotificationItemComponent {
 
   readonly item = input.required<Notification>();
   readonly view = output<Notification>();
+
+  private readonly i18n = inject(I18nService);
+
+  get isSystem(): boolean {
+    return isSystemNotification(this.item());
+  }
+
+  get actorInitials(): string {
+    return this.isSystem ? 'T' : this.item().user.initials;
+  }
+
+  get actorColor(): AvatarColor {
+    return this.isSystem ? AvatarColor.Blurple : this.item().user.color;
+  }
+
+  get displayTitle(): string {
+    const key = this.item().titleKey;
+    if (!key) return this.item().title;
+    const localized = this.i18n.translate(key);
+    return localized !== key ? localized : this.item().title;
+  }
 
   typeLabel(): string {
     const type = this.item().type;
