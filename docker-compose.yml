@@ -445,8 +445,11 @@ services:
   # CI/CD: SonarQube static analysis server used by the Sonar stage of the
   # pipelines (registered in Jenkins as server 'SonarQube' via init.groovy.d).
   # Host port 9002 (9000/9001 are taken by MinIO).
+  # 'community' is the floating tag tracking the active SonarQube Community
+  # Build release (date-based versioning, e.g. 2026.x); pin an exact tag here
+  # if you need reproducible upgrades.
   sonarqube:
-    image: sonarqube:10-community
+    image: sonarqube:community
     container_name: sonarqube
     profiles:
       - ci

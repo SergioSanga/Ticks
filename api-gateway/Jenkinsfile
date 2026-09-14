@@ -67,7 +67,7 @@ pipeline {
                 echo "Running SonarQube analysis for ${SERVICE_NAME}"
                 withSonarQubeEnv(SONARQUBE_SERVER) {
                     sh """
-                        mvn -B -ntp -f ${SERVICE_NAME}/pom.xml sonar:sonar \
+                        mvn -B -ntp -f ${SERVICE_NAME}/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:5.4.0.6343:sonar \
                             -Dsonar.projectKey=${SERVICE_NAME} \
                             -Dsonar.projectName=${SERVICE_NAME} \
                             -Dsonar.sources=${SERVICE_NAME}/src/main/java \
