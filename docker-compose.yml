@@ -401,6 +401,103 @@ services:
     networks:
       - ticks-network
 
+  # CI/CD: Jenkins controller with Docker socket access so pipeline jobs
+  # (Jenkinsfiles in each service) can run docker build/push.
+  # Start with: docker compose --profile ci up -d
+  jenkins:
+    build:
+      context: ./jenkins
+      dockerfile: Dockerfile
+    image: ticks-ci/jenkins:lts
+    container_name: jenkins
+    profiles:
+      - ci
+    ports:
+      - "8090:8080"   # UI (host 8080 is taken by api-gateway)
+      - "50000:50000" # inbound agents
+    environment:
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=true
+      # Git credentials ID (Username with password) used by the pipelines'
+      # Checkout stage to clone the private repo. Empty = anonymous (local mirror).
+      GIT_CREDENTIALS: ${GIT_CREDENTIALS:-}
+      # Overrides the repo URL the Jenkinsfiles clone from (e.g. a local mirror
+      # for offline testing). Empty = use the Jenkinsfiles' default (GitLab).
+      REPO_URL: ${PIPELINE_REPO_URL:-}
+      # Allows the jenkins user (uid 1000) to use the host docker socket.
+      # Override DOCKER_GID if your host docker group has another GID.
+      DOCKER_GID: ${DOCKER_GID:-999}
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - ./jenkins/init.groovy.d:/var/jenkins_home/init.groovy.d:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Adds the host docker group so mounted socket is usable by the controller.
+    group_add:
+      - "${DOCKER_GID:-999}"
+    networks:
+      - ticks-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/login || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+
+  # CI/CD: SonarQube static analysis server used by the Sonar stage of the
+  # pipelines (registered in Jenkins as server 'SonarQube' via init.groovy.d).
+  # Host port 9002 (9000/9001 are taken by MinIO).
+  # 'community' is the floating tag tracking the active SonarQube Community
+  # Build release (date-based versioning, e.g. 2026.x); pin an exact tag here
+  # if you need reproducible upgrades.
+  sonarqube:
+    image: sonarqube:community
+    container_name: sonarqube
+    profiles:
+      - ci
+    depends_on:
+      sonar-db:
+        condition: service_healthy
+    ports:
+      - "9002:9000"
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
+      SONAR_JDBC_USERNAME: ${DB_USERNAME:-postgres}
+      SONAR_JDBC_PASSWORD: ${DB_PASSWORD:-postgres}
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-extensions:/opt/sonarqube/extensions
+      - sonarqube-conf:/opt/sonarqube/conf
+    networks:
+      - ticks-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/api/system/status || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+
+  # CI/CD: dedicated PostgreSQL database for SonarQube (same image as the stack).
+  sonar-db:
+    image: postgres:16-alpine
+    container_name: sonar-database
+    profiles:
+      - ci
+    ports:
+      - "5438:5432"
+    environment:
+      POSTGRES_DB: sonar
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - sonar-db-data:/var/lib/postgresql/data
+    networks:
+      - ticks-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sonar"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 networks:
   ticks-network:
     driver: bridge
@@ -416,3 +513,8 @@ volumes:
   zookeeper-data:
   zookeeper-logs:
   kafka-data:
+  jenkins-data:
+  sonarqube-data:
+  sonarqube-extensions:
+  sonarqube-conf:
+  sonar-db-data:
