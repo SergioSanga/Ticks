@@ -70,11 +70,11 @@ pipeline {
                         mvn -B -ntp -f ${SERVICE_NAME}/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:5.4.0.6343:sonar \
                             -Dsonar.projectKey=${SERVICE_NAME} \
                             -Dsonar.projectName=${SERVICE_NAME} \
-                            -Dsonar.sources=${SERVICE_NAME}/src/main/java \
-                            -Dsonar.tests=${SERVICE_NAME}/src/test/java \
-                            -Dsonar.java.binaries=${SERVICE_NAME}/target/classes \
-                            -Dsonar.java.test.binaries=${SERVICE_NAME}/target/test-classes \
-                            -Dsonar.coverage.jacoco.xmlReportPaths=${SERVICE_NAME}/target/site/jacoco/jacoco.xml
+                            -Dsonar.sources=src/main/java \
+                            -Dsonar.tests=src/test/java \
+                            -Dsonar.java.binaries=target/classes \
+                            -Dsonar.java.test.binaries=target/test-classes \
+                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
                     """
                 }
             }
