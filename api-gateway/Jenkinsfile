@@ -5,6 +5,7 @@
 
 def SERVICE_NAME = 'api-gateway'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
+def GIT_CREDENTIALS = env.GIT_CREDENTIALS ?: ''   // Jenkins credential ID (Username with password) for private repo access; empty = anonymous
 def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
 def REGISTRY     = ''                    // e.g. 'registry.example.com/ticks' - leave empty to skip image push
 def REGISTRY_CREDENTIALS = 'docker-registry' // Credentials ID for the registry login (only used if REGISTRY is set)
@@ -33,7 +34,13 @@ pipeline {
         stage('Checkout') {
             steps {
                 echo "Checking out branch ${params.BRANCH} for ${SERVICE_NAME}"
-                git branch: params.BRANCH, url: REPO_URL, poll: false
+                script {
+                    if (GIT_CREDENTIALS) {
+                        git branch: params.BRANCH, url: REPO_URL, poll: false, credentialsId: GIT_CREDENTIALS
+                    } else {
+                        git branch: params.BRANCH, url: REPO_URL, poll: false
+                    }
+                }
             }
         }
 

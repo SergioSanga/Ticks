@@ -417,6 +417,12 @@ services:
       - "50000:50000" # inbound agents
     environment:
       JAVA_OPTS: -Djenkins.install.runSetupWizard=true
+      # Git credentials ID (Username with password) used by the pipelines'
+      # Checkout stage to clone the private repo. Empty = anonymous (local mirror).
+      GIT_CREDENTIALS: ${GIT_CREDENTIALS:-}
+      # Overrides the repo URL the Jenkinsfiles clone from (e.g. a local mirror
+      # for offline testing). Empty = use the Jenkinsfiles' default (GitLab).
+      REPO_URL: ${PIPELINE_REPO_URL:-}
       # Allows the jenkins user (uid 1000) to use the host docker socket.
       # Override DOCKER_GID if your host docker group has another GID.
       DOCKER_GID: ${DOCKER_GID:-999}
