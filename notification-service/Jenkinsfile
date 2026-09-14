@@ -22,6 +22,7 @@ pipeline {
     parameters {
         string(name: 'BRANCH', defaultValue: 'develop', description: 'Branch to checkout, build and deploy')
         string(name: 'RUN_SONAR', defaultValue: 'false', description: 'Run SonarQube static analysis? (true/false - accepts boolean or string)')
+        string(name: 'GIT_CREDENTIALS', defaultValue: '', description: 'Jenkins credential ID for repo access')
     }
 
     environment {
@@ -33,10 +34,10 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                echo "Checking out branch ${params.BRANCH} for ${SERVICE_NAME}"
                 script {
-                    if (GIT_CREDENTIALS) {
-                        git branch: params.BRANCH, url: REPO_URL, poll: false, credentialsId: GIT_CREDENTIALS
+                    def credId = params.GIT_CREDENTIALS
+                    if (credId) {
+                        git branch: params.BRANCH, url: REPO_URL, poll: false, credentialsId: credId
                     } else {
                         git branch: params.BRANCH, url: REPO_URL, poll: false
                     }
