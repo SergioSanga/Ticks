@@ -46,6 +46,7 @@ export class NotificationItemComponent {
   typeLabel(): string {
     const type = this.item().type;
     const labels: Record<NotificationType, string> = {
+      [NotificationType.Pinned]: 'fijó un mensaje',
       [NotificationType.Mention]: 'te mencionó',
       [NotificationType.Reaction]: 'reaccionó a tu mensaje',
       [NotificationType.Reply]: 'respondió en',

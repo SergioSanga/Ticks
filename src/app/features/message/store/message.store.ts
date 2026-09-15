@@ -74,9 +74,31 @@ export interface MessageState {
   readonly blockedUserIds: readonly string[];
   readonly isBlockActionLoading: boolean;
   readonly workspaceMembers: WorkspaceMemberDto[];
+  readonly pinnedMessages: StoredMessage[];
+  readonly pinnedCount: number;
+  readonly canManagePins: boolean;
+  readonly pinsLoading: boolean;
+  readonly pinsError: string | null;
+  readonly pinActionId: string | null;
+  readonly pinsPage: number;
+  readonly pinsHasMore: boolean;
+  readonly pinsOpen: boolean;
 }
 
+const initialPinsState = {
+  pinnedMessages: [] as StoredMessage[],
+  pinnedCount: 0,
+  canManagePins: false,
+  pinsLoading: false,
+  pinsError: null as string | null,
+  pinActionId: null as string | null,
+  pinsPage: 0,
+  pinsHasMore: false,
+  pinsOpen: false,
+};
+
 const initialMessageState: MessageState = {
+  ...initialPinsState,
   channels: [],
   directMessages: [],
   directChannels: [],
@@ -187,6 +209,7 @@ export const MessageStore = signalStore(
       const rawMembersByWorkspace = new Map<string, WorkspaceMemberDto[]>();
       const observedReplyIds = new Set<string>();
       let unsubscribeFromChannel: (() => void) | null = null;
+      let pinsRequest = 0;
 
       const ensureMembers = async (wsId: string): Promise<ReadonlyMap<string, MemberIdentity>> => {
         const cached = membersByWorkspace.get(wsId);
@@ -217,6 +240,77 @@ export const MessageStore = signalStore(
 
       const membersFor = (wsId: string): ReadonlyMap<string, MemberIdentity> =>
         membersByWorkspace.get(wsId) ?? new Map();
+
+      const resetPins = (): void => {
+        pinsRequest += 1;
+        patchState(store, initialPinsState);
+      };
+
+      const loadPinnedMessages = async (append = false): Promise<void> => {
+        const wsId = workspaceId();
+        const channelId = store.activeChannelId();
+        if (!wsId || !channelId || store.directChannels().some(channel => channel.id === channelId))
+          return;
+        if (append && (store.pinsLoading() || !store.pinsHasMore())) return;
+        const request = ++pinsRequest;
+        const page = append ? store.pinsPage() + 1 : 0;
+        patchState(store, { pinsLoading: true, pinsError: null });
+        try {
+          const response = await firstValueFrom(
+            messageService.getPinnedMessages(wsId, channelId, page)
+          );
+          if (
+            request !== pinsRequest ||
+            wsId !== workspaceId() ||
+            channelId !== store.activeChannelId()
+          )
+            return;
+          const messages = toFlatMessages(
+            response.messages,
+            currentUserId(),
+            membersFor(wsId),
+            new Map()
+          );
+          patchState(store, state => ({
+            pinnedMessages: append
+              ? messages.reduce(
+                  (items, message) => upsertMessage(items, message),
+                  state.pinnedMessages
+                )
+              : messages,
+            pinnedCount: response.totalCount,
+            canManagePins: response.canManage,
+            pinsHasMore: response.hasMore,
+            pinsPage: page,
+            pinsLoading: false,
+          }));
+        } catch (error) {
+          if (
+            request === pinsRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId()
+          ) {
+            patchState(store, {
+              pinsLoading: false,
+              pinsError: toMessageError(error),
+              canManagePins: false,
+            });
+          }
+        }
+      };
+
+      const applyPinnedFlag = (messageId: string, pinned: boolean): void => {
+        patchState(store, state => ({
+          messages: state.messages.map(message =>
+            message.id === messageId ? { ...message, pinned } : message
+          ),
+          threadReplies: state.threadReplies.map(message =>
+            message.id === messageId ? { ...message, pinned } : message
+          ),
+          threadRoot:
+            state.threadRoot?.id === messageId ? { ...state.threadRoot, pinned } : state.threadRoot,
+        }));
+      };
 
       const stopListening = (): void => {
         if (unsubscribeFromChannel) {
@@ -277,6 +371,11 @@ export const MessageStore = signalStore(
         const message = toFlatMessage(event.payload, currentUserId(), members);
 
         switch (event.type) {
+          case 'MESSAGE_PINNED':
+          case 'MESSAGE_UNPINNED':
+            applyPinnedFlag(event.payload.id, event.payload.pinned);
+            void loadPinnedMessages();
+            break;
           case 'MESSAGE_CREATED':
             routeCreatedMessage(event, message);
             break;
@@ -287,6 +386,7 @@ export const MessageStore = signalStore(
               threadRoot:
                 state.threadRoot?.id === message.id ? (message as ChatMessage) : state.threadRoot,
             }));
+            if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
           case 'MESSAGE_DELETED':
             patchState(store, state => ({
@@ -294,6 +394,7 @@ export const MessageStore = signalStore(
               threadReplies: removeMessage(state.threadReplies, message.id),
               threadRoot: state.threadRoot?.id === message.id ? null : state.threadRoot,
             }));
+            if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
           case 'REACTION_ADDED':
           case 'REACTION_REMOVED':
@@ -360,6 +461,7 @@ export const MessageStore = signalStore(
         const wsId = workspaceId();
         const channel = store.directChannels().find(c => c.id === conversationId);
         if (!wsId || !channel) return;
+        resetPins();
         observedReplyIds.clear();
         patchState(store, {
           activeChannel: channel,
@@ -446,7 +548,47 @@ export const MessageStore = signalStore(
       };
 
       return {
+        loadPinnedMessages,
+
+        openPins(): void {
+          patchState(store, { pinsOpen: true });
+          void loadPinnedMessages();
+        },
+
+        closePins(): void {
+          patchState(store, { pinsOpen: false });
+        },
+
+        clearPinsError(): void {
+          patchState(store, { pinsError: null });
+        },
+
+        async setMessagePinned(messageId: string, pinned: boolean): Promise<boolean> {
+          const wsId = workspaceId();
+          const channelId = store.activeChannelId();
+          if (!wsId || !channelId || !store.canManagePins() || store.pinActionId()) return false;
+          patchState(store, { pinActionId: messageId, pinsError: null });
+          try {
+            const response = await firstValueFrom(
+              messageService.setMessagePinned(wsId, messageId, pinned)
+            );
+            if (channelId !== store.activeChannelId() || wsId !== workspaceId()) return false;
+            applyPinnedFlag(response.id, response.pinned);
+            await loadPinnedMessages();
+            return true;
+          } catch (error) {
+            if (channelId === store.activeChannelId() && wsId === workspaceId()) {
+              patchState(store, { pinsError: toMessageError(error) });
+            }
+            return false;
+          } finally {
+            if (channelId === store.activeChannelId() && wsId === workspaceId())
+              patchState(store, { pinActionId: null });
+          }
+        },
+
         resetChat(): void {
+          resetPins();
           stopListening();
           observedReplyIds.clear();
           patchState(store, {
@@ -562,6 +704,7 @@ export const MessageStore = signalStore(
         },
 
         async selectChannel(channel: Channel): Promise<void> {
+          resetPins();
           observedReplyIds.clear();
           patchState(store, {
             activeChannel: channel,
@@ -586,6 +729,7 @@ export const MessageStore = signalStore(
               firstValueFrom(messageService.getMessages(wsId, channel.id)),
               firstValueFrom(channelsService.getChannelMembers(wsId, channel.id)),
             ]);
+            if (store.activeChannelId() !== channel.id || workspaceId() !== wsId) return;
             const messages = toFlatMessages(
               dtos.filter(d => d.parentId == null),
               currentUserId(),
@@ -604,6 +748,7 @@ export const MessageStore = signalStore(
               .slice(0, 3);
             listenToChannel(wsId, channel.id);
             patchState(store, { messages, channelMembers, isLoading: false });
+            await loadPinnedMessages();
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }

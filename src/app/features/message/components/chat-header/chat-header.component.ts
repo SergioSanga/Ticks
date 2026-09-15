@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { HeaderComponent } from '../../../../shared/components/header';
 import {
@@ -19,11 +19,22 @@ import {
 export class ChatHeaderComponent {
   readonly channel = input.required<ChannelHeader>();
   readonly action = output<ChatHeaderAction>();
+  readonly pinnedCount = input(0);
+  readonly showPins = input(true);
 
-  protected readonly primaryActions: readonly ChatHeaderActionItem[] = [
-    { id: ChatHeaderAction.Pins, icon: 'pin', label: 'Fijados', badge: 2 },
+  protected readonly primaryActions = computed<readonly ChatHeaderActionItem[]>(() => [
+    ...(this.showPins()
+      ? [
+          {
+            id: ChatHeaderAction.Pins,
+            icon: 'pin',
+            label: `Fijados (${this.pinnedCount()})`,
+            badge: this.pinnedCount(),
+          },
+        ]
+      : []),
     { id: ChatHeaderAction.Tasks, icon: 'tasks', label: 'Tareas', badge: 3 },
-  ];
+  ]);
 
   protected readonly secondaryActions: readonly ChatHeaderActionItem[] = [
     { id: ChatHeaderAction.Search, icon: 'search', label: 'Buscar' },

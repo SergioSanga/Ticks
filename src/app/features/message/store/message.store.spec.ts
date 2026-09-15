@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../../auth/store/auth.store';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { ChannelsService } from '../../channels/services/channels.service';
 import { Channel } from '../../channels/models/channel.model';
 import { MessageService } from '../services/message.service';
-import { MessageResponseDto, MessageType, WorkspaceMemberDto } from '../models/message-dto.model';
+import {
+  MessageResponseDto,
+  MessageType,
+  WorkspaceMemberDto,
+  PinnedMessagesResponseDto,
+} from '../models/message-dto.model';
 import { MessageStore } from './message.store';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { RealtimeMessageEvent } from '../utils/message.mapper';
@@ -96,6 +101,12 @@ describe('MessageStore', () => {
           useValue: {
             getWorkspaceMembers: jest.fn(),
             getMessages: jest.fn(),
+            getPinnedMessages: jest
+              .fn()
+              .mockReturnValue(
+                of({ messages: [], totalCount: 0, hasMore: false, canManage: true })
+              ),
+            setMessagePinned: jest.fn(),
             getMessageById: jest.fn(),
             sendMessage: jest.fn(),
             getMessageReplies: jest.fn(),
@@ -139,6 +150,136 @@ describe('MessageStore', () => {
     expect(store.channels()).toEqual([channel]);
     expect(store.isLoading()).toBe(false);
     expect(store.error()).toBeNull();
+  });
+
+  describe('pinned messages', () => {
+    beforeEach(() => {
+      jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+      jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    });
+
+    it('loads persisted pins and server count independently of visible messages', async () => {
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValue(
+        of({
+          messages: [dto({ id: 'old-message', pinned: true })],
+          totalCount: 25,
+          hasMore: true,
+          canManage: false,
+        })
+      );
+      await store.selectChannel(channel);
+      expect(store.pinnedCount()).toBe(25);
+      expect(store.pinnedMessages()[0].id).toBe('old-message');
+      expect(store.canManagePins()).toBe(false);
+      await store.selectChannel(channel);
+      expect(store.pinnedCount()).toBe(25);
+    });
+
+    it('pins without opening a thread or losing reactions', async () => {
+      jest.spyOn(messageService, 'getMessages').mockReturnValue(
+        of([
+          dto({
+            reactions: [{ emoji: 'smile', count: 2, reacted: true }],
+          }),
+        ])
+      );
+      await store.selectChannel(channel);
+      jest.spyOn(messageService, 'setMessagePinned').mockReturnValue(of(dto({ pinned: true })));
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValue(
+        of({
+          messages: [dto({ pinned: true })],
+          totalCount: 1,
+          hasMore: false,
+          canManage: true,
+        })
+      );
+      expect(await store.setMessagePinned('msg-1', true)).toBe(true);
+      expect(store.messages()[0].pinned).toBe(true);
+      expect(store.messages()[0].reactions).toEqual([{ emoji: 'smile', count: 2, reacted: true }]);
+      expect(store.threadRoot()).toBeNull();
+      expect(store.pinnedCount()).toBe(1);
+    });
+
+    it('does not optimistically change a pin when the server rejects permission', async () => {
+      await store.selectChannel(channel);
+      jest
+        .spyOn(messageService, 'setMessagePinned')
+        .mockReturnValue(throwError(() => new Error('Forbidden')));
+      expect(await store.setMessagePinned('msg-1', true)).toBe(false);
+      expect(store.messages()[0].pinned).toBe(false);
+      expect(store.pinActionId()).toBeNull();
+      expect(store.pinsError()).toBe('Forbidden');
+    });
+
+    it('ignores stale pin responses after changing channels', async () => {
+      await store.selectChannel(channel);
+      const pending = new Subject<PinnedMessagesResponseDto>();
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValueOnce(pending);
+      const first = store.loadPinnedMessages();
+      await store.selectChannel({ ...channel, id: 'channel-2' });
+      pending.next({
+        messages: [dto({ pinned: true })],
+        totalCount: 99,
+        hasMore: false,
+        canManage: true,
+      });
+      pending.complete();
+      await first;
+      expect(store.activeChannelId()).toBe('channel-2');
+      expect(store.pinnedCount()).toBe(0);
+      expect(store.pinnedMessages()).toEqual([]);
+    });
+
+    it('refreshes pins on realtime events without inserting replies into the chat', async () => {
+      await store.selectChannel(channel);
+      const reply = dto({ id: 'pinned-reply', parentId: 'msg-1', pinned: true });
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValue(
+        of({
+          messages: [reply],
+          totalCount: 1,
+          hasMore: false,
+          canManage: true,
+        })
+      );
+      simulateEvent('/topic/conversations/channel-1', {
+        type: 'MESSAGE_PINNED',
+        workspaceId: 'workspace-1',
+        conversationId: 'channel-1',
+        payload: reply,
+        occurredAt: dto({}).createdAt,
+      });
+      await Promise.resolve();
+      expect(store.pinnedCount()).toBe(1);
+      expect(store.messages().map(message => message.id)).toEqual(['msg-1']);
+    });
+
+    it('appends pages without duplicate messages', async () => {
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValueOnce(
+        of({
+          messages: [dto({ pinned: true })],
+          totalCount: 2,
+          hasMore: true,
+          canManage: true,
+        })
+      );
+      await store.selectChannel(channel);
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValueOnce(
+        of({
+          messages: [dto({ pinned: true }), dto({ id: 'msg-2', pinned: true })],
+          totalCount: 2,
+          hasMore: false,
+          canManage: true,
+        })
+      );
+      await store.loadPinnedMessages(true);
+      expect(messageService.getPinnedMessages).toHaveBeenLastCalledWith(
+        'workspace-1',
+        'channel-1',
+        1
+      );
+      expect(store.pinnedMessages()).toHaveLength(2);
+      expect(store.pinnedCount()).toBe(2);
+    });
   });
 
   it('does nothing when no workspace is selected', async () => {

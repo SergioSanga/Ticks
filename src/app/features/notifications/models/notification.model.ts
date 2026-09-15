@@ -1,6 +1,7 @@
 import { AvatarColor } from '../../workspace/models/chat-view.model';
 
 export enum NotificationType {
+  Pinned = 'pinned',
   Mention = 'mention',
   Reaction = 'reaction',
   Reply = 'reply',
@@ -148,7 +149,10 @@ export function avatarColorFromInitials(initials: string): AvatarColor {
 }
 
 export function mapBackendNotification(dto: BackendNotificationDto): Notification {
-  const type = mapBackendType(dto.type);
+  const type =
+    dto.titleKey === 'notification.messagePinned.title'
+      ? NotificationType.Pinned
+      : mapBackendType(dto.type);
   const fallbackName = dto.actorUserId ? DEFAULT_USER_LABEL : dto.title.split(' ')[0];
   const name = fallbackName || DEFAULT_USER_LABEL;
   const initials = name.charAt(0).toUpperCase();

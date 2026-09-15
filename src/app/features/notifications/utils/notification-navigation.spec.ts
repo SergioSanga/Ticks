@@ -66,25 +66,28 @@ describe('navigateToNotification', () => {
     });
   });
 
-  it('opens and highlights a reply in its workspace thread', () => {
-    navigateToNotification(router as unknown as Router, {
-      ...base,
-      type: NotificationType.Reply,
-      workspaceId: 'workspace-2',
-      conversationId: 'channel-2',
-      threadId: 'root-2',
-      replyId: 'reply-2',
-    });
-
-    expect(router.navigate).toHaveBeenCalledWith(['/messages'], {
-      queryParams: {
+  it.each([NotificationType.Reply, NotificationType.Pinned])(
+    'opens the workspace thread for %s',
+    type => {
+      navigateToNotification(router as unknown as Router, {
+        ...base,
+        type,
         workspaceId: 'workspace-2',
         conversationId: 'channel-2',
         threadId: 'root-2',
         replyId: 'reply-2',
-      },
-    });
-  });
+      });
+
+      expect(router.navigate).toHaveBeenCalledWith(['/messages'], {
+        queryParams: {
+          workspaceId: 'workspace-2',
+          conversationId: 'channel-2',
+          threadId: 'root-2',
+          replyId: 'reply-2',
+        },
+      });
+    }
+  );
 
   it('uses channelId when reply context identifies a channel', () => {
     navigateToNotification(router as unknown as Router, {
