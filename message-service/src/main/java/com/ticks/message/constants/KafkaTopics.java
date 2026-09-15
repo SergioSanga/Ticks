@@ -8,4 +8,5 @@ public final class KafkaTopics {
     public static final String MESSAGE_MENTIONED = "message.mentioned";
     public static final String DIRECT_MESSAGE_CREATED = "direct-message.created";
     public static final String MESSAGE_REPLY_CREATED = "message-reply.created";
+    public static final String MESSAGE_PINNED = "message.pinned";
 }
