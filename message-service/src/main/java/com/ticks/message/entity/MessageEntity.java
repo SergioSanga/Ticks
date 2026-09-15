@@ -17,6 +17,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.util.HashSet;
 import java.util.Objects;
@@ -24,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
+@DynamicUpdate
 @SQLDelete(sql = "UPDATE messages SET deleted = true WHERE id = ?")
 @SQLRestriction("deleted = false")
 @Table(name = "messages", indexes = {

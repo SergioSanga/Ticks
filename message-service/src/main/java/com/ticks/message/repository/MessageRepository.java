@@ -8,12 +8,23 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.ticks.message.entity.MessageEntity;
 
 public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM MessageEntity m WHERE m.id = :messageId")
+    Optional<MessageEntity> findForPinUpdate(@Param("messageId") UUID messageId);
+
+    Page<MessageEntity> findByConversation_IdAndPinnedTrueAndContentDeletedFalse(
+        UUID conversationId, Pageable pageable);
+
+    long countByParent_Id(UUID parentId);
 
 	List<MessageEntity> findByConversation_IdOrderByCreatedAtDesc(UUID conversationId, Pageable pageable);
 
