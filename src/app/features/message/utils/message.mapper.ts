@@ -74,6 +74,7 @@ export const toChatMessage = (
   createdAt: dto.createdAt,
   body: dto.content,
   edited: dto.edited,
+  pinned: dto.pinned,
   threadCount: dto.replyCount > 0 ? dto.replyCount : undefined,
   parentId: dto.parentId ?? null,
   grouped: false,
@@ -150,6 +151,8 @@ export type RealtimeMessageType =
   | 'MESSAGE_CREATED'
   | 'MESSAGE_UPDATED'
   | 'MESSAGE_DELETED'
+  | 'MESSAGE_PINNED'
+  | 'MESSAGE_UNPINNED'
   | 'REACTION_ADDED'
   | 'REACTION_REMOVED';
 

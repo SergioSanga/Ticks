@@ -306,3 +306,11 @@
 :host(.message--self) .message__reactions-list {
   justify-content: flex-end;
 }
+.message__pin-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--syn-graphite-secondary);
+  font-size: 0.75rem;
+  margin-bottom: 0.25rem;
+}

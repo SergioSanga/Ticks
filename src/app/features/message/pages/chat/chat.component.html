@@ -46,9 +46,35 @@
 
 <main class="chat">
   <app-user-header />
-  <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />
+  <app-chat-header
+    [channel]="store.channelHeader()"
+    [pinnedCount]="store.pinnedCount()"
+    [showPins]="isChannelConversation()"
+    (action)="onHeaderAction($event)"
+  />
   <section class="chat__body">
     <section class="chat__main">
+      @if (store.pinsError() && !store.pinsOpen()) {
+        <div class="chat__pin-error" role="alert">
+          <span>{{ store.pinsError() }}</span>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            (click)="store.loadPinnedMessages()"
+          >
+            Reintentar
+          </button>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            aria-label="Cerrar aviso"
+            title="Cerrar aviso"
+            (click)="store.clearPinsError()"
+          >
+            <i class="syn-icon-close" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
       <app-message-list
         #messageList
         [groups]="store.messageGroups()"
@@ -90,6 +116,13 @@
     }
   </section>
 </main>
+
+@if (store.pinsOpen()) {
+  <app-pinned-messages-panel
+    (closed)="store.closePins()"
+    (messageSelected)="onPinnedMessageSelected($event)"
+  />
+}
 
 @if (showSearch()) {
   <div

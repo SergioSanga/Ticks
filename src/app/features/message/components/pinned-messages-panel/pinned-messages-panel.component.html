@@ -1,0 +1,86 @@
+<dialog #dialog class="pins" aria-labelledby="pins-title" (cancel)="closed.emit()">
+  <header class="pins__header">
+    <div class="pins__heading">
+      <h2 id="pins-title">
+        Mensajes fijados <span>{{ store.pinnedCount() }}</span>
+      </h2>
+      <p># {{ store.activeChannelName() }}</p>
+    </div>
+    <button
+      type="button"
+      class="pins__icon"
+      aria-label="Cerrar fijados"
+      title="Cerrar fijados"
+      (click)="closed.emit()"
+    >
+      <i class="syn-icon-close" aria-hidden="true"></i>
+    </button>
+  </header>
+  <section class="pins__list" aria-label="Mensajes fijados" [attr.aria-busy]="store.pinsLoading()">
+    @if (store.pinsError(); as error) {
+      <div class="pins__status" role="alert">
+        <p>{{ error }}</p>
+        <button
+          type="button"
+          class="syn-button syn-button--secondary"
+          (click)="store.loadPinnedMessages()"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+    @if (store.pinsLoading()) {
+      <p class="pins__status" role="status">Cargando mensajes fijados...</p>
+    } @else if (!store.pinnedMessages().length && !store.pinsError()) {
+      <p class="pins__status">No hay mensajes fijados en este canal.</p>
+    }
+    @for (message of store.pinnedMessages(); track message.id) {
+      <article class="pins__message">
+        <div class="pins__author">
+          <app-avatar
+            [initials]="message.author.initials"
+            [color]="message.author.color"
+            [size]="32"
+          />
+          <div>
+            <strong>{{ message.author.name }}</strong
+            ><time [attr.datetime]="message.createdAt">{{ message.time }}</time>
+          </div>
+          @if (store.canManagePins()) {
+            <button
+              type="button"
+              class="pins__icon"
+              aria-label="Desfijar mensaje"
+              title="Desfijar mensaje"
+              [disabled]="!!store.pinActionId()"
+              (click)="store.setMessagePinned(message.id, false)"
+            >
+              <i class="syn-icon-pin" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+        <p class="pins__body">{{ message.body }}</p>
+        @if (message.attachments; as attachments) {
+          <app-message-attachments [attachments]="attachments" />
+        }
+        <button
+          type="button"
+          class="syn-button syn-button--ghost"
+          (click)="messageSelected.emit(message)"
+        >
+          Ver mensaje
+        </button>
+      </article>
+    }
+    @if (store.pinsHasMore()) {
+      <button
+        type="button"
+        class="syn-button syn-button--secondary pins__more"
+        [disabled]="store.pinsLoading()"
+        (click)="store.loadPinnedMessages(true)"
+      >
+        Cargar más
+      </button>
+    }
+  </section>
+</dialog>

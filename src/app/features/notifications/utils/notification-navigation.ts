@@ -34,7 +34,11 @@ export function navigateToNotification(router: Router, notification: Notificatio
     return;
   }
 
-  if (notification.type === NotificationType.Reply && notification.threadId) {
+  if (
+    (notification.type === NotificationType.Reply ||
+      notification.type === NotificationType.Pinned) &&
+    notification.threadId
+  ) {
     const queryParams: Record<string, string> = {
       threadId: notification.threadId,
     };

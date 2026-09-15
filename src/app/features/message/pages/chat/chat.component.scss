@@ -323,3 +323,18 @@
   font-size: 0.8125rem;
   color: var(--syn-warn);
 }
+.chat__pin-error {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  color: var(--syn-warn);
+  background: var(--syn-panel);
+  border-bottom: 1px solid var(--syn-border-subtle);
+  span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
