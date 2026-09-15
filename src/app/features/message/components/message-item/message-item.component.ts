@@ -16,12 +16,19 @@ import { formatFullTimestamp } from '../../utils/message.mapper';
 import { MessageStore } from '../../store/message.store';
 import { TaskCodePipe } from '../../../../shared/pipes/task-code.pipe';
 import { MessageAttachmentsComponent } from '../message-attachments/message-attachments.component';
+import { LinkPreviewsComponent } from '../link-previews/link-previews.component';
 
 @Component({
   selector: 'app-message-item',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent, ReactionPickerComponent, MessageAttachmentsComponent, TaskCodePipe],
+  imports: [
+    AvatarComponent,
+    ReactionPickerComponent,
+    MessageAttachmentsComponent,
+    TaskCodePipe,
+    LinkPreviewsComponent,
+  ],
   templateUrl: './message-item.component.html',
   styleUrl: './message-item.component.scss',
   host: {
@@ -58,6 +65,9 @@ export class MessageItemComponent {
 
   protected readonly SegmentKind = MessageSegmentKind;
   protected readonly segments = computed(() => parseMessageBody(this.message().body));
+  protected readonly hasLinks = computed(() =>
+    this.segments().some(segment => segment.kind === MessageSegmentKind.Link)
+  );
   protected readonly fullTimestamp = computed(() => {
     const createdAt = this.message().createdAt;
     return createdAt ? formatFullTimestamp(createdAt) : this.message().time;

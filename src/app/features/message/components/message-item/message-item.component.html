@@ -64,6 +64,16 @@
     } @else {
       @for (segment of segments(); track $index) {
         @switch (segment.kind) {
+          @case (SegmentKind.Link) {
+            <a
+              class="syn-link message__link"
+              [href]="segment.value"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="$event.stopPropagation()"
+              >{{ segment.value }}</a
+            >
+          }
           @case (SegmentKind.Mention) {
             <span class="syn-link syn-link--mention message__mention">{{ segment.value }}</span>
           }
@@ -74,6 +84,10 @@
             <span>{{ segment.value }}</span>
           }
         }
+      }
+
+      @if (hasLinks() && message().conversationId && message().workspaceId) {
+        <app-link-previews [message]="message()" />
       }
 
       @if (message().attachments; as attachments) {

@@ -306,3 +306,6 @@
 :host(.message--self) .message__reactions-list {
   justify-content: flex-end;
 }
+.message__link {
+  overflow-wrap: anywhere;
+}

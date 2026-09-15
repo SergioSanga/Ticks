@@ -3,6 +3,7 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
+import { LinkPreview } from '../models/link-preview.model';
 import {
   BlockStatusDto,
   ConversationFileDto,
@@ -20,6 +21,19 @@ import {
 export class MessageService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
+
+  getLinkPreviews(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<LinkPreview[]> {
+    return this.http.get<LinkPreview[]>(
+      `${this.buildConversationUrl(conversationId)}/${messageId}/link-previews`,
+      {
+        headers: this.buildHeaders(workspaceId),
+      }
+    );
+  }
 
   private buildConversationUrl(conversationId: string): string {
     return `${this.baseUrl}/conversations/${conversationId}/messages`;

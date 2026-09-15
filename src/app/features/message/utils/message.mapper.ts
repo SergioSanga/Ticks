@@ -62,6 +62,8 @@ export const toChatMessage = (
   accentSeed: string
 ): ChatMessage => ({
   id: dto.id,
+  conversationId: dto.conversationId,
+  workspaceId: dto.workspaceId,
   author: {
     name: author.name,
     initials: author.initials,
