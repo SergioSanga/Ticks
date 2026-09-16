@@ -3,6 +3,10 @@
   flex-shrink: 0;
   padding: var(--syn-space-3) var(--syn-space-6) var(--syn-space-5);
   padding-bottom: max(var(--syn-space-5), env(safe-area-inset-bottom));
+
+  @media (max-width: 30rem) {
+    padding-inline: var(--syn-space-3);
+  }
 }
 
 .composer {
@@ -49,6 +53,7 @@
     padding: var(--syn-space-2) 0.625rem var(--syn-space-2) var(--syn-space-3);
 
     @media (max-width: 30rem) {
+      flex-wrap: wrap;
       gap: var(--syn-space-1);
       padding: var(--syn-space-2);
     }
@@ -103,6 +108,12 @@
     word-break: break-word;
     white-space: pre-wrap;
 
+    @media (max-width: 30rem) {
+      order: -1;
+      flex-basis: 100%;
+      box-sizing: border-box;
+    }
+
     &:empty::before {
       content: attr(data-placeholder);
       color: var(--syn-graphite-muted);
@@ -112,6 +123,7 @@
 
   // tamano, fondo pulse, color y transicion: .syn-button + .syn-button--icon-sm
   &__send {
+    margin-left: auto;
     @media (pointer: coarse) {
       width: 2.75rem;
       min-width: 2.75rem;

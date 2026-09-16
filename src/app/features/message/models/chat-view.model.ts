@@ -58,6 +58,8 @@ export interface ChatAttachment {
 
 export interface ChatMessage {
   readonly id: string;
+  readonly conversationId?: string;
+  readonly workspaceId?: string;
   readonly author: ChatAuthor;
   readonly time: string;
   readonly body: string;
@@ -96,6 +98,7 @@ export interface ChatHeaderActionItem {
 }
 
 export enum MessageSegmentKind {
+  Link = 'link',
   Text = 'text',
   Mention = 'mention',
   Bold = 'bold',

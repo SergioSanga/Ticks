@@ -1,0 +1,68 @@
+@for (preview of previews(); track preview.url) {
+  @if (mode(preview) === 'hidden') {
+    <button type="button" class="preview-restore" (click)="setMode(preview, 'expanded', $event)">
+      Mostrar vista previa de {{ hostname(preview.url) }}
+    </button>
+  } @else {
+    <article class="preview" [attr.aria-label]="'Vista previa de ' + hostname(preview.url)">
+      <header class="preview__header">
+        <span class="preview__domain">{{ hostname(preview.url) }}</span>
+        <button
+          type="button"
+          class="preview__action"
+          [attr.aria-label]="
+            mode(preview) === 'collapsed' ? 'Expandir vista previa' : 'Contraer vista previa'
+          "
+          [title]="
+            mode(preview) === 'collapsed' ? 'Expandir vista previa' : 'Contraer vista previa'
+          "
+          [attr.aria-expanded]="mode(preview) === 'expanded'"
+          (click)="
+            setMode(preview, mode(preview) === 'collapsed' ? 'expanded' : 'collapsed', $event)
+          "
+        >
+          <i
+            [class]="
+              mode(preview) === 'collapsed' ? 'syn-icon-chevron-right' : 'syn-icon-chevron-down'
+            "
+            aria-hidden="true"
+          ></i>
+        </button>
+        <button
+          type="button"
+          class="preview__action"
+          aria-label="Ocultar vista previa"
+          title="Ocultar vista previa"
+          (click)="setMode(preview, 'hidden', $event)"
+        >
+          <i class="syn-icon-close" aria-hidden="true"></i>
+        </button>
+      </header>
+      @if (mode(preview) === 'expanded') {
+        <a
+          class="preview__link"
+          [href]="preview.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          (click)="$event.stopPropagation()"
+        >
+          @if (preview.title) {
+            <strong class="preview__title">{{ preview.title }}</strong>
+          }
+          @if (preview.description) {
+            <p class="preview__description">{{ preview.description }}</p>
+          }
+          @if (image(preview); as source) {
+            <img
+              class="preview__image"
+              [src]="source"
+              alt=""
+              loading="lazy"
+              (error)="onImageError(source)"
+            />
+          }
+        </a>
+      }
+    </article>
+  }
+}
