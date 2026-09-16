@@ -9,6 +9,8 @@ import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.response.ConversationResponseDto;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.dto.response.LinkPreviewResponseDto;
+import com.ticks.message.service.preview.OpenGraphClient;
 import com.ticks.message.dto.response.PinnedMessagesResponseDto;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -107,6 +109,9 @@ class ConversationMessagingFlowIT {
     @MockBean
     private WorkspaceServiceClient workspaceServiceClient;
 
+    @MockBean
+    private OpenGraphClient openGraphClient;
+
     @LocalServerPort
     private int port;
 
@@ -201,6 +206,36 @@ class ConversationMessagingFlowIT {
         jdbcTemplate.execute("DELETE FROM conversation_members");
         jdbcTemplate.execute("DELETE FROM conversations");
         when(workspaceServiceClient.getWorkspaceMemberRole(any(), any())).thenReturn("MEMBER");
+    }
+
+    @Test
+    void linkPreviewsRequireMembershipAndReflectMessageEdits() {
+        UUID userId = UUID.randomUUID();
+        UUID channelId = createChannel(userId, "preview-channel").id();
+        jdbcTemplate.update("UPDATE conversations SET visibility = 'PRIVATE' WHERE id = ?", channelId);
+        String url = "https://example.com/" + UUID.randomUUID();
+        when(openGraphClient.fetch(url)).thenReturn(java.util.Optional.of(
+                new LinkPreviewResponseDto(url, "Shared page", "Description", null)));
+        MessageResponseDto message = sendMessage(userId, channelId, url, null);
+        String endpoint = "/api/v1/conversations/" + channelId + "/messages/" + message.id() + "/link-previews";
+        var response = rest.exchange(endpoint, HttpMethod.GET,
+                new HttpEntity<>(userHeaders(userId)), LinkPreviewResponseDto[].class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).hasSize(1);
+        assertThat(response.getBody()[0].title()).isEqualTo("Shared page");
+        org.mockito.Mockito.clearInvocations(openGraphClient);
+        var denied = rest.exchange(endpoint, HttpMethod.GET,
+                new HttpEntity<>(userHeaders(UUID.randomUUID())), String.class);
+        assertThat(denied.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        org.mockito.Mockito.verifyNoInteractions(openGraphClient);
+        var anonymous = rest.getForEntity(endpoint, String.class);
+        assertThat(anonymous.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        jdbcTemplate.update("UPDATE messages SET content = 'Edited without a link' WHERE id = ?", message.id());
+        response = rest.exchange(endpoint, HttpMethod.GET,
+                new HttpEntity<>(userHeaders(userId)), LinkPreviewResponseDto[].class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEmpty();
     }
 
     @Test
