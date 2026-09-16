@@ -1,2 +1,3 @@
 sonar
 docker-workflow
+plain-credentials

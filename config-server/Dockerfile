@@ -14,7 +14,7 @@ WORKDIR /app
 
 RUN apk add --no-cache wget
 
-COPY --from=builder /build/target/config-server-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=builder /build/target/config-server-1.0.0.jar app.jar
 
 EXPOSE 8888
 

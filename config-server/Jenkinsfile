@@ -7,8 +7,6 @@ def SERVICE_NAME = 'config-server'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
 def GIT_CREDENTIALS = env.GIT_CREDENTIALS ?: ''   // Jenkins credential ID (Username with password) for private repo access; empty = anonymous
 def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
-def REGISTRY     = ''                    // e.g. 'registry.example.com/ticks' - leave empty to skip image push
-def REGISTRY_CREDENTIALS = 'docker-registry' // Credentials ID for the registry login (only used if REGISTRY is set)
 
 pipeline {
     agent any
@@ -23,6 +21,16 @@ pipeline {
         string(name: 'BRANCH', defaultValue: 'develop', description: 'Branch to checkout, build and deploy')
         string(name: 'RUN_SONAR', defaultValue: 'false', description: 'Run SonarQube static analysis? (true/false - accepts boolean or string)')
         string(name: 'GIT_CREDENTIALS', defaultValue: '', description: 'Jenkins credential ID for repo access')
+        booleanParam(name: 'MAVEN_DEPLOY', defaultValue: false,
+            description: 'Publish Maven artifact to Nexus?')
+        booleanParam(name: 'DOCKER_PUSH', defaultValue: false,
+            description: 'Push Docker image to the registry?')
+        string(name: 'DOCKER_REGISTRY', defaultValue: 'docker.io',
+            description: 'Registry host (docker.io for Docker Hub, or a private registry host/prefix)')
+        string(name: 'DOCKERHUB_USERNAME', defaultValue: '',
+            description: 'Docker Hub namespace (your Docker Hub username). Required when DOCKER_REGISTRY is docker.io')
+        string(name: 'DOCKER_CREDENTIALS_ID', defaultValue: 'docker-registry',
+            description: 'Jenkins Username/password credential ID used for docker login')
     }
 
     environment {
@@ -80,29 +88,85 @@ pipeline {
             }
         }
 
+        stage('Deploy Maven') {
+            when {
+                expression { params.MAVEN_DEPLOY }
+            }
+            steps {
+                withCredentials([file(credentialsId: 'nexus-settings', variable: 'SETTINGS')]) {
+                    sh "mvn -B -ntp --settings \"$SETTINGS\" -f ${SERVICE_NAME}/pom.xml deploy"
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                script {
+                    env.IMAGE = "${SERVICE_NAME}:${env.BUILD_NUMBER}"
+                    sh "docker build -t ${env.IMAGE} -t ${SERVICE_NAME}:latest ${SERVICE_NAME}"
+                }
+            }
+        }
+
+        stage('Publish Image') {
+            when {
+                expression { params.DOCKER_PUSH }
+            }
+            steps {
+                script {
+                    def registryHost = (params.DOCKER_REGISTRY ?: 'docker.io').trim()
+                    def namespace = params.DOCKERHUB_USERNAME ?: ''
+                    env.REGISTRY_HOST = registryHost.split('/')[0]
+                    env.PUBLISH_PREFIX = namespace ? "${registryHost}/${namespace}" : registryHost
+                }
+                withCredentials([usernamePassword(
+                    credentialsId: params.DOCKER_CREDENTIALS_ID,
+                    usernameVariable: 'REGISTRY_USER',
+                    passwordVariable: 'REGISTRY_PASS')]) {
+                    sh """
+                        echo "\$REGISTRY_PASS" | docker login \$REGISTRY_HOST -u "\$REGISTRY_USER" --password-stdin
+                        docker tag ${env.IMAGE} \$PUBLISH_PREFIX/${SERVICE_NAME}:${env.BUILD_NUMBER}
+                        docker tag ${SERVICE_NAME}:latest \$PUBLISH_PREFIX/${SERVICE_NAME}:latest
+                        docker push \$PUBLISH_PREFIX/${SERVICE_NAME}:${env.BUILD_NUMBER}
+                        docker push \$PUBLISH_PREFIX/${SERVICE_NAME}:latest
+                    """
+                }
+            }
+        }
+
         stage('Deploy') {
             steps {
                 echo "Deploying ${SERVICE_NAME}"
                 script {
-                    def image = "${SERVICE_NAME}:${env.BUILD_NUMBER}"
-                    sh "docker build -t ${image} -t ${SERVICE_NAME}:latest ${SERVICE_NAME}"
+                    sh """
+                        set -eu
+                        docker network create ticks-backend_ticks-network >/dev/null 2>&1 || true
+                        docker rm -f ${SERVICE_NAME} >/dev/null 2>&1 || true
+                        docker run -d --name ${SERVICE_NAME} --network ticks-backend_ticks-network --restart unless-stopped \\
+                            -p 8888:8888 \\
+                            -e SPRING_PROFILES_ACTIVE=prod \\
+                            -e CONFIG_REPO_USERNAME="\$CONFIG_REPO_USERNAME" \\
+                            -e CONFIG_REPO_PASSWORD="\$CONFIG_REPO_PASSWORD" \\
+                            ${env.IMAGE}
+                    """
 
-                    if (REGISTRY && REGISTRY_CREDENTIALS) {
-                        withCredentials([usernamePassword(
-                            credentialsId: REGISTRY_CREDENTIALS,
-                            usernameVariable: 'REGISTRY_USER',
-                            passwordVariable: 'REGISTRY_PASS')]) {
-                            sh """
-                                echo "\$REGISTRY_PASS" | docker login ${REGISTRY.split('/')[0]} -u "\$REGISTRY_USER" --password-stdin
-                                docker tag ${image} ${REGISTRY}/${image}
-                                docker tag ${SERVICE_NAME}:latest ${REGISTRY}/${SERVICE_NAME}:latest
-                                docker push ${REGISTRY}/${image}
-                                docker push ${REGISTRY}/${SERVICE_NAME}:latest
-                            """
-                        }
-                    } else {
-                        echo "REGISTRY is not configured - image ${image} built locally, push skipped."
-                    }
+                    sh """
+                        set +e
+                        status=\$(docker inspect --format '{{.State.Health.Status}}' ${SERVICE_NAME} 2>/dev/null)
+                        for i in \$(seq 1 60); do
+                            [ \"\$status\" = healthy ] && break
+                            [ \"\$status\" = unhealthy ] && break
+                            sleep 5
+                            status=\$(docker inspect --format '{{.State.Health.Status}}' ${SERVICE_NAME} 2>/dev/null)
+                        done
+                        if [ \"\$status\" = healthy ]; then
+                            echo \"${SERVICE_NAME} is healthy.\"
+                        else
+                            echo \"${SERVICE_NAME} did not become healthy (status: \$status). Last 50 log lines:\"
+                            docker logs --tail 50 ${SERVICE_NAME}
+                            exit 1
+                        fi
+                    """
                 }
             }
         }

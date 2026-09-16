@@ -426,6 +426,13 @@ services:
       # Allows the jenkins user (uid 1000) to use the host docker socket.
       # Override DOCKER_GID if your host docker group has another GID.
       DOCKER_GID: ${DOCKER_GID:-999}
+      # Pass-through secrets/defaults so pipeline Deploy stages can seed
+      # containers with the same env the app services get in this file.
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
+      CONFIG_REPO_USERNAME: ${CONFIG_REPO_USERNAME}
+      CONFIG_REPO_PASSWORD: ${CONFIG_REPO_PASSWORD}
     volumes:
       - jenkins-data:/var/jenkins_home
       - ./jenkins/init.groovy.d:/var/jenkins_home/init.groovy.d:ro
@@ -498,6 +505,32 @@ services:
       timeout: 5s
       retries: 5
 
+  # CI/CD: Nexus Repository Manager for Maven artifact storage. Services deploy
+  # their JARs here via the maven-releases/maven-snapshots repositories (see the
+  # per-service pom.xml distributionManagement block). The per-service
+  # Jenkinsfiles use a 'nexus-settings' file credential (seeded by
+  # jenkins/init.groovy.d/nexus-settings.groovy) to authenticate deploys.
+  # Host port 8083 (8081 is taken by the Nexus-internal container port and by
+  # auth-service on the host). First boot requires the interactive admin setup:
+  #   docker exec nexus cat /nexus-data/admin.password  -> then log in at :8083.
+  nexus:
+    image: sonatype/nexus3:latest
+    container_name: nexus
+    profiles:
+      - ci
+    ports:
+      - "8083:8081"   # UI (host 8081 is taken by auth-service)
+    volumes:
+      - nexus-data:/nexus-data
+    networks:
+      - ticks-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/service/rest/v1/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+
 networks:
   ticks-network:
     driver: bridge
@@ -517,4 +550,5 @@ volumes:
   sonarqube-data:
   sonarqube-extensions:
   sonarqube-conf:
+  nexus-data:
   sonar-db-data:
