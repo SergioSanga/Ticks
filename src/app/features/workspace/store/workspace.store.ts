@@ -71,6 +71,17 @@ export const WorkspaceStore = signalStore(
     canContinue: computed(() => store.isJoined()),
   })),
   withMethods((store, workspaceService = inject(WorkspaceService), router = inject(Router)) => {
+    let loadVersion = 0;
+    const persistSelection = (workspace: Workspace | null): void => {
+      if (workspace) StorageUtils.set(STORAGE_KEYS.SELECTED_WORKSPACE_ID, workspace.id);
+      else StorageUtils.remove(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+    };
+    const chooseWorkspace = (workspaces: Workspace[]): Workspace | null => {
+      const preferredId =
+        store.selectedWorkspace()?.id ??
+        StorageUtils.get<string>(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+      return workspaces.find(workspace => workspace.id === preferredId) ?? workspaces[0] ?? null;
+    };
     const setErrorState = (error: unknown): void => {
       patchState(store, {
         error: mapWorkspaceErrorMessage(error),
@@ -84,7 +95,9 @@ export const WorkspaceStore = signalStore(
     ): Promise<boolean> => {
       try {
         const result = await firstValueFrom(operation);
-        patchState(store, { ...onSuccess(result), error: null });
+        loadVersion++;
+        patchState(store, { ...onSuccess(result), error: null, isLoading: false });
+        persistSelection(store.selectedWorkspace());
         return true;
       } catch (error) {
         patchState(store, { error: mapWorkspaceErrorMessage(error) });
@@ -104,6 +117,8 @@ export const WorkspaceStore = signalStore(
       if (!code) {
         patchState(store, {
           ...initialWorkspaceState,
+          workspaces: store.workspaces(),
+          selectedWorkspace: store.selectedWorkspace(),
           isLoading: false,
           error: 'No se encontró un código de invitación válido.',
         });
@@ -112,6 +127,8 @@ export const WorkspaceStore = signalStore(
 
       patchState(store, {
         ...initialWorkspaceState,
+        workspaces: store.workspaces(),
+        selectedWorkspace: store.selectedWorkspace(),
         inviteCode: code,
         isLoading: true,
       });
@@ -119,14 +136,16 @@ export const WorkspaceStore = signalStore(
       try {
         const workspace = await fetchInviteData(code);
         const workspaces = await fetchWorkspaces();
-        const selectedWorkspace = workspaces.find(item => item.inviteCode === code) ?? null;
+        const invitedWorkspace = workspaces.find(item => item.id === workspace.id);
+        const selectedWorkspace = invitedWorkspace ?? chooseWorkspace(workspaces);
+        persistSelection(selectedWorkspace);
 
         patchState(store, {
           workspace,
           workspaces,
           selectedWorkspace,
           isLoading: false,
-          isJoined: Boolean(selectedWorkspace),
+          isJoined: Boolean(invitedWorkspace),
           error: null,
         });
       } catch (error) {
@@ -135,17 +154,14 @@ export const WorkspaceStore = signalStore(
     };
 
     const hydrateWorkspaces = async (): Promise<void> => {
-      const currentSelected = store.selectedWorkspace();
-      patchState(store, {
-        ...initialWorkspaceState,
-        selectedWorkspace: currentSelected,
-        isLoading: true,
-      });
+      const version = ++loadVersion;
+      patchState(store, { isLoading: true, error: null });
 
       try {
         const workspaces = await fetchWorkspaces();
-        const savedId = StorageUtils.get<string>(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
-        const selected = savedId ? (workspaces.find(w => w.id === savedId) ?? null) : null;
+        if (version !== loadVersion) return;
+        const selected = chooseWorkspace(workspaces);
+        persistSelection(selected);
         patchState(store, {
           workspaces,
           selectedWorkspace: selected,
@@ -153,6 +169,7 @@ export const WorkspaceStore = signalStore(
           error: null,
         });
       } catch (error) {
+        if (version !== loadVersion) return;
         setErrorState(error);
       }
     };
@@ -166,11 +183,25 @@ export const WorkspaceStore = signalStore(
       patchState(store, { isJoining: true, error: null });
 
       try {
-        await firstValueFrom(workspaceService.joinWorkspace(code));
-        patchState(store, { isJoining: false, isJoined: true });
+        const joined = await firstValueFrom(workspaceService.joinWorkspace(code));
+        loadVersion++;
+        persistSelection(joined);
+        patchState(store, {
+          workspaces: [...store.workspaces().filter(item => item.id !== joined.id), joined],
+          selectedWorkspace: joined,
+          isJoining: false,
+          isJoined: true,
+          isLoading: false,
+        });
         return true;
       } catch (error) {
         if (isAlreadyMemberError(error)) {
+          await hydrateWorkspaces();
+          const invited = store.workspaces().find(item => item.id === store.workspace()?.id);
+          if (invited) {
+            patchState(store, { selectedWorkspace: invited });
+            persistSelection(invited);
+          }
           patchState(store, {
             isJoining: false,
             isJoined: true,
@@ -209,22 +240,24 @@ export const WorkspaceStore = signalStore(
       async createWorkspace(name: string): Promise<boolean> {
         return mutateWorkspace(workspaceService.createWorkspace({ name }), created => ({
           workspaces: [...store.workspaces(), created],
+          selectedWorkspace: created,
         }));
       },
 
       async updateWorkspace(id: string, request: UpdateWorkspaceRequest): Promise<boolean> {
         return mutateWorkspace(workspaceService.updateWorkspace(id, request), updated => ({
           workspaces: store.workspaces().map(w => (w.id === id ? updated : w)),
+          selectedWorkspace:
+            store.selectedWorkspace()?.id === id ? updated : store.selectedWorkspace(),
         }));
       },
 
       async deleteWorkspace(id: string): Promise<boolean> {
-        const wasSelected = store.selectedWorkspace()?.id === id;
         return mutateWorkspace(workspaceService.deleteWorkspace(id), () => {
-          if (wasSelected) StorageUtils.remove(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
+          const workspaces = store.workspaces().filter(w => w.id !== id);
           return {
-            workspaces: store.workspaces().filter(w => w.id !== id),
-            selectedWorkspace: wasSelected ? null : store.selectedWorkspace(),
+            workspaces,
+            selectedWorkspace: chooseWorkspace(workspaces),
           };
         });
       },

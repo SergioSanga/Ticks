@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
+import { Workspace } from '../../../models';
 import { WorkspaceService } from '../services/workspace.service';
 import { StorageUtils } from '../../../utils/storage.utils';
 import { STORAGE_KEYS } from '../../../core/constants';
@@ -21,6 +22,8 @@ describe('WorkspaceStore', () => {
   let router: Router;
 
   beforeEach(() => {
+    jest.clearAllMocks();
+    (StorageUtils.get as jest.Mock).mockReturnValue(null);
     TestBed.configureTestingModule({
       providers: [
         {
@@ -30,6 +33,8 @@ describe('WorkspaceStore', () => {
             getWorkspaceByInviteCode: jest.fn(),
             joinWorkspace: jest.fn(),
             deleteWorkspace: jest.fn(),
+            createWorkspace: jest.fn(),
+            updateWorkspace: jest.fn(),
           },
         },
         {
@@ -44,6 +49,81 @@ describe('WorkspaceStore', () => {
     store = TestBed.inject(WorkspaceStore);
     workspaceService = TestBed.inject(WorkspaceService);
     router = TestBed.inject(Router);
+  });
+
+  const workspace = (id: string): Workspace => ({
+    id,
+    name: id,
+    ownerId: 'user-1',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+
+  it.each([null, 'removed-workspace'])(
+    'selects and persists a fallback for saved ID %s',
+    async savedId => {
+      (StorageUtils.get as jest.Mock).mockReturnValue(savedId);
+      jest
+        .spyOn(workspaceService, 'getWorkspaces')
+        .mockReturnValue(of([workspace('first'), workspace('second')]));
+      await store.loadWorkspaces();
+      expect(store.selectedWorkspace()?.id).toBe('first');
+      expect(StorageUtils.set).toHaveBeenCalledWith(STORAGE_KEYS.SELECTED_WORKSPACE_ID, 'first');
+    }
+  );
+
+  it('preserves a selection made while loading and ignores an older response', async () => {
+    const first = new Subject<Workspace[]>();
+    const second = new Subject<Workspace[]>();
+    jest
+      .spyOn(workspaceService, 'getWorkspaces')
+      .mockReturnValueOnce(first)
+      .mockReturnValueOnce(second);
+    const pendingFirst = store.loadWorkspaces();
+    const pendingSecond = store.loadWorkspaces();
+    store.setSelectedWorkspace(workspace('second'));
+    second.next([workspace('first'), workspace('second')]);
+    await pendingSecond;
+    first.next([workspace('obsolete')]);
+    await pendingFirst;
+    expect(store.selectedWorkspace()?.id).toBe('second');
+    expect(store.workspaces().map(item => item.id)).toEqual(['first', 'second']);
+  });
+
+  it('selects a remaining workspace after deletion', async () => {
+    jest
+      .spyOn(workspaceService, 'getWorkspaces')
+      .mockReturnValue(of([workspace('first'), workspace('second')]));
+    jest.spyOn(workspaceService, 'deleteWorkspace').mockReturnValue(of(void 0));
+    await store.loadWorkspaces();
+    await store.deleteWorkspace('first');
+    expect(store.selectedWorkspace()?.id).toBe('second');
+    expect(StorageUtils.set).toHaveBeenLastCalledWith(STORAGE_KEYS.SELECTED_WORKSPACE_ID, 'second');
+  });
+
+  it('selects newly created workspaces and refreshes their selected name on rename', async () => {
+    const created = workspace('created');
+    jest.spyOn(workspaceService, 'createWorkspace').mockReturnValue(of(created));
+    jest
+      .spyOn(workspaceService, 'updateWorkspace')
+      .mockReturnValue(of({ ...created, name: 'Renamed' }));
+    expect(await store.createWorkspace(created.name)).toBe(true);
+    expect(store.selectedWorkspace()).toEqual(created);
+    await store.updateWorkspace(created.id, { name: 'Renamed' });
+    expect(store.selectedWorkspace()?.name).toBe('Renamed');
+  });
+
+  it('clears invalid selection for an empty list but preserves it on temporary failure', async () => {
+    store.setSelectedWorkspace(workspace('first'));
+    jest
+      .spyOn(workspaceService, 'getWorkspaces')
+      .mockReturnValue(throwError(() => new Error('offline')));
+    await store.loadWorkspaces();
+    expect(store.selectedWorkspace()?.id).toBe('first');
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
+    await store.loadWorkspaces();
+    expect(store.selectedWorkspace()).toBeNull();
+    expect(StorageUtils.remove).toHaveBeenCalledWith(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
   });
 
   it('loads the authenticated workspaces', async () => {

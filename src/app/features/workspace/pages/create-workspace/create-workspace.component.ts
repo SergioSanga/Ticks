@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { WorkspaceService } from '../../services/workspace.service';
+import { WorkspaceStore } from '../../store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { ROUTES } from '../../../../core/constants';
 
@@ -18,6 +19,7 @@ import { ROUTES } from '../../../../core/constants';
 export class CreateWorkspaceComponent {
   private readonly router = inject(Router);
   private readonly workspaceService = inject(WorkspaceService);
+  private readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
 
   private readonly MIN_NAME_LENGTH = 2;
@@ -47,6 +49,7 @@ export class CreateWorkspaceComponent {
         this.workspaceService.createWorkspace({ name: this.workspaceName().trim() })
       );
       const inviteCode = response.inviteCode?.trim();
+      this.workspaceStore.setSelectedWorkspace(response);
       if (inviteCode) {
         await this.router.navigate([
           `/${ROUTES.WORKSPACE.ROOT}`,
