@@ -32,6 +32,8 @@ public final class ApiRoutes {
     // workspace-scoped search across all of the user's member conversations
     public static final String WORKSPACE_MESSAGES_SEARCH = API_V1 + "/messages/search";
     public static final String MESSAGE_BY_ID = "/{messageId}";
+    public static final String MESSAGE_PIN = API_V1 + "/messages/{messageId}/pin";
+    public static final String CHANNEL_PINS = CHANNELS + "/{channelId}/pins";
     public static final String MESSAGE_REPLIES = "/{messageId}/replies";
     public static final String THREAD_FOLLOW = "/{messageId}/follow";
     public static final String MESSAGE_REACTIONS = "/{messageId}/reactions";

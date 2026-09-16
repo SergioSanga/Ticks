@@ -70,5 +70,6 @@ public interface MessageMapper {
 	default void applyTombstone(MessageEntity entity) {
 		entity.setContent("");
 		entity.setContentDeleted(true);
+		entity.setPinned(false);
 	}
 }

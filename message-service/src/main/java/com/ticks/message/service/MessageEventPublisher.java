@@ -131,6 +131,20 @@ public class MessageEventPublisher {
         }
     }
 
+    public void publishMessagePinned(MessageResponseDto message, UUID actorId, List<UUID> recipients) {
+        for (UUID recipientId : recipients) {
+            publish(new NotificationEvent(
+                UUID.randomUUID().toString(), KafkaTopics.MESSAGE_PINNED, recipientId, actorId,
+                message.workspaceId(), NotificationTypeEnum.MESSAGE.name(),
+                messageManager.getMessage("notification.messagePinned.title"), preview(message),
+                LinkTypeEnum.MESSAGE.name(), message.id(), message.conversationId(), LocalDateTime.now(),
+                null, "notification.messagePinned.title", null, null, null,
+                message.parentId() != null ? message.parentId() : message.id(),
+                message.parentId() != null ? message.id() : null,
+                null, null, null));
+        }
+    }
+
     private void publish(NotificationEvent event) {
         kafkaTemplate.send(KafkaTopics.MESSAGE_EVENTS, event.recipientUserId().toString(), event);
         log.info("Published message notification event eventId={} eventType={} key={}",

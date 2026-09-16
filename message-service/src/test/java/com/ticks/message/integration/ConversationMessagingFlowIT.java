@@ -11,6 +11,13 @@ import com.ticks.message.dto.response.ConversationResponseDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.dto.response.LinkPreviewResponseDto;
 import com.ticks.message.service.preview.OpenGraphClient;
+import com.ticks.message.dto.response.PinnedMessagesResponseDto;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.serialization.StringDeserializer;
+import java.time.Duration;
+import java.util.ArrayList;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -112,6 +119,86 @@ class ConversationMessagingFlowIT {
     private String jwtSecretKey;
 
     private static final UUID WORKSPACE_ID = UUID.randomUUID();
+
+    @Test
+    void pinsPersistEnforcePermissionsAndNotifyTheChannelOnce() throws Exception {
+        UUID owner = UUID.randomUUID();
+        UUID reader = UUID.randomUUID();
+        UUID channelId = createChannel(owner, "pin-flow").id();
+        var readerHeaders = userHeaders(reader);
+        readerHeaders.set(SecurityConstants.WORKSPACE_ID_HEADER, WORKSPACE_ID.toString());
+        var join = rest.postForEntity("/api/v1/channels/" + channelId + "/join",
+            new HttpEntity<>(readerHeaders), String.class);
+        assertThat(join.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var message = sendMessage(reader, channelId, "Important release details", null);
+        String pinUrl = "/api/v1/messages/" + message.id() + "/pin";
+        var forbidden = rest.postForEntity(pinUrl, new HttpEntity<>(userHeaders(reader)), String.class);
+        assertThat(forbidden.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var pinned = rest.postForEntity(pinUrl, new HttpEntity<>(userHeaders(owner)), MessageResponseDto.class);
+            assertThat(pinned.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(pinned.getBody().pinned()).isTrue();
+        }
+        var listed = rest.exchange("/api/v1/channels/" + channelId + "/pins", HttpMethod.GET,
+            new HttpEntity<>(userHeaders(reader)), PinnedMessagesResponseDto.class);
+        assertThat(listed.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(listed.getBody().totalCount()).isEqualTo(1);
+        assertThat(listed.getBody().canManage()).isFalse();
+        assertThat(listed.getBody().messages()).extracting(MessageResponseDto::id).containsExactly(message.id());
+        assertThat(jdbcTemplate.queryForObject("SELECT pinned FROM messages WHERE id = ?", Boolean.class, message.id())).isTrue();
+
+        List<com.fasterxml.jackson.databind.JsonNode> notifications = new ArrayList<>();
+        var mapper = new ObjectMapper();
+        try (var consumer = new KafkaConsumer<String, String>(Map.of(
+            ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers(),
+            ConsumerConfig.GROUP_ID_CONFIG, "pin-test-" + UUID.randomUUID(),
+            ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest",
+            ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class,
+            ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class))) {
+            consumer.subscribe(List.of("message-events"));
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+            while (System.nanoTime() < deadline) {
+                for (var record : consumer.poll(Duration.ofMillis(250))) {
+                    var event = mapper.readTree(record.value());
+                    if ("message.pinned".equals(event.path("eventType").asText())
+                        && message.id().toString().equals(event.path("linkId").asText())) notifications.add(event);
+                }
+            }
+        }
+        assertThat(notifications).hasSize(1);
+        assertThat(notifications.getFirst().path("recipientUserId").asText()).isEqualTo(reader.toString());
+        assertThat(notifications.getFirst().path("actorUserId").asText()).isEqualTo(owner.toString());
+        assertThat(notifications.getFirst().path("threadId").asText()).isEqualTo(message.id().toString());
+
+        forbidden = rest.exchange(pinUrl, HttpMethod.DELETE, new HttpEntity<>(userHeaders(reader)), String.class);
+        assertThat(forbidden.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        var unpinned = rest.exchange(pinUrl, HttpMethod.DELETE, new HttpEntity<>(userHeaders(owner)), MessageResponseDto.class);
+        assertThat(unpinned.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(unpinned.getBody().pinned()).isFalse();
+        listed = rest.exchange("/api/v1/channels/" + channelId + "/pins", HttpMethod.GET,
+            new HttpEntity<>(userHeaders(owner)), PinnedMessagesResponseDto.class);
+        assertThat(listed.getBody().totalCount()).isZero();
+    }
+
+    @Test
+    void deletedPinnedMessagesAreRemovedFromTheListAndCannotBeRepinned() {
+        UUID owner = UUID.randomUUID();
+        UUID channelId = createChannel(owner, "pin-deleted").id();
+        var message = sendMessage(owner, channelId, "Old announcement", null);
+        String pinUrl = "/api/v1/messages/" + message.id() + "/pin";
+        var pinned = rest.postForEntity(pinUrl, new HttpEntity<>(userHeaders(owner)), MessageResponseDto.class);
+        assertThat(pinned.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var deleted = rest.exchange("/api/v1/conversations/" + channelId + "/messages/" + message.id(),
+            HttpMethod.DELETE, new HttpEntity<>(userHeaders(owner)), MessageResponseDto.class);
+        assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(deleted.getBody().pinned()).isFalse();
+        var listed = rest.exchange("/api/v1/channels/" + channelId + "/pins", HttpMethod.GET,
+            new HttpEntity<>(userHeaders(owner)), PinnedMessagesResponseDto.class);
+        assertThat(listed.getBody().totalCount()).isZero();
+        var rejected = rest.postForEntity(pinUrl, new HttpEntity<>(userHeaders(owner)), String.class);
+        assertThat(rejected.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+    }
 
     @BeforeEach
     void setUp() {
