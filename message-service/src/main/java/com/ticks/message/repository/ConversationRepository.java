@@ -14,6 +14,9 @@ import java.util.UUID;
 @Repository
 public interface ConversationRepository extends JpaRepository<ConversationEntity, UUID> {
 
+    Optional<ConversationEntity> findFirstByWorkspaceIdAndTypeAndNameIgnoreCaseAndDeletedFalse(
+            UUID workspaceId, ConversationTypeEnum type, String name);
+
     boolean existsByWorkspaceIdAndTypeAndNameAndDeletedFalse(UUID workspaceId, ConversationTypeEnum type, String name);
 
     boolean existsByWorkspaceIdAndTypeAndNameAndDeletedFalseAndIdNot(UUID workspaceId, ConversationTypeEnum type, String name, UUID id);

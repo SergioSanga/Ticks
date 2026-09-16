@@ -60,13 +60,16 @@ class WorkspaceServiceImplTest {
     @Mock
     private AuthServiceClient authServiceClient;
 
+    @Mock
+    private DefaultChannelProvisioner defaultChannelProvisioner;
+
     private WorkspaceServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new WorkspaceServiceImpl(
                 workspaceRepository, workspaceMapper, roleRepository,
-                workspaceMemberRepository, workspaceEventPublisher, authServiceClient
+                workspaceMemberRepository, workspaceEventPublisher, authServiceClient, defaultChannelProvisioner
         );
     }
 
@@ -92,6 +95,7 @@ class WorkspaceServiceImplTest {
         WorkspaceResponseDto result = service.create(request, userId);
 
         assertThat(result).isSameAs(expected);
+        verify(defaultChannelProvisioner).request(saved.getId(), userId);
         verify(workspaceEventPublisher).publishMemberJoined(expected, userId, userId);
     }
 

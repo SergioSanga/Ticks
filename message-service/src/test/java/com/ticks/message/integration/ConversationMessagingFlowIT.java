@@ -121,6 +121,29 @@ class ConversationMessagingFlowIT {
     private static final UUID WORKSPACE_ID = UUID.randomUUID();
 
     @Test
+    void defaultChannelEndpointPersistsOnePublicChannelWithOwnerOnRepeatedRequests() {
+        var workspace = UUID.randomUUID();
+        var owner = UUID.randomUUID();
+        var member = UUID.randomUUID();
+        when(workspaceServiceClient.getWorkspaceMemberRole(workspace, owner)).thenReturn("OWNER");
+        when(workspaceServiceClient.getWorkspaceMemberRole(workspace, member)).thenReturn("MEMBER");
+        var url = "/api/internal/workspaces/" + workspace + "/default-channel";
+        assertThat(rest.postForEntity(url, new HttpEntity<>(userHeaders(member)), String.class)
+                .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            assertThat(rest.postForEntity(url, new HttpEntity<>(userHeaders(owner)), String.class)
+                    .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        }
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM conversations WHERE workspace_id = ? AND name = 'general' AND visibility = 'PUBLIC'",
+                Integer.class, workspace)).isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM conversation_members m JOIN conversations c ON c.id = m.conversation_id "
+                        + "WHERE c.workspace_id = ? AND m.user_id = ? AND m.role = 'OWNER'",
+                Integer.class, workspace, owner)).isEqualTo(1);
+    }
+
+    @Test
     void pinsPersistEnforcePermissionsAndNotifyTheChannelOnce() throws Exception {
         UUID owner = UUID.randomUUID();
         UUID reader = UUID.randomUUID();

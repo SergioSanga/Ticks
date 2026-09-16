@@ -106,6 +106,9 @@ public class ChannelServiceImpl implements ChannelService {
         channel.setName(channelName);
         channel.setWorkspaceId(dto.workspaceId());
         channel.setCreatedBy(dto.createdBy());
+        if (com.ticks.message.constants.ApiRoutes.DEFAULT_CHANNEL_NAME.equalsIgnoreCase(channelName)) {
+            channel.setDirectKey(com.ticks.message.constants.ApiRoutes.DEFAULT_CHANNEL_NAME);
+        }
 
         if (dto.memberUserIds() != null && !dto.memberUserIds().isEmpty()) {
             for (UUID userId : dto.memberUserIds()) {
