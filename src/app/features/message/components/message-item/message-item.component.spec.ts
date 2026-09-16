@@ -9,6 +9,8 @@ describe('MessageItemComponent reactions', () => {
   let host: HTMLElement;
   let toggleReaction: jest.Mock;
   let threadOpened: jest.Mock;
+  let canManagePins: jest.Mock;
+  let setMessagePinned: jest.Mock;
 
   const message = (reacted = false): ChatMessage => ({
     id: 'message-1',
@@ -25,10 +27,23 @@ describe('MessageItemComponent reactions', () => {
 
   beforeEach(async () => {
     toggleReaction = jest.fn().mockResolvedValue(true);
+    canManagePins = jest.fn().mockReturnValue(false);
+    setMessagePinned = jest.fn().mockResolvedValue(true);
 
     await TestBed.configureTestingModule({
       imports: [MessageItemComponent],
-      providers: [{ provide: MessageStore, useValue: { toggleReaction, threadRoot: () => null } }],
+      providers: [
+        {
+          provide: MessageStore,
+          useValue: {
+            toggleReaction,
+            threadRoot: () => null,
+            canManagePins,
+            setMessagePinned,
+            pinActionId: () => null,
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MessageItemComponent);
@@ -57,5 +72,21 @@ describe('MessageItemComponent reactions', () => {
 
     expect(toggleReaction).toHaveBeenCalledWith('message-1', '👍');
     expect(threadOpened).not.toHaveBeenCalled();
+  });
+
+  it('pins a message without opening its thread', () => {
+    canManagePins.mockReturnValue(true);
+    fixture.componentRef.setInput('message', message());
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('[aria-label="Fijar mensaje"]')!.click();
+    expect(setMessagePinned).toHaveBeenCalledWith('message-1', true);
+    expect(threadOpened).not.toHaveBeenCalled();
+  });
+
+  it('hides pin actions from ordinary members', () => {
+    fixture.componentRef.setInput('message', { ...message(), pinned: true });
+    fixture.detectChanges();
+    expect(host.querySelector('[aria-label="Desfijar mensaje"]')).toBeNull();
+    expect(host.textContent).toContain('Fijado');
   });
 });

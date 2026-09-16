@@ -10,6 +10,7 @@ import {
   ConversationResponseDto,
   CreateMessageRequest,
   MessageResponseDto,
+  PinnedMessagesResponseDto,
   MessageType,
   ReactionAggregateDto,
   WorkspaceMemberDto,
@@ -87,6 +88,29 @@ export class MessageService {
       headers: this.buildHeaders(workspaceId),
       params,
     });
+  }
+
+  getPinnedMessages(
+    workspaceId: string,
+    channelId: string,
+    page = 0
+  ): Observable<PinnedMessagesResponseDto> {
+    return this.http.get<PinnedMessagesResponseDto>(`${this.baseUrl}/channels/${channelId}/pins`, {
+      headers: this.buildHeaders(workspaceId),
+      params: new HttpParams().set('page', page).set('size', 20),
+    });
+  }
+
+  setMessagePinned(
+    workspaceId: string,
+    messageId: string,
+    pinned: boolean
+  ): Observable<MessageResponseDto> {
+    const url = `${this.baseUrl}/messages/${messageId}/pin`;
+    const options = { headers: this.buildHeaders(workspaceId) };
+    return pinned
+      ? this.http.post<MessageResponseDto>(url, {}, options)
+      : this.http.delete<MessageResponseDto>(url, options);
   }
 
   getMessageById(

@@ -5,7 +5,7 @@
   [subtitle]="channel().description"
 >
   <div class="chat-header__actions" headerActions>
-    @for (item of primaryActions; track item.id) {
+    @for (item of primaryActions(); track item.id) {
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-sm chat-header__btn"
@@ -14,7 +14,7 @@
         (click)="action.emit(item.id)"
       >
         <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
-        @if (item.badge) {
+        @if (item.badge !== undefined) {
           <span class="syn-badge syn-badge--accent chat-header__badge">{{ item.badge }}</span>
         }
       </button>

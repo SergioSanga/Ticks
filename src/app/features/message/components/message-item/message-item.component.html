@@ -14,6 +14,9 @@
 }
 
 <div class="message__content">
+  @if (message().pinned) {
+    <span class="message__pin-label"><i class="syn-icon-pin" aria-hidden="true"></i> Fijado</span>
+  }
   @if (!message().grouped) {
     <div class="message__head">
       @if (hasAuthorLink()) {
@@ -106,8 +109,23 @@
         </button>
       }
 
-      @if ((!isOwnThreadOpen() && !inThread()) || self()) {
+      @if ((!isOwnThreadOpen() && !inThread()) || self() || canManagePins()) {
         <menu class="message__actions" aria-label="Acciones del mensaje">
+          @if (canManagePins()) {
+            <li>
+              <button
+                type="button"
+                class="message__action"
+                [attr.aria-label]="message().pinned ? 'Desfijar mensaje' : 'Fijar mensaje'"
+                [title]="message().pinned ? 'Desfijar mensaje' : 'Fijar mensaje'"
+                [attr.aria-pressed]="!!message().pinned"
+                [disabled]="pinBusy()"
+                (click)="togglePin(); $event.stopPropagation()"
+              >
+                <i class="syn-icon-pin" aria-hidden="true"></i>
+              </button>
+            </li>
+          }
           <li>
             <button
               type="button"

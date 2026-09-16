@@ -21,6 +21,7 @@ import {
   MessageComposerComponent,
 } from '../../components/message-composer/message-composer.component';
 import { ThreadPanelComponent } from '../../components/thread-panel/thread-panel.component';
+import { PinnedMessagesPanelComponent } from '../../components/pinned-messages-panel/pinned-messages-panel.component';
 import { MessageSearchComponent } from '../../components/message-search/message-search.component';
 import {
   MemberProfile,
@@ -89,6 +90,7 @@ const initialModalState = <T>(): ModalState<T> => ({
     MessageListComponent,
     MessageComposerComponent,
     ThreadPanelComponent,
+    PinnedMessagesPanelComponent,
     MessageSearchComponent,
     MemberProfilePanelComponent,
     ChannelDetailsPanelComponent,
@@ -115,6 +117,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly breakpoint = inject(BreakpointService);
   private readonly messageListRef = viewChild(MessageListComponent);
   protected readonly showSearch = signal(false);
+  protected readonly isChannelConversation = computed(() => {
+    const id = this.store.activeChannelId();
+    return !!id && !this.store.directChannels().some(channel => channel.id === id);
+  });
   protected readonly showDetails = signal(false);
   protected readonly showSidebar = signal(false);
   protected readonly isMobile = computed(() => this.breakpoint.isMobile());
@@ -514,7 +520,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   protected onHeaderAction(action: string): void {
-    if (action === ChatHeaderAction.Search) {
+    if (action === ChatHeaderAction.Pins && this.isChannelConversation()) {
+      this.store.closeThread();
+      this.store.openPins();
+    } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
     } else if (action === ChatHeaderAction.Info) {
       this.openDetailsPanel();
@@ -750,6 +759,18 @@ export class ChatComponent implements OnInit, OnDestroy {
       }
     }
     void this.scrollToMessage(messageId);
+  }
+
+  protected async onPinnedMessageSelected(message: ChatMessage): Promise<void> {
+    this.store.closePins();
+    if (!message.parentId && this.store.messages().some(item => item.id === message.id)) {
+      await this.scrollToMessage(message.id);
+    } else {
+      await this.store.openThreadById(
+        message.parentId ?? message.id,
+        message.parentId ? message.id : null
+      );
+    }
   }
 
   private async scrollToMessage(messageId: string): Promise<void> {

@@ -65,6 +65,7 @@ export interface ChatMessage {
   readonly body: string;
   readonly createdAt?: string;
   readonly edited?: boolean;
+  readonly pinned?: boolean;
   readonly grouped?: boolean;
   readonly reactions?: readonly ChatReaction[];
   readonly threadCount?: number;

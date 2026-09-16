@@ -57,6 +57,12 @@ export class MessageItemComponent {
   protected readonly reactionSections = REACTION_SECTIONS;
 
   private readonly messageStore = inject(MessageStore, { optional: true });
+  protected readonly canManagePins = computed(() => this.messageStore?.canManagePins() ?? false);
+  protected readonly pinBusy = computed(() => !!this.messageStore?.pinActionId());
+
+  protected togglePin(): void {
+    void this.messageStore?.setMessagePinned(this.message().id, !this.message().pinned);
+  }
 
   protected readonly isOwnThreadOpen = computed(() => {
     const store = this.messageStore;
