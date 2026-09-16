@@ -20,6 +20,7 @@ import com.ticks.workspace.repository.WorkspaceMemberRepository;
 import com.ticks.workspace.repository.WorkspaceRepository;
 import com.ticks.workspace.service.WorkspaceEventPublisher;
 import com.ticks.workspace.service.WorkspaceService;
+import com.ticks.workspace.service.DefaultChannelProvisioner;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,19 +38,22 @@ public class WorkspaceServiceImpl implements WorkspaceService {
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final WorkspaceEventPublisher workspaceEventPublisher;
     private final AuthServiceClient authServiceClient;
+    private final DefaultChannelProvisioner defaultChannelProvisioner;
 
     public WorkspaceServiceImpl(WorkspaceRepository workspaceRepository,
                                 WorkspaceMapper workspaceMapper,
                                 RoleRepository roleRepository,
                                 WorkspaceMemberRepository workspaceMemberRepository,
                                 WorkspaceEventPublisher workspaceEventPublisher,
-                                AuthServiceClient authServiceClient) {
+                                AuthServiceClient authServiceClient,
+                                DefaultChannelProvisioner defaultChannelProvisioner) {
         this.workspaceRepository = workspaceRepository;
         this.workspaceMapper = workspaceMapper;
         this.roleRepository = roleRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
         this.workspaceEventPublisher = workspaceEventPublisher;
         this.authServiceClient = authServiceClient;
+        this.defaultChannelProvisioner = defaultChannelProvisioner;
     }
 
     @Transactional
@@ -73,6 +77,7 @@ public class WorkspaceServiceImpl implements WorkspaceService {
         workspace.addMember(owner);
 
         WorkspaceEntity saved = workspaceRepository.save(workspace);
+        defaultChannelProvisioner.request(saved.getId(), userId);
         int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
         WorkspaceResponseDto response = workspaceMapper.toResponse(saved, memberCount);
         workspaceEventPublisher.publishMemberJoined(response, userId, userId);
