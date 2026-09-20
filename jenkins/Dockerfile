@@ -2,14 +2,10 @@ FROM jenkins/jenkins:lts-jdk21
 
 USER root
 
-# Docker CLI so pipeline jobs can docker build/push (daemon stays on the host;
-# the socket is mounted by docker-compose.yml and group_add gives access).
-# On Debian trixie the client is its own package (docker.io is daemon-only).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends docker.io docker-cli \
     && rm -rf /var/lib/apt/lists/*
 
-# Maven 3.9.x (reuses the image's own JDK 21 - no extra JDK installed)
 ARG MAVEN_VERSION=3.9.9
 RUN curl -fsSL "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz" -o /tmp/maven.tgz \
     && mkdir -p /opt/maven \
@@ -18,9 +14,15 @@ RUN curl -fsSL "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/b
     && rm /tmp/maven.tgz
 ENV MAVEN_HOME=/opt/maven
 
-# Plugins required by the per-service Jenkinsfiles:
-# - sonar: provides withSonarQubeEnv() used in the Sonar stage
-# - docker-workflow: docker build/push steps for the Deploy stage
+ARG NODE_VERSION=22.17.0
+RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz" -o /tmp/node.tgz \
+    && mkdir -p /opt/node \
+    && tar -xzf /tmp/node.tgz -C /opt/node --strip-components=1 \
+    && ln -s /opt/node/bin/node /usr/local/bin/node \
+    && ln -s /opt/node/bin/npm /usr/local/bin/npm \
+    && ln -s /opt/node/bin/npx /usr/local/bin/npx \
+    && rm /tmp/node.tgz
+
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli -f /usr/share/jenkins/ref/plugins.txt
 

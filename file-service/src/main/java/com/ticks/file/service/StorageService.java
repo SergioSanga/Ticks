@@ -9,6 +9,8 @@ public interface StorageService {
 
     void delete(String key);
 
+    StoredObject getObject(String key);
+
     String generatePresignedUrl(String key, Duration expiration);
 
     String generateDownloadUrl(String key, Duration expiration, String fileName);

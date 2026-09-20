@@ -4,11 +4,14 @@ import com.ticks.file.config.StorageProperties;
 import com.ticks.file.exception.StorageException;
 import com.ticks.file.service.StorageService;
 import org.springframework.stereotype.Service;
+import com.ticks.file.service.StoredObject;
+import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
@@ -56,6 +59,23 @@ public class StorageServiceImpl implements StorageService {
             s3Client.deleteObject(request);
         } catch (SdkException e) {
             throw new StorageException("error.storage.delete_failed", e);
+        }
+    }
+
+    @Override
+    public StoredObject getObject(String key) {
+        try {
+            GetObjectRequest request = GetObjectRequest.builder()
+                    .bucket(props.bucketName())
+                    .key(key)
+                    .build();
+            ResponseInputStream<GetObjectResponse> stream = s3Client.getObject(request);
+            GetObjectResponse response = stream.response();
+            String contentType = response.contentType() != null
+                    ? response.contentType() : "application/octet-stream";
+            return new StoredObject(null, contentType, response.contentLength(), stream);
+        } catch (SdkException e) {
+            throw new StorageException("error.storage.retrieve_failed", e);
         }
     }
 

@@ -6,6 +6,8 @@ services:
       POSTGRES_DB: ticks_auth
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5433:5432"
     volumes:
@@ -25,6 +27,8 @@ services:
       POSTGRES_DB: ticks_messages
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5434:5432"
     volumes:
@@ -44,6 +48,8 @@ services:
       POSTGRES_DB: ticks_workspaces
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5435:5432"
     volumes:
@@ -65,6 +71,7 @@ services:
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_API_CORS_ALLOW_ORIGIN: https://anteater-scratch-papyrus.ngrok-free.dev
     command: server /data --console-address ":9001"
     volumes:
       - minio-data:/data
@@ -76,7 +83,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # One-shot mc client: creates the bucket on minio, then exits; no second server.
   minio-init:
     image: minio/minio:latest
     entrypoint: ["/usr/bin/mc"]
@@ -96,6 +102,8 @@ services:
       POSTGRES_DB: ticks_files
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5437:5432"
     volumes:
@@ -266,6 +274,7 @@ services:
     container_name: auth-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: auth-db
       DB_PORT: 5432
@@ -297,6 +306,7 @@ services:
     container_name: message-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: message-db
       DB_PORT: 5432
@@ -327,6 +337,7 @@ services:
     container_name: workspace-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: workspace-db
       DB_PORT: 5432
@@ -352,6 +363,7 @@ services:
     container_name: notification-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: notification-db
       DB_PORT: 27017
@@ -375,6 +387,7 @@ services:
     container_name: file-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: file-db
       DB_PORT: 5432
@@ -401,9 +414,6 @@ services:
     networks:
       - ticks-network
 
-  # CI/CD: Jenkins controller with Docker socket access so pipeline jobs
-  # (Jenkinsfiles in each service) can run docker build/push.
-  # Start with: docker compose --profile ci up -d
   jenkins:
     build:
       context: ./jenkins
@@ -433,11 +443,12 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
       CONFIG_REPO_USERNAME: ${CONFIG_REPO_USERNAME}
       CONFIG_REPO_PASSWORD: ${CONFIG_REPO_PASSWORD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
     volumes:
       - jenkins-data:/var/jenkins_home
       - ./jenkins/init.groovy.d:/var/jenkins_home/init.groovy.d:ro
       - /var/run/docker.sock:/var/run/docker.sock
-    # Adds the host docker group so mounted socket is usable by the controller.
     group_add:
       - "${DOCKER_GID:-999}"
     networks:
@@ -449,12 +460,6 @@ services:
       retries: 5
       start_period: 120s
 
-  # CI/CD: SonarQube static analysis server used by the Sonar stage of the
-  # pipelines (registered in Jenkins as server 'SonarQube' via init.groovy.d).
-  # Host port 9002 (9000/9001 are taken by MinIO).
-  # 'community' is the floating tag tracking the active SonarQube Community
-  # Build release (date-based versioning, e.g. 2026.x); pin an exact tag here
-  # if you need reproducible upgrades.
   sonarqube:
     image: sonarqube:community
     container_name: sonarqube
@@ -483,7 +488,6 @@ services:
       retries: 10
       start_period: 180s
 
-  # CI/CD: dedicated PostgreSQL database for SonarQube (same image as the stack).
   sonar-db:
     image: postgres:16-alpine
     container_name: sonar-database
@@ -505,11 +509,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # CI/CD: Nexus Repository Manager for Maven artifact storage. Services deploy
-  # their JARs here via the maven-releases/maven-snapshots repositories (see the
-  # per-service pom.xml distributionManagement block). The per-service
-  # Jenkinsfiles use a 'nexus-settings' file credential (seeded by
-  # jenkins/init.groovy.d/nexus-settings.groovy) to authenticate deploys.
   # Host port 8083 (8081 is taken by the Nexus-internal container port and by
   # auth-service on the host). First boot requires the interactive admin setup:
   #   docker exec nexus cat /nexus-data/admin.password  -> then log in at :8083.
