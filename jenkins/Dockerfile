@@ -4,6 +4,7 @@ USER root
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends docker.io docker-cli \
+        python3 python3-dev make g++ pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 ARG MAVEN_VERSION=3.9.9
@@ -14,7 +15,7 @@ RUN curl -fsSL "https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/b
     && rm /tmp/maven.tgz
 ENV MAVEN_HOME=/opt/maven
 
-ARG NODE_VERSION=22.17.0
+ARG NODE_VERSION=22.22.3
 RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz" -o /tmp/node.tgz \
     && mkdir -p /opt/node \
     && tar -xzf /tmp/node.tgz -C /opt/node --strip-components=1 \
