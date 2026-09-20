@@ -18,5 +18,5 @@ module.exports = {
     '^@shared/(.*)$': '<rootDir>/src/app/shared/$1',
     '^@env': '<rootDir>/src/environments/environment'
   },
-  transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$)']
+  transformIgnorePatterns: ['node_modules/(?!.*\\.mjs$|marked/)']
 };

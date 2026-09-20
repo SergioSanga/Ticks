@@ -46,12 +46,8 @@ export class TextUtils {
     if (!match) {
       return null;
     }
-    const fullMatch = match[0];
     const query = match[2] ?? '';
     const start = caret - query.length - 1;
-    if (fullMatch.startsWith(' ')) {
-      return { query, start: start + 1 };
-    }
     return { query, start };
   }
 
