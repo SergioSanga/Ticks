@@ -126,10 +126,8 @@ public class FileItemController {
 
     @GetMapping(ApiRoutes.CONTENT)
     @Operation(summary = "Stream file content", description = "Streams a file's content inline for same-origin rendering")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "File content streamed"),
-        @ApiResponse(responseCode = "404", description = "File not found or not viewable")
-    })
+    @ApiResponse(responseCode = "200", description = "File content streamed")
+    @ApiResponse(responseCode = "404", description = "File not found or not viewable")
     public ResponseEntity<StreamingResponseBody> getContent(
             @Parameter(description = "File ID") @PathVariable UUID id) {
         return stream(fileItemService.loadContent(id), "inline");
@@ -137,10 +135,8 @@ public class FileItemController {
 
     @GetMapping(ApiRoutes.DOWNLOAD)
     @Operation(summary = "Download a file", description = "Streams a file with an attachment disposition so the browser downloads it")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "File streamed for download"),
-        @ApiResponse(responseCode = "404", description = "File not found or not downloadable")
-    })
+    @ApiResponse(responseCode = "200", description = "File streamed for download")
+    @ApiResponse(responseCode = "404", description = "File not found or not downloadable")
     public ResponseEntity<StreamingResponseBody> download(
             @Parameter(description = "File ID") @PathVariable UUID id) {
         return stream(fileItemService.loadContent(id), "attachment");
