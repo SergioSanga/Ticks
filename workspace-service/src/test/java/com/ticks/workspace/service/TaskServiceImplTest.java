@@ -7,6 +7,7 @@ import com.ticks.workspace.entity.TaskAssigneeEntity;
 import com.ticks.workspace.entity.TaskEntity;
 import com.ticks.workspace.entity.WorkspaceEntity;
 import com.ticks.workspace.enums.TaskPriority;
+import com.ticks.workspace.enums.TaskScope;
 import com.ticks.workspace.enums.TaskStatus;
 import com.ticks.workspace.exception.ForbiddenException;
 import com.ticks.workspace.exception.NotFoundException;
@@ -130,6 +131,86 @@ class TaskServiceImplTest {
         assertThatThrownBy(() -> service.create(request, workspaceId, userId))
                 .isInstanceOf(ForbiddenException.class)
                 .hasMessageContaining("error.workspace.access_denied");
+    }
+
+    @Test
+    void findAllFiltersByChannelWithinAuthorizedWorkspace() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        WorkspaceEntity workspace = workspaceWithId(workspaceId, userId);
+        TaskEntity matching = new TaskEntity(workspace, userId, "Channel task");
+        matching.updateChannelId(channelId);
+        TaskEntity otherChannel = new TaskEntity(workspace, userId, "Other channel");
+        otherChannel.updateChannelId(UUID.randomUUID());
+        TaskEntity unlinked = new TaskEntity(workspace, userId, "Workspace task");
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(taskRepository.findByWorkspaceId(workspaceId)).thenReturn(List.of(matching, otherChannel, unlinked));
+        when(authServiceClient.getUsersBatch(any())).thenReturn(Map.of());
+
+        assertThat(service.findAll(workspaceId, userId, TaskScope.ALL, channelId))
+                .extracting(TaskResponseDto::title).containsExactly("Channel task");
+        assertThat(service.findAll(workspaceId, userId))
+                .extracting(TaskResponseDto::title).containsExactly("Channel task", "Other channel", "Workspace task");
+        assertThat(service.findAll(workspaceId, userId, TaskScope.ALL, UUID.randomUUID())).isEmpty();
+    }
+
+    @Test
+    void channelFilterPreservesParticipatingScope() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        WorkspaceEntity workspace = workspaceWithId(workspaceId, userId);
+        TaskEntity task = new TaskEntity(workspace, userId, "My task");
+        task.updateChannelId(channelId);
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(taskRepository.findParticipatingByWorkspaceId(workspaceId, userId)).thenReturn(List.of(task));
+        when(authServiceClient.getUsersBatch(any())).thenReturn(Map.of());
+
+        assertThat(service.findAll(workspaceId, userId, TaskScope.PARTICIPATING, channelId)).hasSize(1);
+        verify(taskRepository, never()).findByWorkspaceId(any());
+    }
+
+    @Test
+    void channelFilterDoesNotBypassWorkspaceMembership() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        when(workspaceRepository.findActiveById(workspaceId))
+                .thenReturn(Optional.of(workspaceWithId(workspaceId, UUID.randomUUID())));
+        when(workspaceMemberRepository.findByWorkspaceIdAndUserIdAndIsActiveTrue(workspaceId, userId))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findAll(workspaceId, userId, TaskScope.ALL, UUID.randomUUID()))
+                .isInstanceOf(ForbiddenException.class);
+        verify(taskRepository, never()).findByWorkspaceId(any());
+        verify(authServiceClient, never()).getUsersBatch(any());
+    }
+
+    @Test
+    void channelFilterRejectsUnavailableWorkspace() {
+        UUID workspaceId = UUID.randomUUID();
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.findAll(workspaceId, UUID.randomUUID(), TaskScope.ALL, UUID.randomUUID()))
+                .isInstanceOf(NotFoundException.class);
+        verify(taskRepository, never()).findByWorkspaceId(any());
+    }
+
+    @Test
+    void viewingTasksDoesNotGrantEditOrDeletePermission() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID taskId = UUID.randomUUID();
+        WorkspaceEntity workspace = workspaceWithId(workspaceId, userId);
+        TaskEntity task = new TaskEntity(workspace, UUID.randomUUID(), "Someone else's task");
+        when(workspaceRepository.findActiveById(workspaceId)).thenReturn(Optional.of(workspace));
+        when(taskRepository.findByIdAndWorkspaceId(taskId, workspaceId)).thenReturn(Optional.of(task));
+
+        assertThatThrownBy(() -> service.update(null, workspaceId, taskId, userId))
+                .isInstanceOf(ForbiddenException.class).hasMessageContaining("error.task.edit_forbidden");
+        assertThatThrownBy(() -> service.delete(workspaceId, taskId, userId))
+                .isInstanceOf(ForbiddenException.class).hasMessageContaining("error.task.delete_forbidden");
+        verify(taskRepository, never()).save(any());
     }
 
     private WorkspaceEntity workspaceWithId(UUID id, UUID ownerId) {

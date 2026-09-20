@@ -87,12 +87,13 @@ public class TaskController {
         @ApiResponse(responseCode = "404", description = "Workspace not found")
     })
     public ResponseEntity<List<TaskResponseDto>> findAll(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) UUID channelId,
             @Parameter(description = "Workspace ID") @PathVariable UUID workspaceId,
             @Parameter(description = "Filter scope", example = "PARTICIPATING") @org.springframework.web.bind.annotation.RequestParam(required = false) String scope,
             @Parameter(description = "Authenticated user ID")
             @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId) {
         com.ticks.workspace.enums.TaskScope taskScope = parseScope(scope);
-        return ResponseEntity.ok(findAllTasksCommand.execute(new FindAllTasksInput(workspaceId, userId, taskScope)));
+        return ResponseEntity.ok(findAllTasksCommand.execute(new FindAllTasksInput(workspaceId, userId, taskScope, channelId)));
     }
 
     private com.ticks.workspace.enums.TaskScope parseScope(String scope) {

@@ -1,6 +1,8 @@
 package com.ticks.workspace.controller;
 
 import com.ticks.workspace.command.input.CreateTaskInput;
+import com.ticks.workspace.command.input.FindAllTasksInput;
+import com.ticks.workspace.enums.TaskScope;
 import com.ticks.workspace.command.task.CreateTaskCommand;
 import com.ticks.workspace.command.task.DeleteTaskCommand;
 import com.ticks.workspace.command.task.FindAllTasksCommand;
@@ -73,4 +75,25 @@ class TaskControllerTest {
         assertThat(response.getBody()).isSameAs(commandResponse);
         verify(createTaskCommand).execute(new CreateTaskInput(workspaceId, userId, request));
     }
+    @Test
+    void findAllForwardsWorkspaceChannelAndScope() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        UUID channelId = UUID.randomUUID();
+        when(findAllTasksCommand.execute(any())).thenReturn(List.of());
+
+        assertThat(controller.findAll(channelId, workspaceId, "PARTICIPATING", userId).getBody()).isEmpty();
+        verify(findAllTasksCommand).execute(new FindAllTasksInput(workspaceId, userId, TaskScope.PARTICIPATING, channelId));
+    }
+
+    @Test
+    void findAllWithoutChannelPreservesWorkspaceListing() {
+        UUID workspaceId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        when(findAllTasksCommand.execute(any())).thenReturn(List.of());
+
+        assertThat(controller.findAll(null, workspaceId, null, userId).getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(findAllTasksCommand).execute(new FindAllTasksInput(workspaceId, userId, TaskScope.ALL, null));
+    }
+
 }
