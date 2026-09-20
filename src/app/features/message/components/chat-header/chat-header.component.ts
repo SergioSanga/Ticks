@@ -21,6 +21,8 @@ export class ChatHeaderComponent {
   readonly action = output<ChatHeaderAction>();
   readonly pinnedCount = input(0);
   readonly showPins = input(true);
+  readonly tasksEnabled = input(true);
+  protected readonly tasksAction = ChatHeaderAction.Tasks;
 
   protected readonly primaryActions = computed<readonly ChatHeaderActionItem[]>(() => [
     ...(this.showPins()
@@ -33,7 +35,7 @@ export class ChatHeaderComponent {
           },
         ]
       : []),
-    { id: ChatHeaderAction.Tasks, icon: 'tasks', label: 'Tareas', badge: 3 },
+    { id: ChatHeaderAction.Tasks, icon: 'tasks', label: 'Tareas' },
   ]);
 
   protected readonly secondaryActions: readonly ChatHeaderActionItem[] = [

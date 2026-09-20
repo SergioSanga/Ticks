@@ -9,6 +9,7 @@
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-sm chat-header__btn"
+        [disabled]="item.id === tasksAction && !tasksEnabled()"
         [title]="item.label"
         [attr.aria-label]="item.label"
         (click)="action.emit(item.id)"
