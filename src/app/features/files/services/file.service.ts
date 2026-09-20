@@ -57,12 +57,18 @@ export class FileService {
     );
   }
 
-  getDownloadUrl(fileId: string): Observable<string> {
-    return this.http
-      .get<{
-        url: string;
-      }>(`${this.baseUrl}${API_ENDPOINTS.FILES.DOWNLOAD_URL.replace('{fileId}', fileId)}`)
-      .pipe(map(response => response.url));
+  getDownloadBlob(fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}${API_ENDPOINTS.FILES.DOWNLOAD.replace('{fileId}', fileId)}`,
+      { responseType: 'blob' }
+    );
+  }
+
+  getContent(fileId: string): Observable<Blob> {
+    return this.http.get(
+      `${this.baseUrl}${API_ENDPOINTS.FILES.CONTENT.replace('{fileId}', fileId)}`,
+      { responseType: 'blob' }
+    );
   }
 
   delete(fileId: string): Observable<void> {

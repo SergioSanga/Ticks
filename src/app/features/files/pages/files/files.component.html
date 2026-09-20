@@ -136,7 +136,7 @@
   <app-file-detail-panel
     [file]="file"
     [uploaderName]="store.uploaderNameOf(file)"
-    [previewUrl]="file.url"
+    [previewUrl]="previewUrlOf(file.id)"
     [downloading]="store.downloadingId() === file.id"
     (closed)="store.toggleSelection(null)"
     (downloadRequested)="store.download($event)"

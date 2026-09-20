@@ -1,8 +1,7 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import { Subscription } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import { WEBSOCKET_ROUTES } from '../../../core/constants';
+import { WEBSOCKET_ROUTES, buildWebSocketUrl } from '../../../core/constants';
 import { AuthService } from '../../auth/services/auth.service';
 import { BackendNotificationDto } from '../models/notification.model';
 import { NotificationsStore } from '../store/notifications.store';
@@ -54,7 +53,10 @@ export class NotificationRealtimeService {
       this.store.reset();
       return;
     }
-    this.client.brokerURL = `${environment.wsUrl}${WEBSOCKET_ROUTES.NOTIFICATIONS_ENDPOINT}?token=${encodeURIComponent(token)}`;
+    this.client.brokerURL = buildWebSocketUrl(
+      WEBSOCKET_ROUTES.NOTIFICATIONS_ENDPOINT,
+      `?token=${encodeURIComponent(token)}`
+    );
     this.client.connectHeaders = { Authorization: `Bearer ${token}` };
     this.client.activate();
   }
