@@ -11,6 +11,7 @@ import com.ticks.file.mapper.FileItemMapper;
 import com.ticks.file.repository.FileItemRepository;
 import com.ticks.file.service.FileItemService;
 import com.ticks.file.service.StorageService;
+import com.ticks.file.service.StoredObject;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -75,6 +76,20 @@ public class FileItemServiceImpl implements FileItemService {
         FileItemEntity entity = fileItemRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
         return toResponse(entity);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public StoredObject loadContent(UUID id) {
+        FileItemEntity entity = fileItemRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
+
+        if (entity.getType() != FileTypeEnum.FILE || entity.getStoragePath() == null
+                || Boolean.TRUE.equals(entity.getContentDeleted())) {
+            throw new NotFoundException("error.file.not_downloadable", id);
+        }
+
+        return storageService.getObject(entity.getStoragePath()).withFileName(entity.getName());
     }
 
     @Override

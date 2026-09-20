@@ -6,6 +6,8 @@ services:
       POSTGRES_DB: ticks_auth
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5433:5432"
     volumes:
@@ -25,6 +27,8 @@ services:
       POSTGRES_DB: ticks_messages
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5434:5432"
     volumes:
@@ -44,6 +48,8 @@ services:
       POSTGRES_DB: ticks_workspaces
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5435:5432"
     volumes:
@@ -65,6 +71,7 @@ services:
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_API_CORS_ALLOW_ORIGIN: https://anteater-scratch-papyrus.ngrok-free.dev
     command: server /data --console-address ":9001"
     volumes:
       - minio-data:/data
@@ -96,6 +103,8 @@ services:
       POSTGRES_DB: ticks_files
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
+      PGTZ: ${APP_TIMEZONE:-America/La_Paz}
     ports:
       - "5437:5432"
     volumes:
@@ -266,6 +275,9 @@ services:
     container_name: auth-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # JVM default timezone: LocalDateTime.now() (JPA auditing) uses this,
+      # and the API returns zone-less timestamps that the browser renders as-is.
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: auth-db
       DB_PORT: 5432
@@ -297,6 +309,9 @@ services:
     container_name: message-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # JVM default timezone: LocalDateTime.now() (JPA auditing) uses this,
+      # and the API returns zone-less timestamps that the browser renders as-is.
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: message-db
       DB_PORT: 5432
@@ -327,6 +342,9 @@ services:
     container_name: workspace-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # JVM default timezone: LocalDateTime.now() (JPA auditing) uses this,
+      # and the API returns zone-less timestamps that the browser renders as-is.
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: workspace-db
       DB_PORT: 5432
@@ -352,6 +370,9 @@ services:
     container_name: notification-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # JVM default timezone: LocalDateTime.now() (JPA auditing) uses this,
+      # and the API returns zone-less timestamps that the browser renders as-is.
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: notification-db
       DB_PORT: 27017
@@ -375,6 +396,9 @@ services:
     container_name: file-service
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      # JVM default timezone: LocalDateTime.now() (JPA auditing) uses this,
+      # and the API returns zone-less timestamps that the browser renders as-is.
+      TZ: ${APP_TIMEZONE:-America/La_Paz}
       CONFIG_SERVER_HOST: config-server
       DB_HOST: file-db
       DB_PORT: 5432

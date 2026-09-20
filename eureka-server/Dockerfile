@@ -2,11 +2,15 @@ FROM eclipse-temurin:21-jdk-alpine AS builder
 
 WORKDIR /build
 
+RUN apk add --no-cache maven
+
 COPY pom.xml .
+
+RUN mvn dependency:go-offline -B
+
 COPY src ./src
 
-RUN apk add --no-cache maven && \
-    mvn clean package -DskipTests
+RUN mvn clean package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 

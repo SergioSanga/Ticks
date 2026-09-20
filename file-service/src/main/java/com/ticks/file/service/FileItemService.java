@@ -16,6 +16,8 @@ public interface FileItemService {
 
     FileItemResponse getById(UUID id);
 
+    StoredObject loadContent(UUID id);
+
     String getDownloadUrl(UUID id);
 
     List<FileItemResponse> listByWorkspace(UUID workspaceId);
