@@ -457,6 +457,8 @@ services:
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
       CONFIG_REPO_USERNAME: ${CONFIG_REPO_USERNAME}
       CONFIG_REPO_PASSWORD: ${CONFIG_REPO_PASSWORD}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
     volumes:
       - jenkins-data:/var/jenkins_home
       - ./jenkins/init.groovy.d:/var/jenkins_home/init.groovy.d:ro

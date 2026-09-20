@@ -5,38 +5,37 @@
 
 def SERVICE_NAME = 'file-service'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
-def GIT_CREDENTIALS = env.GIT_CREDENTIALS ?: ''   // Jenkins credential ID (Username with password) for private repo access; empty = anonymous
 def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
+def DB_CREDENTIALS_ID = 'ticks-db'       // Jenkins Username/password credential for the service DB
+def S3_CREDENTIALS_ID = 's3-credentials' // Jenkins Username/password credential holding the S3/MinIO keys
 
 pipeline {
-    agent any
+    agent { label 'maven-java21' }
 
     // The pipeline performs its own explicit checkout of the requested branch.
     options {
         skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timeout(time: 30, unit: 'MINUTES')
         timestamps()
     }
 
     parameters {
         string(name: 'BRANCH', defaultValue: 'develop', description: 'Branch to checkout, build and deploy')
-        string(name: 'RUN_SONAR', defaultValue: 'false', description: 'Run SonarQube static analysis? (true/false - accepts boolean or string)')
+        booleanParam(name: 'RUN_SONAR', defaultValue: false, description: 'Run SonarQube static analysis?')
         string(name: 'GIT_CREDENTIALS', defaultValue: '', description: 'Jenkins credential ID for repo access')
         booleanParam(name: 'MAVEN_DEPLOY', defaultValue: false,
             description: 'Publish Maven artifact to Nexus?')
         booleanParam(name: 'DOCKER_PUSH', defaultValue: false,
             description: 'Push Docker image to the registry?')
+        booleanParam(name: 'DEPLOY', defaultValue: false,
+            description: 'Deploy the service in the environment? Opt-in and requires manual approval.')
         string(name: 'DOCKER_REGISTRY', defaultValue: 'docker.io',
             description: 'Registry host (docker.io for Docker Hub, or a private registry host/prefix)')
         string(name: 'DOCKERHUB_USERNAME', defaultValue: '',
             description: 'Docker Hub namespace (your Docker Hub username). Required when DOCKER_REGISTRY is docker.io')
         string(name: 'DOCKER_CREDENTIALS_ID', defaultValue: 'docker-registry',
             description: 'Jenkins Username/password credential ID used for docker login')
-    }
-
-    environment {
-        // RUN_SONAR is parsed tolerantly so it works whether the job passes a
-        // boolean or a string ("true"/"false"/"True"/"yes").
-        RUN_SONAR = "${params.RUN_SONAR.toString().toBoolean()}"
     }
 
     stages {
@@ -53,14 +52,16 @@ pipeline {
             }
         }
 
-        stage('Build') {
+        stage('Build & Test') {
             steps {
-                echo "Building ${SERVICE_NAME}"
-                // Tests are skipped: no Test stage is defined for this pipeline.
-                // To run them, remove -DskipTests (integration tests need Docker).
-                sh "mvn -B -ntp -f ${SERVICE_NAME}/pom.xml clean package -DskipTests"
+                echo "Building and testing ${SERVICE_NAME}"
+                sh "mvn -B -ntp -f ${SERVICE_NAME}/pom.xml clean verify -Dspring.cloud.config.enabled=false"
             }
             post {
+                always {
+                    junit testResults: "${SERVICE_NAME}/target/surefire-reports/*.xml,${SERVICE_NAME}/target/failsafe-reports/*.xml",
+                        allowEmptyResults: true
+                }
                 success {
                     archiveArtifacts artifacts: "${SERVICE_NAME}/target/*.jar", fingerprint: true
                 }
@@ -69,7 +70,7 @@ pipeline {
 
         stage('Sonar') {
             when {
-                expression { env.RUN_SONAR == 'true' }
+                expression { params.RUN_SONAR }
             }
             steps {
                 echo "Running SonarQube analysis for ${SERVICE_NAME}"
@@ -102,8 +103,9 @@ pipeline {
         stage('Docker Build') {
             steps {
                 script {
+                    env.GIT_SHA = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
                     env.IMAGE = "${SERVICE_NAME}:${env.BUILD_NUMBER}"
-                    sh "docker build -t ${env.IMAGE} -t ${SERVICE_NAME}:latest ${SERVICE_NAME}"
+                    sh "docker build -t ${env.IMAGE} -t ${SERVICE_NAME}:${env.GIT_SHA} -t ${SERVICE_NAME}:latest ${SERVICE_NAME}"
                 }
             }
         }
@@ -126,8 +128,10 @@ pipeline {
                     sh """
                         echo "\$REGISTRY_PASS" | docker login \$REGISTRY_HOST -u "\$REGISTRY_USER" --password-stdin
                         docker tag ${env.IMAGE} \$PUBLISH_PREFIX/${SERVICE_NAME}:${env.BUILD_NUMBER}
+                        docker tag ${SERVICE_NAME}:${env.GIT_SHA} \$PUBLISH_PREFIX/${SERVICE_NAME}:${env.GIT_SHA}
                         docker tag ${SERVICE_NAME}:latest \$PUBLISH_PREFIX/${SERVICE_NAME}:latest
                         docker push \$PUBLISH_PREFIX/${SERVICE_NAME}:${env.BUILD_NUMBER}
+                        docker push \$PUBLISH_PREFIX/${SERVICE_NAME}:${env.GIT_SHA}
                         docker push \$PUBLISH_PREFIX/${SERVICE_NAME}:latest
                     """
                 }
@@ -135,31 +139,44 @@ pipeline {
         }
 
         stage('Deploy') {
+            when {
+                expression { params.DEPLOY }
+            }
+            input {
+                message "Deploy ${SERVICE_NAME}:${env.BUILD_NUMBER} to production? Approve to continue."
+                ok "Deploy"
+                submitterParameter 'APPROVER'
+            }
             steps {
                 echo "Deploying ${SERVICE_NAME}"
                 script {
-                    sh """
-                        set -eu
-                        docker network create ticks-backend_ticks-network >/dev/null 2>&1 || true
-                        docker rm -f ${SERVICE_NAME} >/dev/null 2>&1 || true
-                        docker run -d --name ${SERVICE_NAME} --network ticks-backend_ticks-network --restart unless-stopped \\
-                            -e SPRING_PROFILES_ACTIVE=prod \\
-                            -e CONFIG_SERVER_HOST=config-server \\
-                            -e EUREKA_SERVER_URL=http://eureka-server:8761/eureka/ \\
-                            -e DB_HOST=file-db \\
-                            -e DB_PORT=5432 \\
-                            -e DB_NAME=ticks_files \\
-                            -e DB_USERNAME="\$DB_USERNAME" \\
-                            -e DB_PASSWORD="\$DB_PASSWORD" \\
-                            -e KAFKA_BOOTSTRAP_SERVERS=kafka:29092 \\
-                            -e S3_ENDPOINT=http://minio:9000 \\
-                            -e S3_PUBLIC_ENDPOINT=http://localhost:9000 \\
-                            -e S3_BUCKET_NAME=ticks-files \\
-                            -e S3_REGION=us-east-1 \\
-                            -e S3_ACCESS_KEY=minioadmin \\
-                            -e S3_SECRET_KEY=minioadmin \\
-                            ${env.IMAGE}
-                    """
+                    withCredentials([
+                        usernamePassword(credentialsId: DB_CREDENTIALS_ID, usernameVariable: 'DB_USERNAME', passwordVariable: 'DB_PASSWORD'),
+                        usernamePassword(credentialsId: S3_CREDENTIALS_ID, usernameVariable: 'S3_ACCESS_KEY', passwordVariable: 'S3_SECRET_KEY')
+                    ]) {
+                        sh """
+                            set -eu
+                            docker network create ticks-backend_ticks-network >/dev/null 2>&1 || true
+                            docker rm -f ${SERVICE_NAME} >/dev/null 2>&1 || true
+                            docker run -d --name ${SERVICE_NAME} --network ticks-backend_ticks-network --restart unless-stopped \\
+                                -e SPRING_PROFILES_ACTIVE=prod \\
+                                -e CONFIG_SERVER_HOST=config-server \\
+                                -e EUREKA_SERVER_URL=http://eureka-server:8761/eureka/ \\
+                                -e DB_HOST=file-db \\
+                                -e DB_PORT=5432 \\
+                                -e DB_NAME=ticks_files \\
+                                -e DB_USERNAME="\$DB_USERNAME" \\
+                                -e DB_PASSWORD="\$DB_PASSWORD" \\
+                                -e KAFKA_BOOTSTRAP_SERVERS=kafka:29092 \\
+                                -e S3_ENDPOINT=http://minio:9000 \\
+                                -e S3_PUBLIC_ENDPOINT=http://localhost:9000 \\
+                                -e S3_BUCKET_NAME=ticks-files \\
+                                -e S3_REGION=us-east-1 \\
+                                -e S3_ACCESS_KEY="\$S3_ACCESS_KEY" \\
+                                -e S3_SECRET_KEY="\$S3_SECRET_KEY" \\
+                                ${env.IMAGE}
+                        """
+                    }
 
                     sh """
                         set +e
