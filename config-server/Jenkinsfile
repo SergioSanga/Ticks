@@ -1,17 +1,13 @@
 #!/usr/bin/env groovy
-// Jenkinsfile for config-server
-// Stages: Checkout -> Build -> Sonar (optional) -> Deploy
-// Job config: Point the job's "Script Path" to config-server/Jenkinsfile.
 
 def SERVICE_NAME = 'config-server'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
-def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
-def CONFIG_REPO_CREDENTIALS_ID = 'config-repo-credentials' // Jenkins Username/password credential for the config Git repository
+def SONARQUBE_SERVER = 'SonarQube'
+def CONFIG_REPO_CREDENTIALS_ID = 'config-repo-credentials'
 
 pipeline {
     agent { label 'maven-java21' }
 
-    // The pipeline performs its own explicit checkout of the requested branch.
     options {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()

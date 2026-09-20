@@ -1,17 +1,13 @@
 #!/usr/bin/env groovy
-// Jenkinsfile for workspace-service
-// Stages: Checkout -> Build -> Sonar (optional) -> Deploy
-// Job config: Point the job's "Script Path" to workspace-service/Jenkinsfile.
 
 def SERVICE_NAME = 'workspace-service'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
-def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
-def DB_CREDENTIALS_ID = 'ticks-db'       // Jenkins Username/password credential for the service DB
+def SONARQUBE_SERVER = 'SonarQube'
+def DB_CREDENTIALS_ID = 'ticks-db'
 
 pipeline {
     agent { label 'maven-java21' }
 
-    // The pipeline performs its own explicit checkout of the requested branch.
     options {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()

@@ -1,16 +1,12 @@
 #!/usr/bin/env groovy
-// Jenkinsfile for notification-service
-// Stages: Checkout -> Build -> Sonar (optional) -> Deploy
-// Job config: Point the job's "Script Path" to notification-service/Jenkinsfile.
 
 def SERVICE_NAME = 'notification-service'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
-def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
+def SONARQUBE_SERVER = 'SonarQube'
 
 pipeline {
     agent { label 'maven-java21' }
 
-    // The pipeline performs its own explicit checkout of the requested branch.
     options {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()

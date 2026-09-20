@@ -1,18 +1,14 @@
 #!/usr/bin/env groovy
-// Jenkinsfile for file-service
-// Stages: Checkout -> Build -> Sonar (optional) -> Deploy
-// Job config: Point the job's "Script Path" to file-service/Jenkinsfile.
 
 def SERVICE_NAME = 'file-service'
 def REPO_URL     = 'https://git.digitalharborbolivia.com:8081/bootcampv8/syncro/ticks-backend.git'
-def SONARQUBE_SERVER = 'SonarQube'       // SonarQube server name as configured in Jenkins (Manage Jenkins > System)
-def DB_CREDENTIALS_ID = 'ticks-db'       // Jenkins Username/password credential for the service DB
-def S3_CREDENTIALS_ID = 's3-credentials' // Jenkins Username/password credential holding the S3/MinIO keys
+def SONARQUBE_SERVER = 'SonarQube'
+def DB_CREDENTIALS_ID = 'ticks-db'
+def S3_CREDENTIALS_ID = 's3-credentials'
 
 pipeline {
     agent { label 'maven-java21' }
 
-    // The pipeline performs its own explicit checkout of the requested branch.
     options {
         skipDefaultCheckout(true)
         disableConcurrentBuilds()
