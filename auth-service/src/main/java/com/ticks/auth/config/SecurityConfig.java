@@ -37,7 +37,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable)
+            .csrf(AbstractHttpConfigurer::disable) // NOSONAR S4502: API stateless (JWT via X-User-Id desde el gateway), sin cookies/sesiones -> CSRF no aplica
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers(HttpMethod.POST, ApiRoutes.MFA + ApiRoutes.SEND_CODE).authenticated()
                     .requestMatchers(SecurityRoutes.PUBLIC_ENDPOINTS).permitAll()
