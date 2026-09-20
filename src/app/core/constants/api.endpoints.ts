@@ -54,7 +54,8 @@ export const API_ENDPOINTS = {
     ROOT: '/files',
     UPLOAD: '/files/upload',
     BY_ID: '/files/{fileId}',
-    DOWNLOAD_URL: '/files/{fileId}/download-url',
+    CONTENT: '/files/{fileId}/content',
+    DOWNLOAD: '/files/{fileId}/download',
     BY_WORKSPACE: '/files/workspace/{workspaceId}',
   },
   NOTIFICATIONS: {

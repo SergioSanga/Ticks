@@ -3,6 +3,7 @@ import { HttpEventType, provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { FileService } from './file.service';
 import { FileItemDto, FileItemType, FileUploadProgress } from '../../../models';
+import { firstValueFrom } from 'rxjs';
 
 const item: FileItemDto = {
   id: 'file-1',
@@ -96,5 +97,25 @@ describe('FileService', () => {
     const request = httpMock.expectOne(r => r.url.endsWith('/files/file-1'));
     expect(request.request.method).toBe('DELETE');
     request.flush(null);
+  });
+
+  it('fetches file content as a blob', async () => {
+    const contentPromise = firstValueFrom(service.getContent('file-1'));
+
+    const request = httpMock.expectOne(r => r.url.endsWith('/files/file-1/content'));
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['image'], { type: 'image/png' }));
+
+    await expect(contentPromise).resolves.toHaveProperty('type', 'image/png');
+  });
+
+  it('fetches a download stream as a blob', () => {
+    service.getDownloadBlob('file-1').subscribe();
+
+    const request = httpMock.expectOne(r => r.url.endsWith('/files/file-1/download'));
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['data']));
   });
 });

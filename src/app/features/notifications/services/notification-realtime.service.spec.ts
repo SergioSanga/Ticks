@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 import { BehaviorSubject } from 'rxjs';
-import { environment } from '../../../../environments/environment';
-import { WEBSOCKET_ROUTES } from '../../../core/constants';
+import { WEBSOCKET_ROUTES, buildWebSocketUrl } from '../../../core/constants';
 import { AuthService } from '../../auth/services/auth.service';
 import { BackendNotificationDto } from '../models/notification.model';
 import { NotificationsStore } from '../store/notifications.store';
@@ -75,7 +74,7 @@ describe('NotificationRealtimeService', () => {
     await Promise.resolve();
 
     expect(client.brokerURL).toBe(
-      `${environment.wsUrl}${WEBSOCKET_ROUTES.NOTIFICATIONS_ENDPOINT}?token=login%20token`
+      buildWebSocketUrl(WEBSOCKET_ROUTES.NOTIFICATIONS_ENDPOINT, '?token=login%20token')
     );
     expect(client.connectHeaders).toEqual({ Authorization: 'Bearer login token' });
     expect(client.activate).toHaveBeenCalledTimes(1);
