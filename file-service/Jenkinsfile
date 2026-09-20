@@ -140,6 +140,7 @@ pipeline {
 
         stage('Deploy') {
             when {
+                beforeInput true
                 expression { params.DEPLOY }
             }
             input {
