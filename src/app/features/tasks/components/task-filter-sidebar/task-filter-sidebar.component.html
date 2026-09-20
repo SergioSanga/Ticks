@@ -118,7 +118,12 @@
 </div>
 
 <div class="task-sidebar__actions">
-  <button type="button" class="task-sidebar__create-btn" (click)="createTask.emit()">
+  <button
+    type="button"
+    class="task-sidebar__create-btn"
+    [disabled]="createDisabled()"
+    (click)="createTask.emit()"
+  >
     <i class="syn-icon-plus" aria-hidden="true"></i>
     Nueva tarea
   </button>

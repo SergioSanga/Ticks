@@ -11,6 +11,7 @@
   [activeFilter]="tasksStore.filter()"
   [searchQuery]="tasksStore.searchQuery()"
   [counts]="tasksStore.counts()"
+  [createDisabled]="!canCreate()"
   [workspaces]="workspaceStore.workspaces()"
   [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
   (filterSelected)="onFilterSelected($event)"
@@ -30,18 +31,30 @@
         </div>
         <div>
           <h1 class="tasks-main__title">Tareas</h1>
-          <p class="tasks-main__subtitle">Gestiona las tareas de tu area de trabajo</p>
+          <p class="tasks-main__subtitle">
+            {{ channelId() ? 'Tareas de este canal' : 'Gestiona las tareas de tu area de trabajo' }}
+          </p>
         </div>
       </div>
       <div class="tasks-main__header-actions">
-        <app-button (click)="onCreateTask()">
+        @if (fromChat()) {
+          <app-button variant="secondary" (click)="returnToChat()">Volver al chat</app-button>
+        }
+        <app-button [disabled]="!canCreate()" (click)="onCreateTask()">
           <i class="syn-icon-plus" aria-hidden="true"></i>
           Nueva tarea
         </app-button>
       </div>
     </div>
 
-    @if (tasksStore.filteredTasks().length === 0) {
+    @if (contextLoading() || tasksStore.isLoading()) {
+      <div class="tasks-main__empty" role="status">Cargando tareas…</div>
+    } @else if (contextError() || tasksStore.error()) {
+      <div class="tasks-main__empty" role="alert">
+        <p>{{ contextError() || tasksStore.error() }}</p>
+        <app-button variant="secondary" (click)="retry()">Reintentar</app-button>
+      </div>
+    } @else if (tasksStore.filteredTasks().length === 0) {
       <div class="tasks-main__empty">
         <p>No se encontraron tareas</p>
       </div>
@@ -133,14 +146,16 @@
                 </td>
                 <td class="tasks-main__table-cell tasks-main__table-cell--right">
                   <div class="tasks-main__actions">
-                    <button
-                      type="button"
-                      class="tasks-main__action-btn"
-                      aria-label="Editar tarea"
-                      (click)="onEditTask(task)"
-                    >
-                      <i class="syn-icon-edit" aria-hidden="true"></i>
-                    </button>
+                    @if (canEdit(task)) {
+                      <button
+                        type="button"
+                        class="tasks-main__action-btn"
+                        aria-label="Editar tarea"
+                        (click)="onEditTask(task)"
+                      >
+                        <i class="syn-icon-edit" aria-hidden="true"></i>
+                      </button>
+                    }
                     <button
                       type="button"
                       class="tasks-main__action-btn"
@@ -214,6 +229,7 @@
   [open]="taskModalOpen()"
   [mode]="taskModalMode()"
   [task]="selectedTask()"
+  [initialChannelId]="channelId()"
   (closed)="onCloseTaskModal()"
   (confirmed)="onConfirmTaskModal($event)"
 />

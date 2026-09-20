@@ -27,6 +27,7 @@ export class TaskFilterSidebarComponent {
   readonly workspaceInitial = input.required<string>();
   readonly activeFilter = input.required<TaskFilter>();
   readonly searchQuery = input('');
+  readonly createDisabled = input(false);
   readonly counts = input.required<Record<TaskFilter, number>>();
   readonly workspaces = input<readonly Workspace[]>([]);
   readonly selectedWorkspaceId = input<string | null>(null);

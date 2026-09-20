@@ -50,6 +50,7 @@
     [channel]="store.channelHeader()"
     [pinnedCount]="store.pinnedCount()"
     [showPins]="isChannelConversation()"
+    [tasksEnabled]="!!store.activeChannelId() && !!workspaceStore.selectedWorkspace()"
     (action)="onHeaderAction($event)"
   />
   <section class="chat__body">
