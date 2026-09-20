@@ -18,6 +18,6 @@ public final class FindAllTasksCommand extends AbstractCommand<FindAllTasksInput
 
     @Override
     protected List<TaskResponseDto> onExecute(FindAllTasksInput input) {
-        return taskService.findAll(input.workspaceId(), input.userId(), input.scope());
+        return taskService.findAll(input.workspaceId(), input.userId(), input.scope(), input.channelId());
     }
 }
