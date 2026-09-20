@@ -93,7 +93,7 @@ pipeline {
             }
             steps {
                 withCredentials([file(credentialsId: 'nexus-settings', variable: 'SETTINGS')]) {
-                    sh "mvn -B -ntp --settings \"$SETTINGS\" -f ${SERVICE_NAME}/pom.xml deploy"
+                    sh "mvn -B -ntp --settings \"\$SETTINGS\" -f ${SERVICE_NAME}/pom.xml deploy"
                 }
             }
         }
