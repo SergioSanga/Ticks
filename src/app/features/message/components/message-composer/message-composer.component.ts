@@ -15,6 +15,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToolbarComponent, ToolbarCommand } from '../../../../shared/components/toolbar';
 import { MentionSuggestionsComponent } from '../mention-suggestions/mention-suggestions.component';
 import { ComposerAttachmentsComponent } from '../composer-attachments/composer-attachments.component';
+import { serializeMessageEditor } from '../../utils/message-format.util';
+import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
+import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceMemberDto } from '../../models/message-dto.model';
 import { PendingAttachment } from '../../../../models';
@@ -36,7 +39,12 @@ export interface ComposerSubmit {
   selector: 'app-message-composer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ToolbarComponent, MentionSuggestionsComponent, ComposerAttachmentsComponent],
+  imports: [
+    ToolbarComponent,
+    MentionSuggestionsComponent,
+    ComposerAttachmentsComponent,
+    ReactionPickerComponent,
+  ],
   templateUrl: './message-composer.component.html',
   styleUrl: './message-composer.component.scss',
   host: { class: 'composer' },
@@ -49,6 +57,11 @@ export class MessageComposerComponent {
   private readonly editorRef = viewChild<ElementRef<HTMLElement>>('editor');
   private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
   private readonly sourceFiles = new Map<string, File>();
+
+  private savedSelection: Range | null = null;
+  private mentionRange: Range | null = null;
+  protected readonly showEmojiPicker = signal(false);
+  protected readonly reactionSections = REACTION_SECTIONS;
 
   readonly channelName = input.required<string>();
   readonly typingUserName = input<string | null>(null);
@@ -73,7 +86,6 @@ export class MessageComposerComponent {
   );
 
   protected readonly mentionQuery = signal<string | null>(null);
-  protected readonly mentionStart = signal<number | null>(null);
   protected readonly activeIndex = signal(0);
 
   protected readonly formatCommands: (ToolbarCommand | '|')[] = [
@@ -110,22 +122,32 @@ export class MessageComposerComponent {
   protected readonly hasContent = signal(false);
 
   private getPlainText(): string {
-    return this.editorRef()?.nativeElement?.textContent ?? '';
+    return (this.editorRef()?.nativeElement?.textContent ?? '').replace(/\u200B/g, '');
   }
 
   protected onEditorInput(): void {
     this.hasContent.set(this.getPlainText().trim().length > 0);
-    this.updateMentionState();
+    this.rememberSelection();
   }
 
-  @HostListener('paste', ['$event'])
   protected onPaste(event: ClipboardEvent): void {
     event.preventDefault();
     const text = event.clipboardData?.getData('text/plain') ?? '';
     document.execCommand('insertText', false, text);
+    this.onEditorInput();
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.isComposing || event.keyCode === 229) return;
+    if ((event.ctrlKey || event.metaKey) && ['b', 'i'].includes(event.key.toLowerCase())) {
+      event.preventDefault();
+      this.applyFormat(event.key.toLowerCase() === 'b' ? 'bold' : 'italic');
+      return;
+    }
+    if (event.key === 'Enter' && (event.shiftKey || event.repeat)) {
+      if (event.repeat) event.preventDefault();
+      return;
+    }
     if (event.key === 'Escape') {
       if (this.showSuggestions()) {
         event.preventDefault();
@@ -173,40 +195,38 @@ export class MessageComposerComponent {
   protected selectMember(member: WorkspaceMemberDto): void {
     const el = this.editorRef()?.nativeElement;
     if (!el) return;
+    const mentionRange = this.mentionRange;
+    if (!mentionRange || !el.contains(mentionRange.commonAncestorContainer)) return;
+    el.focus();
     const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) return;
-
-    const range = selection.getRangeAt(0);
-    const textNode = range.startContainer;
-    if (textNode.nodeType !== Node.TEXT_NODE) return;
-
-    const caret = range.startOffset;
-    const start = this.mentionStart();
-    if (start === null || start < 0) return;
+    if (!selection) return;
 
     const span = document.createElement('span');
     span.className = 'syn-link syn-link--mention';
     span.contentEditable = 'false';
     span.textContent = `@${member.username}`;
 
-    const mentionRange = document.createRange();
-    mentionRange.setStart(textNode, start);
-    mentionRange.setEnd(textNode, caret);
     mentionRange.deleteContents();
     mentionRange.insertNode(span);
 
     const space = document.createTextNode('\u00A0');
     span.after(space);
-    range.setStartAfter(space);
+    const range = document.createRange();
+    range.setStart(space, space.length);
     range.collapse(true);
     selection.removeAllRanges();
     selection.addRange(range);
 
+    this.hasContent.set(this.getPlainText().trim().length > 0);
+    this.rememberSelection();
     this.clearMention();
   }
 
-  protected openFilePicker(): void {
-    this.fileInputRef()?.nativeElement.click();
+  protected openFilePicker(accept = ''): void {
+    const input = this.fileInputRef()?.nativeElement;
+    if (!input) return;
+    input.accept = accept;
+    input.click();
   }
 
   protected onFilesSelected(event: Event): void {
@@ -349,9 +369,8 @@ export class MessageComposerComponent {
     if (!this.canSubmit()) {
       return;
     }
-    const value = this.getPlainText()
-      .replace(/\u00A0/g, ' ')
-      .trim();
+    const editor = this.editorRef()?.nativeElement;
+    const value = editor ? serializeMessageEditor(editor) : '';
     const fileItemIds = this.attachments()
       .map(a => a.fileItemId)
       .filter((id): id is string => id !== null);
@@ -360,11 +379,13 @@ export class MessageComposerComponent {
       return;
     }
 
-    this.send.emit({ content: value, fileItemIds });
     this.clearEditor();
     this.clearAttachments();
     this.clearMention();
     this.hasContent.set(false);
+    this.savedSelection = null;
+    this.showEmojiPicker.set(false);
+    this.send.emit({ content: value, fileItemIds });
   }
 
   private clearEditor(): void {
@@ -374,29 +395,109 @@ export class MessageComposerComponent {
     }
   }
 
+  @HostListener('document:selectionchange')
+  protected rememberSelection(): void {
+    const editor = this.editorRef()?.nativeElement;
+    const selection = window.getSelection();
+    if (!editor || !selection?.rangeCount) return;
+    const range = selection.getRangeAt(0);
+    if (editor.contains(range.commonAncestorContainer)) {
+      this.savedSelection = range.cloneRange();
+      this.updateMentionState();
+    }
+  }
+
+  private restoreSelection(): Range | null {
+    const editor = this.editorRef()?.nativeElement;
+    if (!editor) return null;
+    editor.focus();
+    const range = this.savedSelection;
+    const next =
+      range && editor.contains(range.commonAncestorContainer) ? range : document.createRange();
+    if (next !== range) {
+      next.selectNodeContents(editor);
+      next.collapse(false);
+    }
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(next);
+    return next;
+  }
+
+  protected applyFormat(command: string): void {
+    const range = this.restoreSelection();
+    if (!range) return;
+    const commands: Record<string, string> = {
+      bold: 'bold',
+      italic: 'italic',
+      strike: 'strikeThrough',
+      list: 'insertUnorderedList',
+      'ordered-list': 'insertOrderedList',
+    };
+    document.execCommand('styleWithCSS', false, 'false');
+    if (commands[command]) {
+      document.execCommand(commands[command]);
+    } else if (command === 'quote') {
+      const parent = range.startContainer.parentElement;
+      document.execCommand(
+        'formatBlock',
+        false,
+        parent?.closest('blockquote') ? 'div' : 'blockquote'
+      );
+    } else if (command === 'code') {
+      const code = range.startContainer.parentElement?.closest('code');
+      if (code) {
+        const text = document.createTextNode(code.textContent ?? '');
+        code.replaceWith(text);
+        range.selectNodeContents(text);
+        range.collapse(false);
+      } else {
+        const text = TextUtils.escapeHtml(range.toString()) || '&#8203;';
+        document.execCommand('insertHTML', false, `<code>${text}</code>`);
+      }
+    }
+    this.onEditorInput();
+  }
+
+  protected toggleEmojiPicker(): void {
+    this.showEmojiPicker.update(visible => !visible);
+  }
+
+  protected insertEmoji(emoji: string): void {
+    this.restoreSelection();
+    document.execCommand('insertText', false, emoji);
+    this.showEmojiPicker.set(false);
+    this.onEditorInput();
+  }
+
   private updateMentionState(): void {
     const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) return;
-
+    if (!selection?.rangeCount) return;
     const range = selection.getRangeAt(0);
     const textNode = range.startContainer;
-    if (textNode.nodeType !== Node.TEXT_NODE) return;
-
-    const text = textNode.textContent ?? '';
-    const caret = range.startOffset;
-    const result = TextUtils.getMentionQueryAtCaret(text, caret);
+    if (
+      !range.collapsed ||
+      textNode.nodeType !== Node.TEXT_NODE ||
+      !this.editorRef()?.nativeElement.contains(textNode) ||
+      textNode.parentElement?.closest('[contenteditable="false"]')
+    ) {
+      this.clearMention();
+      return;
+    }
+    const result = TextUtils.getMentionQueryAtCaret(textNode.textContent ?? '', range.startOffset);
     if (result) {
+      if (this.mentionQuery() !== result.query) this.activeIndex.set(0);
       this.mentionQuery.set(result.query);
-      this.mentionStart.set(result.start);
-      this.activeIndex.set(0);
+      this.mentionRange = range.cloneRange();
+      this.mentionRange.setStart(textNode, result.start);
     } else {
       this.clearMention();
     }
   }
 
   protected clearMention(): void {
+    this.mentionRange = null;
     this.mentionQuery.set(null);
-    this.mentionStart.set(null);
     this.activeIndex.set(0);
   }
 }

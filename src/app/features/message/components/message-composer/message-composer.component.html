@@ -8,8 +8,25 @@
 }
 
 <section class="composer__box">
-  @if (!compact()) {
-    <app-toolbar [commands]="formatCommands" />
+  <app-toolbar
+    [commands]="formatCommands"
+    (mousedown)="$event.preventDefault()"
+    (commandTriggered)="applyFormat($event)"
+  />
+  @if (showEmojiPicker()) {
+    <section
+      class="composer__emoji-picker"
+      role="dialog"
+      aria-label="Insertar emoji"
+      (keydown.escape)="showEmojiPicker.set(false)"
+      tabindex="-1"
+    >
+      <app-reaction-picker
+        [sections]="reactionSections"
+        (picked)="insertEmoji($event)"
+        (closed)="showEmojiPicker.set(false)"
+      />
+    </section>
   }
 
   @if (attachments().length) {
@@ -40,6 +57,7 @@
           class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
           title="Añadir"
           aria-label="Añadir"
+          (click)="openFilePicker()"
         >
           <i class="syn-icon-plus" aria-hidden="true"></i>
         </button>
@@ -67,6 +85,7 @@
           class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
           title="Imagen"
           aria-label="Imagen"
+          (click)="openFilePicker('image/*')"
         >
           <i class="syn-icon-file-preview" aria-hidden="true"></i>
         </button>
@@ -75,6 +94,9 @@
           class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
           title="Emoji"
           aria-label="Emoji"
+          [attr.aria-expanded]="showEmojiPicker()"
+          (mousedown)="$event.preventDefault()"
+          (click)="toggleEmojiPicker()"
         >
           <svg
             class="composer__emoji"
@@ -104,6 +126,10 @@
       [attr.data-placeholder]="placeholder()"
       (input)="onEditorInput()"
       (keydown)="onKeydown($event)"
+      (keyup)="rememberSelection()"
+      (mouseup)="rememberSelection()"
+      (blur)="rememberSelection()"
+      aria-multiline="true"
       (paste)="onPaste($event)"
       aria-autocomplete="list"
       [attr.aria-expanded]="showSuggestions()"
@@ -113,8 +139,9 @@
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-        title="Audio"
-        aria-label="Mensaje de audio"
+        title="Adjuntar audio"
+        aria-label="Adjuntar audio"
+        (click)="openFilePicker('audio/*')"
       >
         <i class="syn-icon-mic" aria-hidden="true"></i>
       </button>

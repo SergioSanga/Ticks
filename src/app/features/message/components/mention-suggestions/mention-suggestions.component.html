@@ -11,7 +11,7 @@
           type="button"
           class="mention-suggestions__button"
           (click)="selected.emit(member)"
-          (keydown.enter)="selected.emit(member)"
+          (mousedown)="$event.preventDefault()"
         >
           <app-avatar [initials]="initialsOf(member)" [color]="AvatarColor.Blurple" [size]="28" />
           <span class="mention-suggestions__info">
