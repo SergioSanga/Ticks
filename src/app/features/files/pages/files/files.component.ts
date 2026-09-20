@@ -81,13 +81,9 @@ export class FilesComponent implements OnInit {
     color: AvatarColor.Blurple,
   }));
 
-  readonly folders = computed(() =>
-    toFolderCards(this.store.folders(), this.store.files())
-  );
+  readonly folders = computed(() =>toFolderCards(this.store.folders(), this.store.files()));
   readonly cards = computed(() => toFileCards(this.store.visibleFiles()));
-  readonly tableRows = computed(() =>
-    toTableRows(this.store.visibleFiles(), this.store.selectedId())
-  );
+  readonly tableRows = computed(() => toTableRows(this.store.visibleFiles(), this.store.selectedId()));
   readonly totalLabel = computed(() => toTotalLabel(this.store.visibleFiles()));
 
   ngOnInit(): void {
@@ -104,10 +100,6 @@ export class FilesComponent implements OnInit {
     const picked = Array.from(input.files ?? []);
     input.value = '';
     void this.store.upload(picked);
-  }
-
-  previewUrlOf(fileId: string): string | null {
-    return this.store.files().find(file => file.id === fileId)?.url ?? null;
   }
 
   openProfile(): void {
