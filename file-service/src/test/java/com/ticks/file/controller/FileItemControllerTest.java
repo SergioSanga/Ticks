@@ -77,7 +77,7 @@ class FileItemControllerTest {
     }
 
     @Test
-    void streamsDownloadWithAttachmentDisposition() throws Exception {
+    void streamsDownloadWithAttachmentDisposition() {
         StoredObject object = new StoredObject("report.pdf", "application/pdf", 4,
                 new ByteArrayInputStream("data".getBytes(StandardCharsets.UTF_8)));
         UUID id = UUID.randomUUID();
@@ -100,6 +100,45 @@ class FileItemControllerTest {
         ResponseEntity<StreamingResponseBody> response = controller.getContent(id);
 
         assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
+    }
+
+    @Test
+    void fallsBackToOctetStreamWhenContentTypeIsMissing() {
+        StoredObject object = new StoredObject("no-type.bin", null, 0,
+                new ByteArrayInputStream(new byte[0]));
+        UUID id = UUID.randomUUID();
+        when(fileItemService.loadContent(id)).thenReturn(object);
+
+        ResponseEntity<StreamingResponseBody> response = controller.getContent(id);
+
+        assertThat(response.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
+    }
+
+    @Test
+    void usesFileNameFallbackForContentDisposition() {
+        StoredObject object = new StoredObject(null, "application/octet-stream", 0,
+                new ByteArrayInputStream(new byte[0]));
+        UUID id = UUID.randomUUID();
+        when(fileItemService.loadContent(id)).thenReturn(object);
+
+        ResponseEntity<StreamingResponseBody> response = controller.download(id);
+
+        assertThat(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION))
+                .startsWith("attachment; filename=\"file\";");
+    }
+
+    @Test
+    void sanitizesFileNameInContentDisposition() {
+        StoredObject object = new StoredObject("my file: ä.txt", "application/pdf", 4,
+                new ByteArrayInputStream("data".getBytes(StandardCharsets.UTF_8)));
+        UUID id = UUID.randomUUID();
+        when(fileItemService.loadContent(id)).thenReturn(object);
+
+        ResponseEntity<StreamingResponseBody> response = controller.download(id);
+
+        String disposition = response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION);
+        assertThat(disposition).startsWith("attachment; filename=\"my_file___.txt\";");
+        assertThat(disposition).contains("filename*=UTF-8''" + "my%20file%3A%20%C3%A4.txt");
     }
 
     @Test
