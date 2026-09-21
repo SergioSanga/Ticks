@@ -15,6 +15,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToolbarComponent, ToolbarCommand } from '../../../../shared/components/toolbar';
 import { MentionSuggestionsComponent } from '../mention-suggestions/mention-suggestions.component';
 import { ComposerAttachmentsComponent } from '../composer-attachments/composer-attachments.component';
+import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
+import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
+import { AudioRecorderService } from '../../services/audio-recorder.service';
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceMemberDto } from '../../models/message-dto.model';
 import { PendingAttachment } from '../../../../models';
@@ -27,6 +30,13 @@ import {
   TextUtils,
 } from '../../../../utils';
 
+const FORMAT_MARKERS: Readonly<Record<string, string>> = {
+  bold: '**',
+  italic: '_',
+  strike: '~~',
+  code: '`',
+};
+
 export interface ComposerSubmit {
   readonly content: string;
   readonly fileItemIds: readonly string[];
@@ -36,7 +46,12 @@ export interface ComposerSubmit {
   selector: 'app-message-composer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ToolbarComponent, MentionSuggestionsComponent, ComposerAttachmentsComponent],
+  imports: [
+    ToolbarComponent,
+    MentionSuggestionsComponent,
+    ComposerAttachmentsComponent,
+    ReactionPickerComponent,
+  ],
   templateUrl: './message-composer.component.html',
   styleUrl: './message-composer.component.scss',
   host: { class: 'composer' },
@@ -45,9 +60,11 @@ export class MessageComposerComponent {
   private readonly messageStore = inject(MessageStore);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly fileService = inject(FileService);
+  private readonly recorder = inject(AudioRecorderService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly editorRef = viewChild<ElementRef<HTMLElement>>('editor');
   private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly emojiWrapRef = viewChild<ElementRef<HTMLElement>>('emojiWrap');
   private readonly sourceFiles = new Map<string, File>();
 
   readonly channelName = input.required<string>();
@@ -81,9 +98,6 @@ export class MessageComposerComponent {
     { id: 'italic', glyph: 'I', style: 'italic', label: 'Cursiva' },
     { id: 'strike', glyph: 'S', style: 'strike', label: 'Tachado' },
     { id: 'code', glyph: '</>', style: 'code', label: 'Código' },
-    { id: 'quote', glyph: '❝', label: 'Cita' },
-    { id: 'list', glyph: '≡', label: 'Lista' },
-    { id: 'ordered-list', glyph: '1.', style: 'code', label: 'Lista numerada' },
   ];
 
   protected readonly members = computed<readonly WorkspaceMemberDto[]>(
@@ -108,6 +122,19 @@ export class MessageComposerComponent {
   );
 
   protected readonly hasContent = signal(false);
+  protected readonly emojiOpen = signal(false);
+  protected readonly recording = this.recorder.recording;
+  protected readonly recorderSupported = this.recorder.supported;
+
+  protected readonly recordingLabel = computed(() => {
+    const total = this.recorder.seconds();
+    const minutes = Math.floor(total / 60)
+      .toString()
+      .padStart(2, '0');
+    const seconds = (total % 60).toString().padStart(2, '0');
+    return `${minutes}:${seconds}`;
+  });
+  protected readonly reactionSections = REACTION_SECTIONS;
 
   private getPlainText(): string {
     return this.editorRef()?.nativeElement?.textContent ?? '';
@@ -203,6 +230,106 @@ export class MessageComposerComponent {
     selection.addRange(range);
 
     this.clearMention();
+  }
+
+  protected applyFormat(commandId: string): void {
+    const marker = FORMAT_MARKERS[commandId];
+    const el = this.editorRef()?.nativeElement;
+    if (!marker || !el) return;
+
+    el.focus();
+    const selection = window.getSelection();
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    if (!range || !el.contains(range.startContainer)) {
+      const caret = document.createRange();
+      caret.selectNodeContents(el);
+      caret.collapse(false);
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+    }
+
+    const selected = window.getSelection()?.toString() ?? '';
+    document.execCommand('insertText', false, `${marker}${selected}${marker}`);
+
+    if (!selected) {
+      this.moveCaretBack(marker.length);
+    }
+    this.onEditorInput();
+  }
+
+  private moveCaretBack(offset: number): void {
+    const selection = window.getSelection();
+    const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    if (!range || range.startContainer.nodeType !== Node.TEXT_NODE) return;
+    range.setStart(range.startContainer, Math.max(0, range.startOffset - offset));
+    range.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+  }
+
+  protected toggleEmoji(): void {
+    this.emojiOpen.update(open => !open);
+  }
+
+  protected insertEmoji(emoji: string): void {
+    this.emojiOpen.set(false);
+    const el = this.editorRef()?.nativeElement;
+    if (!el) return;
+
+    const node = document.createTextNode(emoji);
+    const selection = window.getSelection();
+    const current =
+      selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+
+    if (current && el.contains(current.startContainer)) {
+      current.deleteContents();
+      current.insertNode(node);
+    } else {
+      el.appendChild(node);
+    }
+
+    el.focus();
+    const caret = document.createRange();
+    caret.setStartAfter(node);
+    caret.collapse(true);
+    selection?.removeAllRanges();
+    selection?.addRange(caret);
+
+    this.onEditorInput();
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.emojiOpen()) return;
+    const wrap = this.emojiWrapRef()?.nativeElement;
+    if (wrap && !wrap.contains(event.target as Node)) {
+      this.emojiOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    this.emojiOpen.set(false);
+  }
+
+  protected async toggleRecording(): Promise<void> {
+    if (this.recording()) {
+      const file = await this.recorder.stop();
+      if (file) {
+        this.enqueue([file]);
+      }
+      return;
+    }
+    try {
+      this.attachmentError.set(null);
+      await this.recorder.start();
+    } catch {
+      this.attachmentError.set('No se pudo acceder al micrófono. Revisá los permisos del navegador.');
+    }
+  }
+
+  protected cancelRecording(): void {
+    this.recorder.cancel();
   }
 
   protected openFilePicker(): void {

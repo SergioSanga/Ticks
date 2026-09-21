@@ -149,11 +149,21 @@
     color: var(--syn-graphite-secondary);
     letter-spacing: 0.05em;
 
-    &:nth-child(1) { width: auto; }
-    &:nth-child(2) { width: 280px; }
-    &:nth-child(3) { width: 110px; }
-    &:nth-child(4) { width: 120px; }
-    &:nth-child(5) { width: 300px; }
+    &:nth-child(1) {
+      width: auto;
+    }
+    &:nth-child(2) {
+      width: 280px;
+    }
+    &:nth-child(3) {
+      width: 110px;
+    }
+    &:nth-child(4) {
+      width: 120px;
+    }
+    &:nth-child(5) {
+      width: 300px;
+    }
 
     &--right {
       text-align: right;
@@ -317,82 +327,6 @@
   &__action-btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--syn-space-1);
-    padding: 0 var(--syn-space-3);
-    height: 2rem;
-    border: 1px solid var(--syn-border-subtle);
-    border-radius: var(--syn-radius-md);
-    background: var(--syn-panel);
-    color: var(--syn-graphite-secondary);
-    font-family: var(--syn-font-display);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      background-color 150ms var(--syn-ease),
-      border-color 150ms var(--syn-ease),
-      color 150ms var(--syn-ease);
-
-    i {
-      font-size: 0.875rem;
-    }
-
-    svg {
-      width: 0.875rem;
-      height: 0.875rem;
-    }
-
-    &:hover:not(:disabled) {
-      background: var(--syn-panel-muted);
-      border-color: var(--syn-border);
-      color: var(--syn-graphite);
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-
-    &--primary {
-      background: var(--syn-pulse);
-      color: var(--syn-on-accent);
-      border-color: var(--syn-pulse);
-
-      &:hover:not(:disabled) {
-        background: var(--syn-pulse-hover);
-        border-color: var(--syn-pulse-hover);
-        color: var(--syn-on-accent);
-      }
-    }
-
-    &--edit {
-      background: var(--syn-pulse-soft);
-      color: var(--syn-pulse-strong);
-      border-color: var(--syn-pulse-line);
-
-      &:hover:not(:disabled) {
-        background: var(--syn-pulse-line);
-      }
-    }
-
-    &--danger {
-      color: var(--syn-danger);
-      border-color: var(--syn-danger);
-      background: var(--syn-panel);
-
-      &:hover:not(:disabled) {
-        background: var(--syn-danger-soft);
-        border-color: var(--syn-danger);
-        color: var(--syn-danger);
-      }
-    }
-  }
-
-  &__action-btn-icon {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
     width: 2rem;
     height: 2rem;
@@ -403,17 +337,16 @@
     cursor: pointer;
     transition:
       background-color 150ms var(--syn-ease),
-      border-color 150ms var(--syn-ease),
-      color 150ms var(--syn-ease);
+      color 150ms var(--syn-ease),
+      border-color 150ms var(--syn-ease);
 
     i {
       font-size: 1rem;
     }
 
-    &:hover:not(:disabled) {
-      background: var(--syn-panel-muted);
-      border-color: var(--syn-border);
-      color: var(--syn-graphite);
+    svg {
+      width: 1rem;
+      height: 1rem;
     }
 
     &:disabled {
@@ -422,13 +355,42 @@
       pointer-events: none;
     }
 
-    &--danger {
-      color: var(--syn-danger);
-      border-color: var(--syn-danger);
+    &:hover:not(:disabled) {
+      background: var(--syn-panel-muted);
+      color: var(--syn-graphite);
+      border-color: var(--syn-border);
+    }
+
+    &--primary {
+      width: auto;
+      min-width: 5rem;
+      padding: 0 var(--syn-space-3);
+      height: 2rem;
+      background: var(--syn-pulse);
+      border-color: var(--syn-pulse);
+      color: var(--syn-on-accent);
+      font-family: var(--syn-font-display);
+      font-size: 0.8125rem;
+      font-weight: 600;
 
       &:hover:not(:disabled) {
-        background: var(--syn-danger-soft);
+        background: var(--syn-pulse-hover);
+        border-color: var(--syn-pulse-hover);
+        color: var(--syn-on-accent);
       }
+
+      &:disabled {
+        opacity: 1;
+        background: var(--syn-panel-muted);
+        border-color: var(--syn-border-subtle);
+        color: var(--syn-graphite-muted);
+      }
+    }
+
+    &--danger:hover:not(:disabled) {
+      background: var(--syn-danger-soft);
+      color: var(--syn-danger);
+      border-color: var(--syn-danger);
     }
   }
 

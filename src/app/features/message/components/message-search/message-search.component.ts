@@ -9,6 +9,8 @@ import {
   OnDestroy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MessageStore } from '../../store/message.store';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { MessageSearchStore } from '../../store/message-search.store';
@@ -37,6 +39,15 @@ const AUTHOR_FILTER_OPTIONS: ViewOption[] = [
 })
 export class MessageSearchComponent implements OnInit, OnDestroy {
   private readonly store = inject(MessageSearchStore);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly messages = inject(MessageStore);
+  protected readonly channels = computed(() =>
+    this.messages.channels().filter(channel => channel.isJoined)
+  );
+  protected readonly channel = this.store.channel;
+  protected readonly from = this.store.from;
+  protected readonly to = this.store.to;
   private readonly destroyed = new Subject<void>();
   private readonly queryChanges = new Subject<string>();
 
@@ -59,7 +70,48 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   protected readonly isEmpty = computed(() => this.store.isEmpty());
   protected readonly totalElements = computed(() => this.store.totalElements());
   protected readonly author = computed(() => this.store.author());
-  protected readonly channelName = computed(() => this.store.activeChannelName());
+  protected channelName(message: MessageSearchResult): string {
+    return (
+      this.messages.channels().find(channel => channel.id === message.conversationId)?.name ??
+      'Conversación'
+    );
+  }
+
+  protected onFilterChange(key: 'channel' | 'from' | 'to' | 'author', value: string): void {
+    this.updateFilters({ [key]: value });
+  }
+
+  private updateFilters(
+    changes: Partial<{
+      query: string;
+      channel: string;
+      from: string;
+      to: string;
+      author: MessageAuthorFilter;
+    }>
+  ): void {
+    const filters = {
+      query: this.searchQuery,
+      channel: this.channel(),
+      from: this.from(),
+      to: this.to(),
+      author: this.author(),
+      ...changes,
+    };
+    this.store.applyFilters(filters);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        q: filters.query || null,
+        channel: filters.channel || null,
+        from: filters.from || null,
+        to: filters.to || null,
+        author: filters.author === 'me' ? 'me' : null,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
 
   protected readonly highlight = (msg: MessageSearchResult): string => {
     const q = this.query().trim().toLowerCase();
@@ -126,11 +178,12 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   }
 
   protected onAuthorChange(id: string): void {
-    this.store.setAuthor(id as MessageAuthorFilter);
+    this.updateFilters({ author: id as MessageAuthorFilter });
   }
 
   protected onClear(): void {
-    this.store.clear();
+    this.searchQuery = '';
+    this.updateFilters({ query: '', channel: '', from: '', to: '', author: 'all' });
   }
 
   protected onLoadMore(): void {
@@ -142,14 +195,25 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntil(this.destroyed)).subscribe(params => {
+      this.searchQuery = params.get('q') ?? '';
+      this.store.applyFilters({
+        query: this.searchQuery,
+        channel: params.get('channel') ?? '',
+        from: params.get('from') ?? '',
+        to: params.get('to') ?? '',
+        author: params.get('author') === 'me' ? 'me' : 'all',
+      });
+    });
     this.queryChanges
       .pipe(debounceTime(QUERY_DEBOUNCE_MS), distinctUntilChanged(), takeUntil(this.destroyed))
       .subscribe(value => {
-        this.store.setQuery(value);
+        if (value === this.searchQuery) this.updateFilters({ query: value });
       });
   }
 
   ngOnDestroy(): void {
+    this.store.clear();
     this.destroyed.next();
     this.destroyed.complete();
     this.queryChanges.complete();

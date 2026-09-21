@@ -14,6 +14,9 @@
 }
 
 <div class="message__content">
+  @if (message().pinned) {
+    <span class="message__pin-label"><i class="syn-icon-pin" aria-hidden="true"></i> Fijado</span>
+  }
   @if (!message().grouped) {
     <div class="message__head">
       @if (hasAuthorLink()) {
@@ -64,11 +67,30 @@
     } @else {
       @for (segment of segments(); track $index) {
         @switch (segment.kind) {
+          @case (SegmentKind.Link) {
+            <a
+              class="syn-link message__link"
+              [href]="segment.value"
+              target="_blank"
+              rel="noopener noreferrer"
+              (click)="$event.stopPropagation()"
+              >{{ segment.value }}</a
+            >
+          }
           @case (SegmentKind.Mention) {
             <span class="syn-link syn-link--mention message__mention">{{ segment.value }}</span>
           }
           @case (SegmentKind.Bold) {
             <strong>{{ segment.value }}</strong>
+          }
+          @case (SegmentKind.Italic) {
+            <em>{{ segment.value }}</em>
+          }
+          @case (SegmentKind.Strike) {
+            <s>{{ segment.value }}</s>
+          }
+          @case (SegmentKind.Code) {
+            <code class="message__code">{{ segment.value }}</code>
           }
           @default {
             <span>{{ segment.value }}</span>
@@ -76,89 +98,76 @@
         }
       }
 
+      @if (hasLinks() && message().conversationId && message().workspaceId) {
+        <app-link-previews [message]="message()" />
+      }
+
       @if (message().attachments; as attachments) {
         <app-message-attachments [attachments]="attachments" />
       }
 
-      @if (!inThread() && message().threadCount; as threadCount) {
-        <button
-          type="button"
-          class="syn-badge syn-badge--thread message__thread"
-          [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
-          (click)="onOpenThread(); $event.stopPropagation()"
-        >
-          <i class="syn-icon-dm" aria-hidden="true"></i>
-          <span>{{ threadCount }}</span>
-        </button>
+      @if (deletedNote(); as note) {
+        <p class="message__deleted-note">{{ note }}</p>
       }
 
-      @if ((!isOwnThreadOpen() && !inThread()) || self()) {
-        <menu class="message__actions" aria-label="Acciones del mensaje">
-          @if (!isOwnThreadOpen() && !inThread()) {
-            <li>
-              <button
-                type="button"
-                class="message__action"
-                aria-label="Responder en hilo"
-                title="Responder en hilo"
-                (click)="onOpenThread(); $event.stopPropagation()"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="9 14 4 9 9 4"></polyline>
-                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-                </svg>
-              </button>
-            </li>
-          }
-          @if (self()) {
-            <li>
-              <button
-                type="button"
-                class="message__action"
-                aria-label="Editar mensaje"
-                title="Editar mensaje"
-                (click)="startEdit(); $event.stopPropagation()"
-              >
-                <i class="syn-icon-edit" aria-hidden="true"></i>
-              </button>
-            </li>
-          }
-          <li>
-            <button
-              type="button"
-              class="message__action"
-              aria-label="Crear tarea"
-              title="Crear tarea"
-              (click)="createTask.emit(message()); $event.stopPropagation()"
-            >
-              <i class="syn-icon-plus" aria-hidden="true"></i>
-            </button>
-          </li>
-        </menu>
+      <div
+        class="message__actions"
+        [class.message__actions--open]="menuOpen()"
+        (click)="$event.stopPropagation()"
+      >
+        <app-menu
+          [items]="menuItems()"
+          triggerIcon="more"
+          align="end"
+          [(isOpen)]="menuOpen"
+          (selected)="onMenuAction($event)"
+        />
+      </div>
+      @if (showPicker()) {
+        <section
+          #picker
+          class="message__picker"
+          role="dialog"
+          aria-label="Selector de reacciones"
+          (click)="$event.stopPropagation()"
+          (keydown.escape)="showPicker.set(false)"
+          tabindex="-1"
+        >
+          <app-reaction-picker
+            [sections]="reactionSections"
+            (picked)="onPick($event)"
+            (closed)="showPicker.set(false)"
+          />
+        </section>
       }
     }
   </section>
 
-  @if (hasTask()) {
-    <button type="button" class="message__task-badge" (click)="openTask.emit(linkedTask()!); $event.stopPropagation()">
-      <i class="syn-icon-tasks" aria-hidden="true"></i>
-      <span>{{ (linkedTask()?.code ?? 'Tarea') | taskCode }}</span>
+  <div class="message__footer">
+    @if (!inThread() && message().threadCount; as threadCount) {
+    <button
+      type="button"
+      class="syn-badge syn-badge--thread message__thread"
+      [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
+      (click)="onOpenThread(); $event.stopPropagation()"
+    >
+      <i class="syn-icon-dm" aria-hidden="true"></i>
+      <span>{{ threadCount }}</span>
     </button>
   }
 
-  <section class="message__reactions" aria-label="Reacciones">
-    <ol class="message__reactions-list">
+  @if (hasTask()) {
+    <button
+      type="button"
+      class="message__task-badge"
+      (click)="openTask.emit(linkedTask()!); $event.stopPropagation()"
+    >
+      <i class="syn-icon-tasks" aria-hidden="true"></i>
+      <span>{{ linkedTask()?.code ?? 'Tarea' | taskCode }}</span>
+    </button>
+  }
+
+    <ol class="message__reactions-list" aria-label="Reacciones">
       @for (reaction of message().reactions ?? []; track reaction.emoji) {
         <li>
           <button
@@ -167,46 +176,13 @@
             [class.syn-tag--active]="reaction.reacted"
             [attr.aria-pressed]="reaction.reacted"
             [attr.aria-label]="'Reaccionar con ' + reaction.emoji + ' ' + reaction.count"
-            (click)="onToggleReaction(reaction.emoji); $event.stopPropagation()"
+            (click)="onToggleReaction(reaction.emoji, $event)"
           >
             <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
             <span class="message__reaction-count">{{ reaction.count }}</span>
           </button>
         </li>
       }
-      <li>
-        <button
-          type="button"
-          class="syn-tag message__reaction message__reaction--add"
-          aria-label="Añadir reacción"
-          [attr.aria-expanded]="showPicker()"
-          (click)="togglePicker(); $event.stopPropagation()"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-          </svg>
-        </button>
-      </li>
     </ol>
-    @if (showPicker()) {
-      <section class="message__picker" role="dialog" aria-label="Selector de reacciones">
-        <app-reaction-picker
-          [sections]="reactionSections"
-          (picked)="onPick($event)"
-          (closed)="showPicker.set(false)"
-        />
-      </section>
-    }
-  </section>
+  </div>
 </div>

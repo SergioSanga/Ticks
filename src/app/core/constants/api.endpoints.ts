@@ -6,6 +6,8 @@ export const API_ENDPOINTS = {
     REFRESH: '/auth/refresh',
     OAUTH2_GOOGLE: '/auth/oauth2/google',
     FORGOT_PASSWORD: '/auth/forgot-password',
+    VERIFY_EMAIL: '/auth/verify-email',
+    RESEND_VERIFICATION: '/auth/resend-verification',
     VERIFY_RESET_CODE: '/auth/verify-reset-code',
     RESET_PASSWORD: '/auth/reset-password',
   },
@@ -35,6 +37,7 @@ export const API_ENDPOINTS = {
     VISIBILITY: '/channels',
   },
   CONVERSATIONS: {
+    WORKSPACE_SEARCH: '/messages/search',
     MESSAGES: '/conversations',
     DIRECT: '/conversations/direct',
     DIRECT_TARGET: '/conversations/direct/{targetUserId}',
@@ -45,6 +48,7 @@ export const API_ENDPOINTS = {
     MESSAGES_SEARCH: '/conversations/{conversationId}/messages/search',
     THREAD_FOLLOW: '/conversations/{conversationId}/messages/{threadId}/follow',
     REACTIONS: '/conversations/{conversationId}/messages/{messageId}/reactions',
+    MESSAGE_BY_ID: '/conversations/{conversationId}/messages/{messageId}',
   },
   FILES: {
     ROOT: '/files',
@@ -58,5 +62,6 @@ export const API_ENDPOINTS = {
     MARK_READ: '/notifications/{id}/read',
     MARK_ALL_READ: '/notifications/read-all',
     UNREAD_COUNT: '/notifications/unread-count',
+    PREFERENCES: '/notifications/preferences/{workspaceId}',
   },
 } as const;

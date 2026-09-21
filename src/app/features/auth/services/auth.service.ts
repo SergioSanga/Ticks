@@ -1,10 +1,20 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { BehaviorSubject, finalize, Observable, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
-import { API_ENDPOINTS, STORAGE_KEYS } from '../../../core/constants';
+import { API_ENDPOINTS } from '../../../core/constants';
+import {
+  clearAuthStorage,
+  getAccessToken,
+  getRefreshToken,
+  isPersistentSession,
+  storeAuthTokens,
+} from '../../../core/auth-storage';
 import {
   AuthResponse,
+  LoginResponse,
+  MfaChallengeResponse,
+  isMfaChallenge,
   ChangePasswordRequest,
   ForgotPasswordRequest,
   GoogleAuthRequest,
@@ -12,11 +22,13 @@ import {
   RegisterRequest,
   LogoutRequest,
   RefreshTokenRequest,
+  ResendVerificationRequest,
   ResetChallengeResponse,
   ResetPasswordRequest,
   UpdateStatusRequest,
   UpdateUsernameRequest,
   VerifyResetCodeRequest,
+  VerifyEmailRequest,
   UsernameAvailabilityResponse,
   User,
 } from '../../../models';
@@ -27,22 +39,59 @@ import {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = environment.apiUrl;
+  private readonly accessTokenSubject = new BehaviorSubject<string | null>(getAccessToken());
+  private refreshRequest: Observable<AuthResponse> | undefined;
 
-  login(request: LoginRequest): Observable<AuthResponse> {
+  readonly accessTokenChanges = this.accessTokenSubject.asObservable();
+
+  login(request: LoginRequest, rememberMe = true): Observable<LoginResponse> {
     return this.http
-      .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGIN}`, request)
-      .pipe(tap(response => this.storeTokens(response)));
+      .post<LoginResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGIN}`, request)
+      .pipe(tap(response => this.handleLoginResponse(response, rememberMe)));
   }
 
-  loginWithGoogle(idToken: string): Observable<AuthResponse> {
+  loginWithGoogle(idToken: string, rememberMe = true): Observable<LoginResponse> {
     const request: GoogleAuthRequest = { token: idToken };
     return this.http
-      .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.OAUTH2_GOOGLE}`, request)
-      .pipe(tap(response => this.storeTokens(response)));
+      .post<LoginResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.OAUTH2_GOOGLE}`, request)
+      .pipe(tap(response => this.handleLoginResponse(response, rememberMe)));
+  }
+
+  completeMfa(challengeToken: string, code: string, rememberMe: boolean): Observable<AuthResponse> {
+    return this.http
+      .post<AuthResponse>(`${this.apiUrl}/auth/login/mfa`, { challengeToken, code })
+      .pipe(tap(response => this.storeTokens(response, rememberMe)));
+  }
+
+  private handleLoginResponse(response: LoginResponse, rememberMe: boolean): void {
+    if (isMfaChallenge(response)) this.clearTokens();
+    else this.storeTokens(response, rememberMe);
+  }
+
+  resendMfa(challengeToken: string): Observable<MfaChallengeResponse> {
+    return this.http.post<MfaChallengeResponse>(`${this.apiUrl}/auth/login/mfa/resend`, {
+      challengeToken,
+    });
+  }
+
+  getMfaStatus(): Observable<{ enabled: boolean }> {
+    return this.http.get<{ enabled: boolean }>(`${this.apiUrl}/auth/mfa/status`);
+  }
+
+  setMfaEnabled(enabled: boolean): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/auth/mfa/${enabled ? 'enable' : 'disable'}`, {});
   }
 
   register(request: RegisterRequest): Observable<User> {
     return this.http.post<User>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REGISTER}`, request);
+  }
+
+  verifyEmail(request: VerifyEmailRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.VERIFY_EMAIL}`, request);
+  }
+
+  resendVerification(request: ResendVerificationRequest): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.RESEND_VERIFICATION}`, request);
   }
 
   checkUsername(username: string): Observable<UsernameAvailabilityResponse> {
@@ -57,17 +106,34 @@ export class AuthService {
   logout(): Observable<void> {
     const refreshToken = this.getRefreshToken();
     const request: LogoutRequest = { refreshToken: refreshToken ?? '' };
+    this.clearTokens();
     return this.http
       .post<void>(`${this.apiUrl}${API_ENDPOINTS.AUTH.LOGOUT}`, request)
-      .pipe(tap(() => this.clearTokens()));
+      .pipe(timeout(10000));
   }
 
   refreshToken(): Observable<AuthResponse> {
+    if (this.refreshRequest) return this.refreshRequest;
     const refreshToken = this.getRefreshToken();
-    const request: RefreshTokenRequest = { refreshToken: refreshToken ?? '' };
-    return this.http
+    if (!refreshToken) return throwError(() => new Error('No refresh token available'));
+    const request: RefreshTokenRequest = { refreshToken };
+    const refreshRequest = this.http
       .post<AuthResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REFRESH}`, request)
-      .pipe(tap(response => this.storeTokens(response)));
+      .pipe(
+        timeout(10000),
+        tap(response => {
+          if (this.getRefreshToken() !== refreshToken) {
+            throw new Error('Authentication session changed');
+          }
+          this.storeTokens(response);
+        }),
+        finalize(() => {
+          if (this.refreshRequest === refreshRequest) this.refreshRequest = undefined;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
+    this.refreshRequest = refreshRequest;
+    return refreshRequest;
   }
 
   forgotPassword(request: ForgotPasswordRequest): Observable<ResetChallengeResponse> {
@@ -102,25 +168,25 @@ export class AuthService {
   }
 
   getAccessToken(): string | null {
-    return localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+    return getAccessToken();
   }
 
   getRefreshToken(): string | null {
-    return localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+    return getRefreshToken();
   }
 
   isAuthenticated(): boolean {
     return !!this.getAccessToken();
   }
 
-  private storeTokens(response: AuthResponse): void {
-    localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, response.accessToken);
-    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, response.refreshToken);
+  private storeTokens(response: AuthResponse, rememberMe = isPersistentSession()): void {
+    storeAuthTokens(response.accessToken, response.refreshToken, rememberMe);
+    this.accessTokenSubject.next(response.accessToken);
   }
 
   clearTokens(): void {
-    localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.USER);
+    this.refreshRequest = undefined;
+    clearAuthStorage();
+    this.accessTokenSubject.next(null);
   }
 }

@@ -1,0 +1,35 @@
+<nav class="notif-pagination" aria-label="Paginación">
+  <span class="notif-pagination__info">
+    {{ shownFrom() }}–{{ shownTo() }} de {{ totalElements() }}
+  </span>
+  <div class="notif-pagination__actions">
+    <button
+      type="button"
+      class="notif-pagination__btn"
+      [disabled]="currentPage() === 0"
+      (click)="previousPage()"
+      aria-label="Anterior"
+    >
+      ‹
+    </button>
+    @for (p of pageNumbers(); track p) {
+      <button
+        type="button"
+        class="notif-pagination__btn"
+        [class.notif-pagination__btn--active]="p === currentPage()"
+        (click)="goToPage(p)"
+      >
+        {{ p + 1 }}
+      </button>
+    }
+    <button
+      type="button"
+      class="notif-pagination__btn"
+      [disabled]="currentPage() + 1 >= totalPages()"
+      (click)="nextPage()"
+      aria-label="Siguiente"
+    >
+      ›
+    </button>
+  </div>
+</nav>

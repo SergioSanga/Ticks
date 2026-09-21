@@ -3,12 +3,14 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants/api.endpoints';
+import { LinkPreview } from '../models/link-preview.model';
 import {
   BlockStatusDto,
   ConversationFileDto,
   ConversationResponseDto,
   CreateMessageRequest,
   MessageResponseDto,
+  PinnedMessagesResponseDto,
   MessageType,
   ReactionAggregateDto,
   WorkspaceMemberDto,
@@ -20,6 +22,19 @@ import {
 export class MessageService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiUrl;
+
+  getLinkPreviews(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<LinkPreview[]> {
+    return this.http.get<LinkPreview[]>(
+      `${this.buildConversationUrl(conversationId)}/${messageId}/link-previews`,
+      {
+        headers: this.buildHeaders(workspaceId),
+      }
+    );
+  }
 
   private buildConversationUrl(conversationId: string): string {
     return `${this.baseUrl}/conversations/${conversationId}/messages`;
@@ -72,6 +87,43 @@ export class MessageService {
     return this.http.get<MessageResponseDto[]>(this.buildConversationUrl(conversationId), {
       headers: this.buildHeaders(workspaceId),
       params,
+    });
+  }
+
+  getPinnedMessages(
+    workspaceId: string,
+    channelId: string,
+    page = 0
+  ): Observable<PinnedMessagesResponseDto> {
+    return this.http.get<PinnedMessagesResponseDto>(`${this.baseUrl}/channels/${channelId}/pins`, {
+      headers: this.buildHeaders(workspaceId),
+      params: new HttpParams().set('page', page).set('size', 20),
+    });
+  }
+
+  setMessagePinned(
+    workspaceId: string,
+    messageId: string,
+    pinned: boolean
+  ): Observable<MessageResponseDto> {
+    const url = `${this.baseUrl}/messages/${messageId}/pin`;
+    const options = { headers: this.buildHeaders(workspaceId) };
+    return pinned
+      ? this.http.post<MessageResponseDto>(url, {}, options)
+      : this.http.delete<MessageResponseDto>(url, options);
+  }
+
+  getMessageById(
+    workspaceId: string,
+    conversationId: string,
+    messageId: string
+  ): Observable<MessageResponseDto> {
+    const path = API_ENDPOINTS.CONVERSATIONS.MESSAGE_BY_ID.replace(
+      '{conversationId}',
+      conversationId
+    ).replace('{messageId}', messageId);
+    return this.http.get<MessageResponseDto>(`${this.baseUrl}${path}`, {
+      headers: this.buildHeaders(workspaceId),
     });
   }
 

@@ -57,6 +57,25 @@ describe('MessageService', () => {
     req.flush([dto]);
   });
 
+  it('loads a page of channel pins with workspace context', () => {
+    service.getPinnedMessages('workspace-1', 'channel-1', 2).subscribe();
+    const req = httpMock.expectOne('/api/v1/channels/channel-1/pins?page=2&size=20');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush({ messages: [], totalCount: 0, hasMore: false, canManage: false });
+  });
+
+  it.each([
+    [true, 'POST'],
+    [false, 'DELETE'],
+  ] as const)('sets pin=%s using %s', (pinned, method) => {
+    service.setMessagePinned('workspace-1', 'msg-1', pinned).subscribe();
+    const req = httpMock.expectOne('/api/v1/messages/msg-1/pin');
+    expect(req.request.method).toBe(method);
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush({ ...dto, pinned });
+  });
+
   it('sends a text message', () => {
     service.sendMessage('workspace-1', 'channel-1', 'Hola mundo').subscribe(result => {
       expect(result).toEqual(dto);
@@ -98,6 +117,17 @@ describe('MessageService', () => {
     expect(req.request.method).toBe('GET');
     expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
     req.flush([dto]);
+  });
+
+  it('gets one message for an old thread deep link', () => {
+    service.getMessageById('workspace-1', 'channel-1', 'msg-1').subscribe(result => {
+      expect(result).toEqual(dto);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/messages/msg-1');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush(dto);
   });
 
   it('sends a reply', () => {

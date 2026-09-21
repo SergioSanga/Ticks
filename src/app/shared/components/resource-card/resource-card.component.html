@@ -8,14 +8,29 @@
   </span>
   <div class="syn-resource__content">
     <h3 class="syn-resource__name">{{ resource().name }}</h3>
-    <p class="syn-resource__meta">{{ resource().meta }}</p>
+    @if (resource().meta) {
+      <p class="syn-resource__meta">{{ resource().meta }}</p>
+    }
   </div>
-  <button
-    class="syn-button syn-button--ghost syn-button--icon syn-button--small"
-    type="button"
-    [attr.aria-label]="'Abrir ' + resource().name"
-    (click)="opened.emit(resource().id)"
-  >
-    <span aria-hidden="true">↗</span>
-  </button>
+  @if (href(); as url) {
+    <a
+      class="syn-button syn-button--ghost syn-button--icon syn-button--small syn-resource__action"
+      [href]="url"
+      target="_blank"
+      rel="noopener noreferrer"
+      [attr.aria-label]="'Abrir ' + resource().name"
+    >
+      <span aria-hidden="true">↗</span>
+    </a>
+  } @else {
+    <button
+      class="syn-button syn-button--ghost syn-button--icon syn-button--small syn-resource__action"
+      type="button"
+      [disabled]="disabled()"
+      [attr.aria-label]="'Abrir ' + resource().name"
+      (click)="opened.emit(resource().id)"
+    >
+      <span aria-hidden="true">↗</span>
+    </button>
+  }
 </article>

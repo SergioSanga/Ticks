@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../../auth/store/auth.store';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { ChannelsService } from '../../channels/services/channels.service';
 import { Channel } from '../../channels/models/channel.model';
 import { MessageService } from '../services/message.service';
-import { MessageResponseDto, MessageType, WorkspaceMemberDto } from '../models/message-dto.model';
+import {
+  MessageResponseDto,
+  MessageType,
+  WorkspaceMemberDto,
+  PinnedMessagesResponseDto,
+} from '../models/message-dto.model';
 import { MessageStore } from './message.store';
 import { WebSocketService } from '../../../core/services/websocket.service';
 import { RealtimeMessageEvent } from '../utils/message.mapper';
@@ -96,9 +101,19 @@ describe('MessageStore', () => {
           useValue: {
             getWorkspaceMembers: jest.fn(),
             getMessages: jest.fn(),
+            getPinnedMessages: jest
+              .fn()
+              .mockReturnValue(
+                of({ messages: [], totalCount: 0, hasMore: false, canManage: true })
+              ),
+            setMessagePinned: jest.fn(),
+            getMessageById: jest.fn(),
             sendMessage: jest.fn(),
             getMessageReplies: jest.fn(),
             sendReply: jest.fn(),
+            isFollowing: jest.fn().mockReturnValue(of({ following: false })),
+            followThread: jest.fn().mockReturnValue(of(void 0)),
+            unfollowThread: jest.fn().mockReturnValue(of(void 0)),
           },
         },
         {
@@ -135,6 +150,136 @@ describe('MessageStore', () => {
     expect(store.channels()).toEqual([channel]);
     expect(store.isLoading()).toBe(false);
     expect(store.error()).toBeNull();
+  });
+
+  describe('pinned messages', () => {
+    beforeEach(() => {
+      jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+      jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    });
+
+    it('loads persisted pins and server count independently of visible messages', async () => {
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValue(
+        of({
+          messages: [dto({ id: 'old-message', pinned: true })],
+          totalCount: 25,
+          hasMore: true,
+          canManage: false,
+        })
+      );
+      await store.selectChannel(channel);
+      expect(store.pinnedCount()).toBe(25);
+      expect(store.pinnedMessages()[0].id).toBe('old-message');
+      expect(store.canManagePins()).toBe(false);
+      await store.selectChannel(channel);
+      expect(store.pinnedCount()).toBe(25);
+    });
+
+    it('pins without opening a thread or losing reactions', async () => {
+      jest.spyOn(messageService, 'getMessages').mockReturnValue(
+        of([
+          dto({
+            reactions: [{ emoji: 'smile', count: 2, reacted: true }],
+          }),
+        ])
+      );
+      await store.selectChannel(channel);
+      jest.spyOn(messageService, 'setMessagePinned').mockReturnValue(of(dto({ pinned: true })));
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValue(
+        of({
+          messages: [dto({ pinned: true })],
+          totalCount: 1,
+          hasMore: false,
+          canManage: true,
+        })
+      );
+      expect(await store.setMessagePinned('msg-1', true)).toBe(true);
+      expect(store.messages()[0].pinned).toBe(true);
+      expect(store.messages()[0].reactions).toEqual([{ emoji: 'smile', count: 2, reacted: true }]);
+      expect(store.threadRoot()).toBeNull();
+      expect(store.pinnedCount()).toBe(1);
+    });
+
+    it('does not optimistically change a pin when the server rejects permission', async () => {
+      await store.selectChannel(channel);
+      jest
+        .spyOn(messageService, 'setMessagePinned')
+        .mockReturnValue(throwError(() => new Error('Forbidden')));
+      expect(await store.setMessagePinned('msg-1', true)).toBe(false);
+      expect(store.messages()[0].pinned).toBe(false);
+      expect(store.pinActionId()).toBeNull();
+      expect(store.pinsError()).toBe('Forbidden');
+    });
+
+    it('ignores stale pin responses after changing channels', async () => {
+      await store.selectChannel(channel);
+      const pending = new Subject<PinnedMessagesResponseDto>();
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValueOnce(pending);
+      const first = store.loadPinnedMessages();
+      await store.selectChannel({ ...channel, id: 'channel-2' });
+      pending.next({
+        messages: [dto({ pinned: true })],
+        totalCount: 99,
+        hasMore: false,
+        canManage: true,
+      });
+      pending.complete();
+      await first;
+      expect(store.activeChannelId()).toBe('channel-2');
+      expect(store.pinnedCount()).toBe(0);
+      expect(store.pinnedMessages()).toEqual([]);
+    });
+
+    it('refreshes pins on realtime events without inserting replies into the chat', async () => {
+      await store.selectChannel(channel);
+      const reply = dto({ id: 'pinned-reply', parentId: 'msg-1', pinned: true });
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValue(
+        of({
+          messages: [reply],
+          totalCount: 1,
+          hasMore: false,
+          canManage: true,
+        })
+      );
+      simulateEvent('/topic/conversations/channel-1', {
+        type: 'MESSAGE_PINNED',
+        workspaceId: 'workspace-1',
+        conversationId: 'channel-1',
+        payload: reply,
+        occurredAt: dto({}).createdAt,
+      });
+      await Promise.resolve();
+      expect(store.pinnedCount()).toBe(1);
+      expect(store.messages().map(message => message.id)).toEqual(['msg-1']);
+    });
+
+    it('appends pages without duplicate messages', async () => {
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValueOnce(
+        of({
+          messages: [dto({ pinned: true })],
+          totalCount: 2,
+          hasMore: true,
+          canManage: true,
+        })
+      );
+      await store.selectChannel(channel);
+      jest.spyOn(messageService, 'getPinnedMessages').mockReturnValueOnce(
+        of({
+          messages: [dto({ pinned: true }), dto({ id: 'msg-2', pinned: true })],
+          totalCount: 2,
+          hasMore: false,
+          canManage: true,
+        })
+      );
+      await store.loadPinnedMessages(true);
+      expect(messageService.getPinnedMessages).toHaveBeenLastCalledWith(
+        'workspace-1',
+        'channel-1',
+        1
+      );
+      expect(store.pinnedMessages()).toHaveLength(2);
+      expect(store.pinnedCount()).toBe(2);
+    });
   });
 
   it('does nothing when no workspace is selected', async () => {
@@ -210,8 +355,30 @@ describe('MessageStore', () => {
     const root = store.messages()[0];
     await store.openThread(root);
 
-    expect(store.threadRoot()).toBe(root);
+    expect(store.threadRoot()?.id).toBe(root.id);
     expect(store.threadReplies()).toHaveLength(1);
+  });
+
+  it('fetches an old root and highlights its target reply', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'getMessageById')
+      .mockReturnValue(of(dto({ id: 'old-root', content: 'Mensaje anterior' })));
+    jest
+      .spyOn(messageService, 'getMessageReplies')
+      .mockReturnValue(of([dto({ id: 'target-reply', parentId: 'old-root' })]));
+
+    await store.selectChannel(channel);
+    await store.openThreadById('old-root', 'target-reply');
+
+    expect(messageService.getMessageById).toHaveBeenCalledWith(
+      'workspace-1',
+      'channel-1',
+      'old-root'
+    );
+    expect(store.threadRoot()?.id).toBe('old-root');
+    expect(store.highlightedReplyId()).toBe('target-reply');
   });
 
   it('closes the thread', async () => {
@@ -244,6 +411,61 @@ describe('MessageStore', () => {
     expect(sent).toBe(true);
     expect(store.threadReplies()).toHaveLength(1);
     expect(store.messages()[0].threadCount).toBe(1);
+  });
+
+  it('does not increment the thread count for the realtime echo of a local reply', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'sendReply')
+      .mockReturnValue(of(dto({ id: 'reply-echo', parentId: 'msg-1' })));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.sendReply('Respuesta');
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'MESSAGE_CREATED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: dto({ id: 'reply-echo', parentId: 'msg-1' }),
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.threadReplies()).toHaveLength(1);
+    expect(store.messages()[0].threadCount).toBe(1);
+  });
+
+  it('keeps an explicitly unfollowed thread unfollowed after replying', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({ following: false })]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'sendReply')
+      .mockReturnValue(of(dto({ id: 'reply-1', parentId: 'msg-1', following: true })));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.sendReply('Respuesta');
+
+    expect(store.threadIsFollowing()).toBe(false);
+    expect(store.threadRoot()?.isFollowing).toBe(false);
+    expect(store.messages()[0].isFollowing).toBe(false);
+  });
+
+  it('propagates follow changes to the thread root and message list', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({ following: true })]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest.spyOn(messageService, 'isFollowing').mockReturnValue(of({ following: true }));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.unfollowThread();
+
+    expect(store.threadIsFollowing()).toBe(false);
+    expect(store.threadRoot()?.isFollowing).toBe(false);
+    expect(store.messages()[0].isFollowing).toBe(false);
   });
 
   it('subscribes to the active channel topic and appends created messages', async () => {

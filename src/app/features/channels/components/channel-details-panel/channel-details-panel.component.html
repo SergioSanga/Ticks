@@ -260,7 +260,7 @@
                 <section class="channel-panel__files">
                   <app-message-attachments
                     [attachments]="items"
-                    [variant]="isFiles ? 'inline' : 'grid'"
+                    [variant]="isFiles ? 'list' : 'grid'"
                   />
                 </section>
               } @else {
@@ -269,7 +269,7 @@
                     {{
                       isFiles
                         ? 'Todavía no se compartieron archivos en este canal.'
-                        : 'Todavía no se compartieron imágenes en este canal.'
+                        : 'Todavía no se compartió contenido multimedia en este canal.'
                     }}
                   </p>
                 </section>

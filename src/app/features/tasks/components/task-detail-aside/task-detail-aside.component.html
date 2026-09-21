@@ -1,5 +1,16 @@
 @if (open()) {
-  <div class="task-detail__backdrop" (click)="closed.emit()"></div>
+  <div
+    class="task-detail__backdrop"
+    tabindex="-1"
+    (click)="closed.emit()"
+    (keyup.escape)="closed.emit()"
+  ></div>
+  <button
+    type="button"
+    class="task-detail__backdrop"
+    aria-label="Cerrar detalle de tarea"
+    (click)="closed.emit()"
+  ></button>
   <aside class="task-detail" role="dialog" aria-modal="true" aria-label="Detalle de tarea">
     <header class="task-detail__header">
       <div class="task-detail__header-left">
@@ -8,11 +19,21 @@
       </div>
       <div class="task-detail__header-actions">
         @if (task(); as t) {
-          <button type="button" class="task-detail__icon-btn" aria-label="Editar tarea" (click)="editRequested.emit(t)">
+          <button
+            type="button"
+            class="task-detail__icon-btn"
+            aria-label="Editar tarea"
+            (click)="editRequested.emit(t)"
+          >
             <i class="syn-icon-edit" aria-hidden="true"></i>
           </button>
         }
-        <button type="button" class="task-detail__icon-btn" aria-label="Cerrar" (click)="closed.emit()">
+        <button
+          type="button"
+          class="task-detail__icon-btn"
+          aria-label="Cerrar"
+          (click)="closed.emit()"
+        >
           <i class="syn-icon-close" aria-hidden="true"></i>
         </button>
       </div>
@@ -33,22 +54,40 @@
         <section class="task-detail__grid">
           <div class="task-detail__field">
             <span class="task-detail__label">Estado</span>
-            <span class="task-detail__badge task-detail__badge--status" [attr.data-status]="t.status">
+            <span
+              class="task-detail__badge task-detail__badge--status"
+              [attr.data-status]="t.status"
+            >
               <span class="task-detail__dot" [attr.data-status]="t.status"></span>
               @switch (t.status) {
-                @case ('todo') { Por hacer }
-                @case ('in_progress') { En progreso }
-                @case ('done') { Completada }
+                @case ('todo') {
+                  Por hacer
+                }
+                @case ('in_progress') {
+                  En progreso
+                }
+                @case ('done') {
+                  Completada
+                }
               }
             </span>
           </div>
           <div class="task-detail__field">
             <span class="task-detail__label">Prioridad</span>
-            <span class="task-detail__badge task-detail__badge--priority" [attr.data-priority]="t.priority">
+            <span
+              class="task-detail__badge task-detail__badge--priority"
+              [attr.data-priority]="t.priority"
+            >
               @switch (t.priority) {
-                @case ('low') { Baja }
-                @case ('medium') { Media }
-                @case ('high') { Alta }
+                @case ('low') {
+                  Baja
+                }
+                @case ('medium') {
+                  Media
+                }
+                @case ('high') {
+                  Alta
+                }
               }
             </span>
           </div>
@@ -62,7 +101,9 @@
               @if (channelName(); as name) {
                 <span class="task-detail__value task-detail__value--channel"># {{ name }}</span>
               } @else {
-                <span class="task-detail__value task-detail__value--channel"># {{ t.channelId.slice(0, 8) }}</span>
+                <span class="task-detail__value task-detail__value--channel"
+                  ># {{ t.channelId.slice(0, 8) }}</span
+                >
               }
             } @else {
               <span class="task-detail__value task-detail__muted">Sin canal</span>
@@ -96,15 +137,23 @@
                 <i class="syn-icon-hash" aria-hidden="true"></i>
               </div>
               <div class="task-detail__origin-info">
-                <span class="task-detail__origin-channel"># {{ channelName() ?? t.channelId.slice(0, 8) }}</span>
+                <span class="task-detail__origin-channel"
+                  ># {{ channelName() ?? t.channelId.slice(0, 8) }}</span
+                >
                 @if (messageAuthorName(); as author) {
                   <span class="task-detail__origin-meta">{{ author }}</span>
                 } @else {
-                  <span class="task-detail__origin-meta">Mensaje {{ t.messageId.slice(0, 8) }}</span>
+                  <span class="task-detail__origin-meta"
+                    >Mensaje {{ t.messageId.slice(0, 8) }}</span
+                  >
                 }
               </div>
               @if (showGoToMessage()) {
-                <button type="button" class="task-detail__origin-link" (click)="goToMessage.emit(t)">
+                <button
+                  type="button"
+                  class="task-detail__origin-link"
+                  (click)="goToMessage.emit(t)"
+                >
                   Ir al mensaje
                   <i class="syn-icon-chevron-right" aria-hidden="true"></i>
                 </button>
@@ -123,9 +172,21 @@
     </div>
 
     <footer class="task-detail__footer">
-      <button type="button" class="task-detail__btn task-detail__btn--ghost" (click)="closed.emit()">Cerrar</button>
+      <button
+        type="button"
+        class="task-detail__btn task-detail__btn--ghost"
+        (click)="closed.emit()"
+      >
+        Cerrar
+      </button>
       @if (task(); as t) {
-        <button type="button" class="task-detail__btn task-detail__btn--primary" (click)="editRequested.emit(t)">Editar tarea</button>
+        <button
+          type="button"
+          class="task-detail__btn task-detail__btn--primary"
+          (click)="editRequested.emit(t)"
+        >
+          Editar tarea
+        </button>
       }
     </footer>
   </aside>

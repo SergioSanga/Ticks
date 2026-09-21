@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { TaskFilterSidebarComponent } from '../../components/task-filter-sidebar/task-filter-sidebar.component';
 import { ButtonComponent } from '../../../../shared/components/button';
@@ -9,6 +16,7 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 import { TasksStore } from '../../store/tasks.store';
 import { Task, TaskFilter } from '../../models/task.model';
 import type { CreateTaskDto, UpdateTaskDto } from '../../services/tasks.service';
+import type { Workspace } from '../../../../models';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
@@ -62,12 +70,18 @@ export class TasksComponent implements OnInit {
   readonly selectedTask = signal<Task | null>(null);
   readonly detailOpen = signal(false);
   readonly detailTask = signal<Task | null>(null);
-  readonly deleteModal = signal<{ open: boolean; data: Task | null; loading: boolean }>({ open: false, data: null, loading: false });
+  readonly deleteModal = signal<{ open: boolean; data: Task | null; loading: boolean }>({
+    open: false,
+    data: null,
+    loading: false,
+  });
 
   readonly pageSize = 10;
   readonly currentPage = signal(1);
 
-  readonly totalPages = computed(() => Math.max(1, Math.ceil(this.tasksStore.filteredTasks().length / this.pageSize)));
+  readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.tasksStore.filteredTasks().length / this.pageSize))
+  );
   readonly paginatedTasks = computed(() => {
     const all = this.tasksStore.filteredTasks();
     const page = Math.min(this.currentPage(), this.totalPages());
@@ -244,10 +258,12 @@ export class TasksComponent implements OnInit {
 
   onGoToMessage(task: Task): void {
     if (!task.channelId || !task.messageId) return;
-    void this.router.navigate([FULL_ROUTES.MESSAGES], { queryParams: { channelId: task.channelId, messageId: task.messageId } });
+    void this.router.navigate([FULL_ROUTES.MESSAGES], {
+      queryParams: { channelId: task.channelId, messageId: task.messageId },
+    });
   }
 
-  async onWorkspaceSelected(workspace: import('../../../../models').Workspace): Promise<void> {
+  async onWorkspaceSelected(workspace: Workspace): Promise<void> {
     try {
       this.workspaceStore.setSelectedWorkspace(workspace);
       this.showToast(`Trabajando en ${workspace.name}`);

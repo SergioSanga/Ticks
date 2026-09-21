@@ -9,7 +9,7 @@
 
 <section class="composer__box">
   @if (!compact()) {
-    <app-toolbar [commands]="formatCommands" />
+    <app-toolbar [commands]="formatCommands" (commandTriggered)="applyFormat($event)" />
   }
 
   @if (attachments().length) {
@@ -62,36 +62,41 @@
         (change)="onFilesSelected($event)"
       />
       @if (!compact()) {
-        <button
-          type="button"
-          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-          title="Imagen"
-          aria-label="Imagen"
-        >
-          <i class="syn-icon-file-preview" aria-hidden="true"></i>
-        </button>
-        <button
-          type="button"
-          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-          title="Emoji"
-          aria-label="Emoji"
-        >
-          <svg
-            class="composer__emoji"
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
+        <div #emojiWrap class="composer__emoji-wrap">
+          <button
+            type="button"
+            class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+            title="Emoji"
+            aria-label="Emoji"
+            [attr.aria-expanded]="emojiOpen()"
+            (click)="toggleEmoji()"
           >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-            <line x1="9" y1="9" x2="9.01" y2="9" />
-            <line x1="15" y1="9" x2="15.01" y2="9" />
-          </svg>
-        </button>
+            <svg
+              class="composer__emoji"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+              <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" />
+              <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+          @if (emojiOpen()) {
+            <section class="composer__emoji-picker" role="dialog" aria-label="Selector de emojis">
+              <app-reaction-picker
+                [sections]="reactionSections"
+                (picked)="insertEmoji($event)"
+                (closed)="emojiOpen.set(false)"
+              />
+            </section>
+          }
+        </div>
       }
     </nav>
 
@@ -110,14 +115,31 @@
     ></div>
 
     @if (!compact()) {
-      <button
-        type="button"
-        class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-        title="Audio"
-        aria-label="Mensaje de audio"
-      >
-        <i class="syn-icon-mic" aria-hidden="true"></i>
-      </button>
+      @if (recorderSupported) {
+        @if (recording()) {
+          <span class="composer__record-time">{{ recordingLabel() }}</span>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+            title="Descartar grabación"
+            aria-label="Descartar grabación"
+            (click)="cancelRecording()"
+          >
+            <i class="syn-icon-trash" aria-hidden="true"></i>
+          </button>
+        }
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+          [class.composer__tool--recording]="recording()"
+          [title]="recording() ? 'Detener y adjuntar' : 'Mensaje de audio'"
+          [attr.aria-label]="recording() ? 'Detener y adjuntar' : 'Mensaje de audio'"
+          [attr.aria-pressed]="recording()"
+          (click)="toggleRecording()"
+        >
+          <i class="syn-icon-mic" aria-hidden="true"></i>
+        </button>
+      }
     }
 
     <button

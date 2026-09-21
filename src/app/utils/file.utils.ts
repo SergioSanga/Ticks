@@ -2,6 +2,8 @@ const UNITS: readonly string[] = ['B', 'KB', 'MB', 'GB'];
 
 export type FileTone = 'pdf' | 'image' | 'media' | 'sheet' | 'doc' | 'archive' | 'default';
 
+export type MediaKind = 'image' | 'video' | 'audio' | 'file';
+
 const SHEET_TYPES: readonly string[] = ['spreadsheet', 'excel', 'csv'];
 const DOC_TYPES: readonly string[] = ['word', 'document', 'text/', 'presentation', 'powerpoint'];
 const ARCHIVE_TYPES: readonly string[] = ['zip', 'rar', '7z', 'tar', 'gzip', 'compressed'];
@@ -39,6 +41,18 @@ export const FileUtils = {
     return (mimeType ?? '').startsWith('image/');
   },
 
+  mediaKindFor(mimeType: string | null): MediaKind {
+    const type = (mimeType ?? '').toLowerCase();
+    if (type.startsWith('image/')) return 'image';
+    if (type.startsWith('video/')) return 'video';
+    if (type.startsWith('audio/')) return 'audio';
+    return 'file';
+  },
+
+  isMedia(mimeType: string | null): boolean {
+    return FileUtils.mediaKindFor(mimeType) !== 'file';
+  },
+
   toneFor(mimeType: string | null): FileTone {
     const type = (mimeType ?? '').toLowerCase();
     if (type === 'application/pdf') return 'pdf';
@@ -55,7 +69,10 @@ export const FileUtils = {
     if (dot < 0 || dot === fileName.length - 1) {
       return 'FILE';
     }
-    return fileName.slice(dot + 1).toUpperCase().slice(0, 4);
+    return fileName
+      .slice(dot + 1)
+      .toUpperCase()
+      .slice(0, 4);
   },
 
   iconFor(mimeType: string | null): string {

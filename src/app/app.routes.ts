@@ -43,6 +43,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: `${ROUTES.SETTINGS}/${ROUTES.SETTINGS_NOTIFICATIONS}`,
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/settings/pages/notification-settings/notification-settings.component').then(
+        m => m.NotificationSettingsComponent
+      ),
+  },
+  {
     path: ROUTES.SETTINGS,
     canActivate: [authGuard],
     loadComponent: () =>

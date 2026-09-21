@@ -5,7 +5,11 @@ import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../auth/store/auth.store';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { ChannelsService } from '../../channels/services/channels.service';
-import { Channel } from '../../channels/models/channel.model';
+import {
+  Channel,
+  ChannelMember,
+  RealtimeWorkspaceEvent,
+} from '../../channels/models/channel.model';
 import { MessageService } from '../services/message.service';
 import {
   ChatDateGroup,
@@ -25,7 +29,8 @@ import {
 } from '../utils/message.mapper';
 import { TextUtils, assignColor } from '../../../utils';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { STORAGE_KEYS, conversationTopic } from '../../../core/constants';
+import { conversationTopic, workspaceTopic } from '../../../core/constants';
+import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
 
@@ -64,6 +69,7 @@ export interface MessageState {
   readonly channelMembers: MemberAvatar[];
   readonly threadRoot: ChatMessage | null;
   readonly threadReplies: ChatMessage[];
+  readonly highlightedReplyId: string | null;
   readonly threadIsFollowing: boolean | null;
   readonly isFollowLoading: boolean;
   readonly isLoading: boolean;
@@ -72,9 +78,31 @@ export interface MessageState {
   readonly blockedUserIds: readonly string[];
   readonly isBlockActionLoading: boolean;
   readonly workspaceMembers: WorkspaceMemberDto[];
+  readonly pinnedMessages: StoredMessage[];
+  readonly pinnedCount: number;
+  readonly canManagePins: boolean;
+  readonly pinsLoading: boolean;
+  readonly pinsError: string | null;
+  readonly pinActionId: string | null;
+  readonly pinsPage: number;
+  readonly pinsHasMore: boolean;
+  readonly pinsOpen: boolean;
 }
 
+const initialPinsState = {
+  pinnedMessages: [] as StoredMessage[],
+  pinnedCount: 0,
+  canManagePins: false,
+  pinsLoading: false,
+  pinsError: null as string | null,
+  pinActionId: null as string | null,
+  pinsPage: 0,
+  pinsHasMore: false,
+  pinsOpen: false,
+};
+
 const initialMessageState: MessageState = {
+  ...initialPinsState,
   channels: [],
   directMessages: [],
   directChannels: [],
@@ -83,6 +111,7 @@ const initialMessageState: MessageState = {
   channelMembers: [],
   threadRoot: null,
   threadReplies: [],
+  highlightedReplyId: null,
   threadIsFollowing: null,
   isFollowLoading: false,
   isLoading: false,
@@ -182,7 +211,11 @@ export const MessageStore = signalStore(
 
       const membersByWorkspace = new Map<string, Map<string, MemberIdentity>>();
       const rawMembersByWorkspace = new Map<string, WorkspaceMemberDto[]>();
+      const observedReplyIds = new Set<string>();
       let unsubscribeFromChannel: (() => void) | null = null;
+      let unsubscribeFromWorkspace: (() => void) | null = null;
+      let listeningWorkspaceId = '';
+      let pinsRequest = 0;
 
       const ensureMembers = async (wsId: string): Promise<ReadonlyMap<string, MemberIdentity>> => {
         const cached = membersByWorkspace.get(wsId);
@@ -214,11 +247,117 @@ export const MessageStore = signalStore(
       const membersFor = (wsId: string): ReadonlyMap<string, MemberIdentity> =>
         membersByWorkspace.get(wsId) ?? new Map();
 
+      const resetPins = (): void => {
+        pinsRequest += 1;
+        patchState(store, initialPinsState);
+      };
+
+      const loadPinnedMessages = async (append = false): Promise<void> => {
+        const wsId = workspaceId();
+        const channelId = store.activeChannelId();
+        if (!wsId || !channelId || store.directChannels().some(channel => channel.id === channelId))
+          return;
+        if (append && (store.pinsLoading() || !store.pinsHasMore())) return;
+        const request = ++pinsRequest;
+        const page = append ? store.pinsPage() + 1 : 0;
+        patchState(store, { pinsLoading: true, pinsError: null });
+        try {
+          const response = await firstValueFrom(
+            messageService.getPinnedMessages(wsId, channelId, page)
+          );
+          if (
+            request !== pinsRequest ||
+            wsId !== workspaceId() ||
+            channelId !== store.activeChannelId()
+          )
+            return;
+          const messages = toFlatMessages(
+            response.messages,
+            currentUserId(),
+            membersFor(wsId),
+            new Map()
+          );
+          patchState(store, state => ({
+            pinnedMessages: append
+              ? messages.reduce(
+                  (items, message) => upsertMessage(items, message),
+                  state.pinnedMessages
+                )
+              : messages,
+            pinnedCount: response.totalCount,
+            canManagePins: response.canManage,
+            pinsHasMore: response.hasMore,
+            pinsPage: page,
+            pinsLoading: false,
+          }));
+        } catch (error) {
+          if (
+            request === pinsRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId()
+          ) {
+            patchState(store, {
+              pinsLoading: false,
+              pinsError: toMessageError(error),
+              canManagePins: false,
+            });
+          }
+        }
+      };
+
+      const applyPinnedFlag = (messageId: string, pinned: boolean): void => {
+        patchState(store, state => ({
+          messages: state.messages.map(message =>
+            message.id === messageId ? { ...message, pinned } : message
+          ),
+          threadReplies: state.threadReplies.map(message =>
+            message.id === messageId ? { ...message, pinned } : message
+          ),
+          threadRoot:
+            state.threadRoot?.id === messageId ? { ...state.threadRoot, pinned } : state.threadRoot,
+        }));
+      };
+
       const stopListening = (): void => {
         if (unsubscribeFromChannel) {
           unsubscribeFromChannel();
           unsubscribeFromChannel = null;
         }
+      };
+
+      const stopListeningToWorkspace = (): void => {
+        if (unsubscribeFromWorkspace) {
+          unsubscribeFromWorkspace();
+          unsubscribeFromWorkspace = null;
+        }
+        listeningWorkspaceId = '';
+      };
+
+      const applyWorkspaceEvent = (event: RealtimeWorkspaceEvent): void => {
+        if (event.workspaceId !== workspaceId()) return;
+        if (event.type !== 'CHANNEL_CREATED') return;
+        const creator: ChannelMember = {
+          userId: event.payload.createdBy,
+          role: 'OWNER',
+          joinedAt: event.payload.createdAt,
+        };
+        const channel = channelsService.toChannel(event.payload, [creator]);
+        patchState(store, state =>
+          state.channels.some(c => c.id === channel.id)
+            ? state
+            : { channels: [...state.channels, channel] }
+        );
+      };
+
+      const listenToWorkspace = (wsId: string): void => {
+        if (listeningWorkspaceId === wsId && unsubscribeFromWorkspace) return;
+        stopListeningToWorkspace();
+        listeningWorkspaceId = wsId;
+        realtime.connect(getAccessToken() ?? '');
+        unsubscribeFromWorkspace = realtime.subscribe<RealtimeWorkspaceEvent>(
+          workspaceTopic(wsId),
+          applyWorkspaceEvent
+        );
       };
 
       const bumpThreadCount = (parentId: string): void => {
@@ -229,18 +368,33 @@ export const MessageStore = signalStore(
         }));
       };
 
+      const setThreadFollowing = (threadId: string, following: boolean): void => {
+        patchState(store, state => ({
+          threadIsFollowing: following,
+          threadRoot:
+            state.threadRoot?.id === threadId
+              ? { ...state.threadRoot, isFollowing: following }
+              : state.threadRoot,
+          messages: state.messages.map(message =>
+            message.id === threadId ? { ...message, isFollowing: following } : message
+          ),
+        }));
+      };
+
       const routeCreatedMessage = (event: RealtimeMessageEvent, message: StoredMessage): void => {
         const parentId = event.payload.parentId;
+        const isNewReply = parentId != null && !observedReplyIds.has(message.id);
+        if (parentId != null) observedReplyIds.add(message.id);
         const isReplyToOpenThread = parentId != null && parentId === store.threadRoot()?.id;
         if (isReplyToOpenThread) {
           patchState(store, state => ({
             threadReplies: upsertMessage(state.threadReplies, message),
           }));
-          bumpThreadCount(parentId as string);
+          if (isNewReply) bumpThreadCount(parentId as string);
           return;
         }
         if (parentId != null) {
-          bumpThreadCount(parentId);
+          if (isNewReply) bumpThreadCount(parentId);
           return;
         }
         patchState(store, state => ({
@@ -255,9 +409,17 @@ export const MessageStore = signalStore(
         if (event.conversationId !== store.activeChannel()?.id) {
           return;
         }
+        if (!event.payload?.id) {
+          return;
+        }
         const message = toFlatMessage(event.payload, currentUserId(), members);
 
         switch (event.type) {
+          case 'MESSAGE_PINNED':
+          case 'MESSAGE_UNPINNED':
+            applyPinnedFlag(event.payload.id, event.payload.pinned);
+            void loadPinnedMessages();
+            break;
           case 'MESSAGE_CREATED':
             routeCreatedMessage(event, message);
             break;
@@ -268,6 +430,7 @@ export const MessageStore = signalStore(
               threadRoot:
                 state.threadRoot?.id === message.id ? (message as ChatMessage) : state.threadRoot,
             }));
+            if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
           case 'MESSAGE_DELETED':
             patchState(store, state => ({
@@ -275,6 +438,7 @@ export const MessageStore = signalStore(
               threadReplies: removeMessage(state.threadReplies, message.id),
               threadRoot: state.threadRoot?.id === message.id ? null : state.threadRoot,
             }));
+            if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
           case 'REACTION_ADDED':
           case 'REACTION_REMOVED':
@@ -290,7 +454,7 @@ export const MessageStore = signalStore(
 
       const listenToChannel = (wsId: string, channelId: string): void => {
         stopListening();
-        const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) ?? '';
+        const token = getAccessToken() ?? '';
         realtime.connect(token);
         unsubscribeFromChannel = realtime.subscribe<RealtimeMessageEvent>(
           conversationTopic(channelId),
@@ -341,10 +505,13 @@ export const MessageStore = signalStore(
         const wsId = workspaceId();
         const channel = store.directChannels().find(c => c.id === conversationId);
         if (!wsId || !channel) return;
+        resetPins();
+        observedReplyIds.clear();
         patchState(store, {
           activeChannel: channel,
           threadRoot: null,
           threadReplies: [],
+          highlightedReplyId: null,
           threadIsFollowing: null,
           isFollowLoading: false,
           isReactionLoading: false,
@@ -378,9 +545,97 @@ export const MessageStore = signalStore(
         }
       };
 
+      const openThreadMessage = async (
+        message: ChatMessage,
+        highlightedReplyId: string | null
+      ): Promise<void> => {
+        const wsId = workspaceId();
+        const conversationId = store.activeChannel()?.id;
+        if (!wsId || !conversationId) return;
+        const fallbackFollowing = message.isFollowing ?? false;
+        patchState(store, {
+          threadRoot: message,
+          threadReplies: [],
+          highlightedReplyId,
+          threadIsFollowing: message.isFollowing ?? null,
+          isFollowLoading: true,
+          isReactionLoading: false,
+          isLoading: true,
+          error: null,
+        });
+        try {
+          const members = await ensureMembers(wsId);
+          const dtos = await firstValueFrom(
+            messageService.getMessageReplies(wsId, conversationId, message.id)
+          );
+          dtos.forEach(reply => observedReplyIds.add(reply.id));
+          const replies = toFlatMessages(dtos, currentUserId(), members, new Map());
+          patchState(store, { threadReplies: replies, isLoading: false });
+          try {
+            const followRaw = await firstValueFrom(
+              messageService.isFollowing(wsId, conversationId, message.id)
+            );
+            const following = resolveFollowing(followRaw, fallbackFollowing);
+            setThreadFollowing(message.id, following);
+            patchState(store, { isFollowLoading: false });
+          } catch {
+            setThreadFollowing(message.id, fallbackFollowing);
+            patchState(store, { isFollowLoading: false });
+          }
+        } catch (error) {
+          patchState(store, {
+            isLoading: false,
+            isFollowLoading: false,
+            error: toMessageError(error),
+          });
+        }
+      };
+
       return {
+        loadPinnedMessages,
+
+        openPins(): void {
+          patchState(store, { pinsOpen: true });
+          void loadPinnedMessages();
+        },
+
+        closePins(): void {
+          patchState(store, { pinsOpen: false });
+        },
+
+        clearPinsError(): void {
+          patchState(store, { pinsError: null });
+        },
+
+        async setMessagePinned(messageId: string, pinned: boolean): Promise<boolean> {
+          const wsId = workspaceId();
+          const channelId = store.activeChannelId();
+          if (!wsId || !channelId || !store.canManagePins() || store.pinActionId()) return false;
+          patchState(store, { pinActionId: messageId, pinsError: null });
+          try {
+            const response = await firstValueFrom(
+              messageService.setMessagePinned(wsId, messageId, pinned)
+            );
+            if (channelId !== store.activeChannelId() || wsId !== workspaceId()) return false;
+            applyPinnedFlag(response.id, response.pinned);
+            await loadPinnedMessages();
+            return true;
+          } catch (error) {
+            if (channelId === store.activeChannelId() && wsId === workspaceId()) {
+              patchState(store, { pinsError: toMessageError(error) });
+            }
+            return false;
+          } finally {
+            if (channelId === store.activeChannelId() && wsId === workspaceId())
+              patchState(store, { pinActionId: null });
+          }
+        },
+
         resetChat(): void {
+          resetPins();
           stopListening();
+          stopListeningToWorkspace();
+          observedReplyIds.clear();
           patchState(store, {
             channels: [],
             directMessages: [],
@@ -390,6 +645,7 @@ export const MessageStore = signalStore(
             channelMembers: [],
             threadRoot: null,
             threadReplies: [],
+            highlightedReplyId: null,
             threadIsFollowing: null,
             isFollowLoading: false,
             isReactionLoading: false,
@@ -407,6 +663,7 @@ export const MessageStore = signalStore(
             await ensureMembers(wsId);
             const channels = await firstValueFrom(channelsService.loadWithMembership(wsId));
             patchState(store, { channels, isLoading: false });
+            listenToWorkspace(wsId);
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }
@@ -493,10 +750,13 @@ export const MessageStore = signalStore(
         },
 
         async selectChannel(channel: Channel): Promise<void> {
+          resetPins();
+          observedReplyIds.clear();
           patchState(store, {
             activeChannel: channel,
             threadRoot: null,
             threadReplies: [],
+            highlightedReplyId: null,
             threadIsFollowing: null,
             isFollowLoading: false,
             isReactionLoading: false,
@@ -515,6 +775,7 @@ export const MessageStore = signalStore(
               firstValueFrom(messageService.getMessages(wsId, channel.id)),
               firstValueFrom(channelsService.getChannelMembers(wsId, channel.id)),
             ]);
+            if (store.activeChannelId() !== channel.id || workspaceId() !== wsId) return;
             const messages = toFlatMessages(
               dtos.filter(d => d.parentId == null),
               currentUserId(),
@@ -533,6 +794,7 @@ export const MessageStore = signalStore(
               .slice(0, 3);
             listenToChannel(wsId, channel.id);
             patchState(store, { messages, channelMembers, isLoading: false });
+            await loadPinnedMessages();
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }
@@ -598,41 +860,31 @@ export const MessageStore = signalStore(
         },
 
         async openThread(message: ChatMessage): Promise<void> {
+          await openThreadMessage(message, null);
+        },
+
+        async openThreadById(threadId: string, replyId: string | null = null): Promise<void> {
+          if (store.threadRoot()?.id === threadId && store.threadReplies().length > 0) {
+            patchState(store, { highlightedReplyId: replyId });
+            return;
+          }
+          const loadedRoot = store.messages().find(message => message.id === threadId);
+          if (loadedRoot) {
+            await openThreadMessage(loadedRoot, replyId);
+            return;
+          }
           const wsId = workspaceId();
           const conversationId = store.activeChannel()?.id;
           if (!wsId || !conversationId) return;
-          const fallbackFollowing = message.isFollowing ?? false;
-          patchState(store, {
-            threadRoot: message,
-            threadReplies: [],
-            threadIsFollowing: message.isFollowing ?? null,
-            isFollowLoading: true,
-            isReactionLoading: false,
-            isLoading: true,
-            error: null,
-          });
           try {
             const members = await ensureMembers(wsId);
-            const dtos = await firstValueFrom(
-              messageService.getMessageReplies(wsId, conversationId, message.id)
+            const dto = await firstValueFrom(
+              messageService.getMessageById(wsId, conversationId, threadId)
             );
-            const replies = toFlatMessages(dtos, currentUserId(), members, new Map());
-            patchState(store, { threadReplies: replies, isLoading: false });
-            try {
-              const followRaw = await firstValueFrom(
-                messageService.isFollowing(wsId, conversationId, message.id)
-              );
-              const following = resolveFollowing(followRaw, fallbackFollowing);
-              patchState(store, { threadIsFollowing: following, isFollowLoading: false });
-            } catch {
-              patchState(store, { threadIsFollowing: fallbackFollowing, isFollowLoading: false });
-            }
+            const root = toFlatMessage(dto, currentUserId(), members);
+            await openThreadMessage(root, replyId);
           } catch (error) {
-            patchState(store, {
-              isLoading: false,
-              isFollowLoading: false,
-              error: toMessageError(error),
-            });
+            patchState(store, { error: toMessageError(error), isLoading: false });
           }
         },
 
@@ -640,6 +892,7 @@ export const MessageStore = signalStore(
           patchState(store, {
             threadRoot: null,
             threadReplies: [],
+            highlightedReplyId: null,
             threadIsFollowing: null,
             isFollowLoading: false,
             isReactionLoading: false,
@@ -658,15 +911,33 @@ export const MessageStore = signalStore(
               messageService.sendReply(wsId, conversationId, root.id, content, fileItemIds)
             );
             const created = toFlatMessages([dto], currentUserId(), members, new Map());
-            patchState(store, state => ({
-              threadReplies: created.reduce((acc, m) => upsertMessage(acc, m), state.threadReplies),
-              messages: state.messages.map(m =>
-                m.id === root.id ? { ...m, threadCount: (m.threadCount ?? 0) + 1 } : m
-              ),
-              threadIsFollowing: true,
-              isFollowLoading: false,
-              error: null,
-            }));
+            const isNewReply = !observedReplyIds.has(dto.id);
+            observedReplyIds.add(dto.id);
+            patchState(store, state => {
+              const following = state.threadIsFollowing === false ? false : (dto.following ?? true);
+              return {
+                threadReplies: created.reduce(
+                  (acc, m) => upsertMessage(acc, m),
+                  state.threadReplies
+                ),
+                messages: state.messages.map(m =>
+                  m.id === root.id
+                    ? {
+                        ...m,
+                        threadCount: isNewReply ? (m.threadCount ?? 0) + 1 : m.threadCount,
+                        isFollowing: following,
+                      }
+                    : m
+                ),
+                threadIsFollowing: following,
+                threadRoot:
+                  state.threadRoot?.id === root.id
+                    ? { ...state.threadRoot, isFollowing: following }
+                    : state.threadRoot,
+                isFollowLoading: false,
+                error: null,
+              };
+            });
             return true;
           } catch (error) {
             patchState(store, { error: toMessageError(error) });
@@ -682,7 +953,8 @@ export const MessageStore = signalStore(
           patchState(store, { isFollowLoading: true, error: null });
           try {
             await firstValueFrom(messageService.followThread(wsId, conversationId, root.id));
-            patchState(store, { threadIsFollowing: true, isFollowLoading: false });
+            setThreadFollowing(root.id, true);
+            patchState(store, { isFollowLoading: false });
           } catch (error) {
             patchState(store, { isFollowLoading: false, error: toMessageError(error) });
           }
@@ -696,7 +968,8 @@ export const MessageStore = signalStore(
           patchState(store, { isFollowLoading: true, error: null });
           try {
             await firstValueFrom(messageService.unfollowThread(wsId, conversationId, root.id));
-            patchState(store, { threadIsFollowing: false, isFollowLoading: false });
+            setThreadFollowing(root.id, false);
+            patchState(store, { isFollowLoading: false });
           } catch (error) {
             patchState(store, { isFollowLoading: false, error: toMessageError(error) });
           }
@@ -716,7 +989,8 @@ export const MessageStore = signalStore(
             } else {
               await firstValueFrom(messageService.unfollowThread(wsId, conversationId, root.id));
             }
-            patchState(store, { threadIsFollowing: next, isFollowLoading: false });
+            setThreadFollowing(root.id, next);
+            patchState(store, { isFollowLoading: false });
           } catch (error) {
             patchState(store, {
               threadIsFollowing: current ?? false,

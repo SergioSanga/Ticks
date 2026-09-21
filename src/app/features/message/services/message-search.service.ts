@@ -16,6 +16,7 @@ import { TextUtils } from '../../../utils';
 export interface SearchParams {
   readonly query: string;
   readonly author: MessageAuthorFilter;
+  readonly channel?: string;
   readonly from?: string;
   readonly to?: string;
   readonly page: number;
@@ -45,14 +46,8 @@ export class MessageSearchService {
   private readonly baseUrl = environment.apiUrl;
   private readonly messageService = inject(MessageService);
 
-  search(
-    workspaceId: string,
-    conversationId: string,
-    params: SearchParams
-  ): Observable<MessageSearchPage> {
-    const url =
-      this.baseUrl +
-      API_ENDPOINTS.CONVERSATIONS.MESSAGES_SEARCH.replace('{conversationId}', conversationId);
+  search(workspaceId: string, params: SearchParams): Observable<MessageSearchPage> {
+    const url = this.baseUrl + API_ENDPOINTS.CONVERSATIONS.WORKSPACE_SEARCH;
 
     const headers = new HttpHeaders({ 'X-Workspace-Id': workspaceId });
     let httpParams = new HttpParams()
@@ -68,6 +63,9 @@ export class MessageSearchService {
 
     if (params.author === 'me') {
       httpParams = httpParams.set('author', 'me');
+    }
+    if (params.channel) {
+      httpParams = httpParams.set('channel', params.channel);
     }
     if (params.from) {
       httpParams = httpParams.set('from', params.from);

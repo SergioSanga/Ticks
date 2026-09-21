@@ -21,6 +21,7 @@ import {
   MessageComposerComponent,
 } from '../../components/message-composer/message-composer.component';
 import { ThreadPanelComponent } from '../../components/thread-panel/thread-panel.component';
+import { PinnedMessagesPanelComponent } from '../../components/pinned-messages-panel/pinned-messages-panel.component';
 import { MessageSearchComponent } from '../../components/message-search/message-search.component';
 import {
   MemberProfile,
@@ -32,8 +33,9 @@ import { ModalComponent } from '../../../../shared/components/modal/modal.compon
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
 import { TaskModalComponent } from '../../../tasks/components/task-modal/task-modal.component';
 import { TaskDetailAsideComponent } from '../../../tasks/components/task-detail-aside/task-detail-aside.component';
+import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { TasksStore } from '../../../tasks/store/tasks.store';
-import type { CreateTaskDto } from '../../../tasks/services/tasks.service';
+import type { CreateTaskDto, UpdateTaskDto } from '../../../tasks/services/tasks.service';
 import type { Task } from '../../../tasks/models/task.model';
 import { ChannelsService, WorkspaceMemberDto } from '../../../channels/services/channels.service';
 import { ChannelMemberDetail } from '../../../channels/models/channel.model';
@@ -53,6 +55,29 @@ import { BreakpointService } from '../../../../core/services/breakpoint.service'
 import { FULL_ROUTES } from '../../../../core/constants';
 import { TextUtils, assignColor } from '../../../../utils';
 import { toErrorMessage } from '../../../channels/utils/api-error.util';
+import { ChannelsStore } from '../../../channels/store/channels.store';
+import { Channel } from '../../../channels/models/channel.model';
+import { Workspace } from '../../../../models';
+
+interface ModalState<T> {
+  open: boolean;
+  data: T | null;
+  name: string;
+  description: string;
+  isPrivate: boolean;
+  loading: boolean;
+  error: string | null;
+}
+
+const initialModalState = <T>(): ModalState<T> => ({
+  open: false,
+  data: null,
+  name: '',
+  description: '',
+  isPrivate: false,
+  loading: false,
+  error: null,
+});
 
 @Component({
   selector: 'app-chat',
@@ -65,6 +90,7 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
     MessageListComponent,
     MessageComposerComponent,
     ThreadPanelComponent,
+    PinnedMessagesPanelComponent,
     MessageSearchComponent,
     MemberProfilePanelComponent,
     ChannelDetailsPanelComponent,
@@ -73,6 +99,7 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
     ToastComponent,
     TaskModalComponent,
     TaskDetailAsideComponent,
+    UserHeaderComponent,
   ],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',
@@ -80,15 +107,20 @@ import { toErrorMessage } from '../../../channels/utils/api-error.util';
 export class ChatComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly workspaceStore = inject(WorkspaceStore);
+  protected readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
   private readonly channelsService = inject(ChannelsService);
+  private readonly channelsStore = inject(ChannelsStore);
   private readonly presenceService = inject(PresenceService);
 
   protected readonly store = inject(MessageStore);
   private readonly breakpoint = inject(BreakpointService);
   private readonly messageListRef = viewChild(MessageListComponent);
   protected readonly showSearch = signal(false);
+  protected readonly isChannelConversation = computed(() => {
+    const id = this.store.activeChannelId();
+    return !!id && !this.store.directChannels().some(channel => channel.id === id);
+  });
   protected readonly showDetails = signal(false);
   protected readonly showSidebar = signal(false);
   protected readonly isMobile = computed(() => this.breakpoint.isMobile());
@@ -101,6 +133,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly addMemberModalLoading = signal(false);
   protected readonly dmModalOpen = signal(false);
   protected readonly dmSearchQuery = signal('');
+  protected readonly channelSidebarSearchQuery = signal('');
   protected readonly profileMember = signal<MemberProfile | null>(null);
   private readonly workspaceMembers = signal<readonly WorkspaceMemberDto[]>([]);
 
@@ -111,12 +144,14 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly deleteModalLoading = signal(false);
   protected readonly deleteModalError = signal<string | null>(null);
 
+  protected readonly createModal = signal<ModalState<Channel>>(initialModalState());
+
   protected readonly taskModalOpen = signal(false);
   protected readonly taskModalMode = signal<'create' | 'edit'>('create');
   protected readonly taskModalTask = signal<Task | null>(null);
   protected readonly taskModalChannelId = signal<string | null>(null);
   protected readonly taskModalMessageId = signal<string | null>(null);
-  protected readonly taskModalInitialTitle = signal<string | null>(null);
+  protected readonly taskModalInitialDescription = signal<string | null>(null);
   protected readonly taskModalInitialChannelName = signal<string | null>(null);
   protected readonly taskModalMessageAuthorId = signal<string | null>(null);
   private readonly tasksStore = inject(TasksStore);
@@ -165,11 +200,15 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly profileStatus = this.presenceService.currentStatus;
 
   protected readonly sections = computed<readonly ChannelSection[]>(() => {
+    const query = this.channelSidebarSearchQuery().toLowerCase();
     const channels = this.store.channels().filter(ch => ch.isJoined);
+    const filtered = query
+      ? channels.filter(ch => ch.name.toLowerCase().includes(query))
+      : channels;
     return [
       {
         title: 'Canales',
-        channels: channels.map(ch => ({
+        channels: filtered.map(ch => ({
           id: ch.id,
           name: ch.name,
           isPrivate: ch.isPrivate,
@@ -178,9 +217,20 @@ export class ChatComponent implements OnInit, OnDestroy {
     ];
   });
 
+  protected readonly filteredDirectMessages = computed(() => {
+    const query = this.channelSidebarSearchQuery().toLowerCase();
+    const dms = this.store.directMessages();
+    return query ? dms.filter(dm => dm.name.toLowerCase().includes(query)) : dms;
+  });
+
   async ngOnInit(): Promise<void> {
     this.store.resetChat();
     await this.workspaceStore.loadWorkspaces();
+    const targetWorkspaceId = this.route.snapshot.queryParamMap.get('workspaceId');
+    if (targetWorkspaceId && !this.selectWorkspaceById(targetWorkspaceId)) {
+      await this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
+      return;
+    }
     const wsId = this.workspaceStore.selectedWorkspace()?.id;
     if (!wsId) {
       await this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
@@ -195,13 +245,56 @@ export class ChatComponent implements OnInit, OnDestroy {
     });
   }
 
+  private searchNavigationKey: string | null = null;
+
+  private selectWorkspaceById(workspaceId: string): boolean {
+    if (this.workspaceStore.selectedWorkspace()?.id === workspaceId) return true;
+    const workspace = this.workspaceStore.workspaces().find(item => item.id === workspaceId);
+    if (!workspace) return false;
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    return true;
+  }
+
+  private async activateQueryWorkspace(workspaceId: string | null): Promise<boolean> {
+    if (!workspaceId || this.workspaceStore.selectedWorkspace()?.id === workspaceId) return true;
+    if (!this.selectWorkspaceById(workspaceId)) return false;
+    this.store.resetChat();
+    await this.store.loadChannels();
+    await this.store.loadDirectMessages();
+    return true;
+  }
+
   private async handleQueryParams(params: ParamMap): Promise<void> {
+    if (['q', 'channel', 'from', 'to', 'author'].some(key => params.has(key))) {
+      this.showSearch.set(true);
+    }
     const channelId = params.get('channelId');
     const conversationId = params.get('conversationId');
     const messageId = params.get('messageId');
+    const workspaceId = params.get('workspaceId');
+    const threadId = params.get('threadId');
+    const replyId = params.get('replyId');
+    const navigationKey = JSON.stringify([
+      workspaceId,
+      channelId,
+      conversationId,
+      messageId,
+      threadId,
+      replyId,
+    ]);
+    if (this.searchNavigationKey === navigationKey) return;
+    this.searchNavigationKey = navigationKey;
+
+    if (!(await this.activateQueryWorkspace(workspaceId))) return;
 
     if (conversationId) {
-      await this.store.selectDirectMessage(conversationId);
+      const directConversation = this.store.directChannels().some(c => c.id === conversationId);
+      if (directConversation) {
+        await this.store.selectDirectMessage(conversationId);
+      } else {
+        const channel = this.store.channels().find(c => c.id === conversationId);
+        if (channel) await this.store.selectChannel(channel);
+      }
     } else if (channelId) {
       const channel = this.store.channels().find(c => c.id === channelId);
       if (channel) {
@@ -214,7 +307,9 @@ export class ChatComponent implements OnInit, OnDestroy {
       }
     }
 
-    if (messageId) {
+    if (threadId) {
+      await this.store.openThreadById(threadId, replyId);
+    } else if (messageId) {
       void this.scrollToMessage(messageId);
     }
   }
@@ -272,6 +367,69 @@ export class ChatComponent implements OnInit, OnDestroy {
     void this.store.selectDirectMessage(conversationId);
     if (this.isMobile()) {
       this.closeSidebar();
+    }
+  }
+
+  protected onChannelSidebarSearchChanged(value: string): void {
+    this.channelSidebarSearchQuery.set(value);
+  }
+
+  protected onWorkspaceSelected(workspace: Workspace): void {
+    if (workspace.id === this.workspaceStore.selectedWorkspace()?.id) return;
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    this.store.resetChat();
+    void this.store.loadChannels();
+    void this.store.loadDirectMessages();
+    this.showToast(`Trabajando en ${workspace.name}`);
+  }
+
+  protected onAddChannel(): void {
+    this.createModal.set({
+      open: true,
+      data: null,
+      name: '',
+      description: '',
+      isPrivate: false,
+      loading: false,
+      error: null,
+    });
+  }
+
+  protected closeCreateModal(): void {
+    this.createModal.set(initialModalState());
+  }
+
+  protected onCreateNameInput(event: Event): void {
+    const name = (event.target as HTMLInputElement).value;
+    this.createModal.update(m => ({ ...m, name }));
+  }
+
+  protected onCreateDescriptionInput(event: Event): void {
+    const description = (event.target as HTMLInputElement).value;
+    this.createModal.update(m => ({ ...m, description }));
+  }
+
+  protected onCreatePrivateToggle(): void {
+    this.createModal.update(m => ({ ...m, isPrivate: !m.isPrivate }));
+  }
+
+  async confirmCreateChannel(): Promise<void> {
+    const { name, description, isPrivate } = this.createModal();
+    if (name.trim().length < 2) return;
+
+    this.createModal.update(m => ({ ...m, loading: true, error: null }));
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id ?? '';
+    const success = await this.channelsStore.createChannel(workspaceId, {
+      name: name.trim(),
+      description: description.trim(),
+      visibility: isPrivate ? 'PRIVATE' : 'PUBLIC',
+    });
+
+    if (success) {
+      this.closeCreateModal();
+      this.showToast('Canal creado');
+    } else {
+      this.createModal.update(m => ({ ...m, loading: false, error: this.channelsStore.error() }));
     }
   }
 
@@ -362,7 +520,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   protected onHeaderAction(action: string): void {
-    if (action === ChatHeaderAction.Search) {
+    if (action === ChatHeaderAction.Pins && this.isChannelConversation()) {
+      this.store.closeThread();
+      this.store.openPins();
+    } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
     } else if (action === ChatHeaderAction.Info) {
       this.openDetailsPanel();
@@ -579,17 +740,37 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected onCloseSearch(): void {
     this.showSearch.set(false);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: null, channel: null, from: null, to: null, author: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
-  protected onResultClicked(messageId: string, conversationId: string): void {
-    this.showSearch.set(false);
+  protected async onResultClicked(messageId: string, conversationId: string): Promise<void> {
+    this.onCloseSearch();
     if (conversationId !== this.store.activeChannelId()) {
       const channel = this.store.channels().find(c => c.id === conversationId);
       if (channel) {
-        void this.store.selectChannel(channel);
+        await this.store.selectChannel(channel);
+      } else {
+        await this.store.selectDirectMessage(conversationId);
       }
     }
     void this.scrollToMessage(messageId);
+  }
+
+  protected async onPinnedMessageSelected(message: ChatMessage): Promise<void> {
+    this.store.closePins();
+    if (!message.parentId && this.store.messages().some(item => item.id === message.id)) {
+      await this.scrollToMessage(message.id);
+    } else {
+      await this.store.openThreadById(
+        message.parentId ?? message.id,
+        message.parentId ? message.id : null
+      );
+    }
   }
 
   private async scrollToMessage(messageId: string): Promise<void> {
@@ -607,8 +788,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalTask.set(null);
     this.taskModalChannelId.set(this.store.activeChannelId());
     this.taskModalMessageId.set(message.id);
-    this.taskModalInitialTitle.set(message.body.trim().slice(0, 255));
-    this.taskModalInitialChannelName.set(this.store.activeChannelName() || this.store.activeChannel()?.name || null);
+    this.taskModalInitialDescription.set(message.body.trim());
+    this.taskModalInitialChannelName.set(
+      this.store.activeChannelName() || this.store.activeChannel()?.name || null
+    );
     this.taskModalMessageAuthorId.set(message.author.userId ?? null);
     this.taskModalOpen.set(true);
   }
@@ -619,7 +802,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalTask.set(task);
     this.taskModalChannelId.set(task.channelId ?? null);
     this.taskModalMessageId.set(task.messageId ?? null);
-    this.taskModalInitialTitle.set(null);
+    this.taskModalInitialDescription.set(null);
     this.taskModalInitialChannelName.set(null);
     this.taskModalMessageAuthorId.set(null);
     this.taskModalOpen.set(true);
@@ -629,16 +812,16 @@ export class ChatComponent implements OnInit, OnDestroy {
     this.taskModalOpen.set(false);
     this.taskModalChannelId.set(null);
     this.taskModalMessageId.set(null);
-    this.taskModalInitialTitle.set(null);
+    this.taskModalInitialDescription.set(null);
     this.taskModalInitialChannelName.set(null);
     this.taskModalMessageAuthorId.set(null);
     this.taskModalTask.set(null);
   }
 
-  protected async onConfirmTaskFromMessage(dto: CreateTaskDto | import('../../../tasks/services/tasks.service').UpdateTaskDto): Promise<void> {
+  protected async onConfirmTaskFromMessage(dto: CreateTaskDto | UpdateTaskDto): Promise<void> {
     if (this.taskModalMode() === 'edit' && this.taskModalTask()) {
       const task = this.taskModalTask()!;
-      const ok = await this.tasksStore.updateTask(task.id, dto as import('../../../tasks/services/tasks.service').UpdateTaskDto);
+      const ok = await this.tasksStore.updateTask(task.id, dto as UpdateTaskDto);
       if (ok) {
         this.closeTaskModal();
         this.showToast('Tarea actualizada');
@@ -650,7 +833,11 @@ export class ChatComponent implements OnInit, OnDestroy {
     const rawAssignees = (dto as CreateTaskDto).assigneeIds;
     const fallbackAssignee = this.taskModalMessageAuthorId();
     const assigneeIds =
-      rawAssignees && rawAssignees.length > 0 ? rawAssignees : fallbackAssignee ? [fallbackAssignee] : [];
+      rawAssignees && rawAssignees.length > 0
+        ? rawAssignees
+        : fallbackAssignee
+          ? [fallbackAssignee]
+          : [];
     const merged: CreateTaskDto = {
       ...(dto as CreateTaskDto),
       assigneeIds,

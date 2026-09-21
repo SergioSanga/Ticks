@@ -4,13 +4,26 @@
   [attr.aria-busy]="isLoading()"
   (ngSubmit)="$event.preventDefault()"
 >
+  <div class="message-search__heading">
+    <h2>Buscar mensajes</h2>
+    <button
+      type="button"
+      class="syn-button syn-button--ghost syn-button--icon-sm"
+      aria-label="Cerrar búsqueda"
+      title="Cerrar búsqueda"
+      (click)="onClose()"
+    >
+      <i class="syn-icon-close" aria-hidden="true"></i>
+    </button>
+  </div>
   <div class="message-search__controls">
     <label class="message-search__input-wrapper">
       <i class="syn-icon-search message-search__icon" aria-hidden="true"></i>
       <input
         type="search"
         class="message-search__input"
-        placeholder="Buscar en este canal…"
+        placeholder="Buscar mensajes…"
+        aria-label="Buscar mensajes"
         [(ngModel)]="searchQuery"
         [ngModelOptions]="{ standalone: true }"
         (ngModelChange)="onQueryChange($event)"
@@ -26,8 +39,47 @@
     />
   </div>
 
+  <div class="message-search__filters">
+    <label class="message-search__channel-filter"
+      >Canal
+      <select
+        name="channel"
+        [ngModel]="channel()"
+        (ngModelChange)="onFilterChange('channel', $event)"
+      >
+        <option value="">Todo el workspace</option>
+        @for (item of channels(); track item.id) {
+          <option [value]="item.id">#{{ item.name }}</option>
+        }
+      </select>
+    </label>
+    <label
+      >Desde
+      <input
+        type="date"
+        name="from"
+        [max]="to() || '9999-12-31'"
+        [ngModel]="from()"
+        (ngModelChange)="onFilterChange('from', $event)"
+      />
+    </label>
+    <label
+      >Hasta
+      <input
+        type="date"
+        name="to"
+        [min]="from() || '0001-01-01'"
+        [ngModel]="to()"
+        (ngModelChange)="onFilterChange('to', $event)"
+      />
+    </label>
+    <button type="button" class="syn-button syn-button--secondary" (click)="onClear()">
+      Limpiar
+    </button>
+  </div>
+
   @if (error()) {
-    <p class="message-search__error syn-tag--danger">
+    <p class="message-search__error syn-tag--danger" role="alert">
       {{ error() }}
     </p>
   }
@@ -51,7 +103,7 @@
           <div class="message-search__result-body">
             <div class="message-search__result-head">
               <span class="message-search__result-author">{{ authorName(message) }}</span>
-              <span class="message-search__result-channel">#{{ channelName() }}</span>
+              <span class="message-search__result-channel">{{ channelName(message) }}</span>
             </div>
             <p class="message-search__result-content" [innerHTML]="highlight(message)"></p>
             <span class="message-search__result-date">
@@ -65,12 +117,12 @@
     @if (hasNext()) {
       <button
         type="button"
-        class="message-search__load-more app-button app-button--ghost"
+        class="message-search__load-more syn-button syn-button--ghost"
         [disabled]="isLoading()"
         (click)="onLoadMore()"
       >
         @if (isLoading()) {
-          <span class="app-button__spinner" aria-hidden="true"></span>
+          Cargando…
         } @else {
           Cargar más
         }

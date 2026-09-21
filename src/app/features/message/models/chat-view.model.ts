@@ -1,4 +1,6 @@
 import { UserStatus } from '../../../models';
+import { FileTone, MediaKind } from '../../../utils';
+import { Resource } from '../../../shared/components/resource-card/resource-card.model';
 import { AvatarColor, MemberAvatar } from '../../workspace/models/chat-view.model';
 
 export interface ChannelListItem {
@@ -56,13 +58,35 @@ export interface ChatAttachment {
   readonly isImage: boolean;
 }
 
+export type AttachmentVariant = 'inline' | 'grid' | 'list';
+
+export interface AttachmentRow {
+  readonly id: string;
+  readonly url: string | null;
+  readonly resource: Resource;
+}
+
+export interface AttachmentTile {
+  readonly id: string;
+  readonly url: string | null;
+  readonly failed: boolean;
+  readonly kind: MediaKind;
+  readonly name: string;
+  readonly size: string;
+  readonly extension: string;
+  readonly tone: FileTone;
+}
+
 export interface ChatMessage {
   readonly id: string;
+  readonly conversationId?: string;
+  readonly workspaceId?: string;
   readonly author: ChatAuthor;
   readonly time: string;
   readonly body: string;
   readonly createdAt?: string;
   readonly edited?: boolean;
+  readonly pinned?: boolean;
   readonly grouped?: boolean;
   readonly reactions?: readonly ChatReaction[];
   readonly threadCount?: number;
@@ -94,10 +118,22 @@ export interface ChatHeaderActionItem {
   readonly badge?: number;
 }
 
+export enum MessageAction {
+  Pin = 'pin',
+  React = 'react',
+  Thread = 'thread',
+  Edit = 'edit',
+  Task = 'task',
+}
+
 export enum MessageSegmentKind {
+  Link = 'link',
   Text = 'text',
   Mention = 'mention',
   Bold = 'bold',
+  Italic = 'italic',
+  Strike = 'strike',
+  Code = 'code',
 }
 
 export interface MessageSegment {

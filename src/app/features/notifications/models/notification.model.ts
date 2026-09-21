@@ -1,6 +1,7 @@
 import { AvatarColor } from '../../workspace/models/chat-view.model';
 
 export enum NotificationType {
+  Pinned = 'pinned',
   Mention = 'mention',
   Reaction = 'reaction',
   Reply = 'reply',
@@ -22,6 +23,7 @@ export enum NotificationGroup {
   Today = 'today',
   Yesterday = 'yesterday',
   ThisWeek = 'thisWeek',
+  Older = 'older',
 }
 
 export interface NotificationUser {
@@ -35,10 +37,16 @@ export interface Notification {
   readonly type: NotificationType;
   readonly user: NotificationUser;
   readonly actorUserId?: string;
+  readonly workspaceId?: string;
   readonly channel?: string;
   readonly linkType?: BackendLinkType;
   readonly linkId?: string;
   readonly conversationId?: string;
+  readonly threadId?: string;
+  readonly replyId?: string;
+  readonly threadPreview?: string;
+  readonly replyPreview?: string;
+  readonly conversationName?: string;
   readonly title: string;
   readonly titleKey?: string;
   readonly message?: string;
@@ -73,17 +81,22 @@ export type BackendLinkType = 'MESSAGE' | 'TASK' | 'EVENT' | 'CHANNEL';
 export interface BackendNotificationDto {
   readonly id: string;
   readonly userId: string;
-  readonly workspaceId: string;
+  readonly workspaceId?: string | null;
   readonly type: BackendNotificationType;
   readonly title: string;
-  readonly message: string | null;
-  readonly titleKey: string | null;
-  readonly linkType: BackendLinkType | null;
-  readonly linkId: string | null;
-  readonly conversationId: string | null;
-  readonly actorUserId: string | null;
+  readonly message?: string | null;
+  readonly titleKey?: string | null;
+  readonly linkType?: BackendLinkType | null;
+  readonly linkId?: string | null;
+  readonly conversationId?: string | null;
+  readonly actorUserId?: string | null;
+  readonly threadId?: string | null;
+  readonly replyId?: string | null;
+  readonly threadPreview?: string | null;
+  readonly replyPreview?: string | null;
+  readonly conversationName?: string | null;
   readonly read: boolean;
-  readonly readAt: string | null;
+  readonly readAt?: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -106,10 +119,25 @@ const AVATAR_COLORS: readonly AvatarColor[] = [
 
 export const DEFAULT_USER_LABEL = 'Usuario';
 
+export const SYSTEM_NOTIFICATION_TITLE_KEYS: ReadonlySet<string> = new Set([
+  'notification.welcome.title',
+  'notification.workspaceJoined.title',
+  'notification.workspaceRemoved.title',
+  'notification.profileUpdated.title',
+  'notification.accountDeleted.title',
+]);
+
+export function isSystemNotification(notification: Pick<Notification, 'titleKey'>): boolean {
+  return Boolean(
+    notification.titleKey && SYSTEM_NOTIFICATION_TITLE_KEYS.has(notification.titleKey)
+  );
+}
+
 export const GROUP_LABELS = {
   Today: 'Hoy',
   Yesterday: 'Ayer',
   ThisWeek: 'Esta semana',
+  Older: 'Anteriores',
 } as const;
 
 export function avatarColorFromInitials(initials: string): AvatarColor {
@@ -121,21 +149,36 @@ export function avatarColorFromInitials(initials: string): AvatarColor {
 }
 
 export function mapBackendNotification(dto: BackendNotificationDto): Notification {
-  const type = mapBackendType(dto.type);
+  const type =
+    dto.titleKey === 'notification.messagePinned.title'
+      ? NotificationType.Pinned
+      : mapBackendType(dto.type);
+  const fallbackName = dto.actorUserId ? DEFAULT_USER_LABEL : dto.title.split(' ')[0];
+  const name = fallbackName || DEFAULT_USER_LABEL;
+  const initials = name.charAt(0).toUpperCase();
   const user: NotificationUser = {
-    name: dto.title.split(' ')[0] ?? DEFAULT_USER_LABEL,
-    initials: dto.title.charAt(0).toUpperCase(),
-    color: avatarColorFromInitials(dto.title.charAt(0).toUpperCase()),
+    name,
+    initials,
+    color: avatarColorFromInitials(initials),
   };
   return {
     id: dto.id,
     type,
     user,
     actorUserId: dto.actorUserId ?? undefined,
-    channel: dto.linkType === 'CHANNEL' ? (dto.linkId ?? undefined) : undefined,
+    workspaceId: dto.workspaceId ?? undefined,
+    channel:
+      dto.linkType === 'CHANNEL'
+        ? ((dto.threadId ? dto.conversationId : dto.linkId) ?? undefined)
+        : undefined,
     linkType: dto.linkType ?? undefined,
     linkId: dto.linkId ?? undefined,
     conversationId: dto.conversationId ?? undefined,
+    threadId: dto.threadId ?? undefined,
+    replyId: dto.replyId ?? undefined,
+    threadPreview: dto.threadPreview ?? undefined,
+    replyPreview: dto.replyPreview ?? undefined,
+    conversationName: dto.conversationName ?? undefined,
     title: dto.title,
     titleKey: dto.titleKey ?? undefined,
     message: dto.message ?? undefined,

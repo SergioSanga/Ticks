@@ -36,6 +36,15 @@
       (filterSelected)="onFilterSelected($event)"
     />
 
+    @if (totalElements() > 0) {
+      <app-notification-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        (pageChange)="onGoToPage($event)"
+      />
+    }
+
     <div class="notifications__list">
       @if (isLoading()) {
         <p class="notifications__loading">Cargando notificaciones…</p>

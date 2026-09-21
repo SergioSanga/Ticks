@@ -9,7 +9,7 @@ import {
   AddMembersRequest,
   Channel,
   ChannelMember,
-  ChannelVisibility,
+  ChannelResponseDto,
   CreateChannelRequest,
   UpdateChannelRequest,
 } from '../models/channel.model';
@@ -22,17 +22,6 @@ export interface WorkspaceMemberDto {
   readonly roleName: string;
   readonly createdAt: string;
   readonly isActive: boolean;
-}
-
-interface BackendChannelDto {
-  readonly id: string;
-  readonly name: string;
-  readonly description: string;
-  readonly visibility: ChannelVisibility;
-  readonly createdBy: string;
-  readonly createdAt: string;
-  readonly updatedAt: string;
-  readonly favorite?: boolean;
 }
 
 @Injectable({
@@ -63,7 +52,7 @@ export class ChannelsService {
 
   loadWithMembership(workspaceId: string): Observable<Channel[]> {
     return this.http
-      .get<BackendChannelDto[]>(this.buildUrl(API_ENDPOINTS.CHANNELS.ROOT), {
+      .get<ChannelResponseDto[]>(this.buildUrl(API_ENDPOINTS.CHANNELS.ROOT), {
         headers: this.buildHeaders(workspaceId),
       })
       .pipe(
@@ -82,7 +71,7 @@ export class ChannelsService {
 
   createChannel(workspaceId: string, request: CreateChannelRequest): Observable<Channel> {
     return this.http
-      .post<BackendChannelDto>(this.buildUrl(API_ENDPOINTS.CHANNELS.ROOT), request, {
+      .post<ChannelResponseDto>(this.buildUrl(API_ENDPOINTS.CHANNELS.ROOT), request, {
         headers: this.buildHeaders(workspaceId),
       })
       .pipe(map(dto => this.toChannel(dto)));
@@ -94,7 +83,7 @@ export class ChannelsService {
     request: UpdateChannelRequest
   ): Observable<Channel> {
     return this.http
-      .put<BackendChannelDto>(
+      .put<ChannelResponseDto>(
         this.buildUrl(`${API_ENDPOINTS.CHANNELS.BY_ID}/${channelId}`),
         request,
         {
@@ -112,7 +101,7 @@ export class ChannelsService {
 
   joinChannel(workspaceId: string, channelId: string): Observable<Channel> {
     return this.http
-      .post<BackendChannelDto>(
+      .post<ChannelResponseDto>(
         this.buildUrl(`${API_ENDPOINTS.CHANNELS.JOIN}/${channelId}/join`),
         null,
         {
@@ -134,7 +123,7 @@ export class ChannelsService {
 
   favoriteChannel(workspaceId: string, channelId: string): Observable<Channel> {
     return this.http
-      .post<BackendChannelDto>(
+      .post<ChannelResponseDto>(
         this.buildUrl(`${API_ENDPOINTS.CHANNELS.FAVORITE}/${channelId}/favorite`),
         null,
         {
@@ -146,7 +135,7 @@ export class ChannelsService {
 
   unfavoriteChannel(workspaceId: string, channelId: string): Observable<Channel> {
     return this.http
-      .delete<BackendChannelDto>(
+      .delete<ChannelResponseDto>(
         this.buildUrl(`${API_ENDPOINTS.CHANNELS.FAVORITE}/${channelId}/favorite`),
         { headers: this.buildHeaders(workspaceId) }
       )
@@ -161,7 +150,7 @@ export class ChannelsService {
     );
   }
 
-  private toChannel(dto: BackendChannelDto, members: ChannelMember[] = []): Channel {
+  toChannel(dto: ChannelResponseDto, members: ChannelMember[] = []): Channel {
     const currentUserId = this.authStore.user()?.id;
     return {
       id: dto.id,

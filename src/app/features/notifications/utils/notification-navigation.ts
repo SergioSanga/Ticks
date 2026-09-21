@@ -34,6 +34,25 @@ export function navigateToNotification(router: Router, notification: Notificatio
     return;
   }
 
+  if (
+    (notification.type === NotificationType.Reply ||
+      notification.type === NotificationType.Pinned) &&
+    notification.threadId
+  ) {
+    const queryParams: Record<string, string> = {
+      threadId: notification.threadId,
+    };
+    if (notification.workspaceId) queryParams['workspaceId'] = notification.workspaceId;
+    if (notification.replyId) queryParams['replyId'] = notification.replyId;
+    if (notification.channel) {
+      queryParams['channelId'] = notification.channel;
+    } else if (notification.conversationId) {
+      queryParams['conversationId'] = notification.conversationId;
+    }
+    void router.navigate([FULL_ROUTES.MESSAGES], { queryParams });
+    return;
+  }
+
   if (notification.type === NotificationType.Dm && notification.conversationId) {
     const queryParams: Record<string, string> = {
       conversationId: notification.conversationId,

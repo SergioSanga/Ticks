@@ -2,26 +2,38 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  HostListener,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
 import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
-import { ChatMessage, MessageSegmentKind } from '../../models/chat-view.model';
+import { ChatMessage, MessageAction, MessageSegmentKind } from '../../models/chat-view.model';
 import { parseMessageBody } from '../../utils/message-body.util';
 import { formatFullTimestamp } from '../../utils/message.mapper';
 import { MessageStore } from '../../store/message.store';
 import { TaskCodePipe } from '../../../../shared/pipes/task-code.pipe';
 import { MessageAttachmentsComponent } from '../message-attachments/message-attachments.component';
+import { LinkPreviewsComponent } from '../link-previews/link-previews.component';
+import { MenuComponent, MenuItem } from '../../../../shared/components/menu';
 
 @Component({
   selector: 'app-message-item',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AvatarComponent, ReactionPickerComponent, MessageAttachmentsComponent, TaskCodePipe],
+  imports: [
+    AvatarComponent,
+    ReactionPickerComponent,
+    MessageAttachmentsComponent,
+    TaskCodePipe,
+    LinkPreviewsComponent,
+    MenuComponent,
+  ],
   templateUrl: './message-item.component.html',
   styleUrl: './message-item.component.scss',
   host: {
@@ -47,9 +59,16 @@ export class MessageItemComponent {
   protected readonly editing = signal(false);
   protected readonly draftText = signal('');
   protected readonly showPicker = signal(false);
+  protected readonly menuOpen = signal(false);
   protected readonly reactionSections = REACTION_SECTIONS;
 
   private readonly messageStore = inject(MessageStore, { optional: true });
+  protected readonly canManagePins = computed(() => this.messageStore?.canManagePins() ?? false);
+  protected readonly pinBusy = computed(() => !!this.messageStore?.pinActionId());
+
+  protected togglePin(): void {
+    void this.messageStore?.setMessagePinned(this.message().id, !this.message().pinned);
+  }
 
   protected readonly isOwnThreadOpen = computed(() => {
     const store = this.messageStore;
@@ -58,11 +77,81 @@ export class MessageItemComponent {
 
   protected readonly SegmentKind = MessageSegmentKind;
   protected readonly segments = computed(() => parseMessageBody(this.message().body));
+  protected readonly hasLinks = computed(() =>
+    this.segments().some(segment => segment.kind === MessageSegmentKind.Link)
+  );
   protected readonly fullTimestamp = computed(() => {
     const createdAt = this.message().createdAt;
     return createdAt ? formatFullTimestamp(createdAt) : this.message().time;
   });
   protected readonly hasAuthorLink = computed(() => !!this.message().author.userId);
+
+  protected readonly menuItems = computed<MenuItem[]>(() => {
+    const items: MenuItem[] = [];
+    if (this.canManagePins()) {
+      items.push({
+        id: MessageAction.Pin,
+        label: this.message().pinned ? 'Desfijar mensaje' : 'Fijar mensaje',
+        icon: 'pin',
+      });
+    }
+    items.push({ id: MessageAction.React, label: 'Añadir reacción', icon: 'plus' });
+    if (!this.isOwnThreadOpen() && !this.inThread()) {
+      items.push({ id: MessageAction.Thread, label: 'Responder en hilo', icon: 'dm' });
+    }
+    if (this.self()) {
+      items.push({ id: MessageAction.Edit, label: 'Editar mensaje', icon: 'edit' });
+    }
+    items.push({ id: MessageAction.Task, label: 'Crear tarea', icon: 'tasks' });
+    return items;
+  });
+
+  private readonly pickerRef = viewChild<ElementRef<HTMLElement>>('picker');
+  private readonly attachmentsView = viewChild(MessageAttachmentsComponent);
+
+  protected readonly deletedNote = computed(() => {
+    const total = this.message().attachments?.length ?? 0;
+    if (total === 0 || this.message().body.trim()) return '';
+    const view = this.attachmentsView();
+    if (!view || view.visible().length > 0) return '';
+    return total === 1 ? 'Archivo eliminado' : 'Archivos eliminados';
+  });
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.showPicker()) return;
+    const picker = this.pickerRef()?.nativeElement;
+    if (picker && !picker.contains(event.target as Node)) {
+      this.showPicker.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.showPicker.set(false);
+  }
+
+  protected onMenuAction(action: string): void {
+    switch (action as MessageAction) {
+      case MessageAction.Pin:
+        if (!this.pinBusy()) {
+          this.togglePin();
+        }
+        return;
+      case MessageAction.React:
+        this.showPicker.set(true);
+        return;
+      case MessageAction.Thread:
+        this.onOpenThread();
+        return;
+      case MessageAction.Edit:
+        this.startEdit();
+        return;
+      case MessageAction.Task:
+        this.createTask.emit(this.message());
+        return;
+    }
+  }
 
   protected onOpenThread(): void {
     this.threadOpen.emit(this.message());
@@ -95,11 +184,12 @@ export class MessageItemComponent {
     this.editing.set(false);
   }
 
-  protected togglePicker(): void {
-    this.showPicker.update(v => !v);
+  protected onToggleReaction(emoji: string, event: Event): void {
+    event.stopPropagation();
+    this.toggleReaction(emoji);
   }
 
-  protected onToggleReaction(emoji: string): void {
+  private toggleReaction(emoji: string): void {
     this.reactionToggled.emit({ messageId: this.message().id, emoji });
     if (this.messageStore) {
       void this.messageStore.toggleReaction(this.message().id, emoji);
@@ -108,6 +198,6 @@ export class MessageItemComponent {
 
   protected onPick(emoji: string): void {
     this.showPicker.set(false);
-    this.onToggleReaction(emoji);
+    this.toggleReaction(emoji);
   }
 }

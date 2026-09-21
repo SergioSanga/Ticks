@@ -82,3 +82,9 @@ export interface WorkspaceMemberDto {
   readonly createdAt: string;
   readonly isActive: boolean;
 }
+export interface PinnedMessagesResponseDto {
+  readonly messages: readonly MessageResponseDto[];
+  readonly totalCount: number;
+  readonly hasMore: boolean;
+  readonly canManage: boolean;
+}

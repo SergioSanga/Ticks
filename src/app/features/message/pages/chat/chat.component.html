@@ -20,12 +20,18 @@
 <app-channel-sidebar
   [workspace]="workspace()"
   [sections]="sections()"
-  [directMessages]="store.directMessages()"
+  [directMessages]="filteredDirectMessages()"
   [activeChannelId]="store.activeChannelId()"
+  [searchQuery]="channelSidebarSearchQuery()"
+  [workspaces]="workspaceStore.workspaces()"
+  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
   [class.sidebar--open]="showSidebar()"
   (selectChannel)="onSelectChannel($event)"
   (selectDirectMessage)="onSelectDirectMessage($event)"
+  (addChannel)="onAddChannel()"
   (addDirectMessage)="onNewDirectMessage()"
+  (searchChanged)="onChannelSidebarSearchChanged($event)"
+  (workspaceSelected)="onWorkspaceSelected($event)"
 />
 
 @if (showSidebar()) {
@@ -39,9 +45,36 @@
 }
 
 <main class="chat">
-  <app-chat-header [channel]="store.channelHeader()" (action)="onHeaderAction($event)" />
+  <app-user-header />
+  <app-chat-header
+    [channel]="store.channelHeader()"
+    [pinnedCount]="store.pinnedCount()"
+    [showPins]="isChannelConversation()"
+    (action)="onHeaderAction($event)"
+  />
   <section class="chat__body">
     <section class="chat__main">
+      @if (store.pinsError() && !store.pinsOpen()) {
+        <div class="chat__pin-error" role="alert">
+          <span>{{ store.pinsError() }}</span>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            (click)="store.loadPinnedMessages()"
+          >
+            Reintentar
+          </button>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            aria-label="Cerrar aviso"
+            title="Cerrar aviso"
+            (click)="store.clearPinsError()"
+          >
+            <i class="syn-icon-close" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
       <app-message-list
         #messageList
         [groups]="store.messageGroups()"
@@ -74,6 +107,7 @@
         [currentUserId]="currentUserId()"
         [isFollowing]="store.threadIsFollowing()"
         [isFollowLoading]="store.isFollowLoading()"
+        [highlightedReplyId]="store.highlightedReplyId()"
         (closed)="onCloseThread()"
         (replySent)="onSendReply($event)"
         (followToggled)="store.toggleFollow()"
@@ -82,6 +116,13 @@
     }
   </section>
 </main>
+
+@if (store.pinsOpen()) {
+  <app-pinned-messages-panel
+    (closed)="store.closePins()"
+    (messageSelected)="onPinnedMessageSelected($event)"
+  />
+}
 
 @if (showSearch()) {
   <div
@@ -256,13 +297,57 @@
   (blockToggled)="onBlockToggled($event)"
 />
 
+<app-modal
+  [open]="createModal().open"
+  title="Crear canal"
+  (closed)="closeCreateModal()"
+  (confirmed)="confirmCreateChannel()"
+>
+  <label class="chat__field">
+    <span class="chat__field-label">Nombre del canal</span>
+    <input
+      class="chat__field-input"
+      type="text"
+      placeholder="ej: mi-equipo"
+      [value]="createModal().name"
+      (input)="onCreateNameInput($event)"
+    />
+  </label>
+  <label class="chat__field">
+    <span class="chat__field-label">Descripción (opcional)</span>
+    <input
+      class="chat__field-input"
+      type="text"
+      placeholder="Descripción breve del canal"
+      [value]="createModal().description"
+      (input)="onCreateDescriptionInput($event)"
+    />
+  </label>
+  <label class="chat__checkbox">
+    <input type="checkbox" [checked]="createModal().isPrivate" (change)="onCreatePrivateToggle()" />
+    <span>Canal privado</span>
+  </label>
+  @if (createModal().error; as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeCreateModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="createModal().name.trim().length < 2 || createModal().loading"
+      (click)="confirmCreateChannel()"
+    >
+      Crear
+    </app-button>
+  </div>
+</app-modal>
+
 <app-toast [visible]="toastVisible()" [message]="toastMessage()" />
 
 <app-task-modal
   [open]="taskModalOpen()"
   [mode]="taskModalMode()"
   [task]="taskModalTask()"
-  [initialTitle]="taskModalInitialTitle()"
+  [initialDescription]="taskModalInitialDescription()"
   [initialChannelId]="taskModalChannelId()"
   [initialChannelName]="taskModalInitialChannelName()"
   [initialMessageId]="taskModalMessageId()"

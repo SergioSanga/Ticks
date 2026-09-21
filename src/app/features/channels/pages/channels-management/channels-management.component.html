@@ -122,19 +122,27 @@
                 <td class="channels-main__table-cell channels-main__table-cell--center">
                   <div class="channels-main__actions channels-main__actions--center">
                     @if (channel.isJoined) {
-                      <button class="channels-main__action-btn" (click)="onViewDetails(channel)">
-                        <i class="syn-icon-info" aria-hidden="true"></i>
+                      <button
+                        type="button"
+                        class="channels-main__action-btn channels-main__action-btn--primary"
+                        (click)="onViewDetails(channel)"
+                      >
                         Detalles
                       </button>
                       <button
-                        class="channels-main__action-btn channels-main__action-btn--edit"
+                        type="button"
+                        class="channels-main__action-btn"
+                        aria-label="Editar canal"
+                        title="Editar"
                         (click)="onEditChannel(channel)"
                       >
                         <i class="syn-icon-edit" aria-hidden="true"></i>
-                        Editar
                       </button>
                       <button
-                        class="channels-main__action-btn channels-main__action-btn--danger"
+                        type="button"
+                        class="channels-main__action-btn"
+                        aria-label="Salir del canal"
+                        title="Salir"
                         (click)="onLeaveChannel(channel)"
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -142,20 +150,22 @@
                           <polyline points="16 17 21 12 16 7"></polyline>
                           <line x1="21" y1="12" x2="9" y2="12"></line>
                         </svg>
-                        Salir
                       </button>
                       <button
-                        class="channels-main__action-btn-icon channels-main__action-btn-icon--danger"
+                        type="button"
+                        class="channels-main__action-btn channels-main__action-btn--danger"
+                        aria-label="Eliminar canal"
+                        title="Eliminar"
                         (click)="onDeleteChannel(channel)"
                       >
                         <i class="syn-icon-trash" aria-hidden="true"></i>
                       </button>
                     } @else {
                       <button
+                        type="button"
                         class="channels-main__action-btn channels-main__action-btn--primary"
                         (click)="onJoinChannel(channel)"
                       >
-                        <i class="syn-icon-plus" aria-hidden="true"></i>
                         Unirse
                       </button>
                     }
