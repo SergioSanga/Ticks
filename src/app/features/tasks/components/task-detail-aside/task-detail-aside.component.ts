@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { AuthStore } from '../../../auth/store/auth.store';
 import { Task } from '../../models/task.model';
 import { TaskDatePipe } from '../../pipes/task-date.pipe';
 import { TaskCodePipe } from '../../../../shared/pipes/task-code.pipe';
@@ -30,6 +31,14 @@ export class TaskDetailAsideComponent {
   readonly open = input(false);
   readonly task = input<Task | null>(null);
   readonly showGoToMessage = input(true);
+  private readonly authStore = inject(AuthStore);
+  readonly canEdit = computed(() => {
+    const task = this.task();
+    const userId = this.authStore.user()?.id;
+    return (
+      !!userId && !!task && (task.createdBy === userId || task.assignees.some(a => a.id === userId))
+    );
+  });
 
   readonly closed = output<void>();
   readonly editRequested = output<Task>();

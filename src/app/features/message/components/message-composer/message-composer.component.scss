@@ -148,16 +148,34 @@
   }
 }
 
-.composer__emoji-wrap {
-  position: relative;
-  display: inline-flex;
-}
-
 .composer__emoji-picker {
   position: absolute;
-  bottom: calc(100% + var(--syn-space-2));
+  bottom: 100%;
   left: 0;
-  z-index: var(--syn-z-modal);
+  z-index: 10;
+}
+
+:host ::ng-deep .composer__editor {
+  ul,
+  ol {
+    padding-left: 1.5rem;
+    margin: 0;
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+  blockquote {
+    border-left: 3px solid var(--syn-border);
+    margin: 0;
+    padding-left: var(--syn-space-3);
+  }
+  code {
+    font-family: monospace;
+    background: var(--syn-canvas);
+  }
 }
 
 .composer__record-time {

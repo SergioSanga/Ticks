@@ -14,6 +14,7 @@ import { AvatarComponent } from '../../../workspace/components/avatar/avatar.com
 import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
 import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
 import { ChatMessage, MessageAction, MessageSegmentKind } from '../../models/chat-view.model';
+import { renderMessageBody } from '../../utils/message-format.util';
 import { parseMessageBody } from '../../utils/message-body.util';
 import { formatFullTimestamp } from '../../utils/message.mapper';
 import { MessageStore } from '../../store/message.store';
@@ -75,7 +76,7 @@ export class MessageItemComponent {
     return store ? store.threadRoot()?.id === this.message().id : false;
   });
 
-  protected readonly SegmentKind = MessageSegmentKind;
+  protected readonly formattedBody = computed(() => renderMessageBody(this.message().body));
   protected readonly segments = computed(() => parseMessageBody(this.message().body));
   protected readonly hasLinks = computed(() =>
     this.segments().some(segment => segment.kind === MessageSegmentKind.Link)
@@ -185,7 +186,8 @@ export class MessageItemComponent {
   }
 
   protected onToggleReaction(emoji: string, event: Event): void {
-    event.stopPropagation();
+    event.preventDefault();
+    event.stopImmediatePropagation();
     this.toggleReaction(emoji);
   }
 

@@ -18,15 +18,17 @@
         <h2 class="task-detail__title">Tarea</h2>
       </div>
       <div class="task-detail__header-actions">
-        @if (task(); as t) {
-          <button
-            type="button"
-            class="task-detail__icon-btn"
-            aria-label="Editar tarea"
-            (click)="editRequested.emit(t)"
-          >
-            <i class="syn-icon-edit" aria-hidden="true"></i>
-          </button>
+        @if (canEdit()) {
+          @if (task(); as t) {
+            <button
+              type="button"
+              class="task-detail__icon-btn"
+              aria-label="Editar tarea"
+              (click)="editRequested.emit(t)"
+            >
+              <i class="syn-icon-edit" aria-hidden="true"></i>
+            </button>
+          }
         }
         <button
           type="button"
@@ -179,14 +181,16 @@
       >
         Cerrar
       </button>
-      @if (task(); as t) {
-        <button
-          type="button"
-          class="task-detail__btn task-detail__btn--primary"
-          (click)="editRequested.emit(t)"
-        >
-          Editar tarea
-        </button>
+      @if (canEdit()) {
+        @if (task(); as t) {
+          <button
+            type="button"
+            class="task-detail__btn task-detail__btn--primary"
+            (click)="editRequested.emit(t)"
+          >
+            Editar tarea
+          </button>
+        }
       }
     </footer>
   </aside>

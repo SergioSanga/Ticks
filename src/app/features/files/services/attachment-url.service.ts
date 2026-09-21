@@ -1,19 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, of, shareReplay } from 'rxjs';
 import { AttachmentUrl } from '../../../models';
 import { FileService } from './file.service';
 
-const PRESIGNED_TTL_MS = 60 * 60 * 1000;
-const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const MAX_CACHED_URLS = 200;
 const GONE_STATUSES: readonly number[] = [404, 410];
 
 const MISSING: AttachmentUrl = { url: null, status: 'missing' };
 const FAILED: AttachmentUrl = { url: null, status: 'failed' };
 
-interface CachedUrl {
+interface CachedObjectUrl {
   readonly value: AttachmentUrl;
-  readonly expiresAt: number;
+  readonly createdAt: number;
 }
 
 const isGone = (error: unknown): boolean =>
@@ -22,12 +21,12 @@ const isGone = (error: unknown): boolean =>
 @Injectable({ providedIn: 'root' })
 export class AttachmentUrlService {
   private readonly fileService = inject(FileService);
-  private readonly cache = new Map<string, CachedUrl>();
+  private readonly cache = new Map<string, CachedObjectUrl>();
   private readonly inFlight = new Map<string, Observable<AttachmentUrl>>();
 
   resolve(fileItemId: string): Observable<AttachmentUrl> {
     const cached = this.cache.get(fileItemId);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (cached) {
       return of(cached.value);
     }
 
@@ -36,17 +35,14 @@ export class AttachmentUrlService {
       return pending;
     }
 
-    const request = this.fileService.getById(fileItemId).pipe(
-      switchMap(item => (item.url ? of(item.url) : this.fileService.getDownloadUrl(fileItemId))),
-      map(url => (url ? ({ url, status: 'ready' } as AttachmentUrl) : MISSING)),
-      catchError((error: unknown) => of(isGone(error) ? MISSING : FAILED)),
-      tap(value => {
-        if (value.status !== 'ready') return;
-        this.cache.set(fileItemId, {
-          value,
-          expiresAt: Date.now() + PRESIGNED_TTL_MS - REFRESH_MARGIN_MS,
-        });
+    const request = this.fileService.getContent(fileItemId).pipe(
+      map(blob => {
+        const value: AttachmentUrl = { url: URL.createObjectURL(blob), status: 'ready' };
+        this.cache.set(fileItemId, { value, createdAt: Date.now() });
+        this.evictIfNeeded();
+        return value;
       }),
+      catchError((error: unknown) => of(isGone(error) ? MISSING : FAILED)),
       finalize(() => this.inFlight.delete(fileItemId)),
       shareReplay({ bufferSize: 1, refCount: false })
     );
@@ -56,7 +52,25 @@ export class AttachmentUrlService {
   }
 
   invalidate(fileItemId: string): void {
+    const cached = this.cache.get(fileItemId);
+    if (cached?.value.url) {
+      URL.revokeObjectURL(cached.value.url);
+    }
     this.cache.delete(fileItemId);
     this.inFlight.delete(fileItemId);
+  }
+
+  private evictIfNeeded(): void {
+    if (this.cache.size <= MAX_CACHED_URLS) {
+      return;
+    }
+    const oldest = this.cache.entries().next().value;
+    if (oldest) {
+      const [oldestId, oldestEntry] = oldest as [string, CachedObjectUrl];
+      if (oldestEntry.value.url) {
+        URL.revokeObjectURL(oldestEntry.value.url);
+      }
+      this.cache.delete(oldestId);
+    }
   }
 }

@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { FormsModule } from '@angular/forms';
 import type { Task, TaskAssignee, TaskPriority, TaskStatus } from '../../models/task.model';
 import {
   TasksService,
@@ -24,6 +25,7 @@ import { TextUtils } from '../../../../utils';
 @Component({
   selector: 'app-task-modal',
   standalone: true,
+  imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './task-modal.component.html',
   styleUrl: './task-modal.component.scss',
@@ -209,7 +211,7 @@ export class TaskModalComponent {
       description: this.descriptionValue().trim() || undefined,
       priority: priorityMap[this.priorityValue()],
       dueDate: this.dueDateValue() || undefined,
-      channelId: this.channelValue() || this.initialChannelId() || null,
+      channelId: this.channelValue() || null,
       messageId: this.initialMessageId() || null,
       assigneeIds: this.selectedAssignees().map(a => a.id),
     };

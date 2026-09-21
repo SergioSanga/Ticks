@@ -8,6 +8,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, map, merge, of, scan, startWith, switchMap } from 'rxjs';
 import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
 import { BannerComponent } from '../../../../shared/components/banner/banner.component';
@@ -21,6 +23,7 @@ import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { FilesStore } from '../../store/files.store';
+import { AttachmentUrlService } from '../../services/attachment-url.service';
 import { FULL_ROUTES } from '../../../../core/constants';
 import { TextUtils } from '../../../../utils';
 import { FileViewMode } from '../../models/file-view.model';
@@ -52,6 +55,7 @@ export class FilesComponent implements OnInit {
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
   private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  private readonly attachments = inject(AttachmentUrlService);
 
   readonly store = inject(FilesStore);
 
@@ -86,6 +90,30 @@ export class FilesComponent implements OnInit {
   readonly tableRows = computed(() => toTableRows(this.store.visibleFiles(), this.store.selectedId()));
   readonly totalLabel = computed(() => toTotalLabel(this.store.visibleFiles()));
 
+  private readonly previewUrls = toSignal(
+    toObservable(this.cards).pipe(
+      switchMap(fileCards => {
+        if (!fileCards.length) {
+          return of<ReadonlyMap<string, string | null>>(new Map());
+        }
+        const lookups = fileCards.map(card =>
+          this.attachments.resolve(card.id).pipe(
+            map(resolved => [card.id, resolved.url] as const),
+            catchError(() => of([card.id, null] as const))
+          )
+        );
+        return merge(...lookups).pipe(
+          scan<readonly [string, string | null], ReadonlyMap<string, string | null>>(
+            (acc, [id, url]) => new Map(acc).set(id, url),
+            new Map()
+          ),
+          startWith<ReadonlyMap<string, string | null>>(new Map())
+        );
+      })
+    ),
+    { initialValue: new Map<string, string | null>() }
+  );
+
   async ngOnInit(): Promise<void> {
     await this.workspaceStore.loadWorkspaces();
     await this.store.load();
@@ -100,6 +128,10 @@ export class FilesComponent implements OnInit {
     const picked = Array.from(input.files ?? []);
     input.value = '';
     void this.store.upload(picked);
+  }
+
+  previewUrlOf(fileId: string): string | null {
+    return this.previewUrls().get(fileId) ?? null;
   }
 
   openProfile(): void {

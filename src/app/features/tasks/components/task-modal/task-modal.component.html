@@ -127,8 +127,8 @@
                 <select
                   id="channel-select"
                   class="task-modal__select"
-                  [value]="channelValue()"
-                  (change)="channelValue.set($any($event.target).value)"
+                  [ngModel]="channelValue()"
+                  (ngModelChange)="channelValue.set($event)"
                 >
                   <option value="">Sin canal</option>
                   @for (ch of availableChannels(); track ch.id) {
