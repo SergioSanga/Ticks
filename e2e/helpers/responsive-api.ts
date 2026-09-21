@@ -36,10 +36,6 @@ export async function mockResponsiveApi(page: Page) {
     task('SYN-104', 'workspace-1', 'channel-1', 'user-2'),
     task('SYN-201', 'workspace-2', 'channel-3'),
   ];
-  let errorStatus = 0;
-  let empty = false;
-  const requests: { workspaceId: string; channelId: string | null; header: string | undefined }[] =
-    [];
   await page.addInitScript(() => {
     localStorage.setItem('auth_token', 'browser-test-token');
     localStorage.setItem('selected_workspace_id', JSON.stringify('workspace-2'));
@@ -48,26 +44,44 @@ export async function mockResponsiveApi(page: Page) {
     const url = new URL(route.request().url());
     const path = url.pathname;
     if (path === '/api/v1/users/me') return route.fulfill({ json: user });
+    if (path.startsWith('/api/v1/files/workspace/')) {
+      return route.fulfill({
+        json: [
+          {
+            id: 'file-1',
+            workspaceId: 'workspace-2',
+            type: 'FILE',
+            parentId: null,
+            name: 'release-planning-document-with-a-long-filename.pdf',
+            fileSize: 1024,
+            mimeType: 'application/pdf',
+            createdBy: user.id,
+            favorite: false,
+            url: null,
+            thumbnailUrl: null,
+            category: null,
+            createdAt: '2026-09-20T10:00:00',
+            updatedAt: '2026-09-20T10:00:00',
+          },
+        ],
+      });
+    }
+    if (path.startsWith('/api/v1/workspaces/invite/'))
+      return route.fulfill({
+        json: {
+          id: 'workspace-1',
+          name: 'Engineering',
+          memberCount: 2,
+        },
+      });
     if (path === '/api/v1/workspaces') return route.fulfill({ json: workspaces });
     if (path.endsWith('/tasks')) {
       const workspaceId = path.split('/')[4];
       const channelId = url.searchParams.get('channelId');
-      requests.push({
-        workspaceId,
-        channelId,
-        header: route.request().headers()['x-workspace-id'],
-      });
-      if (errorStatus)
-        return route.fulfill({
-          status: errorStatus,
-          json: { message: 'No se pueden cargar las tareas.' },
-        });
       return route.fulfill({
-        json: empty
-          ? []
-          : tasks.filter(
-              t => t.workspaceId === workspaceId && (!channelId || t.channelId === channelId)
-            ),
+        json: tasks.filter(
+          t => t.workspaceId === workspaceId && (!channelId || t.channelId === channelId)
+        ),
       });
     }
     if (path.endsWith('/members'))
@@ -150,13 +164,4 @@ export async function mockResponsiveApi(page: Page) {
       return route.fulfill({ json: { content: [], totalElements: 0, last: true } });
     return route.fulfill({ json: [] });
   });
-  return {
-    requests,
-    fail: (status: number) => {
-      errorStatus = status;
-    },
-    setEmpty: () => {
-      empty = true;
-    },
-  };
 }

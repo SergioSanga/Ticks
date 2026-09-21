@@ -141,3 +141,14 @@
     }
   }
 }
+
+@media (max-width: 64rem) {
+  :host {
+    position: fixed;
+    inset: 4rem 0 0 auto;
+    z-index: 40;
+    width: min(20rem, calc(100vw - var(--syn-rail-width)));
+    max-height: calc(100dvh - 4rem);
+    box-shadow: -0.25rem 0 1.5rem oklch(0.17 0.038 255 / 0.14);
+  }
+}

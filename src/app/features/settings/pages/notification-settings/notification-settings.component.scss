@@ -106,3 +106,11 @@
     padding-block: var(--syn-space-6);
   }
 }
+
+.notification-settings__workspace {
+  overflow-wrap: anywhere;
+}
+
+.notification-settings__back {
+  flex-shrink: 0;
+}
