@@ -32,6 +32,7 @@ public interface MessageMapper {
 
 	default List<MessageFileResponseDto> mapFiles(Set<MessageFileEntity> files) {
 		return files.stream()
+				.filter(file -> !file.isDeleted())
 				.sorted(Comparator.comparing(MessageFileEntity::getOrderIndex))
 				.map(this::toFileResponse)
 				.toList();

@@ -31,4 +31,7 @@ public final class WebSocketRoutes {
 
     // --- Unified conversation topics (channel and direct-message conversations) ---
     public static final String TOPIC_CONVERSATIONS = TOPIC_DEST + "/conversations/";
+
+    // --- Workspace-wide topics (channel lifecycle: clients subscribe on workspace entry) ---
+    public static final String TOPIC_WORKSPACES = TOPIC_DEST + "/workspaces/";
 }

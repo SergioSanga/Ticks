@@ -7,6 +7,7 @@ import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.websocket.service.RealtimeEventPublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,11 +33,14 @@ class CreateChannelCommandTest {
     @Mock
     private ChannelMapper channelMapper;
 
+    @Mock
+    private RealtimeEventPublisher realtimeEventPublisher;
+
     private CreateChannelCommand command;
 
     @BeforeEach
     void setUp() {
-        command = new CreateChannelCommand(channelService, channelMapper);
+        command = new CreateChannelCommand(channelService, channelMapper, realtimeEventPublisher);
     }
 
     @Test

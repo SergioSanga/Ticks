@@ -1,5 +1,6 @@
 package com.ticks.message.config;
 
+import com.ticks.message.constants.ApiRoutes;
 import com.ticks.message.security.CustomAccessDeniedHandler;
 import com.ticks.message.security.CustomAuthenticationEntryPoint;
 import com.ticks.message.security.UserAuthenticationFilter;
@@ -43,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(WebSocketRoutes.WS_MESSAGES + "/**").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers(ApiRoutes.API_INTERNAL + "/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
                 )

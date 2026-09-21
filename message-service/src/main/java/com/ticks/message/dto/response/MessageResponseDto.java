@@ -74,6 +74,6 @@ public record MessageResponseDto(
         List<MessageFileResponseDto> files,
         ConversationTypeEnum conversationType
     ) {
-        this(id, conversationId, workspaceId, userId, parentId, content, messageType, edited, pinned, contentDeleted, createdAt, updatedAt, replyCount, files, conversationType, null);
+        this(id, conversationId, workspaceId, userId, parentId, content, messageType, edited, pinned, contentDeleted, createdAt, updatedAt, replyCount, files, conversationType, List.of());
     }
 }

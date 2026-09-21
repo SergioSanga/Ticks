@@ -13,6 +13,7 @@ import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.mapper.MessageMapper;
 import com.ticks.message.repository.ConversationRepository;
+import com.ticks.message.repository.MessageReactionRepository;
 import com.ticks.message.repository.MessageRepository;
 import com.ticks.message.service.impl.MessageServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -66,11 +67,14 @@ class MessageServiceImplTest {
     @Mock
     private UserBlockService userBlockService;
 
+    @Mock
+    private MessageReactionRepository messageReactionRepository;
+
     private MessageServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard, userBlockService);
+        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard, userBlockService, messageReactionRepository);
     }
 
     @Test
