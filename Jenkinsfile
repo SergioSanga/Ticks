@@ -146,7 +146,7 @@ pipeline {
                     set +e
                     for i in \$(seq 1 30); do
                         if [ "\$(docker inspect -f '{{.State.Running}}' ${APP_NAME} 2>/dev/null)" = true ] && \\
-                           docker exec ${APP_NAME} wget -q -O /dev/null http://localhost:8080/ 2>/dev/null; then
+                           docker exec ${APP_NAME} wget -q -O /dev/null http://127.0.0.1:8080/ 2>/dev/null; then
                             echo "${APP_NAME} is up and serving."
                             exit 0
                         fi
