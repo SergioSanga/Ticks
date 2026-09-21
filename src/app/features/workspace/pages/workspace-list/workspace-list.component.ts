@@ -1,3 +1,4 @@
+import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -45,6 +46,7 @@ const initialModalState = <T>(): ModalState<T> => ({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ResponsiveSidebarComponent,
     ModalComponent,
     ButtonComponent,
     ToastComponent,

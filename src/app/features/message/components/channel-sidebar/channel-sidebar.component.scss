@@ -2,32 +2,12 @@
   display: flex;
   flex-direction: column;
   width: 16rem;
+  max-width: 100%;
   flex-shrink: 0;
   background: var(--syn-panel);
   border-right: 1px solid var(--syn-border-subtle);
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
-  transition:
-    transform 200ms var(--syn-ease-enter),
-    visibility 200ms;
-}
-
-@media (max-width: 48rem) {
-  :host {
-    position: fixed;
-    inset: 0 auto 0 0;
-    left: var(--syn-rail-width);
-    z-index: 31;
-    transform: translateX(-100%);
-    visibility: hidden;
-    box-shadow: 0.25rem 0 1.5rem oklch(0.17 0.038 255 / 0.14);
-    max-width: calc(100vw - var(--syn-rail-width) - 1rem);
-  }
-
-  :host(.sidebar--open) {
-    transform: translateX(0);
-    visibility: visible;
-  }
 }
 
 .sidebar {

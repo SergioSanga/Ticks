@@ -361,3 +361,26 @@
 .syn-header--disabled .syn-header__subtitle {
   color: var(--syn-graphite-muted);
 }
+
+.syn-header__title,
+.syn-header__subtitle {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .syn-header--channel .syn-header__row {
+    height: auto;
+    min-height: 3.25rem;
+    flex-wrap: wrap;
+    padding-block: var(--syn-space-2);
+  }
+
+  .syn-header--channel .syn-header__leading {
+    flex-basis: calc(100% - 3rem);
+  }
+
+  .syn-header__actions {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

@@ -1,3 +1,4 @@
+import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -84,6 +85,7 @@ const initialModalState = <T>(): ModalState<T> => ({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ResponsiveSidebarComponent,
     WorkspaceRailComponent,
     ChannelSidebarComponent,
     ChatHeaderComponent,
@@ -343,10 +345,6 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (!ok) {
       this.showToast(this.store.error() ?? 'No se pudo editar el mensaje');
     }
-  }
-
-  protected toggleSidebar(): void {
-    this.showSidebar.update(v => !v);
   }
 
   protected closeSidebar(): void {
