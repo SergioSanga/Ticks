@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, tick, TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS, STORAGE_KEYS } from '../../../core/constants';
 import { clearAuthStorage } from '../../../core/auth-storage';
@@ -110,4 +110,33 @@ describe('AuthService', () => {
     expect(httpRequest.request.body).toEqual({ email: 'jane@example.com' });
     httpRequest.flush(null);
   });
+  it.each([true, false])(
+    'persists a Google session across service recreation (remember=%s)',
+    remember => {
+      service.loginWithGoogle('google-token', remember).subscribe();
+      const request = httpController.expectOne(`${environment.apiUrl}/auth/oauth2/google`);
+      expect(request.request.body).toEqual({ token: 'google-token' });
+      request.flush({ accessToken: 'google-access', refreshToken: 'google-refresh' });
+      const storage = remember ? localStorage : sessionStorage;
+      expect(storage.getItem(STORAGE_KEYS.AUTH_TOKEN)).toBe('google-access');
+      const restored = TestBed.runInInjectionContext(() => new AuthService());
+      expect(restored.getAccessToken()).toBe('google-access');
+      expect(restored.getRefreshToken()).toBe('google-refresh');
+    }
+  );
+
+  it('cancels a stalled Google request and permits retry', fakeAsync(() => {
+    const onError = jest.fn();
+    service.loginWithGoogle('google-token').subscribe({ error: onError });
+    const stalled = httpController.expectOne(`${environment.apiUrl}/auth/oauth2/google`);
+    tick(15000);
+    expect(stalled.cancelled).toBe(true);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(service.getAccessToken()).toBeNull();
+    service.loginWithGoogle('new-google-token').subscribe();
+    httpController
+      .expectOne(`${environment.apiUrl}/auth/oauth2/google`)
+      .flush({ accessToken: 'new-access', refreshToken: 'new-refresh' });
+    expect(service.getAccessToken()).toBe('new-access');
+  }));
 });

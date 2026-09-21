@@ -311,11 +311,22 @@
       </div>
 
       @if (googleEnabled) {
-        <div #googleButton class="login__google" aria-label="Continuar con Google"></div>
+        <div
+          #googleButton
+          class="login__google"
+          [attr.inert]="isLoading() ? '' : null"
+          [attr.aria-busy]="isLoading()"
+          [attr.aria-label]="
+            isRegisterMode() ? 'Registrarse con Google' : 'Iniciar sesión con Google'
+          "
+        ></div>
         @if (googleUnavailable()) {
           <p class="syn-field__error" role="status">
-            Google no está disponible. Intenta ingresar con tu correo.
+            Google no está disponible. Revisa tu conexión y vuelve a intentarlo.
           </p>
+          <button type="button" class="login__switch" (click)="renderGoogleButton()">
+            Reintentar Google
+          </button>
         }
       }
     </footer>
