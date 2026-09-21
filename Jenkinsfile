@@ -66,10 +66,11 @@ pipeline {
             steps {
                 withSonarQubeEnv(SONARQUBE_SERVER) {
                     sh """
-                        docker run --rm -u 1000:1000 --network ticks-backend_ticks-network -v "\${WORKSPACE}:/usr/src" \\
+                        docker run --rm -u 1000:1000 --network ticks-backend_ticks-network \\
+                            -v ticks-backend_jenkins-data:/var/jenkins_home \\
                             -e SONAR_HOST_URL="\$SONAR_HOST_URL" \\
                             -e SONAR_TOKEN="\$SONAR_AUTH_TOKEN" \\
-                            -w /usr/src sonarsource/sonar-scanner-cli \\
+                            -w "\${WORKSPACE}" sonarsource/sonar-scanner-cli \\
                             -Dsonar.projectKey=${APP_NAME} \\
                             -Dsonar.projectName=${APP_NAME} \\
                             -Dsonar.sources=src \\
