@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of, Subject, throwError } from 'rxjs';
+import { of, Subject, throwError, TimeoutError } from 'rxjs';
 import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import { AuthService } from '../services/auth.service';
 import { AuthStore } from './auth.store';
@@ -123,5 +123,40 @@ describe('AuthStore registration verification', () => {
     expect(store.error()).toBe('Try again later');
     expect(store.isLoading()).toBe(false);
     expect(sessionStorage.getItem(STORAGE_KEYS.PENDING_VERIFICATION_EMAIL)).toBe(request.email);
+  });
+});
+
+describe('AuthStore Google login', () => {
+  const loginWithGoogle = jest.fn();
+  const navigate = jest.fn();
+  beforeEach(() => {
+    jest.resetAllMocks();
+    navigate.mockResolvedValue(true);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { loginWithGoogle } },
+        { provide: Router, useValue: { navigate } },
+      ],
+    });
+  });
+
+  it('releases loading after timeout, blocks duplicates and allows retry', async () => {
+    const pending = new Subject<never>();
+    loginWithGoogle.mockReturnValue(pending);
+    const store = TestBed.inject(AuthStore);
+    const first = store.socialLogin('google-token', false);
+    await store.socialLogin('duplicate', false);
+    expect(loginWithGoogle).toHaveBeenCalledTimes(1);
+    expect(store.isLoading()).toBe(true);
+    pending.error(new TimeoutError());
+    await first;
+    expect(store.isLoading()).toBe(false);
+    expect(store.error()).toContain('Vuelve a intentarlo');
+    expect(navigate).not.toHaveBeenCalled();
+    loginWithGoogle.mockReturnValue(of({ accessToken: 'access', userId: 'google-user' }));
+    await store.socialLogin('retry-token', false);
+    expect(store.isAuthenticated()).toBe(true);
+    expect(store.error()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith([FULL_ROUTES.WELCOME]);
   });
 });

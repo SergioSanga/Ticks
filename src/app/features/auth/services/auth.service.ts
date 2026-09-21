@@ -54,7 +54,10 @@ export class AuthService {
     const request: GoogleAuthRequest = { token: idToken };
     return this.http
       .post<LoginResponse>(`${this.apiUrl}${API_ENDPOINTS.AUTH.OAUTH2_GOOGLE}`, request)
-      .pipe(tap(response => this.handleLoginResponse(response, rememberMe)));
+      .pipe(
+        timeout(15000),
+        tap(response => this.handleLoginResponse(response, rememberMe))
+      );
   }
 
   completeMfa(challengeToken: string, code: string, rememberMe: boolean): Observable<AuthResponse> {

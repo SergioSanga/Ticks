@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
-import { firstValueFrom, timer } from 'rxjs';
+import { firstValueFrom, timer, TimeoutError } from 'rxjs';
 import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import {
   AuthResponse,
@@ -245,7 +245,11 @@ export const AuthStore = signalStore(
               rememberMe
             );
           } catch (error) {
-            failRequest(error);
+            failRequest(
+              error instanceof TimeoutError
+                ? 'Google tardó demasiado en responder. Vuelve a intentarlo.'
+                : error
+            );
           }
         },
 
