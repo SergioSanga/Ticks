@@ -159,6 +159,49 @@
     color: var(--syn-graphite-muted);
   }
 
+  &__language {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    background: var(--syn-panel-inset);
+    border: 1px solid var(--syn-border);
+    border-radius: var(--syn-radius-md);
+  }
+
+  &__lang-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--syn-space-2);
+    border: none;
+    border-radius: var(--syn-radius-sm);
+    background: transparent;
+    color: var(--syn-graphite-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color 140ms var(--syn-ease),
+      color 140ms var(--syn-ease);
+
+    &:hover {
+      color: var(--syn-graphite-secondary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--syn-pulse);
+      outline-offset: 2px;
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--syn-pulse-soft);
+      color: var(--syn-graphite);
+      font-weight: 600;
+    }
+  }
+
   &__danger-header {
     flex: 1;
     min-width: 0;

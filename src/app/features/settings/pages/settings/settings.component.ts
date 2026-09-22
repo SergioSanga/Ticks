@@ -14,6 +14,7 @@ import { Location } from '@angular/common';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { FULL_ROUTES } from '../../../../core/constants';
+import { I18nService, Language } from '../../../../core/services/i18n.service';
 
 interface SettingsOption {
   readonly id: string;
@@ -57,6 +58,8 @@ const SETTINGS_OPTIONS: readonly SettingsOption[] = [
 })
 export class SettingsComponent implements OnInit {
   private readonly authService = inject(AuthService);
+  private readonly i18n = inject(I18nService);
+  protected readonly currentLanguage = this.i18n.currentLanguage;
   protected readonly mfaEnabled = signal(false);
   protected readonly mfaLoading = signal(true);
   protected readonly mfaReady = signal(false);
@@ -108,6 +111,10 @@ export class SettingsComponent implements OnInit {
     } else if (option.id === 'notifications') {
       void this.router.navigate([FULL_ROUTES.SETTINGS_NOTIFICATIONS]);
     }
+  }
+
+  protected onLanguageSelect(lang: Language): void {
+    this.i18n.setLanguage(lang);
   }
 
   protected goBack(): void {

@@ -54,8 +54,11 @@ export class I18nService {
   }
 
   private getStoredLanguage(): Language {
-    const stored = localStorage.getItem('app_language') as Language;
-    return stored || 'en';
+    const stored = localStorage.getItem('app_language');
+    if (stored === 'en' || stored === 'es') {
+      return stored;
+    }
+    return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
   }
 
   private storeLanguage(lang: Language): void {

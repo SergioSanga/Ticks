@@ -290,6 +290,11 @@
   right: 0.75rem;
 }
 
+:host(.message:not(.message--self)) .message__actions {
+  left: 0.75rem;
+  right: auto;
+}
+
 :host(.message--self) .message__head {
   justify-content: flex-end;
 }

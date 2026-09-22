@@ -44,6 +44,28 @@
   </section>
 
   <section class="settings__card">
+    <h2 class="settings__title">Idioma</h2>
+    <div class="settings__language" role="group" aria-label="Cambiar idioma">
+      <button
+        type="button"
+        class="settings__lang-btn"
+        [attr.aria-pressed]="currentLanguage() === 'es'"
+        (click)="onLanguageSelect('es')"
+      >
+        Español
+      </button>
+      <button
+        type="button"
+        class="settings__lang-btn"
+        [attr.aria-pressed]="currentLanguage() === 'en'"
+        (click)="onLanguageSelect('en')"
+      >
+        English
+      </button>
+    </div>
+  </section>
+
+  <section class="settings__card">
     <h2 class="settings__title">Seguridad</h2>
     <label class="settings__option-btn">
       <i class="syn-icon-lock" aria-hidden="true"></i>
