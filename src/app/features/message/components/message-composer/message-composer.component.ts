@@ -18,6 +18,7 @@ import { ComposerAttachmentsComponent } from '../composer-attachments/composer-a
 import { serializeMessageEditor } from '../../utils/message-format.util';
 import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
 import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
+import { AudioRecorderService } from '../../services/audio-recorder.service';
 import { MessageStore } from '../../store/message.store';
 import { WorkspaceMemberDto } from '../../models/message-dto.model';
 import { PendingAttachment } from '../../../../models';
@@ -53,6 +54,7 @@ export class MessageComposerComponent {
   private readonly messageStore = inject(MessageStore);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly fileService = inject(FileService);
+  private readonly recorder = inject(AudioRecorderService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly editorRef = viewChild<ElementRef<HTMLElement>>('editor');
   private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
@@ -61,6 +63,17 @@ export class MessageComposerComponent {
   private savedSelection: Range | null = null;
   private mentionRange: Range | null = null;
   protected readonly showEmojiPicker = signal(false);
+  protected readonly recording = this.recorder.recording;
+  protected readonly recorderSupported = this.recorder.supported;
+
+  protected readonly recordingLabel = computed(() => {
+    const total = this.recorder.seconds();
+    const minutes = Math.floor(total / 60)
+      .toString()
+      .padStart(2, '0');
+    const seconds = (total % 60).toString().padStart(2, '0');
+    return `${minutes}:${seconds}`;
+  });
   protected readonly reactionSections = REACTION_SECTIONS;
 
   readonly channelName = input.required<string>();
@@ -457,6 +470,28 @@ export class MessageComposerComponent {
       }
     }
     this.onEditorInput();
+  }
+
+  protected async toggleRecording(): Promise<void> {
+    if (this.recording()) {
+      const file = await this.recorder.stop();
+      if (file) {
+        this.enqueue([file]);
+      }
+      return;
+    }
+    try {
+      this.attachmentError.set(null);
+      await this.recorder.start();
+    } catch {
+      this.attachmentError.set(
+        'No se pudo acceder al micrófono. Revisá los permisos del navegador.'
+      );
+    }
+  }
+
+  protected cancelRecording(): void {
+    this.recorder.cancel();
   }
 
   protected toggleEmojiPicker(): void {

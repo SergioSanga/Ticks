@@ -135,13 +135,27 @@
       [attr.aria-expanded]="showSuggestions()"
     ></div>
 
-    @if (!compact()) {
+    @if (!compact() && recorderSupported) {
+      @if (recording()) {
+        <span class="composer__record-time">{{ recordingLabel() }}</span>
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
+          title="Descartar grabación"
+          aria-label="Descartar grabación"
+          (click)="cancelRecording()"
+        >
+          <i class="syn-icon-trash" aria-hidden="true"></i>
+        </button>
+      }
       <button
         type="button"
         class="syn-button syn-button--ghost syn-button--icon-xs composer__tool"
-        title="Adjuntar audio"
-        aria-label="Adjuntar audio"
-        (click)="openFilePicker('audio/*')"
+        [class.composer__tool--recording]="recording()"
+        [title]="recording() ? 'Detener y adjuntar' : 'Grabar audio'"
+        [attr.aria-label]="recording() ? 'Detener y adjuntar' : 'Grabar audio'"
+        [attr.aria-pressed]="recording()"
+        (click)="toggleRecording()"
       >
         <i class="syn-icon-mic" aria-hidden="true"></i>
       </button>

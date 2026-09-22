@@ -10,5 +10,7 @@ import { Resource } from './resource-card.model';
 })
 export class ResourceCardComponent {
   readonly resource = input.required<Resource>();
+  readonly href = input<string | null>(null);
+  readonly disabled = input(false);
   readonly opened = output<string>();
 }
