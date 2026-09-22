@@ -17,4 +17,6 @@ public final class ApiRoutes {
     public static final String API_INTERNAL = "/api/internal";
     public static final String FILES = "/files";
     public static final String FILES_BATCH = "/batch";
+
+    public static final String MESSAGE_SERVICE_MESSAGE_FILE_BY_ITEM = "/api/internal/message-files/{fileItemId}";
 }

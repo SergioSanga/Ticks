@@ -7,6 +7,7 @@ import com.ticks.file.dto.response.FileItemResponse;
 import com.ticks.file.entity.FileItemEntity;
 import com.ticks.file.enums.FileTypeEnum;
 import com.ticks.file.exception.NotFoundException;
+import com.ticks.file.gateway.messageservice.MessageServiceClient;
 import com.ticks.file.mapper.FileItemMapper;
 import com.ticks.file.repository.FileItemRepository;
 import com.ticks.file.service.FileItemService;
@@ -28,15 +29,18 @@ public class FileItemServiceImpl implements FileItemService {
     private final FileItemMapper fileItemMapper;
     private final StorageService storageService;
     private final StorageProperties storageProperties;
+    private final MessageServiceClient messageServiceClient;
 
     public FileItemServiceImpl(FileItemRepository fileItemRepository,
                                FileItemMapper fileItemMapper,
                                StorageService storageService,
-                               StorageProperties storageProperties) {
+                               StorageProperties storageProperties,
+                               MessageServiceClient messageServiceClient) {
         this.fileItemRepository = fileItemRepository;
         this.fileItemMapper = fileItemMapper;
         this.storageService = storageService;
         this.storageProperties = storageProperties;
+        this.messageServiceClient = messageServiceClient;
     }
 
     @Override
@@ -154,5 +158,7 @@ public class FileItemServiceImpl implements FileItemService {
                 .orElseThrow(() -> new NotFoundException("error.file.not_found", id));
         entity.delete();
         fileItemRepository.save(entity);
+
+        messageServiceClient.removeMessageFilesByFileItem(id);
     }
 }

@@ -11,4 +11,6 @@ public interface MessageFileRepository extends JpaRepository<MessageFileEntity, 
 
 	List<MessageFileEntity> findByMessage_Conversation_IdAndMessage_ContentDeletedFalseAndDeletedFalseOrderByCreatedAtDesc(
 		UUID conversationId, Pageable pageable);
+
+	List<MessageFileEntity> findByFileItemIdAndDeletedFalse(UUID fileItemId);
 }

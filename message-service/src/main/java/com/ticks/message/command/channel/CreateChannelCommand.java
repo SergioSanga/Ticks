@@ -2,10 +2,15 @@ package com.ticks.message.command.channel;
 
 import com.ticks.message.command.CommandExecutor;
 import com.ticks.message.command.input.CreateChannelInput;
+import com.ticks.message.constants.ChannelVisibilityEnum;
 import com.ticks.message.dto.response.ChannelResponseDto;
 import com.ticks.message.dto.transfer.ChannelDto;
 import com.ticks.message.mapper.ChannelMapper;
 import com.ticks.message.service.ChannelService;
+import com.ticks.message.websocket.constants.RealtimeEventTypeEnum;
+import com.ticks.message.websocket.constants.WebSocketRoutes;
+import com.ticks.message.websocket.event.RealtimeEvent;
+import com.ticks.message.websocket.service.RealtimeEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
@@ -17,10 +22,13 @@ public class CreateChannelCommand extends CommandExecutor<CreateChannelInput, Ch
 
     private final ChannelService channelService;
     private final ChannelMapper channelMapper;
+    private final RealtimeEventPublisher realtimeEventPublisher;
 
-    public CreateChannelCommand(ChannelService channelService, ChannelMapper channelMapper) {
+    public CreateChannelCommand(ChannelService channelService, ChannelMapper channelMapper,
+                                RealtimeEventPublisher realtimeEventPublisher) {
         this.channelService = channelService;
         this.channelMapper = channelMapper;
+        this.realtimeEventPublisher = realtimeEventPublisher;
     }
 
     @Override
@@ -30,9 +38,23 @@ public class CreateChannelCommand extends CommandExecutor<CreateChannelInput, Ch
 
     @Override
     protected ChannelResponseDto onExecute(CreateChannelInput input) {
-        return channelMapper.toResponseFromDto(
+        ChannelResponseDto response = channelMapper.toResponseFromDto(
                 channelService.create(composeChannelDto(input))
         );
+
+        if (response.visibility() == ChannelVisibilityEnum.PUBLIC) {
+            RealtimeEvent<Object> event = RealtimeEvent.now(
+                    RealtimeEventTypeEnum.CHANNEL_CREATED,
+                    response.workspaceId().toString(),
+                    response.id().toString(),
+                    response
+            );
+
+            realtimeEventPublisher.publishToWorkspace(
+                    WebSocketRoutes.TOPIC_WORKSPACES + response.workspaceId(), event);
+        }
+
+        return response;
     }
 
     @Override

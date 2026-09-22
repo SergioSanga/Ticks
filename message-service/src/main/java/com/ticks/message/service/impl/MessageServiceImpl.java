@@ -2,43 +2,46 @@ package com.ticks.message.service.impl;
 
 import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
-import com.ticks.message.gateway.fileservice.dto.response.FileItemDto;
-import com.ticks.message.service.ConversationAccessGuard;
-import com.ticks.message.service.MessageAttachmentResolver;
-import com.ticks.message.service.MessageService;
-import com.ticks.message.service.ThreadNotificationContext;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-
-import com.ticks.message.exception.ForbiddenException;
-import com.ticks.message.exception.NotFoundException;
-import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
-import lombok.extern.slf4j.Slf4j;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.stream.Collectors;
-
-import org.springframework.stereotype.Service;
-
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
-import com.ticks.message.mapper.MessageMapper;
+import com.ticks.message.dto.response.ReactionAggregateDto;
 import com.ticks.message.entity.ConversationEntity;
 import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.entity.MessageFileEntity;
+import com.ticks.message.entity.MessageReactionEntity;
+import com.ticks.message.exception.ForbiddenException;
+import com.ticks.message.exception.NotFoundException;
+import com.ticks.message.gateway.fileservice.dto.response.FileItemDto;
+import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
+import com.ticks.message.mapper.MessageMapper;
 import com.ticks.message.repository.ConversationRepository;
+import com.ticks.message.repository.MessageReactionRepository;
 import com.ticks.message.repository.MessageRepository;
+import com.ticks.message.service.ConversationAccessGuard;
+import com.ticks.message.service.MessageAttachmentResolver;
+import com.ticks.message.service.MessageService;
+import com.ticks.message.service.ThreadNotificationContext;
+import com.ticks.message.service.UserBlockService;
+
+import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
@@ -50,7 +53,8 @@ public class MessageServiceImpl implements MessageService {
 	private final WorkspaceServiceClient workspaceServiceClient;
 	private final MessageAttachmentResolver messageAttachmentResolver;
 	private final ConversationAccessGuard conversationAccessGuard;
-	private final com.ticks.message.service.UserBlockService userBlockService;
+	private final UserBlockService userBlockService;
+	private final MessageReactionRepository messageReactionRepository;
 
 	public MessageServiceImpl(ConversationRepository conversationRepository,
                               MessageRepository messageRepository,
@@ -58,7 +62,8 @@ public class MessageServiceImpl implements MessageService {
                               WorkspaceServiceClient workspaceServiceClient,
                               MessageAttachmentResolver messageAttachmentResolver,
                               ConversationAccessGuard conversationAccessGuard,
-                              com.ticks.message.service.UserBlockService userBlockService) {
+                              UserBlockService userBlockService,
+                              MessageReactionRepository messageReactionRepository) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
@@ -66,6 +71,7 @@ public class MessageServiceImpl implements MessageService {
         this.messageAttachmentResolver = messageAttachmentResolver;
         this.conversationAccessGuard = conversationAccessGuard;
         this.userBlockService = userBlockService;
+        this.messageReactionRepository = messageReactionRepository;
     }
 
 	@Override
@@ -169,10 +175,12 @@ public class MessageServiceImpl implements MessageService {
 		Collections.reverse(messages);
 
 		Map<UUID, Long> replyCounts = replyCountsByParent(messages);
+		Map<UUID, List<ReactionAggregateDto>> reactions = reactionsByMessage(messages, userId);
 
 		return messages.stream()
-			.map(message -> withReplyCount(messageMapper.toResponse(message),
-				replyCounts.getOrDefault(message.getId(), 0L)))
+			.map(message -> withDetails(messageMapper.toResponse(message),
+				replyCounts.getOrDefault(message.getId(), 0L),
+				reactions.getOrDefault(message.getId(), List.of())))
 			.toList();
 	}
 
@@ -183,9 +191,11 @@ public class MessageServiceImpl implements MessageService {
 		ensureWorkspaceMemberIfChannel(conversation, userId);
 		conversationAccessGuard.ensureVisible(conversation, userId);
 		findThreadRoot(conversationId, messageId);
-		return messageRepository.findByParent_IdOrderByCreatedAtAsc(messageId)
-			.stream()
-			.map(reply -> withReplyCount(messageMapper.toResponse(reply), 0L))
+		List<MessageEntity> replies = messageRepository.findByParent_IdOrderByCreatedAtAsc(messageId);
+		Map<UUID, List<ReactionAggregateDto>> reactions = reactionsByMessage(replies, userId);
+		return replies.stream()
+			.map(reply -> withDetails(messageMapper.toResponse(reply), 0L,
+				reactions.getOrDefault(reply.getId(), List.of())))
 			.toList();
 	}
 
@@ -197,7 +207,8 @@ public class MessageServiceImpl implements MessageService {
 		conversationAccessGuard.ensureVisible(conversation, userId);
 		MessageEntity message = messageRepository.findByIdAndConversation_Id(messageId, conversationId)
 			.orElseThrow(() -> new NotFoundException("error.message.notFound"));
-		return withReplyCount(messageMapper.toResponse(message), replyCountFor(message));
+		return withDetails(messageMapper.toResponse(message), replyCountFor(message),
+			reactionsFor(message, userId));
 	}
 
 	@Override
@@ -224,7 +235,9 @@ public class MessageServiceImpl implements MessageService {
 		Page<MessageEntity> page = authorId != null
 			? messageRepository.searchByContentAndAuthor(conversationId, escapedQuery, fromDateTime, toDateTime, authorId, pageable)
 			: messageRepository.searchByContent(conversationId, escapedQuery, fromDateTime, toDateTime, pageable);
-		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
+		Map<UUID, List<ReactionAggregateDto>> reactions = reactionsByMessage(page.getContent(), userId);
+		return page.map(message -> withDetails(messageMapper.toResponse(message), 0L,
+			reactions.getOrDefault(message.getId(), List.of())));
 	}
 
 	@Override
@@ -240,7 +253,9 @@ public class MessageServiceImpl implements MessageService {
 		Page<MessageEntity> page = authorId != null
 			? messageRepository.searchByContentAndAuthorInWorkspace(workspaceId, userId, channelId, escapedQuery, fromDateTime, toDateTime, authorId, pageable)
 			: messageRepository.searchByContentInWorkspace(workspaceId, userId, channelId, escapedQuery, fromDateTime, toDateTime, pageable);
-		return page.map(message -> withReplyCount(messageMapper.toResponse(message), 0L));
+		Map<UUID, List<ReactionAggregateDto>> reactions = reactionsByMessage(page.getContent(), userId);
+		return page.map(message -> withDetails(messageMapper.toResponse(message), 0L,
+			reactions.getOrDefault(message.getId(), List.of())));
 	}
 
 	private ConversationEntity findConversation(UUID conversationId) {
@@ -296,10 +311,42 @@ public class MessageServiceImpl implements MessageService {
 	}
 
 	private MessageResponseDto withReplyCount(MessageResponseDto dto, long replyCount) {
+		return withDetails(dto, replyCount, List.of());
+	}
+
+	private MessageResponseDto withDetails(MessageResponseDto dto, long replyCount,
+										   List<ReactionAggregateDto> reactions) {
 		return new MessageResponseDto(
 			dto.id(), dto.conversationId(), dto.workspaceId(), dto.userId(), dto.parentId(),
 			dto.content(), dto.messageType(), dto.edited(), dto.pinned(), dto.contentDeleted(),
-			dto.createdAt(), dto.updatedAt(), replyCount, dto.files(), dto.conversationType(), dto.reactions());
+			dto.createdAt(), dto.updatedAt(), replyCount, dto.files(), dto.conversationType(), reactions);
+	}
+
+	private Map<UUID, List<ReactionAggregateDto>> reactionsByMessage(List<MessageEntity> messages, UUID userId) {
+		List<UUID> messageIds = messages.stream().map(MessageEntity::getId).toList();
+		if (messageIds.isEmpty()) {
+			return Map.of();
+		}
+		return messageReactionRepository.findByMessageIdIn(messageIds).stream()
+			.collect(Collectors.groupingBy(reaction -> reaction.getMessage().getId(),
+				Collectors.collectingAndThen(Collectors.toList(), reactions -> aggregate(reactions, userId))));
+	}
+
+	private List<ReactionAggregateDto> reactionsFor(MessageEntity message, UUID userId) {
+		return aggregate(messageReactionRepository.findByMessageId(message.getId()), userId);
+	}
+
+	private List<ReactionAggregateDto> aggregate(List<MessageReactionEntity> reactions, UUID userId) {
+		return reactions.stream()
+			.collect(Collectors.groupingBy(MessageReactionEntity::getEmoji, LinkedHashMap::new, Collectors.toList()))
+			.entrySet().stream()
+			.map(entry -> new ReactionAggregateDto(
+				entry.getKey(),
+				entry.getValue().size(),
+				entry.getValue().stream().anyMatch(reaction -> reaction.getUserId().equals(userId))))
+			.sorted(Comparator.comparingLong(ReactionAggregateDto::count).reversed()
+				.thenComparing(ReactionAggregateDto::emoji))
+			.toList();
 	}
 
 	private void attachFiles(MessageEntity message, UUID workspaceId, List<UUID> fileItemIds) {

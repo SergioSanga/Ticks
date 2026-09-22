@@ -22,6 +22,10 @@ public class RealtimeEventPublisher {
 		publish(new RealtimeBroadcast(destination, event));
 	}
 
+	public void publishToWorkspace(String destination, RealtimeEvent<Object> event) {
+		publish(new RealtimeBroadcast(destination, event));
+	}
+
 	private void publish(RealtimeBroadcast broadcast) {
 		try {
 			String json = objectMapper.writeValueAsString(broadcast);
