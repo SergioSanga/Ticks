@@ -87,7 +87,12 @@
         (openTask)="onOpenTaskDetail($event)"
         (scroll)="onMessageListScroll($event)"
       />
-      <app-message-composer [channelName]="store.activeChannelName()" (send)="onSend($event)" />
+      <app-message-composer
+        [channelName]="store.activeChannelName()"
+        [typingNames]="store.typingNames()"
+        (send)="onSend($event)"
+        (typing)="store.typingActivity()"
+      />
       @if (showScrollDown()) {
         <button
           type="button"
