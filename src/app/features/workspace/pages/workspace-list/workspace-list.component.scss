@@ -1,6 +1,7 @@
 :host {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -11,6 +12,7 @@
   min-width: 0;
   min-height: 0;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--syn-canvas);
 
@@ -88,7 +90,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    overflow-x: hidden;
+    overflow-x: auto;
     background: var(--syn-panel);
     border: 1px solid var(--syn-border-subtle);
     border-radius: var(--syn-radius-lg);
@@ -96,6 +98,7 @@
 
   &__table {
     width: 100%;
+    min-width: 40rem;
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
@@ -434,9 +437,25 @@
     &__table-container {
       overflow-x: auto;
     }
+  }
+}
 
-    &__table {
-      min-width: 640px;
-    }
+@media (max-width: 48rem) {
+  .ws-list__content {
+    overflow-y: auto;
+  }
+
+  .ws-list__table-container {
+    min-height: 10rem;
+  }
+
+  .ws-list__header-actions,
+  .ws-list__pagination,
+  .ws-list__pagination-actions {
+    flex-wrap: wrap;
+  }
+
+  .ws-list__header-icon {
+    flex-shrink: 0;
   }
 }

@@ -135,3 +135,23 @@
     padding-top: var(--syn-space-4);
   }
 }
+
+.create-workspace__back {
+  flex-shrink: 0;
+}
+
+@media (max-width: 30rem) {
+  .create-workspace__header {
+    flex-wrap: wrap;
+    gap: var(--syn-space-3);
+  }
+
+  .create-workspace__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .create-workspace__logout {
+    margin-left: 3.25rem;
+  }
+}

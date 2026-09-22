@@ -5,20 +5,22 @@
   [profile]="profile()"
 />
 
-<app-task-filter-sidebar
-  [workspaceName]="railWorkspace().name"
-  [workspaceInitial]="railWorkspace().initial"
-  [activeFilter]="tasksStore.filter()"
-  [searchQuery]="tasksStore.searchQuery()"
-  [counts]="tasksStore.counts()"
-  [createDisabled]="!canCreate()"
-  [workspaces]="workspaceStore.workspaces()"
-  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
-  (filterSelected)="onFilterSelected($event)"
-  (searchChanged)="onSearchChanged($event)"
-  (createTask)="onCreateTask()"
-  (workspaceSelected)="onWorkspaceSelected($event)"
-/>
+<app-responsive-sidebar #sidebar>
+  <app-task-filter-sidebar
+    [workspaceName]="railWorkspace().name"
+    [workspaceInitial]="railWorkspace().initial"
+    [activeFilter]="tasksStore.filter()"
+    [searchQuery]="tasksStore.searchQuery()"
+    [counts]="tasksStore.counts()"
+    [createDisabled]="!canCreate()"
+    [workspaces]="workspaceStore.workspaces()"
+    [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
+    (filterSelected)="onFilterSelected($event); sidebar.close()"
+    (searchChanged)="onSearchChanged($event)"
+    (createTask)="onCreateTask(); sidebar.close()"
+    (workspaceSelected)="onWorkspaceSelected($event)"
+  />
+</app-responsive-sidebar>
 
 <main class="tasks-main">
   <app-user-header />

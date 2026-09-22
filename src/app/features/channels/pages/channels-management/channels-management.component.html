@@ -5,19 +5,21 @@
   [profile]="profile()"
 />
 
-<app-channel-filter-sidebar
-  [workspaceName]="railWorkspace().name"
-  [workspaceInitial]="railWorkspace().initial"
-  [filters]="filters()"
-  [activeFilter]="channelsStore.filter()"
-  [searchQuery]="channelsStore.searchQuery()"
-  [workspaces]="workspaceStore.workspaces()"
-  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
-  (filterSelected)="onFilterSelected($event)"
-  (searchChanged)="onSearchChanged($event)"
-  (createChannel)="openCreateModal()"
-  (workspaceSelected)="onWorkspaceSelected($event)"
-/>
+<app-responsive-sidebar #sidebar>
+  <app-channel-filter-sidebar
+    [workspaceName]="railWorkspace().name"
+    [workspaceInitial]="railWorkspace().initial"
+    [filters]="filters()"
+    [activeFilter]="channelsStore.filter()"
+    [searchQuery]="channelsStore.searchQuery()"
+    [workspaces]="workspaceStore.workspaces()"
+    [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
+    (filterSelected)="onFilterSelected($event); sidebar.close()"
+    (searchChanged)="onSearchChanged($event)"
+    (createChannel)="openCreateModal(); sidebar.close()"
+    (workspaceSelected)="onWorkspaceSelected($event)"
+  />
+</app-responsive-sidebar>
 
 <main class="channels-main">
   <app-user-header />

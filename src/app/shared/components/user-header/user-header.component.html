@@ -49,7 +49,12 @@
         </div>
       </div>
     </details>
-    <button type="button" class="user-header__user" (click)="openProfile()">
+    <button
+      type="button"
+      class="user-header__user"
+      [attr.aria-label]="'Mi perfil: ' + userName()"
+      (click)="openProfile()"
+    >
       <div class="user-header__user-avatar">{{ userInitials() }}</div>
       <div class="user-header__user-info">
         <span class="user-header__user-name">{{ userName() }}</span>

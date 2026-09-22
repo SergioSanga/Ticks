@@ -11,6 +11,9 @@
 
 .modal__dialog {
   width: min(32rem, 100%);
+  max-height: calc(100dvh - var(--syn-space-8));
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--syn-border-strong);
   border-radius: var(--syn-radius-lg);
@@ -23,6 +26,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: var(--syn-space-3);
   padding: var(--syn-space-4) var(--syn-space-5);
   border-bottom: 1px solid var(--syn-border);
@@ -36,6 +40,8 @@
 }
 
 .modal__body {
+  min-height: 0;
+  overflow-y: auto;
   display: grid;
   gap: var(--syn-space-4);
   padding: var(--syn-space-5);
@@ -49,6 +55,7 @@
 
 .modal__footer {
   justify-content: flex-end;
+  flex-wrap: wrap;
   border-top: 1px solid var(--syn-border);
   border-bottom: 0;
 }

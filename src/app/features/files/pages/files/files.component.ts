@@ -1,3 +1,4 @@
+import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -39,6 +40,7 @@ import {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ResponsiveSidebarComponent,
     UserHeaderComponent,
     WorkspaceRailComponent,
     BannerComponent,

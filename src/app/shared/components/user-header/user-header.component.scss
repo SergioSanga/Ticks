@@ -187,3 +187,44 @@
     background: var(--syn-go);
   }
 }
+
+.user-header__user,
+.user-header__user-info {
+  min-width: 0;
+}
+
+.user-header__user-avatar {
+  flex-shrink: 0;
+}
+
+.user-header__user-name {
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 48rem) {
+  .user-header {
+    padding-inline: 4rem var(--syn-space-3);
+    gap: var(--syn-space-2);
+  }
+
+  .user-header__actions {
+    gap: var(--syn-space-2);
+    min-width: 0;
+  }
+
+  .user-header__user-info {
+    display: none;
+  }
+
+  .user-header__panel {
+    position: fixed;
+    top: 4rem;
+    right: var(--syn-space-2);
+    width: min(22.5rem, calc(100vw - var(--syn-rail-width) - var(--syn-space-4)));
+    max-height: calc(100dvh - 4.5rem);
+    overflow-y: auto;
+  }
+}
