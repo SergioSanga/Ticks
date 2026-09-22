@@ -76,4 +76,30 @@ describe('GoogleSignInService', () => {
     flushMicrotasks();
     expect(window.google!.accounts.id.renderButton).not.toHaveBeenCalled();
   }));
+  it('uses the latest mode while the SDK is loading and initializes only once', fakeAsync(() => {
+    service.renderButton(container, jest.fn(), jest.fn(), 'login');
+    const onCredential = jest.fn();
+    service.renderButton(container, onCredential, jest.fn(), 'register');
+    installGoogle();
+    document.querySelector(scriptSelector)!.dispatchEvent(new Event('load'));
+    flushMicrotasks();
+    expect(window.google!.accounts.id.renderButton).toHaveBeenCalledTimes(1);
+    expect(window.google!.accounts.id.renderButton).toHaveBeenLastCalledWith(
+      container,
+      expect.objectContaining({ text: 'signup_with', locale: 'es' })
+    );
+    const nextCredential = jest.fn();
+    service.renderButton(container, nextCredential, jest.fn(), 'login');
+    flushMicrotasks();
+    expect(window.google!.accounts.id.initialize).toHaveBeenCalledTimes(1);
+    expect(window.google!.accounts.id.renderButton).toHaveBeenLastCalledWith(
+      container,
+      expect.objectContaining({ text: 'signin_with', locale: 'es' })
+    );
+    (window.google!.accounts.id.initialize as jest.Mock).mock.calls[0][0].callback({
+      credential: 'token',
+    });
+    expect(nextCredential).toHaveBeenCalledWith('token');
+    expect(onCredential).not.toHaveBeenCalled();
+  }));
 });

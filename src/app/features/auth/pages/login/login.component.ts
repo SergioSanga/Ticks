@@ -156,6 +156,7 @@ export class LoginComponent implements AfterViewInit {
   setMode(mode: AuthMode): void {
     this.mode.set(mode);
     this.authStore.clearError();
+    this.renderGoogleButton();
   }
 
   togglePasswordVisibility(): void {
@@ -182,10 +183,19 @@ export class LoginComponent implements AfterViewInit {
   }
 
   onSocialLogin(idToken: string): void {
-    void this.authStore.socialLogin(idToken, this.loginForm.value.rememberMe);
+    if (this.isLoading() || this.mfaChallengeToken()) return;
+    void this.authStore.socialLogin(
+      idToken,
+      this.isRegisterMode() ? true : this.loginForm.value.rememberMe
+    );
   }
 
   ngAfterViewInit(): void {
+    this.renderGoogleButton();
+  }
+
+  renderGoogleButton(): void {
+    this.googleUnavailable.set(false);
     const container = this.googleButtonRef()?.nativeElement;
     if (!container) {
       return;
@@ -193,7 +203,8 @@ export class LoginComponent implements AfterViewInit {
     this.googleSignIn.renderButton(
       container,
       idToken => this.onSocialLogin(idToken),
-      () => this.googleUnavailable.set(true)
+      () => this.googleUnavailable.set(true),
+      this.mode()
     );
   }
 

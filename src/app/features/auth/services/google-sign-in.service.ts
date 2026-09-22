@@ -26,6 +26,9 @@ const GSI_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 export class GoogleSignInService {
   private readonly googleClientId = environment.googleClientId;
   private scriptPromise: Promise<void> | null = null;
+  private initialized = false;
+  private credentialHandler: ((idToken: string) => void) | undefined;
+  private readonly renderVersions = new WeakMap<HTMLElement, object>();
 
   /** Google button can only be used when a client id is configured. */
   get enabled(): boolean {
@@ -35,33 +38,45 @@ export class GoogleSignInService {
   renderButton(
     container: HTMLElement,
     onCredential: (idToken: string) => void,
-    onError: () => void = () => undefined
+    onError: () => void = () => undefined,
+    mode: 'login' | 'register' = 'login'
   ): void {
     if (!this.enabled) {
       return;
     }
+    const version = {};
+    this.renderVersions.set(container, version);
     this.loadScript()
       .then(() => {
         const google = window.google;
-        if (!container.isConnected) {
+        if (!container.isConnected || this.renderVersions.get(container) !== version) {
           return;
         }
         if (!google) throw new Error('Google Identity Services is unavailable');
-        google.accounts.id.initialize({
-          client_id: this.googleClientId,
-          callback: response => {
-            if (container.isConnected && response.credential) onCredential(response.credential);
-          },
-        });
+        this.credentialHandler = idToken => {
+          if (container.isConnected) onCredential(idToken);
+        };
+        if (!this.initialized) {
+          google.accounts.id.initialize({
+            client_id: this.googleClientId,
+            callback: response => {
+              if (response.credential) this.credentialHandler?.(response.credential);
+            },
+          });
+          this.initialized = true;
+        }
+        container.replaceChildren();
         google.accounts.id.renderButton(container, {
           type: 'standard',
+          text: mode === 'register' ? 'signup_with' : 'signin_with',
+          locale: 'es',
           theme: 'outline',
           size: 'large',
           width: Math.min(400, container.clientWidth || 200),
         });
       })
       .catch(() => {
-        if (container.isConnected) onError();
+        if (container.isConnected && this.renderVersions.get(container) === version) onError();
       });
   }
 
