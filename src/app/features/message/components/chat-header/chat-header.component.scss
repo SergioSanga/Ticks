@@ -66,3 +66,9 @@
     font-weight: 500;
   }
 }
+
+@media (max-width: 48rem) {
+  .chat-header__actions {
+    flex-wrap: wrap;
+  }
+}

@@ -180,3 +180,23 @@
     margin: 0;
   }
 }
+
+@media (max-width: 48rem) {
+  .files {
+    padding: var(--syn-space-4);
+  }
+
+  .files__header {
+    flex-wrap: wrap;
+  }
+
+  .files__header-info {
+    flex: 1;
+  }
+
+  .files__header-actions {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}

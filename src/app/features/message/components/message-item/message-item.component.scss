@@ -318,3 +318,39 @@
   font-size: 0.75rem;
   margin-bottom: 0.25rem;
 }
+
+:host ::ng-deep .message__body {
+  white-space: normal;
+
+  p {
+    margin: 0;
+  }
+  p + p {
+    margin-top: var(--syn-space-2);
+  }
+  ul,
+  ol {
+    padding-left: 1.5rem;
+    margin-block: var(--syn-space-1);
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+  blockquote {
+    border-left: 3px solid var(--syn-border);
+    margin: var(--syn-space-1) 0;
+    padding-left: var(--syn-space-3);
+  }
+  code {
+    font-family: monospace;
+    background: var(--syn-canvas);
+    border-radius: var(--syn-radius-sm);
+    padding: 0.1em 0.25em;
+  }
+  pre {
+    white-space: pre-wrap;
+  }
+}

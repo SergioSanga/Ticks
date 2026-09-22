@@ -1,3 +1,4 @@
+import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -84,6 +85,7 @@ const initialModalState = <T>(): ModalState<T> => ({
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ResponsiveSidebarComponent,
     WorkspaceRailComponent,
     ChannelSidebarComponent,
     ChatHeaderComponent,
@@ -345,10 +347,6 @@ export class ChatComponent implements OnInit, OnDestroy {
     }
   }
 
-  protected toggleSidebar(): void {
-    this.showSidebar.update(v => !v);
-  }
-
   protected closeSidebar(): void {
     this.showSidebar.set(false);
   }
@@ -523,6 +521,18 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (action === ChatHeaderAction.Pins && this.isChannelConversation()) {
       this.store.closeThread();
       this.store.openPins();
+    } else if (action === ChatHeaderAction.Tasks) {
+      const workspaceId = this.workspaceStore.selectedWorkspace()?.id;
+      const conversationId = this.store.activeChannelId();
+      if (!workspaceId || !conversationId) return;
+      void this.router.navigate([FULL_ROUTES.TASKS], {
+        queryParams: {
+          workspaceId,
+          channelId: this.isChannelConversation() ? conversationId : null,
+          conversationId: this.isChannelConversation() ? null : conversationId,
+          fromChat: 'true',
+        },
+      });
     } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
     } else if (action === ChatHeaderAction.Info) {

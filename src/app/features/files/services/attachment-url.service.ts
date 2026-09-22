@@ -1,24 +1,23 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, map, of, shareReplay } from 'rxjs';
 import { FileService } from './file.service';
 
-const PRESIGNED_TTL_MS = 60 * 60 * 1000;
-const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const MAX_CACHED_URLS = 200;
 
-interface CachedUrl {
-  readonly url: string | null;
-  readonly expiresAt: number;
+interface CachedObjectUrl {
+  readonly url: string;
+  readonly createdAt: number;
 }
 
 @Injectable({ providedIn: 'root' })
 export class AttachmentUrlService {
   private readonly fileService = inject(FileService);
-  private readonly cache = new Map<string, CachedUrl>();
+  private readonly cache = new Map<string, CachedObjectUrl>();
   private readonly inFlight = new Map<string, Observable<string | null>>();
 
   resolve(fileItemId: string): Observable<string | null> {
     const cached = this.cache.get(fileItemId);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (cached) {
       return of(cached.url);
     }
 
@@ -27,19 +26,30 @@ export class AttachmentUrlService {
       return pending;
     }
 
-    const request = this.fileService.getById(fileItemId).pipe(
-      map(item => item.url),
-      tap(url =>
-        this.cache.set(fileItemId, {
-          url,
-          expiresAt: Date.now() + PRESIGNED_TTL_MS - REFRESH_MARGIN_MS,
-        })
-      ),
+    const request = this.fileService.getContent(fileItemId).pipe(
+      map(blob => {
+        const objectUrl = URL.createObjectURL(blob);
+        this.cache.set(fileItemId, { url: objectUrl, createdAt: Date.now() });
+        this.evictIfNeeded();
+        return objectUrl;
+      }),
       finalize(() => this.inFlight.delete(fileItemId)),
       shareReplay({ bufferSize: 1, refCount: false })
     );
 
     this.inFlight.set(fileItemId, request);
     return request;
+  }
+
+  private evictIfNeeded(): void {
+    if (this.cache.size <= MAX_CACHED_URLS) {
+      return;
+    }
+    const oldest = this.cache.entries().next().value;
+    if (oldest) {
+      const [oldestId, oldestEntry] = oldest as [string, CachedObjectUrl];
+      URL.revokeObjectURL(oldestEntry.url);
+      this.cache.delete(oldestId);
+    }
   }
 }

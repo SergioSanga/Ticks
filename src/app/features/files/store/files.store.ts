@@ -167,9 +167,10 @@ export const FilesStore = signalStore(
         async download(fileId: string): Promise<void> {
           patchState(store, { downloadingId: fileId, actionError: null });
           try {
-            const url = await firstValueFrom(fileService.getDownloadUrl(fileId));
+            const file = store.items().find(item => item.id === fileId && isFile(item));
+            const blob = await firstValueFrom(fileService.getDownloadBlob(fileId));
             patchState(store, { downloadingId: null });
-            window.location.assign(url);
+            FileUtils.downloadBlob(blob, file?.name ?? 'file');
           } catch {
             patchState(store, { downloadingId: null, actionError: DOWNLOAD_ERROR });
           }

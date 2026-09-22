@@ -1,7 +1,9 @@
+import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
 import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
+  OnDestroy,
   computed,
   inject,
   signal,
@@ -20,7 +22,8 @@ import type { Workspace } from '../../../../models';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { RailDestination, AvatarColor } from '../../../workspace/models/chat-view.model';
-import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { FULL_ROUTES } from '../../../../core/constants';
 import { TextUtils } from '../../../../utils';
 
@@ -37,6 +40,7 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ResponsiveSidebarComponent,
     WorkspaceRailComponent,
     TaskFilterSidebarComponent,
     ButtonComponent,
@@ -54,11 +58,22 @@ import { ToastComponent } from '../../../../shared/components/toast/toast.compon
   templateUrl: './tasks.component.html',
   styleUrl: './tasks.component.scss',
 })
-export class TasksComponent implements OnInit {
+export class TasksComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private queryParamSub?: Subscription;
+  private contextSequence = 0;
+  readonly contextLoading = signal(true);
+  readonly contextError = signal<string | null>(null);
+  readonly channelId = signal<string | null>(null);
+  readonly fromChat = signal(false);
+  readonly contextReady = signal(false);
   private readonly authStore = inject(AuthStore);
   readonly workspaceStore = inject(WorkspaceStore);
   readonly tasksStore = inject(TasksStore);
+  readonly canCreate = computed(
+    () => this.contextReady() && !this.tasksStore.isLoading() && !this.tasksStore.error()
+  );
   protected readonly Math = Math;
 
   readonly toastVisible = signal(false);
@@ -123,9 +138,68 @@ export class TasksComponent implements OnInit {
     return TextUtils.initialsOf(task.createdByName ?? '');
   }
 
-  async ngOnInit(): Promise<void> {
+  ngOnInit(): void {
+    this.queryParamSub = this.route.queryParamMap.subscribe(params => {
+      void this.loadContext(params);
+    });
+  }
+
+  ngOnDestroy(): void {
+    ++this.contextSequence;
+    this.queryParamSub?.unsubscribe();
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+  }
+
+  private async loadContext(params: ParamMap): Promise<void> {
+    const sequence = ++this.contextSequence;
+    this.contextLoading.set(true);
+    this.contextReady.set(false);
+    this.contextError.set(null);
+    this.channelId.set(params.get('channelId'));
+    this.fromChat.set(params.get('fromChat') === 'true');
+    this.taskModalOpen.set(false);
+    this.detailOpen.set(false);
+    this.closeDeleteModal();
+    this.currentPage.set(1);
+    this.tasksStore.reset();
     await this.workspaceStore.loadWorkspaces();
-    await this.tasksStore.loadTasks('ALL');
+    if (sequence !== this.contextSequence) return;
+    const requestedId = params.get('workspaceId');
+    const workspace = requestedId
+      ? this.workspaceStore.workspaces().find(ws => ws.id === requestedId)
+      : this.workspaceStore.selectedWorkspace();
+    if (this.workspaceStore.error() || !workspace) {
+      this.contextError.set(this.workspaceStore.error() ?? 'No tienes acceso a este workspace.');
+      this.contextLoading.set(false);
+      return;
+    }
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    if (this.fromChat() || this.channelId()) this.tasksStore.setFilter('all');
+    this.contextReady.set(true);
+    this.contextLoading.set(false);
+    await this.tasksStore.loadTasks('ALL', this.channelId());
+  }
+
+  retry(): void {
+    void this.loadContext(this.route.snapshot.queryParamMap);
+  }
+
+  returnToChat(): void {
+    const params = this.route.snapshot.queryParamMap;
+    void this.router.navigate([FULL_ROUTES.MESSAGES], {
+      queryParams: {
+        workspaceId: params.get('workspaceId') ?? this.workspaceStore.selectedWorkspace()?.id,
+        channelId: params.get('channelId'),
+        conversationId: params.get('conversationId'),
+      },
+    });
+  }
+
+  canEdit(task: Task): boolean {
+    return (
+      task.createdBy === this.currentUserId() ||
+      task.assignees.some(assignee => assignee.id === this.currentUserId())
+    );
   }
 
   onFilterSelected(filter: TaskFilter): void {
@@ -187,12 +261,14 @@ export class TasksComponent implements OnInit {
   }
 
   onEditTask(task: Task): void {
+    if (!this.canEdit(task)) return;
     this.selectedTask.set(task);
     this.taskModalMode.set('edit');
     this.taskModalOpen.set(true);
   }
 
   onCreateTask(): void {
+    if (!this.canCreate()) return;
     this.selectedTask.set(null);
     this.taskModalMode.set('create');
     this.taskModalOpen.set(true);
@@ -259,18 +335,18 @@ export class TasksComponent implements OnInit {
   onGoToMessage(task: Task): void {
     if (!task.channelId || !task.messageId) return;
     void this.router.navigate([FULL_ROUTES.MESSAGES], {
-      queryParams: { channelId: task.channelId, messageId: task.messageId },
+      queryParams: {
+        workspaceId: task.workspaceId ?? this.workspaceStore.selectedWorkspace()?.id,
+        conversationId: task.channelId,
+        messageId: task.messageId,
+      },
     });
   }
 
   async onWorkspaceSelected(workspace: Workspace): Promise<void> {
-    try {
-      this.workspaceStore.setSelectedWorkspace(workspace);
-      this.showToast(`Trabajando en ${workspace.name}`);
-      void this.tasksStore.loadTasks('ALL');
-    } catch {
-      this.showToast('No se pudo cambiar de workspace');
-    }
+    await this.router.navigate([FULL_ROUTES.TASKS], {
+      queryParams: { workspaceId: workspace.id },
+    });
   }
 
   private showToast(message: string): void {

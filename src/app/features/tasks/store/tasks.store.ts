@@ -16,6 +16,7 @@ import { TextUtils } from '../../../utils';
 
 export interface TasksState {
   readonly tasks: readonly Task[];
+  readonly channelId: string | null;
   readonly filter: TaskFilter;
   readonly searchQuery: string;
   readonly isLoading: boolean;
@@ -24,6 +25,7 @@ export interface TasksState {
 
 const initialTasksState: TasksState = {
   tasks: [],
+  channelId: null,
   filter: 'my',
   searchQuery: '',
   isLoading: false,
@@ -184,6 +186,7 @@ export const TasksStore = signalStore(
   }),
   withMethods(
     (store, tasksService = inject(TasksService), workspaceStore = inject(WorkspaceStore)) => {
+      let loadSequence = 0;
       const workspaceId = (): string => workspaceStore.selectedWorkspace()?.id ?? '';
       return {
         setFilter(filter: TaskFilter): void {
@@ -195,62 +198,83 @@ export const TasksStore = signalStore(
         setTasks(tasks: readonly Task[]): void {
           patchState(store, { tasks });
         },
-        async loadTasks(scope: TaskScope = 'ALL'): Promise<void> {
+        reset(): void {
+          ++loadSequence;
+          patchState(store, initialTasksState);
+        },
+        async loadTasks(scope: TaskScope = 'ALL', channelId: string | null = null): Promise<void> {
+          const sequence = ++loadSequence;
           const wsId = workspaceId();
+          patchState(store, { tasks: [], channelId, isLoading: !!wsId, error: null });
           if (!wsId) return;
-          patchState(store, { isLoading: true, error: null });
           try {
-            const dtos = await firstValueFrom(tasksService.getTasks(wsId, scope));
+            const dtos = await firstValueFrom(tasksService.getTasks(wsId, scope, channelId));
+            if (sequence !== loadSequence || workspaceId() !== wsId) return;
             patchState(store, { tasks: dtos.map(toTask), isLoading: false });
           } catch (error) {
-            patchState(store, { isLoading: false, error: toTaskError(error) });
+            if (sequence !== loadSequence || workspaceId() !== wsId) return;
+            patchState(store, { tasks: [], isLoading: false, error: toTaskError(error) });
           }
         },
         async createTask(dto: CreateTaskDto): Promise<boolean> {
+          const sequence = loadSequence;
           const wsId = workspaceId();
           if (!wsId) return false;
           patchState(store, { isLoading: true, error: null });
           try {
             const created = await firstValueFrom(tasksService.createTask(wsId, dto));
+            if (sequence !== loadSequence || workspaceId() !== wsId) return false;
             patchState(store, state => ({
-              tasks: [...state.tasks, toTask(created)],
+              tasks:
+                !state.channelId || created.channelId === state.channelId
+                  ? [...state.tasks, toTask(created)]
+                  : state.tasks,
               isLoading: false,
             }));
             return true;
           } catch (error) {
+            if (sequence !== loadSequence || workspaceId() !== wsId) return false;
             patchState(store, { isLoading: false, error: toTaskError(error) });
             return false;
           }
         },
         async updateTask(taskId: string, dto: UpdateTaskDto): Promise<boolean> {
+          const sequence = loadSequence;
           const wsId = workspaceId();
           if (!wsId) return false;
           patchState(store, { isLoading: true, error: null });
           try {
             const updated = await firstValueFrom(tasksService.updateTask(wsId, taskId, dto));
             const mapped = toTask(updated);
+            if (sequence !== loadSequence || workspaceId() !== wsId) return false;
             patchState(store, state => ({
-              tasks: state.tasks.map(t => (t.id === taskId ? mapped : t)),
+              tasks: state.tasks
+                .map(t => (t.id === taskId ? mapped : t))
+                .filter(t => !state.channelId || t.channelId === state.channelId),
               isLoading: false,
             }));
             return true;
           } catch (error) {
+            if (sequence !== loadSequence || workspaceId() !== wsId) return false;
             patchState(store, { isLoading: false, error: toTaskError(error) });
             return false;
           }
         },
         async deleteTask(taskId: string): Promise<boolean> {
+          const sequence = loadSequence;
           const wsId = workspaceId();
           if (!wsId) return false;
           patchState(store, { isLoading: true, error: null });
           try {
             await firstValueFrom(tasksService.deleteTask(wsId, taskId));
+            if (sequence !== loadSequence || workspaceId() !== wsId) return false;
             patchState(store, state => ({
               tasks: state.tasks.filter(t => t.id !== taskId),
               isLoading: false,
             }));
             return true;
           } catch (error) {
+            if (sequence !== loadSequence || workspaceId() !== wsId) return false;
             patchState(store, { isLoading: false, error: toTaskError(error) });
             return false;
           }

@@ -50,7 +50,10 @@ describe('MessageComposerComponent', () => {
           provide: WorkspaceStore,
           useValue: { selectedWorkspace: () => ({ id: 'workspace-1' }) },
         },
-        { provide: MessageStore, useValue: { workspaceMembers: () => [] } },
+        {
+          provide: MessageStore,
+          useValue: { workspaceMembers: () => [{ userId: 'ada', name: 'Ada', username: 'ada' }] },
+        },
         {
           provide: I18nService,
           useValue: {
@@ -225,5 +228,71 @@ describe('MessageComposerComponent', () => {
     editor.dispatchEvent(new Event('input'));
 
     expect(emitted).toHaveBeenCalledTimes(1);
+  });
+
+  function enterText(text: string): HTMLElement {
+    const editor = host.querySelector<HTMLElement>('[contenteditable="true"]')!;
+    editor.textContent = text;
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    if (editor.firstChild) range.setStart(editor.firstChild, text.length);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    editor.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    return editor;
+  }
+
+  it('selects a mention after text without duplicating @ and keeps the suffix', () => {
+    const editor = enterText('hello @ad suffix');
+    const range = document.createRange();
+    range.setStart(editor.firstChild!, 9);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    editor.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.mention-suggestions__button')!.click();
+    fixture.detectChanges();
+    expect(editor.textContent).toBe('hello @ada\u00a0 suffix');
+    expect(window.getSelection()!.anchorNode?.textContent).toBe('\u00a0');
+    expect(sendButton().disabled).toBe(false);
+  });
+
+  it('does not send on Shift+Enter, IME confirmation or repeated keydown', () => {
+    const send = jest.fn();
+    component.send.subscribe(send);
+    const editor = enterText('draft');
+    for (const options of [{ shiftKey: true }, { isComposing: true }, { repeat: true }]) {
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ...options }));
+    }
+    expect(send).not.toHaveBeenCalled();
+    expect(editor.textContent).toBe('draft');
+  });
+
+  it('emits formatted content once even when submission is reentrant', () => {
+    const editor = enterText('message');
+    editor.innerHTML = '<b>bold <i>italic</i></b><br>next';
+    editor.dispatchEvent(new Event('input'));
+    const emitted: ComposerSubmit[] = [];
+    component.send.subscribe(value => {
+      emitted.push(value);
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    });
+    editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(emitted).toEqual([{ content: '**bold *italic***\nnext', fileItemIds: [] }]);
+    expect(editor.textContent).toBe('');
+  });
+
+  it('inserts plain clipboard text once', () => {
+    const editor = enterText('before');
+    const exec = jest.fn();
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: exec });
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: { getData: () => '<b>clipboard</b>' } });
+    editor.dispatchEvent(event);
+    expect(exec).toHaveBeenCalledTimes(1);
+    expect(exec).toHaveBeenCalledWith('insertText', false, '<b>clipboard</b>');
   });
 });

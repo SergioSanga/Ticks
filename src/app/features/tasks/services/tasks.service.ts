@@ -70,8 +70,13 @@ export class TasksService {
     return new HttpHeaders({ 'X-Workspace-Id': workspaceId });
   }
 
-  getTasks(workspaceId: string, scope: TaskScope = 'ALL'): Observable<TaskDto[]> {
-    const params = new HttpParams().set('scope', scope);
+  getTasks(
+    workspaceId: string,
+    scope: TaskScope = 'ALL',
+    channelId: string | null = null
+  ): Observable<TaskDto[]> {
+    let params = new HttpParams().set('scope', scope);
+    if (channelId) params = params.set('channelId', channelId);
     return this.http.get<TaskDto[]>(this.buildUrl(workspaceId), {
       headers: this.buildHeaders(workspaceId),
       params,

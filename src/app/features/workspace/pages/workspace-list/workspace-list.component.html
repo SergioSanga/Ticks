@@ -5,19 +5,21 @@
   [profile]="profile()"
 />
 
-<app-workspace-filter-sidebar
-  [workspaceName]="railWorkspace().name"
-  [workspaceInitial]="railWorkspace().initial"
-  [filters]="filters()"
-  [activeFilter]="workspaceStore.filter()"
-  [searchQuery]="workspaceStore.searchQuery()"
-  [workspaces]="workspaceStore.workspaces()"
-  [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
-  (filterSelected)="onFilterSelected($event)"
-  (searchChanged)="onSearchChanged($event)"
-  (createWorkspace)="openCreateModal()"
-  (workspaceSelected)="onSwitchWorkspace($event)"
-/>
+<app-responsive-sidebar #sidebar>
+  <app-workspace-filter-sidebar
+    [workspaceName]="railWorkspace().name"
+    [workspaceInitial]="railWorkspace().initial"
+    [filters]="filters()"
+    [activeFilter]="workspaceStore.filter()"
+    [searchQuery]="workspaceStore.searchQuery()"
+    [workspaces]="workspaceStore.workspaces()"
+    [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
+    (filterSelected)="onFilterSelected($event); sidebar.close()"
+    (searchChanged)="onSearchChanged($event)"
+    (createWorkspace)="openCreateModal(); sidebar.close()"
+    (workspaceSelected)="onSwitchWorkspace($event)"
+  />
+</app-responsive-sidebar>
 
 <main class="ws-list">
   <app-user-header />

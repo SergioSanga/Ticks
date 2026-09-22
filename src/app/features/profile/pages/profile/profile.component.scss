@@ -476,3 +476,17 @@
     }
   }
 }
+
+.profile__name,
+.profile__username {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.profile__card-header,
+.profile__actions,
+.profile__dialog-actions {
+  flex-wrap: wrap;
+  gap: var(--syn-space-2);
+}

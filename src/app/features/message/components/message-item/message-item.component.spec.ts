@@ -89,4 +89,19 @@ describe('MessageItemComponent reactions', () => {
     expect(host.querySelector('[aria-label="Desfijar mensaje"]')).toBeNull();
     expect(host.textContent).toContain('Fijado');
   });
+  it('isolates reaction pointer and keyboard events from thread handlers', () => {
+    fixture.componentRef.setInput('message', message());
+    fixture.detectChanges();
+    const listener = jest.fn();
+    host.addEventListener('pointerdown', listener);
+    host.addEventListener('keydown', listener);
+    const button = host.querySelector<HTMLButtonElement>('[aria-label="Añadir reacción"]')!;
+    button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    button.click();
+    fixture.detectChanges();
+    expect(host.querySelector('app-reaction-picker')).not.toBeNull();
+    expect(listener).not.toHaveBeenCalled();
+    expect(threadOpened).not.toHaveBeenCalled();
+  });
 });

@@ -1,3 +1,5 @@
+import { environment } from '../../../environments/environment';
+
 export const WEBSOCKET_ROUTES = {
   API_PREFIX: '/ws/messages',
   APP_PREFIX: '/app',
@@ -14,3 +16,17 @@ export const typingStartTopic = (channelId: string): string =>
 
 export const typingStopTopic = (channelId: string): string =>
   `${WEBSOCKET_ROUTES.APP_PREFIX}/channels/${channelId}/typing/stop`;
+
+const currentWsBase = (): string => {
+  if (typeof window !== 'undefined' && window.location?.host) {
+    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${scheme}://${window.location.host}`;
+  }
+  return environment.wsUrl;
+};
+
+export const buildWebSocketUrl = (
+  path: string,
+  search = '',
+  wsBase: string = currentWsBase()
+): string => `${wsBase}${path}${search}`;

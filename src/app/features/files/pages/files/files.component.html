@@ -6,20 +6,22 @@
   (openProfile)="openProfile()"
 />
 
-<app-files-sidebar
-  [filters]="store.filterItems()"
-  [categories]="store.categoryItems()"
-  [folders]="folders()"
-  [activeFilter]="store.activeFilter()"
-  [activeCategory]="store.activeCategory()"
-  [activeFolderId]="store.activeFolderId()"
-  [query]="store.query()"
-  (filterSelected)="store.setFilter($event)"
-  (categorySelected)="store.setCategory($event)"
-  (folderSelected)="store.setFolder($event)"
-  (queryChanged)="store.setQuery($event)"
-  (uploadRequested)="openFilePicker()"
-/>
+<app-responsive-sidebar #sidebar>
+  <app-files-sidebar
+    [filters]="store.filterItems()"
+    [categories]="store.categoryItems()"
+    [folders]="folders()"
+    [activeFilter]="store.activeFilter()"
+    [activeCategory]="store.activeCategory()"
+    [activeFolderId]="store.activeFolderId()"
+    [query]="store.query()"
+    (filterSelected)="store.setFilter($event); sidebar.close()"
+    (categorySelected)="store.setCategory($event); sidebar.close()"
+    (folderSelected)="store.setFolder($event); sidebar.close()"
+    (queryChanged)="store.setQuery($event)"
+    (uploadRequested)="openFilePicker(); sidebar.close()"
+  />
+</app-responsive-sidebar>
 
 <main class="files-main">
   <app-user-header />
@@ -136,7 +138,7 @@
   <app-file-detail-panel
     [file]="file"
     [uploaderName]="store.uploaderNameOf(file)"
-    [previewUrl]="file.url"
+    [previewUrl]="previewUrlOf(file.id)"
     [downloading]="store.downloadingId() === file.id"
     (closed)="store.toggleSelection(null)"
     (downloadRequested)="store.download($event)"

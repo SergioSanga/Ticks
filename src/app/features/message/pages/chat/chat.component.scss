@@ -60,31 +60,6 @@
   }
 }
 
-.chat__hamburger {
-  display: none;
-  position: fixed;
-  top: var(--syn-space-2);
-  left: var(--syn-space-2);
-  z-index: 35;
-  width: 2.5rem;
-  height: 2.5rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--syn-border);
-  border-radius: var(--syn-radius-md);
-  background: var(--syn-panel);
-  color: var(--syn-graphite);
-  cursor: pointer;
-}
-
-.chat__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  background: oklch(0.17 0.038 255 / 0.32);
-  animation: backdrop-in 140ms var(--syn-ease-enter);
-}
-
 .chat__search-overlay {
   position: fixed;
   inset: 0;
@@ -97,25 +72,7 @@
   backdrop-filter: blur(2px);
 }
 
-@keyframes backdrop-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 @media (max-width: 48rem) {
-  .chat__hamburger {
-    display: inline-flex;
-  }
-
-  .chat {
-    padding-left: var(--syn-rail-width);
-  }
-
   .chat__search-overlay {
     padding: var(--syn-space-3);
     align-items: flex-start;

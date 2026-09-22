@@ -63,3 +63,8 @@
     color: var(--syn-on-accent);
   }
 }
+
+.notif-pagination,
+.notif-pagination__actions {
+  flex-wrap: wrap;
+}

@@ -181,6 +181,7 @@
   }
 
   &__workspace-name {
+    overflow-wrap: anywhere;
     margin: 0 0 0.25rem;
     font-family: var(--syn-font-display);
     font-size: 1rem;
@@ -320,7 +321,13 @@
       width: 100%;
     }
 
+    &__workspace-summary {
+      display: grid;
+      grid-template-columns: 3rem minmax(0, 1fr);
+    }
+
     &__workspace-summary app-button {
+      grid-column: 1 / -1;
       width: 100%;
     }
 

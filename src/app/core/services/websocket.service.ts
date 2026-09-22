@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
-import { environment } from '../../../environments/environment';
-import { WEBSOCKET_ROUTES } from '../constants';
+import { WEBSOCKET_ROUTES, buildWebSocketUrl } from '../constants';
 
 @Injectable({
   providedIn: 'root',
@@ -27,7 +26,7 @@ export class WebSocketService {
 
   private brokerUrl(token: string): string {
     const query = token ? `?token=${encodeURIComponent(token)}` : '';
-    return `${environment.wsUrl}${WEBSOCKET_ROUTES.API_PREFIX}${query}`;
+    return buildWebSocketUrl(WEBSOCKET_ROUTES.API_PREFIX, query);
   }
 
   connect(token: string): void {
