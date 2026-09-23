@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  inject,
+  input,
+  model,
+  output,
+} from '@angular/core';
 import { MenuItem } from './menu.model';
 
 @Component({
@@ -9,6 +18,8 @@ import { MenuItem } from './menu.model';
   styleUrl: './menu.component.scss',
 })
 export class MenuComponent {
+  private readonly el = inject(ElementRef);
+
   readonly items = input.required<MenuItem[]>();
   readonly triggerIcon = input('more');
   readonly align = input<'start' | 'end'>('start');
@@ -30,5 +41,19 @@ export class MenuComponent {
 
   onToggle(event: Event): void {
     this.isOpen.set((event.target as HTMLDetailsElement).open);
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.isOpen()) return;
+    const target = event.target as HTMLElement;
+    if (!this.el.nativeElement.contains(target)) {
+      this.isOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.isOpen.set(false);
   }
 }

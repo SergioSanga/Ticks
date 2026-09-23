@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { AttachmentUrlService } from './attachment-url.service';
 import { FileService } from './file.service';
+import { AttachmentUrl } from '../../../models';
 
 const blob = (): Blob => new Blob(['image'], { type: 'image/png' });
 
@@ -37,8 +38,8 @@ describe('AttachmentUrlService', () => {
   });
 
   it('fetches the file content as a blob and returns an object url', () => {
-    let resolved: string | null = 'unset';
-    service.resolve('file-1').subscribe(url => (resolved = url));
+    let resolved: AttachmentUrl | 'unset' = 'unset';
+    service.resolve('file-1').subscribe(value => (resolved = value));
 
     const request = httpMock.expectOne(r => r.url.endsWith('/files/file-1/content'));
     expect(request.request.method).toBe('GET');
@@ -46,30 +47,33 @@ describe('AttachmentUrlService', () => {
     request.flush(blob());
 
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
-    expect(resolved).toBe('blob:mock-url');
+    expect(resolved).toEqual({ url: 'blob:mock-url', status: 'ready' });
   });
 
   it('serves the cached url without a second request', () => {
     service.resolve('file-1').subscribe();
     httpMock.expectOne(r => r.url.endsWith('/files/file-1/content')).flush(blob());
 
-    let resolved: string | null = 'unset';
-    service.resolve('file-1').subscribe(url => (resolved = url));
+    let resolved: AttachmentUrl | 'unset' = 'unset';
+    service.resolve('file-1').subscribe(value => (resolved = value));
 
     httpMock.expectNone(r => r.url.endsWith('/files/file-1/content'));
-    expect(resolved).toBe('blob:mock-url');
+    expect(resolved).toEqual({ url: 'blob:mock-url', status: 'ready' });
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
   });
 
   it('shares one request between concurrent callers', () => {
-    const resolved: (string | null)[] = [];
-    service.resolve('file-1').subscribe(url => resolved.push(url));
-    service.resolve('file-1').subscribe(url => resolved.push(url));
+    const resolved: AttachmentUrl[] = [];
+    service.resolve('file-1').subscribe(value => resolved.push(value));
+    service.resolve('file-1').subscribe(value => resolved.push(value));
 
     httpMock.expectOne(r => r.url.endsWith('/files/file-1/content')).flush(blob());
 
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
-    expect(resolved).toEqual(['blob:mock-url', 'blob:mock-url']);
+    expect(resolved).toEqual([
+      { url: 'blob:mock-url', status: 'ready' },
+      { url: 'blob:mock-url', status: 'ready' },
+    ]);
   });
 
   it('retries after a failed lookup instead of caching the failure', () => {
@@ -78,11 +82,11 @@ describe('AttachmentUrlService', () => {
       .expectOne(r => r.url.endsWith('/files/file-1/content'))
       .flush(new Blob(['boom']), { status: 500, statusText: 'Server Error' });
 
-    let resolved: string | null = 'unset';
-    service.resolve('file-1').subscribe(url => (resolved = url));
+    let resolved: AttachmentUrl | 'unset' = 'unset';
+    service.resolve('file-1').subscribe(value => (resolved = value));
     httpMock.expectOne(r => r.url.endsWith('/files/file-1/content')).flush(blob());
 
-    expect(resolved).toBe('blob:mock-url');
+    expect(resolved).toEqual({ url: 'blob:mock-url', status: 'ready' });
   });
 
   it('evicts the oldest cached url once the cap is exceeded', () => {

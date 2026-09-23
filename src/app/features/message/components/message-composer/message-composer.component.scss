@@ -177,3 +177,22 @@
     background: var(--syn-canvas);
   }
 }
+
+.composer__record-time {
+  font-family: var(--syn-font-data);
+  font-size: 0.75rem;
+  color: var(--syn-danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer__tool--recording {
+  color: var(--syn-danger);
+  background: var(--syn-danger-soft);
+  animation: composer-recording 1.4s var(--syn-ease) infinite;
+}
+
+@keyframes composer-recording {
+  50% {
+    opacity: 0.55;
+  }
+}

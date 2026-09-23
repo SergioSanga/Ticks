@@ -39,6 +39,27 @@ export interface Channel {
   readonly updatedAt: string;
 }
 
+export interface ChannelResponseDto {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly visibility: ChannelVisibility;
+  readonly createdBy: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly favorite?: boolean;
+}
+
+export type RealtimeWorkspaceType = 'CHANNEL_CREATED';
+
+export interface RealtimeWorkspaceEvent {
+  readonly type: RealtimeWorkspaceType;
+  readonly workspaceId: string;
+  readonly conversationId: string;
+  readonly payload: ChannelResponseDto;
+  readonly occurredAt: string;
+}
+
 export interface ChannelMemberDetail {
   readonly userId: string;
   readonly name: string;

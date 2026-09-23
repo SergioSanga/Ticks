@@ -102,7 +102,7 @@ export class FilesComponent implements OnInit {
         }
         const lookups = fileCards.map(card =>
           this.attachments.resolve(card.id).pipe(
-            map(url => [card.id, url] as const),
+            map(resolved => [card.id, resolved.url] as const),
             catchError(() => of([card.id, null] as const))
           )
         );

@@ -121,8 +121,8 @@ export class ChannelDetailsPanelComponent {
   readonly filesLoading = computed(() => this.filesState().loading);
   readonly filesError = computed(() => this.filesState().error);
 
-  readonly documents = computed(() => this.toAttachments(f => !FileUtils.isImage(f.mimeType)));
-  readonly mediaFiles = computed(() => this.toAttachments(f => FileUtils.isImage(f.mimeType)));
+  readonly documents = computed(() => this.toAttachments(f => !FileUtils.isMedia(f.mimeType)));
+  readonly mediaFiles = computed(() => this.toAttachments(f => FileUtils.isMedia(f.mimeType)));
 
   private toAttachments(predicate: (file: ConversationFileDto) => boolean): ChatAttachment[] {
     return this.filesState()

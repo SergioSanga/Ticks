@@ -4,6 +4,7 @@ export const WEBSOCKET_ROUTES = {
   API_PREFIX: '/ws/messages',
   APP_PREFIX: '/app',
   CONVERSATIONS_TOPIC: '/topic/conversations/',
+  WORKSPACES_TOPIC: '/topic/workspaces/',
   NOTIFICATIONS_ENDPOINT: '/ws/notifications',
   NOTIFICATIONS_QUEUE: '/user/queue/notifications',
 };
@@ -16,6 +17,9 @@ export const typingStartTopic = (channelId: string): string =>
 
 export const typingStopTopic = (channelId: string): string =>
   `${WEBSOCKET_ROUTES.APP_PREFIX}/channels/${channelId}/typing/stop`;
+
+export const workspaceTopic = (workspaceId: string): string =>
+  `${WEBSOCKET_ROUTES.WORKSPACES_TOPIC}${workspaceId}`;
 
 const currentWsBase = (): string => {
   if (typeof window !== 'undefined' && window.location?.host) {

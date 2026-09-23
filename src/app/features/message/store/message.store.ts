@@ -5,7 +5,11 @@ import { firstValueFrom } from 'rxjs';
 import { AuthStore } from '../../auth/store/auth.store';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { ChannelsService } from '../../channels/services/channels.service';
-import { Channel } from '../../channels/models/channel.model';
+import {
+  Channel,
+  ChannelMember,
+  RealtimeWorkspaceEvent,
+} from '../../channels/models/channel.model';
 import { MessageService } from '../services/message.service';
 import {
   ChatDateGroup,
@@ -30,7 +34,12 @@ import {
 } from '../utils/message.mapper';
 import { TextUtils, assignColor } from '../../../utils';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { conversationTopic, typingStartTopic, typingStopTopic } from '../../../core/constants';
+import {
+  conversationTopic,
+  typingStartTopic,
+  typingStopTopic,
+  workspaceTopic,
+} from '../../../core/constants';
 import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
@@ -217,6 +226,8 @@ export const MessageStore = signalStore(
       const rawMembersByWorkspace = new Map<string, WorkspaceMemberDto[]>();
       const observedReplyIds = new Set<string>();
       let unsubscribeFromChannel: (() => void) | null = null;
+      let unsubscribeFromWorkspace: (() => void) | null = null;
+      let listeningWorkspaceId = '';
       let pinsRequest = 0;
       const typingByUser = new Map<string, string>();
       const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -404,6 +415,41 @@ export const MessageStore = signalStore(
         patchState(store, { typingNames: [] });
       };
 
+      const stopListeningToWorkspace = (): void => {
+        if (unsubscribeFromWorkspace) {
+          unsubscribeFromWorkspace();
+          unsubscribeFromWorkspace = null;
+        }
+        listeningWorkspaceId = '';
+      };
+
+      const applyWorkspaceEvent = (event: RealtimeWorkspaceEvent): void => {
+        if (event.workspaceId !== workspaceId()) return;
+        if (event.type !== 'CHANNEL_CREATED') return;
+        const creator: ChannelMember = {
+          userId: event.payload.createdBy,
+          role: 'OWNER',
+          joinedAt: event.payload.createdAt,
+        };
+        const channel = channelsService.toChannel(event.payload, [creator]);
+        patchState(store, state =>
+          state.channels.some(c => c.id === channel.id)
+            ? state
+            : { channels: [...state.channels, channel] }
+        );
+      };
+
+      const listenToWorkspace = (wsId: string): void => {
+        if (listeningWorkspaceId === wsId && unsubscribeFromWorkspace) return;
+        stopListeningToWorkspace();
+        listeningWorkspaceId = wsId;
+        realtime.connect(getAccessToken() ?? '');
+        unsubscribeFromWorkspace = realtime.subscribe<RealtimeWorkspaceEvent>(
+          workspaceTopic(wsId),
+          applyWorkspaceEvent
+        );
+      };
+
       const bumpThreadCount = (parentId: string): void => {
         patchState(store, state => ({
           messages: state.messages.map(m =>
@@ -454,6 +500,9 @@ export const MessageStore = signalStore(
         }
         if (event.type === 'USER_TYPING' || event.type === 'USER_STOPPED_TYPING') {
           applyTypingEvent(event, members);
+          return;
+        }
+        if (!event.payload?.id) {
           return;
         }
         const payload = event.payload as MessageResponseDto;
@@ -681,6 +730,7 @@ export const MessageStore = signalStore(
           resetPins();
           stopListening();
           clearTypingState();
+          stopListeningToWorkspace();
           observedReplyIds.clear();
           patchState(store, {
             channels: [],
@@ -709,6 +759,7 @@ export const MessageStore = signalStore(
             await ensureMembers(wsId);
             const channels = await firstValueFrom(channelsService.loadWithMembership(wsId));
             patchState(store, { channels, isLoading: false });
+            listenToWorkspace(wsId);
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }

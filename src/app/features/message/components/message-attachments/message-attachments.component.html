@@ -1,22 +1,111 @@
-<ul class="attachment-list__items">
-  @for (attachment of attachments(); track attachment.fileItemId) {
-    <li class="attachment-list__item">
-      @if (urlFor(attachment); as url) {
-        <a
-          class="attachment-list__link"
-          [href]="url"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.aria-label]="'Abrir ' + attachment.fileName"
-        >
-          @if (attachment.isImage) {
+@if (variant() === 'list') {
+  <ul class="attachment-list__items">
+    @for (row of rows(); track $index) {
+      <li class="attachment-list__item">
+        <app-resource-card [resource]="row.resource" [href]="row.url" [disabled]="true" />
+      </li>
+    }
+  </ul>
+} @else if (variant() === 'grid') {
+  <ul class="attachment-list__items">
+    @for (tile of tiles(); track $index) {
+      <li class="attachment-list__item">
+        @if (tile.url; as url) {
+          <a
+            class="attachment-list__link"
+            [href]="url"
+            target="_blank"
+            rel="noopener noreferrer"
+            [attr.aria-label]="'Abrir ' + tile.name"
+          >
             <figure class="attachment-list__figure">
-              <img
-                class="attachment-list__image"
-                [src]="url"
-                [alt]="attachment.fileName"
-                loading="lazy"
-              />
+              <span class="attachment-list__preview">
+                @switch (tile.kind) {
+                  @case ('image') {
+                    <img
+                      class="attachment-list__image"
+                      [src]="url"
+                      [alt]="tile.name"
+                      loading="lazy"
+                    />
+                  }
+                  @case ('video') {
+                    <video
+                      class="attachment-list__image"
+                      [src]="url"
+                      preload="metadata"
+                      muted
+                      playsinline
+                    ></video>
+                    <span class="attachment-list__badge syn-icon-play" aria-hidden="true"></span>
+                  }
+                  @default {
+                    <span
+                      class="attachment-list__icon"
+                      [class]="'attachment-list__icon attachment-list__icon--' + tile.tone"
+                      aria-hidden="true"
+                    >
+                      {{ tile.extension }}
+                    </span>
+                    @if (tile.kind === 'audio') {
+                      <span class="attachment-list__badge syn-icon-play" aria-hidden="true"></span>
+                    }
+                  }
+                }
+              </span>
+              <figcaption class="attachment-list__caption">
+                <span class="attachment-list__name">{{ tile.name }}</span>
+                @if (tile.size) {
+                  <span class="attachment-list__size">{{ tile.size }}</span>
+                }
+              </figcaption>
+            </figure>
+          </a>
+        } @else {
+          <span
+            class="attachment-list__link attachment-list__link--placeholder"
+            [class.attachment-list__link--failed]="tile.failed"
+          >
+            <figure class="attachment-list__figure">
+              <span class="attachment-list__preview">
+                <span
+                  class="attachment-list__icon"
+                  [class]="'attachment-list__icon attachment-list__icon--' + tile.tone"
+                  aria-hidden="true"
+                >
+                  {{ tile.extension }}
+                </span>
+              </span>
+              <figcaption class="attachment-list__caption">
+                <span class="attachment-list__name">{{ tile.name }}</span>
+                <span class="attachment-list__size">
+                  {{ tile.failed ? 'No disponible' : 'Cargando…' }}
+                </span>
+              </figcaption>
+            </figure>
+          </span>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <ul class="attachment-list__items">
+    @for (attachment of visible(); track $index) {
+      <li class="attachment-list__item" [class.attachment-list__item--file]="!attachment.isImage">
+        @if (urlFor(attachment); as url) {
+          @if (isAudio(attachment)) {
+            <figure class="attachment-list__media-card">
+              <app-media-player type="audio" [src]="url" />
+              <figcaption class="attachment-list__caption">
+                <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                @if (formatSize(attachment.fileSize); as size) {
+                  <span class="attachment-list__size">{{ size }}</span>
+                }
+              </figcaption>
+            </figure>
+          } @else if (isVideo(attachment)) {
+            <figure class="attachment-list__media-card">
+              <app-media-player type="video" [src]="url" />
               <figcaption class="attachment-list__caption">
                 <span class="attachment-list__name">{{ attachment.fileName }}</span>
                 @if (formatSize(attachment.fileSize); as size) {
@@ -25,6 +114,50 @@
               </figcaption>
             </figure>
           } @else {
+            <a
+              class="attachment-list__link"
+              [href]="url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="'Abrir ' + attachment.fileName"
+            >
+              @if (attachment.isImage) {
+                <figure class="attachment-list__figure">
+                  <img
+                    class="attachment-list__image"
+                    [src]="url"
+                    [alt]="attachment.fileName"
+                    loading="lazy"
+                  />
+                  <figcaption class="attachment-list__caption">
+                    <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                    @if (formatSize(attachment.fileSize); as size) {
+                      <span class="attachment-list__size">{{ size }}</span>
+                    }
+                  </figcaption>
+                </figure>
+              } @else {
+                <span
+                  class="attachment-list__icon"
+                  [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
+                  aria-hidden="true"
+                >
+                  {{ extensionFor(attachment.fileName) }}
+                </span>
+                <span class="attachment-list__meta">
+                  <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                  @if (formatSize(attachment.fileSize); as size) {
+                    <span class="attachment-list__size">{{ size }}</span>
+                  }
+                </span>
+              }
+            </a>
+          }
+        } @else {
+          <span
+            class="attachment-list__link attachment-list__link--placeholder"
+            [class.attachment-list__link--failed]="hasFailed(attachment)"
+          >
             <span
               class="attachment-list__icon"
               [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
@@ -34,32 +167,13 @@
             </span>
             <span class="attachment-list__meta">
               <span class="attachment-list__name">{{ attachment.fileName }}</span>
-              @if (formatSize(attachment.fileSize); as size) {
-                <span class="attachment-list__size">{{ size }}</span>
-              }
-            </span>
-          }
-        </a>
-      } @else {
-        <span
-          class="attachment-list__link attachment-list__link--placeholder"
-          [class.attachment-list__link--failed]="hasFailed(attachment)"
-        >
-          <span
-            class="attachment-list__icon"
-            [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
-            aria-hidden="true"
-          >
-            {{ extensionFor(attachment.fileName) }}
-          </span>
-          <span class="attachment-list__meta">
-            <span class="attachment-list__name">{{ attachment.fileName }}</span>
-            <span class="attachment-list__size">
-              {{ hasFailed(attachment) ? 'No disponible' : 'Cargando…' }}
+              <span class="attachment-list__size">
+                {{ hasFailed(attachment) ? 'No disponible' : 'Cargando…' }}
+              </span>
             </span>
           </span>
-        </span>
-      }
-    </li>
-  }
-</ul>
+        }
+      </li>
+    }
+  </ul>
+}

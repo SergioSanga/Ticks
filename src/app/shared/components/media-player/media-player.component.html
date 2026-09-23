@@ -3,6 +3,18 @@
     class="syn-media-player syn-media-player--audio"
     [class.syn-media-player--playing]="playing()"
   >
+    <audio
+      #media
+      class="syn-media-player__source"
+      [src]="src()"
+      preload="metadata"
+      (loadedmetadata)="onLoadedMetadata()"
+      (durationchange)="onDurationChange()"
+      (timeupdate)="onTimeUpdate()"
+      (play)="playing.set(true)"
+      (pause)="playing.set(false)"
+      (ended)="onEnded()"
+    ></audio>
     <button
       type="button"
       class="syn-media-player__play-btn"
@@ -11,24 +23,46 @@
     >
       <span class="syn-media-player__play-icon syn-icon-play" aria-hidden="true"></span>
     </button>
-    <div class="syn-media-player__waveform" aria-hidden="true">
+    <div
+      class="syn-media-player__waveform"
+      role="slider"
+      tabindex="0"
+      aria-label="Progreso de reproducción"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+      (click)="seek($event)"
+      (keydown)="onSeekKey($event)"
+    >
       @for (height of bars(); track $index) {
         <span
           class="syn-media-player__bar"
-          [class.syn-media-player__bar--played]="$index < 4 || playing()"
+          [class.syn-media-player__bar--played]="$index < playedBars()"
           [style.height.px]="height"
         ></span>
       }
     </div>
-    @if (time()) {
-      <span class="syn-media-player__time">{{ time() }}</span>
-    }
+    <span class="syn-media-player__time">{{ clock() }}</span>
   </div>
 } @else {
-  <div class="syn-media-player syn-media-player--video">
-    @if (poster(); as posterUrl) {
-      <img class="syn-media-player__poster" [src]="posterUrl" alt="" />
-    }
+  <div
+    class="syn-media-player syn-media-player--video"
+    [class.syn-media-player--playing]="playing()"
+  >
+    <video
+      #media
+      class="syn-media-player__video"
+      [src]="src()"
+      [attr.poster]="poster()"
+      preload="metadata"
+      playsinline
+      (loadedmetadata)="onLoadedMetadata()"
+      (durationchange)="onDurationChange()"
+      (timeupdate)="onTimeUpdate()"
+      (play)="playing.set(true)"
+      (pause)="playing.set(false)"
+      (ended)="onEnded()"
+    ></video>
     <div class="syn-media-player__overlay">
       <button
         type="button"
@@ -39,8 +73,6 @@
         <span class="syn-media-player__play-icon syn-icon-play" aria-hidden="true"></span>
       </button>
     </div>
-    @if (duration()) {
-      <span class="syn-media-player__duration">{{ duration() }}</span>
-    }
+    <span class="syn-media-player__duration">{{ clock() }}</span>
   </div>
 }
