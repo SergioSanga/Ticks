@@ -89,7 +89,9 @@ export class FilesComponent implements OnInit {
 
   readonly folders = computed(() => toFolderCards(this.store.folders(), this.store.files()));
   readonly cards = computed(() => toFileCards(this.store.visibleFiles()));
-  readonly tableRows = computed(() => toTableRows(this.store.visibleFiles(), this.store.selectedId()));
+  readonly tableRows = computed(() =>
+    toTableRows(this.store.visibleFiles(), this.store.selectedId())
+  );
   readonly totalLabel = computed(() => toTotalLabel(this.store.visibleFiles()));
 
   private readonly previewUrls = toSignal(

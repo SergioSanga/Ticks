@@ -1,8 +1,8 @@
-@if (typingUserName(); as user) {
+@if (typingNames().length) {
   <section class="composer__typing" aria-live="polite">
     <span class="composer__dots" aria-hidden="true"><span></span><span></span><span></span></span>
     <span
-      ><b>{{ user }}</b> está escribiendo…</span
+      ><b>{{ typingNamesText() }}</b> {{ typingVerb() }}</span
     >
   </section>
 }

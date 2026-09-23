@@ -12,6 +12,12 @@
     "search": "Buscar",
     "loading": "Cargando..."
   },
+  "chat": {
+    "typing": {
+      "one": "está escribiendo…",
+      "many": "están escribiendo…"
+    }
+  },
   "auth": {
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión",

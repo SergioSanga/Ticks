@@ -92,65 +92,67 @@
   <ul class="attachment-list__items">
     @for (attachment of visible(); track $index) {
       <li class="attachment-list__item" [class.attachment-list__item--file]="!attachment.isImage">
-        @if (isAudio(attachment) && urlFor(attachment); as audioUrl) {
-          <figure class="attachment-list__media-card">
-            <app-media-player type="audio" [src]="audioUrl" />
-            <figcaption class="attachment-list__caption">
-              <span class="attachment-list__name">{{ attachment.fileName }}</span>
-              @if (formatSize(attachment.fileSize); as size) {
-                <span class="attachment-list__size">{{ size }}</span>
-              }
-            </figcaption>
-          </figure>
-        } @else if (isVideo(attachment) && urlFor(attachment); as videoUrl) {
-          <figure class="attachment-list__media-card">
-            <app-media-player type="video" [src]="videoUrl" />
-            <figcaption class="attachment-list__caption">
-              <span class="attachment-list__name">{{ attachment.fileName }}</span>
-              @if (formatSize(attachment.fileSize); as size) {
-                <span class="attachment-list__size">{{ size }}</span>
-              }
-            </figcaption>
-          </figure>
-        } @else if (urlFor(attachment); as url) {
-          <a
-            class="attachment-list__link"
-            [href]="url"
-            target="_blank"
-            rel="noopener noreferrer"
-            [attr.aria-label]="'Abrir ' + attachment.fileName"
-          >
-            @if (attachment.isImage) {
-              <figure class="attachment-list__figure">
-                <img
-                  class="attachment-list__image"
-                  [src]="url"
-                  [alt]="attachment.fileName"
-                  loading="lazy"
-                />
-                <figcaption class="attachment-list__caption">
-                  <span class="attachment-list__name">{{ attachment.fileName }}</span>
-                  @if (formatSize(attachment.fileSize); as size) {
-                    <span class="attachment-list__size">{{ size }}</span>
-                  }
-                </figcaption>
-              </figure>
-            } @else {
-              <span
-                class="attachment-list__icon"
-                [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
-                aria-hidden="true"
-              >
-                {{ extensionFor(attachment.fileName) }}
-              </span>
-              <span class="attachment-list__meta">
+        @if (urlFor(attachment); as url) {
+          @if (isAudio(attachment)) {
+            <figure class="attachment-list__media-card">
+              <app-media-player type="audio" [src]="url" />
+              <figcaption class="attachment-list__caption">
                 <span class="attachment-list__name">{{ attachment.fileName }}</span>
                 @if (formatSize(attachment.fileSize); as size) {
                   <span class="attachment-list__size">{{ size }}</span>
                 }
-              </span>
-            }
-          </a>
+              </figcaption>
+            </figure>
+          } @else if (isVideo(attachment)) {
+            <figure class="attachment-list__media-card">
+              <app-media-player type="video" [src]="url" />
+              <figcaption class="attachment-list__caption">
+                <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                @if (formatSize(attachment.fileSize); as size) {
+                  <span class="attachment-list__size">{{ size }}</span>
+                }
+              </figcaption>
+            </figure>
+          } @else {
+            <a
+              class="attachment-list__link"
+              [href]="url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="'Abrir ' + attachment.fileName"
+            >
+              @if (attachment.isImage) {
+                <figure class="attachment-list__figure">
+                  <img
+                    class="attachment-list__image"
+                    [src]="url"
+                    [alt]="attachment.fileName"
+                    loading="lazy"
+                  />
+                  <figcaption class="attachment-list__caption">
+                    <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                    @if (formatSize(attachment.fileSize); as size) {
+                      <span class="attachment-list__size">{{ size }}</span>
+                    }
+                  </figcaption>
+                </figure>
+              } @else {
+                <span
+                  class="attachment-list__icon"
+                  [class]="'attachment-list__icon--' + toneFor(attachment.mimeType)"
+                  aria-hidden="true"
+                >
+                  {{ extensionFor(attachment.fileName) }}
+                </span>
+                <span class="attachment-list__meta">
+                  <span class="attachment-list__name">{{ attachment.fileName }}</span>
+                  @if (formatSize(attachment.fileSize); as size) {
+                    <span class="attachment-list__size">{{ size }}</span>
+                  }
+                </span>
+              }
+            </a>
+          }
         } @else {
           <span
             class="attachment-list__link attachment-list__link--placeholder"

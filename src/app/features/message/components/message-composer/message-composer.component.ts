@@ -24,6 +24,7 @@ import { WorkspaceMemberDto } from '../../models/message-dto.model';
 import { PendingAttachment } from '../../../../models';
 import { FileService, toUploadErrorMessage } from '../../../files/services/file.service';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
+import { I18nService } from '../../../../core/services/i18n.service';
 import {
   FileUtils,
   MAX_ATTACHMENTS_PER_MESSAGE,
@@ -54,6 +55,7 @@ export class MessageComposerComponent {
   private readonly messageStore = inject(MessageStore);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly fileService = inject(FileService);
+  private readonly i18n = inject(I18nService);
   private readonly recorder = inject(AudioRecorderService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly editorRef = viewChild<ElementRef<HTMLElement>>('editor');
@@ -77,9 +79,24 @@ export class MessageComposerComponent {
   protected readonly reactionSections = REACTION_SECTIONS;
 
   readonly channelName = input.required<string>();
-  readonly typingUserName = input<string | null>(null);
+  readonly typingNames = input<string[]>([]);
   readonly compact = input(false);
   readonly send = output<ComposerSubmit>();
+  readonly typing = output<void>();
+
+  protected readonly typingNamesText = computed(() => {
+    const names = this.typingNames();
+    const last = names[names.length - 1];
+    if (names.length <= 1) {
+      return last ?? '';
+    }
+    const list = names.slice(0, -1).join(', ');
+    return this.i18n.currentLanguage() === 'es' ? `${list} y ${last}` : `${list} and ${last}`;
+  });
+
+  protected readonly typingVerb = computed(() =>
+    this.i18n.translate(this.typingNames().length > 1 ? 'chat.typing.many' : 'chat.typing.one')
+  );
 
   protected readonly placeholder = computed(() =>
     this.compact() ? 'Responder en el hilo' : `Mensaje a #${this.channelName()}`
@@ -141,6 +158,7 @@ export class MessageComposerComponent {
   protected onEditorInput(): void {
     this.hasContent.set(this.getPlainText().trim().length > 0);
     this.rememberSelection();
+    this.typing.emit();
   }
 
   protected onPaste(event: ClipboardEvent): void {

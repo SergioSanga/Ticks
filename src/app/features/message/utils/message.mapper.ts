@@ -156,13 +156,19 @@ export type RealtimeMessageType =
   | 'MESSAGE_PINNED'
   | 'MESSAGE_UNPINNED'
   | 'REACTION_ADDED'
-  | 'REACTION_REMOVED';
+  | 'REACTION_REMOVED'
+  | 'USER_TYPING'
+  | 'USER_STOPPED_TYPING';
+
+export interface TypingPayload {
+  readonly userId: string;
+}
 
 export interface RealtimeMessageEvent {
   readonly type: RealtimeMessageType;
   readonly workspaceId: string;
   readonly conversationId: string;
-  readonly payload: MessageResponseDto;
+  readonly payload: MessageResponseDto | TypingPayload;
   readonly occurredAt: string;
 }
 
