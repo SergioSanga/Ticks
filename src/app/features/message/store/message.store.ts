@@ -17,22 +17,33 @@ import {
   ChannelHeader,
   DirectMessageItem,
 } from '../models/chat-view.model';
-import { ConversationResponseDto, WorkspaceMemberDto } from '../models/message-dto.model';
+import {
+  ConversationResponseDto,
+  MessageResponseDto,
+  WorkspaceMemberDto,
+} from '../models/message-dto.model';
 import { UserStatus } from '../../../models';
 import { MemberAvatar } from '../../workspace/models/chat-view.model';
 import {
   MemberIdentity,
   RealtimeMessageEvent,
+  TypingPayload,
   groupByDate,
   toFlatMessage,
   toFlatMessages,
 } from '../utils/message.mapper';
 import { TextUtils, assignColor } from '../../../utils';
 import { WebSocketService } from '../../../core/services/websocket.service';
-import { conversationTopic, workspaceTopic } from '../../../core/constants';
+import {
+  conversationTopic,
+  typingStartTopic,
+  typingStopTopic,
+  workspaceTopic,
+} from '../../../core/constants';
 import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
+const TYPING_TIMEOUT_MS = 3000;
 
 const toMessageError = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
@@ -78,6 +89,7 @@ export interface MessageState {
   readonly blockedUserIds: readonly string[];
   readonly isBlockActionLoading: boolean;
   readonly workspaceMembers: WorkspaceMemberDto[];
+  readonly typingNames: string[];
   readonly pinnedMessages: StoredMessage[];
   readonly pinnedCount: number;
   readonly canManagePins: boolean;
@@ -120,6 +132,7 @@ const initialMessageState: MessageState = {
   blockedUserIds: [],
   isBlockActionLoading: false,
   workspaceMembers: [],
+  typingNames: [],
 };
 
 const upsertMessage = <T extends { readonly id: string }>(list: readonly T[], message: T): T[] => {
@@ -216,6 +229,10 @@ export const MessageStore = signalStore(
       let unsubscribeFromWorkspace: (() => void) | null = null;
       let listeningWorkspaceId = '';
       let pinsRequest = 0;
+      const typingByUser = new Map<string, string>();
+      const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
+      let typingTimer: ReturnType<typeof setTimeout> | null = null;
+      let typingChannelId: string | null = null;
 
       const ensureMembers = async (wsId: string): Promise<ReadonlyMap<string, MemberIdentity>> => {
         const cached = membersByWorkspace.get(wsId);
@@ -325,6 +342,79 @@ export const MessageStore = signalStore(
         }
       };
 
+      const clearTypingUser = (userId: string): void => {
+        const timer = typingTimers.get(userId);
+        if (timer) clearTimeout(timer);
+        typingTimers.delete(userId);
+        if (typingByUser.delete(userId)) {
+          patchState(store, { typingNames: Array.from(typingByUser.values()) });
+        }
+      };
+
+      const scheduleTypingExpiry = (userId: string): void => {
+        const previous = typingTimers.get(userId);
+        if (previous) clearTimeout(previous);
+        typingTimers.set(
+          userId,
+          setTimeout(() => clearTypingUser(userId), TYPING_TIMEOUT_MS)
+        );
+      };
+
+      const applyTypingEvent = (
+        event: RealtimeMessageEvent,
+        members: ReadonlyMap<string, MemberIdentity>
+      ): void => {
+        const userId = (event.payload as TypingPayload).userId;
+        if (!userId || userId === currentUserId()) return;
+        if (event.type === 'USER_STOPPED_TYPING') {
+          clearTypingUser(userId);
+          return;
+        }
+        const member = members.get(userId);
+        const name = member?.name ?? `Usuario ${userId.slice(0, 4)}`;
+        typingByUser.set(userId, name);
+        scheduleTypingExpiry(userId);
+        patchState(store, { typingNames: Array.from(typingByUser.values()) });
+      };
+
+      const publishTyping = (topic: string): void => {
+        if (realtime.isConnected) {
+          realtime.publish(topic);
+        }
+      };
+
+      const stopTyping = (): void => {
+        if (typingTimer) {
+          clearTimeout(typingTimer);
+          typingTimer = null;
+        }
+        if (typingChannelId) {
+          publishTyping(typingStopTopic(typingChannelId));
+          typingChannelId = null;
+        }
+      };
+
+      const emitTypingActivity = (): void => {
+        const channelId = store.activeChannel()?.id;
+        if (!channelId) return;
+        if (typingChannelId !== channelId) {
+          publishTyping(typingStartTopic(channelId));
+          typingChannelId = channelId;
+        }
+        if (typingTimer) clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => stopTyping(), TYPING_TIMEOUT_MS);
+      };
+
+      const clearTypingState = (): void => {
+        typingTimers.forEach(timer => clearTimeout(timer));
+        typingTimers.clear();
+        typingByUser.clear();
+        if (typingTimer) clearTimeout(typingTimer);
+        typingTimer = null;
+        typingChannelId = null;
+        patchState(store, { typingNames: [] });
+      };
+
       const stopListeningToWorkspace = (): void => {
         if (unsubscribeFromWorkspace) {
           unsubscribeFromWorkspace();
@@ -381,8 +471,7 @@ export const MessageStore = signalStore(
         }));
       };
 
-      const routeCreatedMessage = (event: RealtimeMessageEvent, message: StoredMessage): void => {
-        const parentId = event.payload.parentId;
+      const routeCreatedMessage = (parentId: string | null, message: StoredMessage): void => {
         const isNewReply = parentId != null && !observedReplyIds.has(message.id);
         if (parentId != null) observedReplyIds.add(message.id);
         const isReplyToOpenThread = parentId != null && parentId === store.threadRoot()?.id;
@@ -390,7 +479,7 @@ export const MessageStore = signalStore(
           patchState(store, state => ({
             threadReplies: upsertMessage(state.threadReplies, message),
           }));
-          if (isNewReply) bumpThreadCount(parentId as string);
+          if (isNewReply) bumpThreadCount(parentId);
           return;
         }
         if (parentId != null) {
@@ -409,19 +498,24 @@ export const MessageStore = signalStore(
         if (event.conversationId !== store.activeChannel()?.id) {
           return;
         }
+        if (event.type === 'USER_TYPING' || event.type === 'USER_STOPPED_TYPING') {
+          applyTypingEvent(event, members);
+          return;
+        }
         if (!event.payload?.id) {
           return;
         }
-        const message = toFlatMessage(event.payload, currentUserId(), members);
+        const payload = event.payload as MessageResponseDto;
+        const message = toFlatMessage(payload, currentUserId(), members);
 
         switch (event.type) {
           case 'MESSAGE_PINNED':
           case 'MESSAGE_UNPINNED':
-            applyPinnedFlag(event.payload.id, event.payload.pinned);
+            applyPinnedFlag(payload.id, payload.pinned);
             void loadPinnedMessages();
             break;
           case 'MESSAGE_CREATED':
-            routeCreatedMessage(event, message);
+            routeCreatedMessage(payload.parentId, message);
             break;
           case 'MESSAGE_UPDATED':
             patchState(store, state => ({
@@ -507,6 +601,7 @@ export const MessageStore = signalStore(
         if (!wsId || !channel) return;
         resetPins();
         observedReplyIds.clear();
+        clearTypingState();
         patchState(store, {
           activeChannel: channel,
           threadRoot: null,
@@ -634,6 +729,7 @@ export const MessageStore = signalStore(
         resetChat(): void {
           resetPins();
           stopListening();
+          clearTypingState();
           stopListeningToWorkspace();
           observedReplyIds.clear();
           patchState(store, {
@@ -752,6 +848,7 @@ export const MessageStore = signalStore(
         async selectChannel(channel: Channel): Promise<void> {
           resetPins();
           observedReplyIds.clear();
+          clearTypingState();
           patchState(store, {
             activeChannel: channel,
             threadRoot: null,
@@ -805,6 +902,7 @@ export const MessageStore = signalStore(
           const conversationId = store.activeChannel()?.id;
           if (!wsId || !conversationId) return false;
           if (!content.trim() && !fileItemIds.length) return false;
+          stopTyping();
           try {
             const members = membersFor(wsId);
             const dto = await firstValueFrom(
@@ -905,6 +1003,7 @@ export const MessageStore = signalStore(
           const root = store.threadRoot();
           if (!wsId || !conversationId || !root) return false;
           if (!content.trim() && !fileItemIds.length) return false;
+          stopTyping();
           try {
             const members = membersFor(wsId);
             const dto = await firstValueFrom(
@@ -1107,8 +1206,13 @@ export const MessageStore = signalStore(
           }
         },
 
+        typingActivity(): void {
+          emitTypingActivity();
+        },
+
         disconnectRealtime(): void {
           stopListening();
+          clearTypingState();
           realtime.disconnect();
         },
       };

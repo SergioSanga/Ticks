@@ -43,6 +43,16 @@ const memberB: WorkspaceMemberDto = {
   isActive: true,
 };
 
+const memberC: WorkspaceMemberDto = {
+  id: 'member-3',
+  userId: 'user-3',
+  username: 'carlos',
+  name: 'Carlos',
+  roleName: 'MEMBER',
+  createdAt: '2024-01-01T00:00:00.000Z',
+  isActive: true,
+};
+
 const channel: Channel = {
   id: 'channel-1',
   name: 'general',
@@ -121,7 +131,8 @@ describe('MessageStore', () => {
           useValue: {
             connect: jest.fn(),
             disconnect: jest.fn(),
-            isConnected: false,
+            isConnected: true,
+            publish: jest.fn(),
             subscribe: jest.fn((topic: string, handler: RealtimeHandler) => {
               realtimeHandlers.set(topic, handler);
               return () => {
@@ -646,5 +657,136 @@ describe('MessageStore', () => {
     await store.loadChannels();
 
     expect(store.channels()).toEqual([]);
+  });
+
+  describe('typing indicator', () => {
+    const typingTopic = '/topic/conversations/channel-1';
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest
+        .spyOn(messageService, 'getWorkspaceMembers')
+        .mockReturnValue(of([memberA, memberB, memberC]));
+      jest.spyOn(messageService, 'getMessages').mockReturnValue(of([]));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    const typingEvent = (
+      type: 'USER_TYPING' | 'USER_STOPPED_TYPING',
+      userId: string
+    ): RealtimeMessageEvent => ({
+      type,
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { userId },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    it('publishes typing:start once per channel and typing:stop after 3s of inactivity', async () => {
+      const realtime = TestBed.inject(WebSocketService);
+      await store.selectChannel(channel);
+
+      store.typingActivity();
+      store.typingActivity();
+
+      expect(realtime.publish).toHaveBeenCalledTimes(1);
+      expect(realtime.publish).toHaveBeenCalledWith('/app/channels/channel-1/typing/start');
+
+      jest.advanceTimersByTime(3000);
+
+      expect(realtime.publish).toHaveBeenCalledTimes(2);
+      expect(realtime.publish).toHaveBeenLastCalledWith('/app/channels/channel-1/typing/stop');
+    });
+
+    it('does not publish when no channel is active', () => {
+      const realtime = TestBed.inject(WebSocketService);
+
+      store.typingActivity();
+
+      expect(realtime.publish).not.toHaveBeenCalled();
+    });
+
+    it('restarts the inactivity window on further typing', async () => {
+      const realtime = TestBed.inject(WebSocketService);
+      await store.selectChannel(channel);
+
+      store.typingActivity();
+      jest.advanceTimersByTime(2000);
+      store.typingActivity();
+      jest.advanceTimersByTime(2000);
+
+      expect(realtime.publish).toHaveBeenCalledTimes(1);
+
+      jest.advanceTimersByTime(1000);
+
+      expect(realtime.publish).toHaveBeenCalledTimes(2);
+      expect(realtime.publish).toHaveBeenLastCalledWith('/app/channels/channel-1/typing/stop');
+    });
+
+    it('stops typing when a message is sent', async () => {
+      const realtime = TestBed.inject(WebSocketService);
+      jest
+        .spyOn(messageService, 'sendMessage')
+        .mockReturnValue(of(dto({ id: 'msg-2', content: 'Mundo' })));
+      await store.selectChannel(channel);
+
+      store.typingActivity();
+      jest.advanceTimersByTime(1000);
+      await store.sendMessage('Mundo');
+
+      expect(realtime.publish).toHaveBeenCalledWith('/app/channels/channel-1/typing/stop');
+    });
+
+    it('lists typing users by name and skips the current user', async () => {
+      await store.selectChannel(channel);
+
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-2'));
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-1'));
+
+      expect(store.typingNames()).toEqual(['Bruno']);
+    });
+
+    it('shows multiple typing users in arrival order', async () => {
+      await store.selectChannel(channel);
+
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-3'));
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-2'));
+
+      expect(store.typingNames()).toEqual(['Carlos', 'Bruno']);
+    });
+
+    it('clears a user on typing:stop', async () => {
+      await store.selectChannel(channel);
+
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-2'));
+      expect(store.typingNames()).toEqual(['Bruno']);
+
+      simulateEvent(typingTopic, typingEvent('USER_STOPPED_TYPING', 'user-2'));
+      expect(store.typingNames()).toEqual([]);
+    });
+
+    it('auto-removes a user after 3s without a stop event', async () => {
+      await store.selectChannel(channel);
+
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-2'));
+      expect(store.typingNames()).toEqual(['Bruno']);
+
+      jest.advanceTimersByTime(3000);
+
+      expect(store.typingNames()).toEqual([]);
+    });
+
+    it('clears typing state when switching channels', async () => {
+      await store.selectChannel(channel);
+      simulateEvent(typingTopic, typingEvent('USER_TYPING', 'user-2'));
+      expect(store.typingNames()).toEqual(['Bruno']);
+
+      await store.selectChannel({ ...channel, id: 'channel-2' });
+
+      expect(store.typingNames()).toEqual([]);
+    });
   });
 });

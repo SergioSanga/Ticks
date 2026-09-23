@@ -5,6 +5,7 @@ import { MessageStore } from '../../store/message.store';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { FileService } from '../../../files/services/file.service';
 import { FileItemDto, FileItemType, FileUploadProgress } from '../../../../models';
+import { I18nService } from '../../../../core/services/i18n.service';
 
 const uploaded = (id: string): FileItemDto => ({
   id,
@@ -52,6 +53,17 @@ describe('MessageComposerComponent', () => {
         {
           provide: MessageStore,
           useValue: { workspaceMembers: () => [{ userId: 'ada', name: 'Ada', username: 'ada' }] },
+        },
+        {
+          provide: I18nService,
+          useValue: {
+            translate: (key: string): string =>
+              ({
+                'chat.typing.one': 'está escribiendo…',
+                'chat.typing.many': 'están escribiendo…',
+              })[key] ?? key,
+            currentLanguage: () => 'es',
+          },
         },
       ],
     }).compileComponents();
@@ -160,6 +172,13 @@ describe('MessageComposerComponent', () => {
         { provide: FileService, useValue: { upload: uploadSpy, delete: deleteSpy } },
         { provide: WorkspaceStore, useValue: { selectedWorkspace: () => null } },
         { provide: MessageStore, useValue: { workspaceMembers: () => [] } },
+        {
+          provide: I18nService,
+          useValue: {
+            translate: (key: string): string => key,
+            currentLanguage: () => 'es',
+          },
+        },
       ],
     }).compileComponents();
 
@@ -173,13 +192,50 @@ describe('MessageComposerComponent', () => {
     expect(uploadSpy).not.toHaveBeenCalled();
     expect(errorText()).toContain('workspace');
   });
+
+  it('shows a single typing user with the singular verb', () => {
+    fixture.componentRef.setInput('typingNames', ['Ana']);
+    fixture.detectChanges();
+
+    const el = host.querySelector('.composer__typing');
+    expect(el?.textContent).toContain('Ana');
+    expect(el?.textContent).toContain('está escribiendo…');
+  });
+
+  it('shows multiple typing users joined by y with the plural verb', () => {
+    fixture.componentRef.setInput('typingNames', ['Ana', 'Carlos']);
+    fixture.detectChanges();
+
+    const el = host.querySelector('.composer__typing');
+    expect(el?.textContent).toContain('Ana y Carlos');
+    expect(el?.textContent).toContain('están escribiendo…');
+  });
+
+  it('hides the indicator when no one is typing', () => {
+    fixture.detectChanges();
+    expect(host.querySelector('.composer__typing')).toBeNull();
+  });
+
+  it('emits typing on editor input', () => {
+    const emitted = jest.fn();
+    component.typing.subscribe(emitted);
+
+    const editor = host.querySelector<HTMLElement>('.composer__editor');
+    if (!editor) {
+      throw new Error('editor not rendered');
+    }
+    editor.textContent = 'hola';
+    editor.dispatchEvent(new Event('input'));
+
+    expect(emitted).toHaveBeenCalledTimes(1);
+  });
+
   function enterText(text: string): HTMLElement {
     const editor = host.querySelector<HTMLElement>('[contenteditable="true"]')!;
     editor.textContent = text;
     const range = document.createRange();
     range.selectNodeContents(editor);
     range.collapse(false);
-    // Mention matching uses the actual text node's caret offset.
     if (editor.firstChild) range.setStart(editor.firstChild, text.length);
     window.getSelection()!.removeAllRanges();
     window.getSelection()!.addRange(range);

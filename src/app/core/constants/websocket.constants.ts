@@ -2,6 +2,7 @@ import { environment } from '../../../environments/environment';
 
 export const WEBSOCKET_ROUTES = {
   API_PREFIX: '/ws/messages',
+  APP_PREFIX: '/app',
   CONVERSATIONS_TOPIC: '/topic/conversations/',
   WORKSPACES_TOPIC: '/topic/workspaces/',
   NOTIFICATIONS_ENDPOINT: '/ws/notifications',
@@ -10,6 +11,12 @@ export const WEBSOCKET_ROUTES = {
 
 export const conversationTopic = (conversationId: string): string =>
   `${WEBSOCKET_ROUTES.CONVERSATIONS_TOPIC}${conversationId}`;
+
+export const typingStartTopic = (channelId: string): string =>
+  `${WEBSOCKET_ROUTES.APP_PREFIX}/channels/${channelId}/typing/start`;
+
+export const typingStopTopic = (channelId: string): string =>
+  `${WEBSOCKET_ROUTES.APP_PREFIX}/channels/${channelId}/typing/stop`;
 
 export const workspaceTopic = (workspaceId: string): string =>
   `${WEBSOCKET_ROUTES.WORKSPACES_TOPIC}${workspaceId}`;

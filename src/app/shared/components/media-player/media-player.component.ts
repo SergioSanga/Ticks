@@ -106,7 +106,11 @@ export class MediaPlayerComponent {
     const total = this.length();
     if (!media || !total) return;
     const delta =
-      event.key === 'ArrowRight' ? SEEK_STEP_SECONDS : event.key === 'ArrowLeft' ? -SEEK_STEP_SECONDS : 0;
+      event.key === 'ArrowRight'
+        ? SEEK_STEP_SECONDS
+        : event.key === 'ArrowLeft'
+          ? -SEEK_STEP_SECONDS
+          : 0;
     if (delta === 0) return;
     event.preventDefault();
     media.currentTime = Math.min(Math.max(media.currentTime + delta, 0), total);

@@ -37,9 +37,7 @@ export function parseMessageBody(body: string): MessageSegment[] {
 
 function isWrapped(part: string, delimiter: string): boolean {
   return (
-    part.length > delimiter.length * 2 &&
-    part.startsWith(delimiter) &&
-    part.endsWith(delimiter)
+    part.length > delimiter.length * 2 && part.startsWith(delimiter) && part.endsWith(delimiter)
   );
 }
 

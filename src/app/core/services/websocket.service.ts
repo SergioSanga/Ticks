@@ -70,6 +70,16 @@ export class WebSocketService {
     };
   }
 
+  publish<T>(destination: string, body?: T): void {
+    if (!this.client.connected) {
+      return;
+    }
+    this.client.publish({
+      destination,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
   get isConnected(): boolean {
     return this.client.connected;
   }

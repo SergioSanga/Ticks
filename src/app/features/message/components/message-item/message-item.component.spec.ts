@@ -52,13 +52,23 @@ describe('MessageItemComponent reactions', () => {
     fixture.componentInstance.threadOpen.subscribe(threadOpened);
   });
 
+  const selectMenuAction = (label: string): void => {
+    const item = Array.from(host.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find(
+      button => button.textContent?.includes(label)
+    );
+    item?.click();
+    fixture.detectChanges();
+  };
+
   it('sends a picker reaction without opening a thread', () => {
     fixture.componentRef.setInput('message', message());
     fixture.detectChanges();
 
-    host.querySelector<HTMLButtonElement>('[aria-label="Añadir reacción"]')?.click();
-    fixture.detectChanges();
-    host.querySelector<HTMLButtonElement>('[aria-label="Reaccionar con 😀"]')?.click();
+    selectMenuAction('Añadir reacción');
+    const emoji = Array.from(
+      host.querySelectorAll<HTMLButtonElement>('.syn-reaction-picker__emoji')
+    ).find(button => button.textContent?.trim() === '😀');
+    emoji?.click();
 
     expect(toggleReaction).toHaveBeenCalledWith('message-1', '😀');
     expect(threadOpened).not.toHaveBeenCalled();
@@ -78,7 +88,9 @@ describe('MessageItemComponent reactions', () => {
     canManagePins.mockReturnValue(true);
     fixture.componentRef.setInput('message', message());
     fixture.detectChanges();
-    host.querySelector<HTMLButtonElement>('[aria-label="Fijar mensaje"]')!.click();
+
+    selectMenuAction('Fijar mensaje');
+
     expect(setMessagePinned).toHaveBeenCalledWith('message-1', true);
     expect(threadOpened).not.toHaveBeenCalled();
   });
@@ -86,21 +98,30 @@ describe('MessageItemComponent reactions', () => {
   it('hides pin actions from ordinary members', () => {
     fixture.componentRef.setInput('message', { ...message(), pinned: true });
     fixture.detectChanges();
-    expect(host.querySelector('[aria-label="Desfijar mensaje"]')).toBeNull();
+    const labels = Array.from(host.querySelectorAll('[role="menuitem"]')).map(
+      item => item.textContent ?? ''
+    );
+    expect(
+      labels.some(label => label.includes('Fijar mensaje') || label.includes('Desfijar mensaje'))
+    ).toBe(false);
     expect(host.textContent).toContain('Fijado');
   });
+
   it('isolates reaction pointer and keyboard events from thread handlers', () => {
     fixture.componentRef.setInput('message', message());
     fixture.detectChanges();
     const listener = jest.fn();
     host.addEventListener('pointerdown', listener);
     host.addEventListener('keydown', listener);
-    const button = host.querySelector<HTMLButtonElement>('[aria-label="Añadir reacción"]')!;
-    button.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    button.click();
-    fixture.detectChanges();
+
+    selectMenuAction('Añadir reacción');
+    const picker = host.querySelector('.message__picker');
+    expect(picker).not.toBeNull();
     expect(host.querySelector('app-reaction-picker')).not.toBeNull();
+
+    picker!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    picker!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
     expect(listener).not.toHaveBeenCalled();
     expect(threadOpened).not.toHaveBeenCalled();
   });

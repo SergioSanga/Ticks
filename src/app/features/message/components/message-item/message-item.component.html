@@ -82,7 +82,9 @@
       <div
         class="message__actions"
         [class.message__actions--open]="menuOpen()"
+        tabindex="-1"
         (click)="$event.stopPropagation()"
+        (keydown)="$event.stopPropagation()"
       >
         <app-menu
           [items]="menuItems()"
@@ -116,27 +118,27 @@
 
   <div class="message__footer">
     @if (!inThread() && message().threadCount; as threadCount) {
-    <button
-      type="button"
-      class="syn-badge syn-badge--thread message__thread"
-      [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
-      (click)="onOpenThread(); $event.stopPropagation()"
-    >
-      <i class="syn-icon-dm" aria-hidden="true"></i>
-      <span>{{ threadCount }}</span>
-    </button>
-  }
+      <button
+        type="button"
+        class="syn-badge syn-badge--thread message__thread"
+        [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
+        (click)="onOpenThread(); $event.stopPropagation()"
+      >
+        <i class="syn-icon-dm" aria-hidden="true"></i>
+        <span>{{ threadCount }}</span>
+      </button>
+    }
 
-  @if (hasTask()) {
-    <button
-      type="button"
-      class="message__task-badge"
-      (click)="openTask.emit(linkedTask()!); $event.stopPropagation()"
-    >
-      <i class="syn-icon-tasks" aria-hidden="true"></i>
-      <span>{{ linkedTask()?.code ?? 'Tarea' | taskCode }}</span>
-    </button>
-  }
+    @if (hasTask()) {
+      <button
+        type="button"
+        class="message__task-badge"
+        (click)="openTask.emit(linkedTask()!); $event.stopPropagation()"
+      >
+        <i class="syn-icon-tasks" aria-hidden="true"></i>
+        <span>{{ linkedTask()?.code ?? 'Tarea' | taskCode }}</span>
+      </button>
+    }
 
     <ol class="message__reactions-list" aria-label="Reacciones">
       @for (reaction of message().reactions ?? []; track reaction.emoji) {
