@@ -51,3 +51,10 @@ export interface PendingAttachment {
   readonly error: string | null;
   readonly previewUrl: string | null;
 }
+
+export type AttachmentUrlStatus = 'ready' | 'missing' | 'failed';
+
+export interface AttachmentUrl {
+  readonly url: string | null;
+  readonly status: AttachmentUrlStatus;
+}

@@ -3,6 +3,9 @@ import { Subject, of, throwError } from 'rxjs';
 import { MessageAttachmentsComponent } from './message-attachments.component';
 import { AttachmentUrlService } from '../../../files/services/attachment-url.service';
 import { ChatAttachment } from '../../models/chat-view.model';
+import { AttachmentUrl } from '../../../../models';
+
+const ready = (url: string): AttachmentUrl => ({ url, status: 'ready' });
 
 const attachment = (overrides: Partial<ChatAttachment> = {}): ChatAttachment => ({
   fileItemId: 'file-1',
@@ -36,7 +39,7 @@ describe('MessageAttachmentsComponent', () => {
   };
 
   it('renders an image once its presigned url resolves', () => {
-    resolveSpy.mockReturnValue(of('https://s3/photo.png'));
+    resolveSpy.mockReturnValue(of(ready('https://s3/photo.png')));
 
     const host = render([attachment()]);
 
@@ -46,7 +49,7 @@ describe('MessageAttachmentsComponent', () => {
   });
 
   it('shows the file name and size under an image', () => {
-    resolveSpy.mockReturnValue(of('https://s3/photo.png'));
+    resolveSpy.mockReturnValue(of(ready('https://s3/photo.png')));
 
     const host = render([attachment()]);
 
@@ -56,7 +59,7 @@ describe('MessageAttachmentsComponent', () => {
   });
 
   it('renders a named link with size for non-image files', () => {
-    resolveSpy.mockReturnValue(of('https://s3/report.pdf'));
+    resolveSpy.mockReturnValue(of(ready('https://s3/report.pdf')));
 
     const host = render([
       attachment({
@@ -74,7 +77,7 @@ describe('MessageAttachmentsComponent', () => {
   });
 
   it('shows a placeholder while the url is pending', () => {
-    resolveSpy.mockReturnValue(new Subject<string | null>());
+    resolveSpy.mockReturnValue(new Subject<AttachmentUrl>());
 
     const host = render([attachment()]);
 
@@ -91,8 +94,26 @@ describe('MessageAttachmentsComponent', () => {
     expect(host.querySelector('.attachment-list__link--failed')).not.toBeNull();
   });
 
+  it('hides an attachment whose file no longer exists', () => {
+    resolveSpy.mockReturnValue(of<AttachmentUrl>({ url: null, status: 'missing' }));
+
+    const host = render([attachment()]);
+
+    expect(host.textContent).not.toContain('photo.png');
+    expect(host.querySelector('.attachment-list__item')).toBeNull();
+  });
+
+  it('keeps a transient failure visible so it is not mistaken for a deletion', () => {
+    resolveSpy.mockReturnValue(of<AttachmentUrl>({ url: null, status: 'failed' }));
+
+    const host = render([attachment()]);
+
+    expect(host.textContent).toContain('photo.png');
+    expect(host.textContent).toContain('No disponible');
+  });
+
   it('resolves each attachment exactly once', () => {
-    resolveSpy.mockReturnValue(of('https://s3/photo.png'));
+    resolveSpy.mockReturnValue(of(ready('https://s3/photo.png')));
 
     render([attachment(), attachment({ fileItemId: 'file-2', fileName: 'other.png' })]);
     fixture.detectChanges();

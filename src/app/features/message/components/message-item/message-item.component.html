@@ -75,117 +75,26 @@
         <app-message-attachments [attachments]="attachments" />
       }
 
-      @if (!inThread() && message().threadCount; as threadCount) {
-        <button
-          type="button"
-          class="syn-badge syn-badge--thread message__thread"
-          [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
-          (click)="onOpenThread(); $event.stopPropagation()"
-        >
-          <i class="syn-icon-dm" aria-hidden="true"></i>
-          <span>{{ threadCount }}</span>
-        </button>
+      @if (deletedNote(); as note) {
+        <p class="message__deleted-note">{{ note }}</p>
       }
 
-      @if ((!isOwnThreadOpen() && !inThread()) || self() || canManagePins()) {
-        <menu class="message__actions" aria-label="Acciones del mensaje">
-          @if (canManagePins()) {
-            <li>
-              <button
-                type="button"
-                class="message__action"
-                [attr.aria-label]="message().pinned ? 'Desfijar mensaje' : 'Fijar mensaje'"
-                [title]="message().pinned ? 'Desfijar mensaje' : 'Fijar mensaje'"
-                [attr.aria-pressed]="!!message().pinned"
-                [disabled]="pinBusy()"
-                (click)="togglePin(); $event.stopPropagation()"
-              >
-                <i class="syn-icon-pin" aria-hidden="true"></i>
-              </button>
-            </li>
-          }
-          <li>
-            <button
-              type="button"
-              class="message__action"
-              aria-label="Añadir reacción"
-              title="Añadir reacción"
-              [attr.aria-expanded]="showPicker()"
-              (click)="togglePicker($event)"
-              (pointerdown)="$event.stopPropagation()"
-              (keydown)="$event.stopPropagation()"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M8 14s1.5 2 4 2 4-2 4-2" />
-                <circle cx="9" cy="9" r="1" fill="currentColor" stroke="none" />
-                <circle cx="15" cy="9" r="1" fill="currentColor" stroke="none" />
-              </svg>
-            </button>
-          </li>
-          @if (!isOwnThreadOpen() && !inThread()) {
-            <li>
-              <button
-                type="button"
-                class="message__action"
-                aria-label="Responder en hilo"
-                title="Responder en hilo"
-                (click)="onOpenThread(); $event.stopPropagation()"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="9 14 4 9 9 4"></polyline>
-                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-                </svg>
-              </button>
-            </li>
-          }
-          @if (self()) {
-            <li>
-              <button
-                type="button"
-                class="message__action"
-                aria-label="Editar mensaje"
-                title="Editar mensaje"
-                (click)="startEdit(); $event.stopPropagation()"
-              >
-                <i class="syn-icon-edit" aria-hidden="true"></i>
-              </button>
-            </li>
-          }
-          <li>
-            <button
-              type="button"
-              class="message__action"
-              aria-label="Crear tarea"
-              title="Crear tarea"
-              (click)="createTask.emit(message()); $event.stopPropagation()"
-            >
-              <i class="syn-icon-plus" aria-hidden="true"></i>
-            </button>
-          </li>
-        </menu>
-      }
+      <div
+        class="message__actions"
+        [class.message__actions--open]="menuOpen()"
+        (click)="$event.stopPropagation()"
+      >
+        <app-menu
+          [items]="menuItems()"
+          triggerIcon="more"
+          align="end"
+          [(isOpen)]="menuOpen"
+          (selected)="onMenuAction($event)"
+        />
+      </div>
       @if (showPicker()) {
         <section
+          #picker
           class="message__picker"
           role="dialog"
           aria-label="Selector de reacciones"
@@ -205,6 +114,19 @@
     }
   </section>
 
+  <div class="message__footer">
+    @if (!inThread() && message().threadCount; as threadCount) {
+    <button
+      type="button"
+      class="syn-badge syn-badge--thread message__thread"
+      [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
+      (click)="onOpenThread(); $event.stopPropagation()"
+    >
+      <i class="syn-icon-dm" aria-hidden="true"></i>
+      <span>{{ threadCount }}</span>
+    </button>
+  }
+
   @if (hasTask()) {
     <button
       type="button"
@@ -216,8 +138,7 @@
     </button>
   }
 
-  <section class="message__reactions" aria-label="Reacciones">
-    <ol class="message__reactions-list">
+    <ol class="message__reactions-list" aria-label="Reacciones">
       @for (reaction of message().reactions ?? []; track reaction.emoji) {
         <li>
           <button
@@ -236,5 +157,5 @@
         </li>
       }
     </ol>
-  </section>
+  </div>
 </div>

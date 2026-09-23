@@ -89,9 +89,7 @@ export class FilesComponent implements OnInit {
 
   readonly folders = computed(() => toFolderCards(this.store.folders(), this.store.files()));
   readonly cards = computed(() => toFileCards(this.store.visibleFiles()));
-  readonly tableRows = computed(() =>
-    toTableRows(this.store.visibleFiles(), this.store.selectedId())
-  );
+  readonly tableRows = computed(() => toTableRows(this.store.visibleFiles(), this.store.selectedId()));
   readonly totalLabel = computed(() => toTotalLabel(this.store.visibleFiles()));
 
   private readonly previewUrls = toSignal(
@@ -102,7 +100,7 @@ export class FilesComponent implements OnInit {
         }
         const lookups = fileCards.map(card =>
           this.attachments.resolve(card.id).pipe(
-            map(url => [card.id, url] as const),
+            map(resolved => [card.id, resolved.url] as const),
             catchError(() => of([card.id, null] as const))
           )
         );

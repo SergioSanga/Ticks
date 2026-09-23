@@ -328,6 +328,11 @@
     font-size: 0.875rem;
   }
 
+  &__files {
+    padding: var(--syn-space-5);
+    min-width: 0;
+  }
+
   &__placeholder {
     display: flex;
     align-items: center;
