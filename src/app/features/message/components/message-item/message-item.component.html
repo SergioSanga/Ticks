@@ -89,7 +89,7 @@
         <app-menu
           [items]="menuItems()"
           triggerIcon="more"
-          align="end"
+          [align]="self() ? 'end' : 'start'"
           [(isOpen)]="menuOpen"
           (selected)="onMenuAction($event)"
         />

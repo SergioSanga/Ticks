@@ -502,7 +502,7 @@ export const MessageStore = signalStore(
           applyTypingEvent(event, members);
           return;
         }
-        if (!event.payload?.id) {
+        if (!event.payload?.userId) {
           return;
         }
         const payload = event.payload as MessageResponseDto;

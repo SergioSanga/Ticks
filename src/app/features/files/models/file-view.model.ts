@@ -44,7 +44,6 @@ export interface FileCard {
   readonly extension: string;
   readonly isImage: boolean;
   readonly favorite: boolean;
-  readonly previewUrl: string | null;
 }
 
 export interface FileCriteria {

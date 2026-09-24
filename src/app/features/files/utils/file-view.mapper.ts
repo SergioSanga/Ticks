@@ -27,7 +27,6 @@ export const toFileCards = (files: readonly FileEntry[]): FileCard[] =>
     extension: FileUtils.extensionFor(file.name),
     isImage: FileUtils.isImage(file.mimeType),
     favorite: file.favorite,
-    previewUrl: file.url,
   }));
 
 export const toTableRows = (files: readonly FileEntry[], selectedId: string | null): TableRow[] =>
