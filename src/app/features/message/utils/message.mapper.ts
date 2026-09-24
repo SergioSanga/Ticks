@@ -164,11 +164,18 @@ export interface TypingPayload {
   readonly userId: string;
 }
 
+export interface ReactionPayload {
+  readonly messageId: string;
+  readonly emoji: string;
+  readonly userId: string;
+  readonly count: number;
+}
+
 export interface RealtimeMessageEvent {
   readonly type: RealtimeMessageType;
   readonly workspaceId: string;
   readonly conversationId: string;
-  readonly payload: MessageResponseDto | TypingPayload;
+  readonly payload: MessageResponseDto | TypingPayload | ReactionPayload;
   readonly occurredAt: string;
 }
 

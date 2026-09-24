@@ -20,12 +20,14 @@ import {
 import {
   ConversationResponseDto,
   MessageResponseDto,
+  ReactionAggregateDto,
   WorkspaceMemberDto,
 } from '../models/message-dto.model';
 import { UserStatus } from '../../../models';
 import { MemberAvatar } from '../../workspace/models/chat-view.model';
 import {
   MemberIdentity,
+  ReactionPayload,
   RealtimeMessageEvent,
   TypingPayload,
   groupByDate,
@@ -44,6 +46,7 @@ import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
 const TYPING_TIMEOUT_MS = 3000;
+const inFlightReactions = new Set<string>();
 
 const toMessageError = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
@@ -174,6 +177,26 @@ const patchReaction = (
   return [...list, { emoji, count: 1, reacted: true }];
 };
 
+const upsertReaction = (
+  reactions: readonly import('../models/chat-view.model').ChatReaction[] | undefined,
+  emoji: string,
+  count: number,
+  reacted: boolean
+): readonly import('../models/chat-view.model').ChatReaction[] => {
+  const list = reactions ?? [];
+  if (count <= 0) {
+    return list.filter(r => r.emoji !== emoji);
+  }
+  const idx = list.findIndex(r => r.emoji === emoji);
+  const entry = { emoji, count, reacted };
+  if (idx === -1) {
+    return [...list, entry];
+  }
+  const next = [...list];
+  next[idx] = entry;
+  return next;
+};
+
 const applyReactionToMessages = (
   messages: readonly StoredMessage[],
   messageId: string,
@@ -190,6 +213,34 @@ const applyReactionToChatMessages = (
 ): ChatMessage[] =>
   messages.map(m =>
     m.id === messageId ? { ...m, reactions: patchReaction(m.reactions, emoji) } : m
+  );
+
+const applyServerReactionToMessages = (
+  messages: readonly StoredMessage[],
+  messageId: string,
+  reaction: ReactionAggregateDto
+): StoredMessage[] =>
+  messages.map(m =>
+    m.id === messageId
+      ? {
+          ...m,
+          reactions: upsertReaction(m.reactions, reaction.emoji, reaction.count, reaction.reacted),
+        }
+      : m
+  );
+
+const applyServerReactionToChatMessages = (
+  messages: readonly ChatMessage[],
+  messageId: string,
+  reaction: ReactionAggregateDto
+): ChatMessage[] =>
+  messages.map(m =>
+    m.id === messageId
+      ? {
+          ...m,
+          reactions: upsertReaction(m.reactions, reaction.emoji, reaction.count, reaction.reacted),
+        }
+      : m
   );
 
 export const MessageStore = signalStore(
@@ -491,6 +542,62 @@ export const MessageStore = signalStore(
         }));
       };
 
+      const applyReactionEvent = (
+        type: 'REACTION_ADDED' | 'REACTION_REMOVED',
+        payload: ReactionPayload
+      ): void => {
+        const messageId = payload.messageId;
+        const emoji = payload.emoji;
+        if (!messageId || !emoji || typeof payload.count !== 'number') return;
+        const isSelf = payload.userId === currentUserId();
+        const resolveReacted = (
+          reactions: readonly import('../models/chat-view.model').ChatReaction[] | undefined
+        ): boolean =>
+          isSelf
+            ? type === 'REACTION_ADDED'
+            : (reactions?.find(r => r.emoji === emoji)?.reacted ?? false);
+        patchState(store, state => ({
+          messages: state.messages.map(m =>
+            m.id === messageId
+              ? {
+                  ...m,
+                  reactions: upsertReaction(
+                    m.reactions,
+                    emoji,
+                    payload.count,
+                    resolveReacted(m.reactions)
+                  ),
+                }
+              : m
+          ),
+          threadReplies: state.threadReplies.map(m =>
+            m.id === messageId
+              ? {
+                  ...m,
+                  reactions: upsertReaction(
+                    m.reactions,
+                    emoji,
+                    payload.count,
+                    resolveReacted(m.reactions)
+                  ),
+                }
+              : m
+          ),
+          threadRoot:
+            state.threadRoot && state.threadRoot.id === messageId
+              ? {
+                  ...state.threadRoot,
+                  reactions: upsertReaction(
+                    state.threadRoot.reactions,
+                    emoji,
+                    payload.count,
+                    resolveReacted(state.threadRoot.reactions)
+                  ),
+                }
+              : state.threadRoot,
+        }));
+      };
+
       const applyRealtimeEvent = (
         event: RealtimeMessageEvent,
         members: ReadonlyMap<string, MemberIdentity>
@@ -500,6 +607,10 @@ export const MessageStore = signalStore(
         }
         if (event.type === 'USER_TYPING' || event.type === 'USER_STOPPED_TYPING') {
           applyTypingEvent(event, members);
+          return;
+        }
+        if (event.type === 'REACTION_ADDED' || event.type === 'REACTION_REMOVED') {
+          applyReactionEvent(event.type, event.payload as ReactionPayload);
           return;
         }
         if (!event.payload?.userId) {
@@ -522,7 +633,9 @@ export const MessageStore = signalStore(
               messages: state.messages.map(m => (m.id === message.id ? message : m)),
               threadReplies: state.threadReplies.map(m => (m.id === message.id ? message : m)),
               threadRoot:
-                state.threadRoot?.id === message.id ? (message as ChatMessage) : state.threadRoot,
+                state.threadRoot && state.threadRoot.id === message.id
+                  ? (message as ChatMessage)
+                  : state.threadRoot,
             }));
             if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
@@ -530,18 +643,10 @@ export const MessageStore = signalStore(
             patchState(store, state => ({
               messages: removeMessage(state.messages, message.id),
               threadReplies: removeMessage(state.threadReplies, message.id),
-              threadRoot: state.threadRoot?.id === message.id ? null : state.threadRoot,
+              threadRoot:
+                state.threadRoot && state.threadRoot.id === message.id ? null : state.threadRoot,
             }));
             if (store.pinnedCount() > 0) void loadPinnedMessages();
-            break;
-          case 'REACTION_ADDED':
-          case 'REACTION_REMOVED':
-            patchState(store, state => ({
-              messages: state.messages.map(m => (m.id === message.id ? message : m)),
-              threadReplies: state.threadReplies.map(m => (m.id === message.id ? message : m)),
-              threadRoot:
-                state.threadRoot?.id === message.id ? (message as ChatMessage) : state.threadRoot,
-            }));
             break;
         }
       };
@@ -1104,52 +1209,85 @@ export const MessageStore = signalStore(
           const conversationId = store.activeChannel()?.id;
           if (!wsId || !conversationId || !messageId || !emoji) return false;
 
-          const allMessages = [...store.messages(), ...store.threadReplies()];
-          const threadRoot = store.threadRoot();
-          if (threadRoot?.id === messageId) allMessages.push(threadRoot as StoredMessage);
-          const target = allMessages.find(m => m.id === messageId);
-          const alreadyReacted =
-            target?.reactions?.some(r => r.emoji === emoji && r.reacted) ?? false;
-
-          const prevMessages = store.messages();
-          const prevReplies = store.threadReplies();
-          const prevRoot = store.threadRoot();
-
-          patchState(store, state => ({
-            isReactionLoading: true,
-            error: null,
-            messages: applyReactionToMessages(state.messages, messageId, emoji),
-            threadReplies: applyReactionToChatMessages(state.threadReplies, messageId, emoji),
-            threadRoot:
-              state.threadRoot?.id === messageId
-                ? ({
-                    ...state.threadRoot,
-                    reactions: patchReaction(state.threadRoot.reactions, emoji),
-                  } as ChatMessage)
-                : state.threadRoot,
-          }));
+          const inFlightKey = `${messageId}:${emoji}`;
+          if (inFlightReactions.has(inFlightKey)) return false;
+          inFlightReactions.add(inFlightKey);
 
           try {
-            if (alreadyReacted) {
-              await firstValueFrom(
-                messageService.removeReaction(wsId, conversationId, messageId, emoji)
-              );
-            } else {
-              await firstValueFrom(
-                messageService.addReaction(wsId, conversationId, messageId, emoji)
-              );
+            const allMessages = [...store.messages(), ...store.threadReplies()];
+            const threadRoot = store.threadRoot();
+            if (threadRoot?.id === messageId) allMessages.push(threadRoot as StoredMessage);
+            const target = allMessages.find(m => m.id === messageId);
+            const alreadyReacted =
+              target?.reactions?.some(r => r.emoji === emoji && r.reacted) ?? false;
+
+            const prevMessages = store.messages();
+            const prevReplies = store.threadReplies();
+            const prevRoot = store.threadRoot();
+
+            patchState(store, state => ({
+              isReactionLoading: true,
+              error: null,
+              messages: applyReactionToMessages(state.messages, messageId, emoji),
+              threadReplies: applyReactionToChatMessages(state.threadReplies, messageId, emoji),
+              threadRoot:
+                state.threadRoot?.id === messageId
+                  ? ({
+                      ...state.threadRoot,
+                      reactions: patchReaction(state.threadRoot.reactions, emoji),
+                    } as ChatMessage)
+                  : state.threadRoot,
+            }));
+
+            try {
+              if (alreadyReacted) {
+                await firstValueFrom(
+                  messageService.removeReaction(wsId, conversationId, messageId, emoji)
+                );
+                patchState(store, { isReactionLoading: false });
+              } else {
+                const reaction = await firstValueFrom(
+                  messageService.addReaction(wsId, conversationId, messageId, emoji)
+                );
+                if (reaction) {
+                  patchState(store, state => ({
+                    isReactionLoading: false,
+                    messages: applyServerReactionToMessages(state.messages, messageId, reaction),
+                    threadReplies: applyServerReactionToChatMessages(
+                      state.threadReplies,
+                      messageId,
+                      reaction
+                    ),
+                    threadRoot:
+                      state.threadRoot?.id === messageId
+                        ? ({
+                            ...state.threadRoot,
+                            reactions: upsertReaction(
+                              state.threadRoot.reactions,
+                              reaction.emoji,
+                              reaction.count,
+                              reaction.reacted
+                            ),
+                          } as ChatMessage)
+                        : state.threadRoot,
+                  }));
+                } else {
+                  patchState(store, { isReactionLoading: false });
+                }
+              }
+              return true;
+            } catch (error) {
+              patchState(store, {
+                messages: prevMessages,
+                threadReplies: prevReplies,
+                threadRoot: prevRoot,
+                isReactionLoading: false,
+                error: toMessageError(error),
+              });
+              return false;
             }
-            patchState(store, { isReactionLoading: false });
-            return true;
-          } catch (error) {
-            patchState(store, {
-              messages: prevMessages,
-              threadReplies: prevReplies,
-              threadRoot: prevRoot,
-              isReactionLoading: false,
-              error: toMessageError(error),
-            });
-            return false;
+          } finally {
+            inFlightReactions.delete(inFlightKey);
           }
         },
 

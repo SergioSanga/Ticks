@@ -35,8 +35,8 @@ const markdown = new Marked({
 });
 
 /** HTML is always escaped; Angular also sanitizes the rendered result. */
-export function renderMessageBody(content: string): string {
-  return markdown.parse(content, { async: false });
+export function renderMessageBody(content: string | null | undefined): string {
+  return markdown.parse(content ?? '', { async: false });
 }
 
 function escapeMarkdown(text: string): string {

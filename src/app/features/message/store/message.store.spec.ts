@@ -8,6 +8,7 @@ import { MessageService } from '../services/message.service';
 import {
   MessageResponseDto,
   MessageType,
+  ReactionAggregateDto,
   WorkspaceMemberDto,
   PinnedMessagesResponseDto,
 } from '../models/message-dto.model';
@@ -124,6 +125,8 @@ describe('MessageStore', () => {
             isFollowing: jest.fn().mockReturnValue(of({ following: false })),
             followThread: jest.fn().mockReturnValue(of(void 0)),
             unfollowThread: jest.fn().mockReturnValue(of(void 0)),
+            addReaction: jest.fn(),
+            removeReaction: jest.fn(),
           },
         },
         {
@@ -580,6 +583,234 @@ describe('MessageStore', () => {
 
     expect(store.messages()).toHaveLength(1);
     expect(store.messages()[0].body).toBe('Editado en vivo');
+  });
+
+  it('applies a realtime reaction without opening a thread', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+
+    await store.selectChannel(channel);
+    expect(store.threadRoot()).toBeNull();
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_ADDED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-2', count: 1 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.threadRoot()).toBeNull();
+    expect(store.threadReplies()).toEqual([]);
+    expect(store.messages()).toHaveLength(1);
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 1, reacted: false }]);
+  });
+
+  it('keeps the sender reaction visible when the add event echoes back', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: true }] })]));
+
+    await store.selectChannel(channel);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_ADDED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-1', count: 1 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 1, reacted: true }]);
+  });
+
+  it('keeps the removed reaction hidden when the remove event echoes back', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: true }] })]));
+
+    await store.selectChannel(channel);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_REMOVED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-1', count: 0 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()[0].reactions).toEqual([]);
+  });
+
+  it('updates the open thread root reaction by id and keeps the thread open', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: true }] })]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    expect(store.threadRoot()?.id).toBe('msg-1');
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_REMOVED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-1', count: 0 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.threadRoot()?.id).toBe('msg-1');
+    expect(store.threadRoot()?.reactions).toEqual([]);
+  });
+
+  it('updates a thread reply reaction by id without touching the root', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(
+      of([
+        dto({
+          id: 'reply-1',
+          parentId: 'msg-1',
+          content: 'Respuesta',
+          reactions: [{ emoji: '👍', count: 1, reacted: true }],
+        }),
+      ])
+    );
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_REMOVED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'reply-1', emoji: '👍', userId: 'user-1', count: 0 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.threadReplies()).toHaveLength(1);
+    expect(store.threadReplies()[0].id).toBe('reply-1');
+    expect(store.threadReplies()[0].reactions).toEqual([]);
+    expect(store.threadRoot()?.id).toBe('msg-1');
+  });
+
+  it('unhighlights the remaining reaction when my remove echo leaves other reactors', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 2, reacted: true }] })]));
+
+    await store.selectChannel(channel);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_REMOVED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-1', count: 1 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 1, reacted: false }]);
+  });
+
+  it('keeps my reaction highlighted when another user reacts with the same emoji', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: true }] })]));
+
+    await store.selectChannel(channel);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_ADDED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-2', count: 2 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 2, reacted: true }]);
+  });
+
+  it('keeps my reaction highlighted when another user removes theirs', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 2, reacted: true }] })]));
+
+    await store.selectChannel(channel);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'REACTION_REMOVED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: { messageId: 'msg-1', emoji: '👍', userId: 'user-2', count: 1 },
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 1, reacted: true }]);
+  });
+
+  it('reconciles the optimistic reaction with the addReaction response', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: false }] })]));
+    jest
+      .spyOn(messageService, 'addReaction')
+      .mockReturnValue(of<ReactionAggregateDto>({ emoji: '👍', count: 3, reacted: true }));
+
+    await store.selectChannel(channel);
+    const result = await store.toggleReaction('msg-1', '👍');
+
+    expect(result).toBe(true);
+    expect(messageService.addReaction).toHaveBeenCalledTimes(1);
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 3, reacted: true }]);
+    expect(store.isReactionLoading()).toBe(false);
+    expect(store.error()).toBeNull();
+  });
+
+  it('ignores a second toggle for the same emoji while one is in flight', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: false }] })]));
+    const pending = new Subject<ReactionAggregateDto>();
+    jest.spyOn(messageService, 'addReaction').mockReturnValue(pending);
+
+    await store.selectChannel(channel);
+    const first = store.toggleReaction('msg-1', '👍');
+    const second = await store.toggleReaction('msg-1', '👍');
+
+    expect(second).toBe(false);
+    expect(messageService.addReaction).toHaveBeenCalledTimes(1);
+
+    pending.next({ emoji: '👍', count: 2, reacted: true });
+    pending.complete();
+    await first;
+
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 2, reacted: true }]);
+    expect(store.isReactionLoading()).toBe(false);
+  });
+
+  it('rolls back the reaction when the request fails', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+    jest
+      .spyOn(messageService, 'getMessages')
+      .mockReturnValue(of([dto({ reactions: [{ emoji: '👍', count: 1, reacted: false }] })]));
+    jest.spyOn(messageService, 'addReaction').mockReturnValue(throwError(() => new Error('boom')));
+
+    await store.selectChannel(channel);
+    const result = await store.toggleReaction('msg-1', '👍');
+
+    expect(result).toBe(false);
+    expect(store.messages()[0].reactions).toEqual([{ emoji: '👍', count: 1, reacted: false }]);
+    expect(store.isReactionLoading()).toBe(false);
+    expect(store.error()).toBe('boom');
   });
 
   it('removes a message on delete', async () => {
