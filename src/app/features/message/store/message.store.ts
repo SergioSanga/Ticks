@@ -276,6 +276,7 @@ export const MessageStore = signalStore(
       const membersByWorkspace = new Map<string, Map<string, MemberIdentity>>();
       const rawMembersByWorkspace = new Map<string, WorkspaceMemberDto[]>();
       const observedReplyIds = new Set<string>();
+      const processedDeletions = new Set<string>();
       let unsubscribeFromChannel: (() => void) | null = null;
       let unsubscribeFromWorkspace: (() => void) | null = null;
       let listeningWorkspaceId = '';
@@ -509,6 +510,27 @@ export const MessageStore = signalStore(
         }));
       };
 
+      const applyMessageDeletion = (messageId: string, parentId?: string | null): void => {
+        if (processedDeletions.has(messageId)) return;
+        processedDeletions.add(messageId);
+        patchState(store, state => {
+          const dropCount = <T extends ChatMessage>(message: T): T => {
+            if (!parentId || message.id !== parentId) return message;
+            const count = (message.threadCount ?? 1) - 1;
+            return { ...message, threadCount: count > 0 ? count : undefined };
+          };
+          return {
+            messages: removeMessage(state.messages, messageId).map(dropCount),
+            threadReplies: removeMessage(state.threadReplies, messageId).map(dropCount),
+            threadRoot: state.threadRoot
+              ? state.threadRoot.id === messageId
+                ? null
+                : dropCount(state.threadRoot)
+              : null,
+          };
+        });
+      };
+
       const setThreadFollowing = (threadId: string, following: boolean): void => {
         patchState(store, state => ({
           threadIsFollowing: following,
@@ -640,12 +662,7 @@ export const MessageStore = signalStore(
             if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
           case 'MESSAGE_DELETED':
-            patchState(store, state => ({
-              messages: removeMessage(state.messages, message.id),
-              threadReplies: removeMessage(state.threadReplies, message.id),
-              threadRoot:
-                state.threadRoot && state.threadRoot.id === message.id ? null : state.threadRoot,
-            }));
+            applyMessageDeletion(payload.id, payload.parentId ?? null);
             if (store.pinnedCount() > 0) void loadPinnedMessages();
             break;
         }
@@ -706,6 +723,7 @@ export const MessageStore = signalStore(
         if (!wsId || !channel) return;
         resetPins();
         observedReplyIds.clear();
+        processedDeletions.clear();
         clearTypingState();
         patchState(store, {
           activeChannel: channel,
@@ -837,6 +855,7 @@ export const MessageStore = signalStore(
           clearTypingState();
           stopListeningToWorkspace();
           observedReplyIds.clear();
+          processedDeletions.clear();
           patchState(store, {
             channels: [],
             directMessages: [],
@@ -953,6 +972,7 @@ export const MessageStore = signalStore(
         async selectChannel(channel: Channel): Promise<void> {
           resetPins();
           observedReplyIds.clear();
+          processedDeletions.clear();
           clearTypingState();
           patchState(store, {
             activeChannel: channel,
@@ -1055,6 +1075,22 @@ export const MessageStore = signalStore(
                 error: null,
               };
             });
+            return true;
+          } catch (error) {
+            patchState(store, { error: toMessageError(error) });
+            return false;
+          }
+        },
+
+        async deleteMessage(messageId: string, parentId: string | null = null): Promise<boolean> {
+          const wsId = workspaceId();
+          const conversationId = store.activeChannel()?.id;
+          if (!wsId || !conversationId) return false;
+          try {
+            await firstValueFrom(messageService.deleteMessage(wsId, conversationId, messageId));
+            applyMessageDeletion(messageId, parentId);
+            patchState(store, { error: null });
+            if (store.pinnedCount() > 0) void loadPinnedMessages();
             return true;
           } catch (error) {
             patchState(store, { error: toMessageError(error) });

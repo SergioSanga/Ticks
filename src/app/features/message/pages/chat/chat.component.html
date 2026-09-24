@@ -65,6 +65,7 @@
         (threadOpen)="onOpenThread($event)"
         (authorClick)="onAuthorClick($event)"
         (editRequested)="onEditRequested($event)"
+        (deleteRequested)="onDeleteRequested($event)"
         (createTask)="onCreateTaskFromMessage($event)"
         (openTask)="onOpenTaskDetail($event)"
         (scroll)="onMessageListScroll($event)"
@@ -99,6 +100,7 @@
         (replySent)="onSendReply($event)"
         (followToggled)="store.toggleFollow()"
         (editRequested)="onEditRequested($event)"
+        (deleteRequested)="onDeleteRequested($event)"
       />
     }
   </section>
@@ -229,6 +231,30 @@
   <div class="chat__modal-footer" modalFooter>
     <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
     <app-button variant="danger" [disabled]="deleteModalLoading()" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteMessageTarget() !== null"
+  title="Eliminar mensaje"
+  (closed)="closeDeleteMessageModal()"
+  (confirmed)="confirmDeleteMessage()"
+>
+  <p class="chat__modal-text">
+    ¿Estás seguro de que quieres eliminar este mensaje? Esta acción no se puede deshacer.
+  </p>
+  @if (deleteMessageModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteMessageModal()">Cancelar</app-button>
+    <app-button
+      variant="danger"
+      [disabled]="deleteMessageModalLoading()"
+      (click)="confirmDeleteMessage()"
+    >
       Eliminar
     </app-button>
   </div>

@@ -40,6 +40,7 @@ export class ThreadPanelComponent {
   readonly replySent = output<ComposerSubmit>();
   readonly followToggled = output<void>();
   readonly editRequested = output<{ messageId: string; content: string }>();
+  readonly deleteRequested = output<ChatMessage>();
 
   constructor() {
     effect(() => {
