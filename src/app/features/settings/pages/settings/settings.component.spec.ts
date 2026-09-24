@@ -7,6 +7,7 @@ import { AuthStore } from '../../../auth/store/auth.store';
 import { SettingsComponent } from './settings.component';
 import { AuthService } from '../../../auth/services/auth.service';
 import { of, throwError } from 'rxjs';
+import { I18nService } from '../../../../core/services/i18n.service';
 
 describe('SettingsComponent', () => {
   const back = jest.fn();
@@ -28,6 +29,13 @@ describe('SettingsComponent', () => {
           useValue: {
             isLoading: signal(false),
             logout: jest.fn(),
+          },
+        },
+        {
+          provide: I18nService,
+          useValue: {
+            currentLanguage: signal('en'),
+            setLanguage: jest.fn(),
           },
         },
       ],
@@ -84,5 +92,25 @@ describe('SettingsComponent', () => {
     buttons[1].click();
 
     expect(router.navigate).toHaveBeenCalledWith([FULL_ROUTES.SETTINGS_NOTIFICATIONS]);
+  });
+
+  it('switches to Spanish when Español is selected', () => {
+    const fixture = TestBed.createComponent(SettingsComponent);
+    const i18n = TestBed.inject(I18nService);
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.settings__lang-btn');
+    buttons[0].click();
+
+    expect(i18n.setLanguage).toHaveBeenCalledWith('es');
+  });
+
+  it('marks the active language as pressed', () => {
+    const fixture = TestBed.createComponent(SettingsComponent);
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.settings__lang-btn');
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
   });
 });
