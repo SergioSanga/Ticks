@@ -57,6 +57,11 @@ describe('message formatting persistence', () => {
     expect(el.querySelector('.message__mention')?.textContent).toBe('@ada');
     expect(el.querySelector('a')?.getAttribute('href')).toBe('https://example.com');
   });
+
+  it('renders missing content as an empty body instead of throwing', () => {
+    expect(renderMessageBody(null)).toBe('');
+    expect(renderMessageBody(undefined)).toBe('');
+  });
   it('preserves formatting inside a word and literal list markers', () => {
     const body = roundTrip('pre<i>middle</i>post<br>1. plain<br>- text');
     expect(body.querySelector('em')?.textContent).toBe('middle');

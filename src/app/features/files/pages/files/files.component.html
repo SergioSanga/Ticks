@@ -117,7 +117,7 @@
               @for (card of cards(); track card.id) {
                 <app-file-card
                   [file]="card"
-                  [previewUrl]="card.previewUrl"
+                  [previewUrl]="previewUrlOf(card.id)"
                   [selected]="store.selectedId() === card.id"
                   (opened)="store.toggleSelection($event)"
                 />

@@ -47,7 +47,7 @@ const FAILED_LABEL = 'No disponible';
 export class MessageAttachmentsComponent {
   private readonly attachmentUrls = inject(AttachmentUrlService);
 
-  readonly attachments = input.required<readonly ChatAttachment[]>();
+  readonly attachments = input<readonly ChatAttachment[]>([]);
   readonly variant = input<AttachmentVariant>('inline');
 
   private readonly resolved = toSignal(
