@@ -1,0 +1,210 @@
+@if (open()) {
+  <div
+    class="panel-backdrop"
+    role="button"
+    tabindex="-1"
+    (click)="onClose()"
+    (keydown.escape)="onClose()"
+  ></div>
+  <aside class="ws-panel" role="dialog" aria-label="Información del workspace">
+    <header class="ws-panel__header">
+      <h2 class="ws-panel__header-title">Información del workspace</h2>
+      <button type="button" class="ws-panel__close-btn" aria-label="Cerrar" (click)="onClose()">
+        <i class="syn-icon-close" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="ws-panel__body">
+      @if (workspace(); as ws) {
+        <section class="ws-panel__info">
+          <div class="ws-panel__icon">
+            <span>{{ ws.name.trim().charAt(0).toUpperCase() || '?' }}</span>
+          </div>
+          <h1 class="ws-panel__name">{{ ws.name }}</h1>
+          <p class="ws-panel__meta">Workspace · {{ memberCountLabel() }}</p>
+        </section>
+
+        <nav class="ws-panel__tabs">
+          @for (tab of tabs; track tab.id) {
+            <button
+              type="button"
+              class="ws-panel__tab"
+              [class.ws-panel__tab--active]="activeTab() === tab.id"
+              (click)="setTab(tab.id)"
+            >
+              {{ tab.id === Tab.Members ? memberTabLabel() : tab.label }}
+            </button>
+          }
+        </nav>
+
+        <div class="ws-panel__tab-content">
+          @if (activeTab() === Tab.About) {
+            <section class="ws-panel__about">
+              <h3 class="ws-panel__section-title">Acerca del workspace</h3>
+              <div class="ws-panel__about-meta">
+                <div class="ws-panel__about-row">
+                  <i class="syn-icon-calendar" aria-hidden="true"></i>
+                  <span>Creado el {{ ws.createdAt | date: "d 'de' MMMM, yyyy" }}</span>
+                </div>
+                @if (ownerName()) {
+                  <div class="ws-panel__about-row">
+                    <i class="syn-icon-user" aria-hidden="true"></i>
+                    <span>Creado por {{ ownerName() }}</span>
+                  </div>
+                }
+                @if (inviteUrl()) {
+                  <button
+                    type="button"
+                    class="ws-panel__about-row ws-panel__about-row--button"
+                    (click)="onCopyInvite()"
+                  >
+                    <i class="syn-icon-envelope" aria-hidden="true"></i>
+                    <span>Copiar enlace de invitación</span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
+          @if (activeTab() === Tab.Members) {
+            <section class="ws-panel__members">
+              <div class="ws-panel__members-search">
+                <i class="syn-icon-search ws-panel__members-search-icon" aria-hidden="true"></i>
+                <input
+                  class="ws-panel__members-search-input"
+                  type="text"
+                  placeholder="Buscar miembro..."
+                  [value]="memberSearchQuery()"
+                  (input)="onMemberSearch($event)"
+                />
+              </div>
+
+              @if (loadError(); as err) {
+                <div class="ws-panel__members-error">
+                  <p>{{ err }}</p>
+                  <button type="button" class="ws-panel__retry-btn" (click)="onRetry()">
+                    Reintentar
+                  </button>
+                </div>
+              }
+
+              @if (isLoading()) {
+                <div class="ws-panel__members-loading">
+                  <span class="ws-panel__spinner"></span>
+                </div>
+              } @else if (members().length > 0 || !loadError()) {
+                @if (pendingRemove(); as pending) {
+                  <div class="ws-panel__member-confirm" role="alertdialog">
+                    <p class="ws-panel__member-confirm-text">
+                      ¿Eliminar a «{{ pending.name }}» del workspace? No podrá volver a unirse.
+                    </p>
+                    <div class="ws-panel__member-confirm-actions">
+                      <button
+                        type="button"
+                        class="ws-panel__member-confirm-btn"
+                        (click)="cancelRemove()"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        class="ws-panel__member-confirm-btn ws-panel__member-confirm-btn--danger"
+                        (click)="confirmRemove()"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </div>
+                }
+
+                @if (adminMembers().length > 0) {
+                  <div class="ws-panel__member-group">
+                    <h3 class="ws-panel__member-group-title">
+                      ADMINS · {{ adminMembers().length }}
+                    </h3>
+                    @for (member of adminMembers(); track member.userId) {
+                      <div class="ws-panel__member-item">
+                        <app-avatar
+                          [initials]="initialsOf(member.name)"
+                          [color]="colorOf(member.userId)"
+                          [size]="36"
+                        />
+                        <div class="ws-panel__member-info">
+                          <p class="ws-panel__member-name">
+                            {{ member.name }}
+                            @if (member.userId === currentUserId()) {
+                              <span class="ws-panel__member-you">(tú)</span>
+                            }
+                          </p>
+                          <p class="ws-panel__member-role">
+                            {{ member.username ? '@' + member.username + ' · ' : ''
+                            }}{{ getRoleLabel(member.roleName) }}
+                          </p>
+                        </div>
+                        @if (isRemovable(member)) {
+                          <button
+                            type="button"
+                            class="ws-panel__member-remove"
+                            [attr.aria-label]="'Eliminar a ' + member.name"
+                            title="Eliminar del workspace"
+                            (click)="startRemove(member)"
+                          >
+                            <i class="syn-icon-trash" aria-hidden="true"></i>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (regularMembers().length > 0) {
+                  <div class="ws-panel__member-group">
+                    <h3 class="ws-panel__member-group-title">
+                      MIEMBROS · {{ regularMembers().length }}
+                    </h3>
+                    @for (member of regularMembers(); track member.userId) {
+                      <div class="ws-panel__member-item">
+                        <app-avatar
+                          [initials]="initialsOf(member.name)"
+                          [color]="colorOf(member.userId)"
+                          [size]="36"
+                        />
+                        <div class="ws-panel__member-info">
+                          <p class="ws-panel__member-name">
+                            {{ member.name }}
+                            @if (member.userId === currentUserId()) {
+                              <span class="ws-panel__member-you">(tú)</span>
+                            }
+                          </p>
+                          <p class="ws-panel__member-role">
+                            {{ member.username ? '@' + member.username + ' · ' : ''
+                            }}{{ getRoleLabel(member.roleName) }}
+                          </p>
+                        </div>
+                        @if (isRemovable(member)) {
+                          <button
+                            type="button"
+                            class="ws-panel__member-remove"
+                            [attr.aria-label]="'Eliminar a ' + member.name"
+                            title="Eliminar del workspace"
+                            (click)="startRemove(member)"
+                          >
+                            <i class="syn-icon-trash" aria-hidden="true"></i>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+
+                @if (filteredMembers().length === 0) {
+                  <p class="ws-panel__members-empty">No se encontraron miembros</p>
+                }
+              }
+            </section>
+          }
+        </div>
+      }
+    </div>
+  </aside>
+}

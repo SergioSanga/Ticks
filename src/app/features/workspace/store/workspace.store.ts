@@ -1,11 +1,12 @@
 import { computed, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom, Observable } from 'rxjs';
 import { FULL_ROUTES, ROUTES, STORAGE_KEYS } from '../../../core/constants';
 import { UpdateWorkspaceRequest, Workspace, WorkspaceInvite } from '../../../models';
 import { StorageUtils } from '../../../utils/storage.utils';
-import { WorkspaceService } from '../services/workspace.service';
+import { WorkspaceMemberDto, WorkspaceService } from '../services/workspace.service';
 import { WorkspaceFilter } from '../models/workspace-filter.model';
 import {
   buildInviteUrl,
@@ -29,6 +30,9 @@ export interface WorkspaceState {
   copyState: CopyState;
   searchQuery: string;
   filter: WorkspaceFilter;
+  members: WorkspaceMemberDto[];
+  membersLoading: boolean;
+  membersError: string | null;
 }
 
 export const initialWorkspaceState: WorkspaceState = {
@@ -44,6 +48,19 @@ export const initialWorkspaceState: WorkspaceState = {
   copyState: 'idle',
   searchQuery: '',
   filter: 'all',
+  members: [],
+  membersLoading: false,
+  membersError: null,
+};
+
+const MEMBERS_LOAD_ERROR = 'No se pudieron cargar los miembros.';
+const MEMBERS_REMOVE_ERROR = 'No se pudo eliminar al miembro.';
+
+const mapRemoveMemberError = (error: unknown): string => {
+  if (error instanceof HttpErrorResponse) {
+    return error.error?.message ?? MEMBERS_REMOVE_ERROR;
+  }
+  return MEMBERS_REMOVE_ERROR;
 };
 
 const COPY_RESET_DELAY_MS = 1500;
@@ -298,6 +315,48 @@ export const WorkspaceStore = signalStore(
       setSelectedWorkspace(workspace: Workspace): void {
         patchState(store, { selectedWorkspace: workspace });
         StorageUtils.set(STORAGE_KEYS.SELECTED_WORKSPACE_ID, workspace.id);
+      },
+
+      async loadMembers(workspaceId: string): Promise<void> {
+        patchState(store, { members: [], membersLoading: true, membersError: null });
+
+        try {
+          const members = await firstValueFrom(workspaceService.getWorkspaceMembers(workspaceId));
+          patchState(store, { members, membersLoading: false });
+        } catch {
+          patchState(store, { membersLoading: false, membersError: MEMBERS_LOAD_ERROR });
+        }
+      },
+
+      async removeMember(workspaceId: string, targetUserId: string): Promise<boolean> {
+        try {
+          await firstValueFrom(workspaceService.removeWorkspaceMember(workspaceId, targetUserId));
+        } catch (error) {
+          patchState(store, { membersError: mapRemoveMemberError(error) });
+          return false;
+        }
+
+        const members = store.members().filter(member => member.userId !== targetUserId);
+        const memberCount = members.length;
+        const selectedWorkspace = store.selectedWorkspace();
+        patchState(store, {
+          members,
+          membersError: null,
+          workspaces: store
+            .workspaces()
+            .map(workspace =>
+              workspace.id === workspaceId ? { ...workspace, memberCount } : workspace
+            ),
+          selectedWorkspace:
+            selectedWorkspace?.id === workspaceId
+              ? { ...selectedWorkspace, memberCount }
+              : selectedWorkspace,
+        });
+        return true;
+      },
+
+      clearMembers(): void {
+        patchState(store, { members: [], membersLoading: false, membersError: null });
       },
 
       clearError(): void {
