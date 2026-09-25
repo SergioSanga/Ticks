@@ -1,5 +1,4 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { UserChipComponent } from '../../../../shared/components/user-chip';
@@ -59,10 +58,5 @@ export class CreateWorkspaceComponent {
 
   onLogout(): void {
     void this.authStore.logout();
-  }
-
-  private mapError(err: HttpErrorResponse): string {
-    if (err.status === 409) return 'Ya existe un workspace con ese nombre';
-    return err.error?.message ?? err.message ?? 'Error al crear el workspace';
   }
 }
