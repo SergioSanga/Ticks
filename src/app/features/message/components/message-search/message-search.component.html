@@ -41,6 +41,7 @@
     <button
       type="button"
       class="syn-button message-search__ai-toggle"
+      [class.syn-button--secondary]="mode() !== 'ai'"
       [class.message-search__ai-toggle--active]="mode() === 'ai'"
       [attr.aria-pressed]="mode() === 'ai'"
       (click)="toggleAi()"
