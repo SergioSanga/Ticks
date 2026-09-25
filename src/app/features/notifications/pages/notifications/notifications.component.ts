@@ -7,7 +7,8 @@ import { ButtonComponent } from '../../../../shared/components/button/button.com
 import { BannerComponent } from '../../../../shared/components/banner/banner.component';
 import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { WorkspaceRailComponent } from '../../../workspace/components/workspace-rail/workspace-rail.component';
-import { NotificationFiltersComponent } from '../../components/notification-filters/notification-filters.component';
+import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
+import { NotificationFilterSidebarComponent } from '../../components/notification-filter-sidebar/notification-filter-sidebar.component';
 import { NotificationGroupComponent } from '../../components/notification-group/notification-group.component';
 import { NotificationPaginationComponent } from '../../components/notification-pagination/notification-pagination.component';
 import { NotificationsEmptyComponent } from '../../components/notifications-empty/notifications-empty.component';
@@ -29,7 +30,8 @@ import { FULL_ROUTES } from '../../../../core/constants';
     BannerComponent,
     UserHeaderComponent,
     WorkspaceRailComponent,
-    NotificationFiltersComponent,
+    ResponsiveSidebarComponent,
+    NotificationFilterSidebarComponent,
     NotificationGroupComponent,
     NotificationPaginationComponent,
     NotificationsEmptyComponent,
@@ -47,6 +49,7 @@ export class NotificationsComponent implements OnInit {
   readonly counts = this.store.counts;
   readonly unreadCount = this.store.unreadCount;
   readonly activeFilter = this.store.activeFilter;
+  readonly searchQuery = this.store.searchQuery;
   readonly isLoading = this.store.isLoading;
   readonly error = this.store.error;
   readonly currentPage = this.store.currentPage;
@@ -85,6 +88,10 @@ export class NotificationsComponent implements OnInit {
 
   onFilterSelected(filter: NotificationFilter): void {
     this.store.setFilter(filter);
+  }
+
+  onSearchChanged(query: string): void {
+    this.store.setSearchQuery(query);
   }
 
   onMarkAllRead(): void {
