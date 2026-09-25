@@ -26,6 +26,7 @@ export class MessageListComponent {
   readonly threadOpen = output<ChatMessage>();
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
+  readonly deleteRequested = output<ChatMessage>();
   readonly createTask = output<ChatMessage>();
   readonly openTask = output<import('../../../tasks/models/task.model').Task>();
   readonly taskByMessageId = input<Map<string, import('../../../tasks/models/task.model').Task>>(

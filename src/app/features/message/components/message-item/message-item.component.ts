@@ -51,6 +51,7 @@ export class MessageItemComponent {
   readonly threadOpen = output<ChatMessage>();
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
+  readonly deleteRequested = output<ChatMessage>();
   readonly reactionToggled = output<{ messageId: string; emoji: string }>();
   readonly createTask = output<ChatMessage>();
   readonly hasTask = input(false);
@@ -104,6 +105,14 @@ export class MessageItemComponent {
       items.push({ id: MessageAction.Edit, label: 'Editar mensaje', icon: 'edit' });
     }
     items.push({ id: MessageAction.Task, label: 'Crear tarea', icon: 'tasks' });
+    if (this.self()) {
+      items.push({
+        id: MessageAction.Delete,
+        label: 'Eliminar mensaje',
+        icon: 'trash',
+        tone: 'danger',
+      });
+    }
     return items;
   });
 
@@ -150,6 +159,9 @@ export class MessageItemComponent {
         return;
       case MessageAction.Task:
         this.createTask.emit(this.message());
+        return;
+      case MessageAction.Delete:
+        this.deleteRequested.emit(this.message());
         return;
     }
   }

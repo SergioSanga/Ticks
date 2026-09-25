@@ -30,6 +30,19 @@
           (change)="toggleReplies($event)"
         />
       </label>
+      <label class="notification-settings__option">
+        <span>
+          <strong>Sonido de notificaciones</strong>
+          <small>Reproduce un sonido cuando llegue una notificación nueva.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="soundEnabled()"
+          [disabled]="isLoading() || !isReady()"
+          (change)="toggleSound($event)"
+        />
+      </label>
       @if (isLoading()) {
         <p class="notification-settings__status" role="status">Guardando preferencia...</p>
       }

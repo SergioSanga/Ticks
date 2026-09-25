@@ -146,6 +146,10 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly deleteModalLoading = signal(false);
   protected readonly deleteModalError = signal<string | null>(null);
 
+  protected readonly deleteMessageTarget = signal<ChatMessage | null>(null);
+  protected readonly deleteMessageModalLoading = signal(false);
+  protected readonly deleteMessageModalError = signal<string | null>(null);
+
   protected readonly createModal = signal<ModalState<Channel>>(initialModalState());
 
   protected readonly taskModalOpen = signal(false);
@@ -344,6 +348,31 @@ export class ChatComponent implements OnInit, OnDestroy {
     const ok = await this.store.editMessage(event.messageId, event.content);
     if (!ok) {
       this.showToast(this.store.error() ?? 'No se pudo editar el mensaje');
+    }
+  }
+
+  protected onDeleteRequested(message: ChatMessage): void {
+    this.deleteMessageTarget.set(message);
+    this.deleteMessageModalError.set(null);
+  }
+
+  protected closeDeleteMessageModal(): void {
+    this.deleteMessageTarget.set(null);
+    this.deleteMessageModalError.set(null);
+  }
+
+  protected async confirmDeleteMessage(): Promise<void> {
+    const message = this.deleteMessageTarget();
+    if (!message || this.deleteMessageModalLoading()) return;
+
+    this.deleteMessageModalLoading.set(true);
+    const ok = await this.store.deleteMessage(message.id, message.parentId ?? null);
+    this.deleteMessageModalLoading.set(false);
+    if (ok) {
+      this.closeDeleteMessageModal();
+      this.showToast('Mensaje eliminado');
+    } else {
+      this.deleteMessageModalError.set(this.store.error() ?? 'No se pudo eliminar el mensaje');
     }
   }
 

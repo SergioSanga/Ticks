@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import { Workspace } from '../../../models';
-import { WorkspaceService } from '../services/workspace.service';
+import { WorkspaceMemberDto, WorkspaceService } from '../services/workspace.service';
 import { StorageUtils } from '../../../utils/storage.utils';
 import { STORAGE_KEYS } from '../../../core/constants';
 import { WorkspaceStore } from './workspace.store';
@@ -35,6 +35,8 @@ describe('WorkspaceStore', () => {
             deleteWorkspace: jest.fn(),
             createWorkspace: jest.fn(),
             updateWorkspace: jest.fn(),
+            getWorkspaceMembers: jest.fn(),
+            removeWorkspaceMember: jest.fn(),
           },
         },
         {
@@ -294,7 +296,7 @@ describe('WorkspaceStore', () => {
     expect(store.error()).toBe('No pudimos encontrar este workspace con el código proporcionado.');
   });
 
-  it('keeps localized backend join errors', async () => {
+  it('keeps localized backend join errors in joinError', async () => {
     jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
       of({
         id: 'workspace-1',
@@ -310,15 +312,54 @@ describe('WorkspaceStore', () => {
           new HttpErrorResponse({
             status: 400,
             statusText: 'Bad Request',
-            error: { message: 'Ya eres miembro de este workspace' },
+            error: { message: 'No puedes unirte a este workspace' },
           })
       )
     );
 
     await store.loadInvite('acme-invite');
-    await store.joinWorkspace();
+    const joined = await store.joinWorkspace();
 
-    expect(store.error()).toBe('Ya eres miembro de este workspace');
+    expect(joined).toBe(false);
+    expect(store.joinError()).toBe('No puedes unirte a este workspace');
+    expect(store.error()).toBeNull();
+    expect(store.isJoined()).toBe(false);
+  });
+
+  it('clears joinError when a later join succeeds', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
+    const joinSpy = jest
+      .spyOn(workspaceService, 'joinWorkspace')
+      .mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+              error: { message: 'Fallo temporal' },
+            })
+        )
+      )
+      .mockReturnValueOnce(of(workspace('workspace-1')));
+
+    await store.loadInvite('acme-invite');
+    await store.joinWorkspace();
+    expect(store.joinError()).toBe('Fallo temporal');
+
+    const joined = await store.joinWorkspace();
+
+    expect(joinSpy).toHaveBeenCalledTimes(2);
+    expect(joined).toBe(true);
+    expect(store.joinError()).toBeNull();
+    expect(store.isJoined()).toBe(true);
   });
 
   it('sets isAlreadyMember when backend returns 409', async () => {
@@ -376,6 +417,7 @@ describe('WorkspaceStore', () => {
     await store.loadInvite('acme-invite');
 
     expect(store.isJoined()).toBe(true);
+    expect(store.isAlreadyMember()).toBe(true);
     expect(store.canContinue()).toBe(true);
     expect(store.selectedWorkspace()?.inviteCode).toBe('acme-invite');
   });
@@ -452,5 +494,90 @@ describe('WorkspaceStore', () => {
 
     expect(StorageUtils.remove).toHaveBeenCalledWith(STORAGE_KEYS.SELECTED_WORKSPACE_ID);
     expect(store.selectedWorkspace()).toBeNull();
+  });
+
+  describe('workspace members', () => {
+    const member = (userId: string, roleName = 'MEMBER'): WorkspaceMemberDto => ({
+      id: `m-${userId}`,
+      userId,
+      username: userId,
+      name: `User ${userId}`,
+      roleName,
+      createdAt: '2024-01-01T00:00:00',
+      isActive: true,
+    });
+
+    it('loads workspace members', async () => {
+      jest
+        .spyOn(workspaceService, 'getWorkspaceMembers')
+        .mockReturnValue(of([member('u-1'), member('u-2', 'ADMIN')]));
+
+      await store.loadMembers('ws-1');
+
+      expect(workspaceService.getWorkspaceMembers).toHaveBeenCalledWith('ws-1');
+      expect(store.members()).toHaveLength(2);
+      expect(store.membersLoading()).toBe(false);
+      expect(store.membersError()).toBeNull();
+    });
+
+    it('handles a members load failure', async () => {
+      jest
+        .spyOn(workspaceService, 'getWorkspaceMembers')
+        .mockReturnValue(throwError(() => new Error('offline')));
+
+      await store.loadMembers('ws-1');
+
+      expect(store.members()).toEqual([]);
+      expect(store.membersLoading()).toBe(false);
+      expect(store.membersError()).toBe('No se pudieron cargar los miembros.');
+    });
+
+    it('removes a member and syncs memberCount', async () => {
+      const shared = { ...workspace('ws-1'), memberCount: 2 };
+      jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([shared]));
+      jest
+        .spyOn(workspaceService, 'getWorkspaceMembers')
+        .mockReturnValue(of([member('u-1'), member('u-2')]));
+      jest.spyOn(workspaceService, 'removeWorkspaceMember').mockReturnValue(of(void 0));
+      await store.loadWorkspaces();
+      await store.loadMembers('ws-1');
+
+      const removed = await store.removeMember('ws-1', 'u-2');
+
+      expect(removed).toBe(true);
+      expect(workspaceService.removeWorkspaceMember).toHaveBeenCalledWith('ws-1', 'u-2');
+      expect(store.members().map(item => item.userId)).toEqual(['u-1']);
+      expect(store.workspaces()[0].memberCount).toBe(1);
+      expect(store.selectedWorkspace()?.memberCount).toBe(1);
+      expect(store.membersError()).toBeNull();
+    });
+
+    it('reports an error when removal fails', async () => {
+      jest.spyOn(workspaceService, 'removeWorkspaceMember').mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 403,
+              error: { message: 'error.workspace.insufficient_role' },
+            })
+        )
+      );
+
+      const removed = await store.removeMember('ws-1', 'u-2');
+
+      expect(removed).toBe(false);
+      expect(store.membersError()).toBe('error.workspace.insufficient_role');
+    });
+
+    it('clears members state', async () => {
+      jest.spyOn(workspaceService, 'getWorkspaceMembers').mockReturnValue(of([member('u-1')]));
+      await store.loadMembers('ws-1');
+
+      store.clearMembers();
+
+      expect(store.members()).toEqual([]);
+      expect(store.membersLoading()).toBe(false);
+      expect(store.membersError()).toBeNull();
+    });
   });
 });

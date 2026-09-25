@@ -3,15 +3,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ButtonComponent } from '../../../../shared/components/button';
+import { UserChipComponent } from '../../../../shared/components/user-chip';
 import { WorkspaceService } from '../../services/workspace.service';
 import { WorkspaceStore } from '../../store/workspace.store';
-import { AuthStore } from '../../../auth/store/auth.store';
 import { ROUTES } from '../../../../core/constants';
 
 @Component({
   selector: 'app-create-workspace',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, UserChipComponent],
   templateUrl: './create-workspace.component.html',
   styleUrl: './create-workspace.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +20,6 @@ export class CreateWorkspaceComponent {
   private readonly router = inject(Router);
   private readonly workspaceService = inject(WorkspaceService);
   private readonly workspaceStore = inject(WorkspaceStore);
-  private readonly authStore = inject(AuthStore);
 
   private readonly MIN_NAME_LENGTH = 2;
 
@@ -68,10 +67,6 @@ export class CreateWorkspaceComponent {
 
   onBack(): void {
     void this.router.navigate([`/${ROUTES.WELCOME}`]);
-  }
-
-  onLogout(): void {
-    void this.authStore.logout();
   }
 
   private mapError(err: HttpErrorResponse): string {

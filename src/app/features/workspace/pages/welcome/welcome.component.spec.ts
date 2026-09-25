@@ -15,7 +15,18 @@ describe('WelcomeComponent', () => {
         provideRouter([]),
         {
           provide: AuthStore,
-          useValue: { logout: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            user: jest.fn(() => ({
+              id: 'user-1',
+              name: 'Ana Garcia',
+              username: 'ana',
+              email: 'ana@example.com',
+              status: 'online',
+              createdAt: '',
+              updatedAt: '',
+            })),
+            logout: jest.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     }).compileComponents();
@@ -42,6 +53,12 @@ describe('WelcomeComponent', () => {
     const fixture = create();
     const cards = fixture.nativeElement.querySelectorAll('.welcome__card');
     expect(cards.length).toBe(3);
+  });
+
+  it('should render the logged-in user chip', () => {
+    const fixture = create();
+    expect(fixture.nativeElement.textContent).toContain('Ana Garcia');
+    expect(fixture.nativeElement.querySelector('.user-chip__avatar').textContent.trim()).toBe('AG');
   });
 
   it('should navigate to workspace create on onCreateWorkspace', () => {

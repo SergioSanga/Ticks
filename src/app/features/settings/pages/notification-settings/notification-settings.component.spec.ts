@@ -2,6 +2,7 @@ import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
+import { NotificationSoundService } from '../../../notifications/services/notification-sound.service';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { NotificationPreferencesService } from '../../services/notification-preferences.service';
 import { NotificationSettingsComponent } from './notification-settings.component';
@@ -11,16 +12,21 @@ describe('NotificationSettingsComponent', () => {
     getPreference: jest.fn(),
     updatePreference: jest.fn(),
   };
+  const sound = {
+    setEnabled: jest.fn(),
+    play: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
     preferences.getPreference.mockReturnValue(
-      of({ workspaceId: 'workspace-1', notifyOnReplies: true })
+      of({ workspaceId: 'workspace-1', notifyOnReplies: true, soundEnabled: true })
     );
     await TestBed.configureTestingModule({
       imports: [NotificationSettingsComponent],
       providers: [
         { provide: NotificationPreferencesService, useValue: preferences },
+        { provide: NotificationSoundService, useValue: sound },
         {
           provide: WorkspaceStore,
           useValue: { selectedWorkspace: signal({ id: 'workspace-1', name: 'Acme' }) },
@@ -61,5 +67,52 @@ describe('NotificationSettingsComponent', () => {
     expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
       'No pudimos actualizar'
     );
+  });
+
+  it('toggles the notification sound preference', async () => {
+    preferences.updatePreference.mockReturnValue(
+      of({ workspaceId: 'workspace-1', notifyOnReplies: true, soundEnabled: false })
+    );
+    const fixture = TestBed.createComponent(NotificationSettingsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const toggles = fixture.nativeElement.querySelectorAll(
+      '[role="switch"]'
+    ) as NodeListOf<HTMLInputElement>;
+    toggles[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(preferences.updatePreference).toHaveBeenCalledWith('workspace-1', {
+      soundEnabled: false,
+    });
+    expect(sound.setEnabled).toHaveBeenCalledWith(false);
+    expect(toggles[1].checked).toBe(false);
+  });
+
+  it('previews the sound when the toggle is switched on', async () => {
+    preferences.getPreference.mockReturnValue(
+      of({ workspaceId: 'workspace-1', notifyOnReplies: true, soundEnabled: false })
+    );
+    preferences.updatePreference.mockReturnValue(
+      of({ workspaceId: 'workspace-1', notifyOnReplies: true, soundEnabled: true })
+    );
+    const fixture = TestBed.createComponent(NotificationSettingsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const toggles = fixture.nativeElement.querySelectorAll(
+      '[role="switch"]'
+    ) as NodeListOf<HTMLInputElement>;
+    toggles[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(sound.setEnabled).toHaveBeenCalledWith(true);
+    expect(sound.play).toHaveBeenCalledTimes(1);
+    expect(toggles[1].checked).toBe(true);
   });
 });

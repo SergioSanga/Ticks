@@ -29,7 +29,18 @@ describe('JoinComponent', () => {
         },
         {
           provide: AuthStore,
-          useValue: { logout: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            user: jest.fn(() => ({
+              id: 'user-1',
+              name: 'Ana Garcia',
+              username: 'ana',
+              email: 'ana@example.com',
+              status: 'online',
+              createdAt: '',
+              updatedAt: '',
+            })),
+            logout: jest.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     });
@@ -38,7 +49,7 @@ describe('JoinComponent', () => {
     store = TestBed.inject(WorkspaceStore);
   });
 
-  it('delegates copy, join, and continue actions to the workspace store', () => {
+  it('delegates copy, join, and continue actions to the workspace store', async () => {
     const component = TestBed.createComponent(JoinComponent).componentInstance;
     const retrySpy = jest.spyOn(store, 'retry').mockResolvedValue(undefined);
     const copySpy = jest.spyOn(store, 'copyInviteLink').mockResolvedValue(true);
@@ -47,7 +58,7 @@ describe('JoinComponent', () => {
 
     component.retry();
     component.onCopyInviteLink();
-    component.onJoin();
+    await component.onJoin();
     component.onContinue();
 
     expect(retrySpy).toHaveBeenCalled();
@@ -55,5 +66,37 @@ describe('JoinComponent', () => {
     expect(joinSpy).toHaveBeenCalled();
     expect(continueSpy).toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows a success toast after joining a workspace', async () => {
+    const component = TestBed.createComponent(JoinComponent).componentInstance;
+    jest.spyOn(store, 'joinWorkspace').mockResolvedValue(true);
+    jest.spyOn(store, 'isAlreadyMember').mockReturnValue(false);
+
+    await component.onJoin();
+
+    expect(component.toastVisible()).toBe(true);
+    expect(component.toastMessage()).toBe('Te has unido al workspace');
+  });
+
+  it('shows an already member toast when the user is already a member', async () => {
+    const component = TestBed.createComponent(JoinComponent).componentInstance;
+    jest.spyOn(store, 'joinWorkspace').mockResolvedValue(true);
+    jest.spyOn(store, 'isAlreadyMember').mockReturnValue(true);
+
+    await component.onJoin();
+
+    expect(component.toastVisible()).toBe(true);
+    expect(component.toastMessage()).toBe('Ya eres miembro de este workspace');
+  });
+
+  it('does not show a toast when joining fails', async () => {
+    const component = TestBed.createComponent(JoinComponent).componentInstance;
+    jest.spyOn(store, 'joinWorkspace').mockResolvedValue(false);
+
+    await component.onJoin();
+
+    expect(component.toastVisible()).toBe(false);
+    expect(component.toastMessage()).toBe('');
   });
 });

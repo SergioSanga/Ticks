@@ -124,6 +124,7 @@ export enum MessageAction {
   Thread = 'thread',
   Edit = 'edit',
   Task = 'task',
+  Delete = 'delete',
 }
 
 export enum MessageSegmentKind {

@@ -53,20 +53,8 @@
     margin: 0;
   }
 
-  &__logout {
+  &__session {
     margin-left: auto;
-    background: none;
-    border: none;
-    color: var(--syn-graphite-secondary);
-    font-family: var(--syn-font-display);
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color 150ms var(--syn-ease);
-
-    &:hover {
-      color: var(--syn-graphite);
-    }
   }
 
   &__card {
@@ -149,9 +137,5 @@
   .create-workspace__title {
     flex: 1;
     min-width: 0;
-  }
-
-  .create-workspace__logout {
-    margin-left: 3.25rem;
   }
 }

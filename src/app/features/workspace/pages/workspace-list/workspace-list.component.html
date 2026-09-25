@@ -88,9 +88,9 @@
                     <button
                       type="button"
                       class="ws-list__action-btn ws-list__action-btn--primary"
-                      (click)="onSwitchWorkspace(ws)"
+                      (click)="onViewDetails(ws)"
                     >
-                      Cambiar
+                      Detalles
                     </button>
                     <button
                       type="button"
@@ -249,5 +249,18 @@
     </app-button>
   </div>
 </app-modal>
+
+<app-workspace-details-panel
+  [open]="detailsWorkspace() !== null"
+  [workspace]="detailsWorkspace()"
+  [members]="workspaceStore.members()"
+  [isLoading]="workspaceStore.membersLoading()"
+  [loadError]="workspaceStore.membersError()"
+  [currentUserId]="currentUserId()"
+  (closed)="onCloseDetails()"
+  (removeMemberRequested)="onRemoveMember($event)"
+  (copyInviteRequested)="onCopyPanelInvite()"
+  (retryRequested)="onRetryMembers()"
+/>
 
 <app-toast [visible]="toastVisible()" [message]="toastMessage()" />

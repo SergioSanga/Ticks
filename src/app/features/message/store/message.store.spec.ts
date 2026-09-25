@@ -127,6 +127,7 @@ describe('MessageStore', () => {
             unfollowThread: jest.fn().mockReturnValue(of(void 0)),
             addReaction: jest.fn(),
             removeReaction: jest.fn(),
+            deleteMessage: jest.fn(),
           },
         },
         {
@@ -823,11 +824,110 @@ describe('MessageStore', () => {
       type: 'MESSAGE_DELETED',
       workspaceId: 'workspace-1',
       conversationId: 'channel-1',
-      payload: dto({ id: 'msg-1', content: 'Hola', userId: 'user-1' }),
+      payload: dto({ id: 'msg-1', content: 'Hola', userId: 'user-1', contentDeleted: true }),
       occurredAt: '2024-06-01T11:00:00.000Z',
     });
 
     expect(store.messages()).toHaveLength(0);
+  });
+
+  it('deletes a message through the service and removes it from state', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest.spyOn(messageService, 'deleteMessage').mockReturnValue(of(dto({ contentDeleted: true })));
+
+    await store.selectChannel(channel);
+    const result = await store.deleteMessage('msg-1');
+
+    expect(messageService.deleteMessage).toHaveBeenCalledWith('workspace-1', 'channel-1', 'msg-1');
+    expect(result).toBe(true);
+    expect(store.messages()).toHaveLength(0);
+    expect(store.error()).toBeNull();
+  });
+
+  it('keeps the message when the delete request fails', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest
+      .spyOn(messageService, 'deleteMessage')
+      .mockReturnValue(throwError(() => new Error('boom')));
+
+    await store.selectChannel(channel);
+    const result = await store.deleteMessage('msg-1');
+
+    expect(result).toBe(false);
+    expect(store.messages()).toHaveLength(1);
+    expect(store.error()).toBe('boom');
+  });
+
+  it('decrements the thread reply badge when a reply is deleted', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    jest
+      .spyOn(messageService, 'sendReply')
+      .mockReturnValue(of(dto({ id: 'reply-1', parentId: 'msg-1' })));
+    jest.spyOn(messageService, 'deleteMessage').mockReturnValue(of(dto({ contentDeleted: true })));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.sendReply('Respuesta');
+    expect(store.messages()[0].threadCount).toBe(1);
+
+    const result = await store.deleteMessage('reply-1', 'msg-1');
+
+    expect(result).toBe(true);
+    expect(store.threadReplies()).toHaveLength(0);
+    expect(store.messages()[0].threadCount).toBeUndefined();
+  });
+
+  it('decrements the reply badge once when the realtime echo follows a local delete', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+    jest.spyOn(messageService, 'getMessageReplies').mockReturnValue(of([]));
+    const sendReply = jest.spyOn(messageService, 'sendReply');
+    sendReply.mockReturnValueOnce(of(dto({ id: 'reply-1', parentId: 'msg-1' })));
+    sendReply.mockReturnValueOnce(of(dto({ id: 'reply-2', parentId: 'msg-1' })));
+    jest.spyOn(messageService, 'deleteMessage').mockReturnValue(of(dto({ contentDeleted: true })));
+
+    await store.selectChannel(channel);
+    await store.openThread(store.messages()[0]);
+    await store.sendReply('Una');
+    await store.sendReply('Dos');
+    expect(store.messages()[0].threadCount).toBe(2);
+
+    await store.deleteMessage('reply-1', 'msg-1');
+    expect(store.messages()[0].threadCount).toBe(1);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'MESSAGE_DELETED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: dto({ id: 'reply-1', parentId: 'msg-1', userId: 'user-1', contentDeleted: true }),
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()[0].threadCount).toBe(1);
+    expect(store.threadReplies()).toHaveLength(1);
+  });
+
+  it('updates the reply badge when another user deletes a reply', async () => {
+    jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+    jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({ replyCount: 2 })]));
+
+    await store.selectChannel(channel);
+    expect(store.messages()[0].threadCount).toBe(2);
+
+    simulateEvent('/topic/conversations/channel-1', {
+      type: 'MESSAGE_DELETED',
+      workspaceId: 'workspace-1',
+      conversationId: 'channel-1',
+      payload: dto({ id: 'reply-9', parentId: 'msg-1', userId: 'user-2', contentDeleted: true }),
+      occurredAt: '2024-06-01T11:00:00.000Z',
+    });
+
+    expect(store.messages()).toHaveLength(1);
+    expect(store.messages()[0].threadCount).toBe(1);
   });
 
   it('disconnects realtime and stops subscriptions', () => {
