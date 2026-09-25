@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -52,6 +53,7 @@ export class ChannelDetailsPanelComponent {
 
   readonly Tab = ChannelDetailsTab;
   readonly activeTab = signal<ChannelDetailsTab>(ChannelDetailsTab.About);
+  readonly tab = input<ChannelDetailsTab>(ChannelDetailsTab.About);
   readonly memberSearchQuery = signal('');
 
   readonly tabs: readonly ChannelDetailsTabItem[] = [
@@ -60,6 +62,15 @@ export class ChannelDetailsPanelComponent {
     { id: ChannelDetailsTab.Files, label: 'Archivos' },
     { id: ChannelDetailsTab.Media, label: 'Media' },
   ];
+
+  private readonly tabSync = effect(
+    () => {
+      if (this.open()) {
+        this.activeTab.set(this.tab());
+      }
+    },
+    { allowSignalWrites: true }
+  );
 
   readonly filteredMembers = computed(() => {
     const query = this.memberSearchQuery().toLowerCase();

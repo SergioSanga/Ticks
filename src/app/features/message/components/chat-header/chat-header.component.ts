@@ -23,6 +23,7 @@ export class ChatHeaderComponent {
   readonly showPins = input(true);
   readonly tasksEnabled = input(true);
   protected readonly tasksAction = ChatHeaderAction.Tasks;
+  protected readonly membersAction = ChatHeaderAction.Members;
 
   protected readonly primaryActions = computed<readonly ChatHeaderActionItem[]>(() => [
     ...(this.showPins()

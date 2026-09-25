@@ -22,4 +22,21 @@ describe('ChatHeaderComponent task action', () => {
     expect(emitted).toEqual([ChatHeaderAction.Tasks]);
     expect(button.querySelector('.chat-header__badge')).toBeNull();
   });
+
+  it('emits the members action when the members pill is clicked', () => {
+    const fixture = TestBed.createComponent(ChatHeaderComponent);
+    fixture.componentRef.setInput('channel', {
+      name: 'Planning',
+      members: [{ initials: 'AB', color: 'blue', status: 'online' }],
+      memberCount: 3,
+    });
+    const emitted: ChatHeaderAction[] = [];
+    fixture.componentInstance.action.subscribe(action => emitted.push(action));
+    fixture.detectChanges();
+    const button: HTMLButtonElement | null =
+      fixture.nativeElement.querySelector('.chat-header__members');
+    expect(button?.tagName).toBe('BUTTON');
+    button?.click();
+    expect(emitted).toEqual([ChatHeaderAction.Members]);
+  });
 });

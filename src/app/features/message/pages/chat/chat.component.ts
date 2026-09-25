@@ -40,7 +40,7 @@ import { TasksStore } from '../../../tasks/store/tasks.store';
 import type { CreateTaskDto, UpdateTaskDto } from '../../../tasks/services/tasks.service';
 import type { Task } from '../../../tasks/models/task.model';
 import { ChannelsService, WorkspaceMemberDto } from '../../../channels/services/channels.service';
-import { ChannelMemberDetail } from '../../../channels/models/channel.model';
+import { ChannelDetailsTab, ChannelMemberDetail } from '../../../channels/models/channel.model';
 import { resolveChannelMembers } from '../../../channels/utils/member-resolver';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { ChannelSection, ChatHeaderAction, ChatMessage } from '../../models/chat-view.model';
@@ -125,6 +125,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     return !!id && !this.store.directChannels().some(channel => channel.id === id);
   });
   protected readonly showDetails = signal(false);
+  protected readonly detailsTab = signal<ChannelDetailsTab>(ChannelDetailsTab.About);
   protected readonly showSidebar = signal(false);
   protected readonly isMobile = computed(() => this.breakpoint.isMobile());
   protected readonly channelMembers = signal<readonly ChannelMemberDetail[]>([]);
@@ -583,6 +584,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
     } else if (action === ChatHeaderAction.Info) {
+      this.detailsTab.set(ChannelDetailsTab.About);
+      this.openDetailsPanel();
+    } else if (action === ChatHeaderAction.Members) {
+      this.detailsTab.set(ChannelDetailsTab.Members);
       this.openDetailsPanel();
     } else if (action === ChatHeaderAction.Profile) {
       void this.router.navigate([FULL_ROUTES.PROFILE]);
