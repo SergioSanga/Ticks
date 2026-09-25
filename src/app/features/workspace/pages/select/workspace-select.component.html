@@ -1,12 +1,6 @@
 <main class="workspace-select">
   <header class="workspace-select__header">
-    <div class="workspace-select__user">
-      <div class="workspace-select__avatar">{{ userInitials() }}</div>
-      <span class="workspace-select__name">{{ userName() }}</span>
-    </div>
-    <button type="button" class="workspace-select__logout" (click)="onLogout()">
-      Cerrar sesión
-    </button>
+    <app-user-chip />
   </header>
 
   <div class="workspace-select__container">

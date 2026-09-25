@@ -1,19 +1,18 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '../../../../shared/components/button';
-import { AuthStore } from '../../../auth/store/auth.store';
+import { UserChipComponent } from '../../../../shared/components/user-chip';
 
 @Component({
   selector: 'app-welcome',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, UserChipComponent],
   templateUrl: './welcome.component.html',
   styleUrl: './welcome.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WelcomeComponent {
   private readonly router = inject(Router);
-  private readonly authStore = inject(AuthStore);
 
   readonly features = [
     {
@@ -39,9 +38,5 @@ export class WelcomeComponent {
 
   onJoinWorkspace(): void {
     void this.router.navigate(['/workspace', 'select']);
-  }
-
-  onLogout(): void {
-    void this.authStore.logout();
   }
 }

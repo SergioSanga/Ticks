@@ -11,7 +11,7 @@ import { ActivatedRoute } from '@angular/router';
 import { distinctUntilChanged, map } from 'rxjs';
 import { ButtonComponent } from '@shared/components/button';
 import { ToastComponent } from '@shared/components/toast';
-import { AuthStore } from '../../../auth/store/auth.store';
+import { UserChipComponent } from '@shared/components/user-chip';
 import { WorkspaceStore } from '../../store/workspace.store';
 
 const TOAST_DURATION_MS = 2000;
@@ -19,7 +19,7 @@ const TOAST_DURATION_MS = 2000;
 @Component({
   selector: 'app-join',
   standalone: true,
-  imports: [ButtonComponent, ToastComponent],
+  imports: [ButtonComponent, ToastComponent, UserChipComponent],
   templateUrl: './join.component.html',
   styleUrl: './join.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,7 +27,6 @@ const TOAST_DURATION_MS = 2000;
 export class JoinComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly authStore = inject(AuthStore);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   readonly store = inject(WorkspaceStore);
   readonly toastVisible = signal(false);
@@ -63,10 +62,6 @@ export class JoinComponent implements OnInit {
 
   onContinue(): void {
     void this.store.continueToChat();
-  }
-
-  onLogout(): void {
-    void this.authStore.logout();
   }
 
   private showToast(message: string): void {

@@ -29,7 +29,18 @@ describe('JoinComponent', () => {
         },
         {
           provide: AuthStore,
-          useValue: { logout: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            user: jest.fn(() => ({
+              id: 'user-1',
+              name: 'Ana Garcia',
+              username: 'ana',
+              email: 'ana@example.com',
+              status: 'online',
+              createdAt: '',
+              updatedAt: '',
+            })),
+            logout: jest.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     });

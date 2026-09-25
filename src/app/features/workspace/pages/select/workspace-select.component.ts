@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button';
+import { UserChipComponent } from '@shared/components/user-chip';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../store/workspace.store';
 import { Workspace } from '../../../../models';
@@ -7,7 +8,7 @@ import { Workspace } from '../../../../models';
 @Component({
   selector: 'app-workspace-select',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, UserChipComponent],
   templateUrl: './workspace-select.component.html',
   styleUrl: './workspace-select.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,17 +21,6 @@ export class WorkspaceSelectComponent implements OnInit {
   readonly error = computed(() => this.workspaceStore.error());
   readonly hasWorkspaces = computed(() => this.workspaceStore.hasWorkspaces());
   readonly workspaces = computed(() => this.workspaceStore.workspaces());
-
-  readonly userInitials = computed(() => {
-    const name = this.authStore.user()?.name ?? '';
-    return name
-      .split(' ')
-      .map(part => part.charAt(0).toUpperCase())
-      .slice(0, 2)
-      .join('');
-  });
-
-  readonly userName = computed(() => this.authStore.user()?.name ?? '');
 
   ngOnInit(): void {
     void this.workspaceStore.loadWorkspaces();
@@ -50,10 +40,6 @@ export class WorkspaceSelectComponent implements OnInit {
 
   onRetry(): void {
     void this.workspaceStore.loadWorkspaces();
-  }
-
-  onLogout(): void {
-    void this.authStore.logout();
   }
 
   trackByWorkspaceId(_: number, workspace: Workspace): string {
