@@ -5,6 +5,7 @@ import { ChannelsService } from '../../channels/services/channels.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import {
   BackendNotificationDto,
+  NotificationFilter,
   NotificationPage,
   mapBackendNotification,
 } from '../models/notification.model';
@@ -155,29 +156,62 @@ describe('NotificationsStore', () => {
     expect(store.unreadCount()).toBe(7);
   });
 
-  it('navigates between pages, replacing items and tracking nearby pages', async () => {
-    const pageZero = page(
-      [dto('zero', '2026-09-11T12:00:00Z'), dto('one', '2026-09-11T11:00:00Z')],
-      8,
-      0,
-      4
-    );
-    const pageOne = page([dto('two', '2026-09-11T10:00:00Z')], 8, 1, 4);
-    service.getNotifications.mockReturnValueOnce(of(pageZero)).mockReturnValueOnce(of(pageOne));
+  it('fetches every server page until the last one', async () => {
+    service.getNotifications
+      .mockReturnValueOnce(of(page([dto('a', '2026-09-11T12:00:00Z')], 30, 0, 2)))
+      .mockReturnValueOnce(
+        of(page([dto('b', '2026-09-11T11:00:00Z'), dto('c', '2026-09-11T10:00:00Z')], 30, 1, 2))
+      );
 
     await store.loadNotifications();
-    expect(store.items().map(item => item.id)).toEqual(['zero', 'one']);
+
+    expect(service.getNotifications).toHaveBeenCalledTimes(2);
+    expect(store.items().map(item => item.id)).toEqual(['a', 'b', 'c']);
+    expect(store.totalElements()).toBe(3);
+    expect(store.totalPages()).toBe(1);
+  });
+
+  it('paginates the filtered list client-side', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => dto(`n${i}`, '2026-09-11T10:00:00Z'));
+    service.getNotifications.mockReturnValue(of(page(many, 25, 0, 1)));
+
+    await store.loadNotifications();
+
+    expect(store.totalElements()).toBe(25);
+    expect(store.totalPages()).toBe(2);
     expect(store.currentPage()).toBe(0);
+    expect(store.paginatedItems()).toHaveLength(20);
+    expect(store.groupedItems().reduce((sum, group) => sum + group.items.length, 0)).toBe(20);
     expect(store.hasNextPage()).toBe(true);
     expect(store.hasPreviousPage()).toBe(false);
 
-    await store.goToPage(1);
-    expect(service.getNotifications).toHaveBeenCalledWith(1);
-    expect(store.items().map(item => item.id)).toEqual(['two']);
+    store.setPage(1);
+
     expect(store.currentPage()).toBe(1);
-    expect(store.hasNextPage()).toBe(true);
+    expect(store.paginatedItems()).toHaveLength(5);
+    expect(store.hasNextPage()).toBe(false);
     expect(store.hasPreviousPage()).toBe(true);
   });
+
+  it('shows filtered results from the first page, resetting filter and search changes', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => dto(`n${i}`, '2026-09-11T10:00:00Z'));
+    service.getNotifications.mockReturnValue(of(page(many, 25, 0, 1)));
+    await store.loadNotifications();
+
+    store.setPage(1);
+    expect(store.currentPage()).toBe(1);
+
+    store.setFilter(NotificationFilter.Unread);
+    expect(store.currentPage()).toBe(0);
+    expect(store.totalElements()).toBe(25);
+
+    store.setPage(1);
+    store.setSearchQuery('notification n3');
+    expect(store.currentPage()).toBe(0);
+    expect(store.totalElements()).toBe(1);
+    expect(store.paginatedItems().map(item => item.id)).toEqual(['n3']);
+  });
+
   it('does not mark missing or read items and restores authoritative count on rollback', async () => {
     service.getUnreadCount.mockReturnValue(of(9));
     await store.loadUnreadCount(true);

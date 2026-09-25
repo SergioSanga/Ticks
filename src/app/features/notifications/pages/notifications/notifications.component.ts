@@ -99,7 +99,7 @@ export class NotificationsComponent implements OnInit {
   }
 
   onGoToPage(page: number): void {
-    void this.store.goToPage(page);
+    this.store.setPage(page);
   }
 
   onViewNotification(notification: Notification): void {

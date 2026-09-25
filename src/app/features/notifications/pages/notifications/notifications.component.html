@@ -49,7 +49,7 @@
       }
     </div>
 
-    @if (totalElements() > 0) {
+    @if (totalPages() > 1) {
       <app-notification-pagination
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
