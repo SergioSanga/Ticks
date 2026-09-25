@@ -16,6 +16,10 @@ spring:
             connect-timeout: 3000
             read-timeout: 5000
             logger-level: BASIC
+          ai-service:
+            connect-timeout: 2000
+            read-timeout: 10000
+            logger-level: BASIC
 
   config:
     import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:8888
@@ -64,6 +68,8 @@ spring:
     fallback-to-system-locale: false
 
 application:
+  ai:
+    base-url: ${AI_SERVICE_URL:http://localhost:8000}
   security:
     jwt:
       secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}

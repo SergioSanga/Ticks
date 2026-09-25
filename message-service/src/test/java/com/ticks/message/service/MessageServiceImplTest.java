@@ -10,8 +10,10 @@ import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
+import com.ticks.message.gateway.aiservice.client.AiServiceFeignClient;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.mapper.MessageMapper;
+import com.ticks.message.repository.ConversationMemberRepository;
 import com.ticks.message.repository.ConversationRepository;
 import com.ticks.message.repository.MessageReactionRepository;
 import com.ticks.message.repository.MessageRepository;
@@ -70,11 +72,17 @@ class MessageServiceImplTest {
     @Mock
     private MessageReactionRepository messageReactionRepository;
 
+    @Mock
+    private AiServiceFeignClient aiServiceFeignClient;
+
+    @Mock
+    private ConversationMemberRepository conversationMemberRepository;
+
     private MessageServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard, userBlockService, messageReactionRepository);
+        service = new MessageServiceImpl(conversationRepository, messageRepository, messageMapper, workspaceServiceClient, messageAttachmentResolver, conversationAccessGuard, userBlockService, messageReactionRepository, aiServiceFeignClient, conversationMemberRepository);
     }
 
     @Test

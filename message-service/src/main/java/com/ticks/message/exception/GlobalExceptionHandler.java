@@ -92,8 +92,22 @@ public class GlobalExceptionHandler {
                 messageManager.getMessage(ex.getCode(), ex.getArgs()),
                 request.getRequestURI()
         );
-
         return ResponseEntity.badRequest().body(error);
+    }
+
+    @ExceptionHandler(AiServiceException.class)
+    public ResponseEntity<ApiError> handleAiService(
+            AiServiceException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("AI service error on {}: {}", request.getRequestURI(), ex.getCode());
+        ApiError error = new ApiError(
+                HttpStatus.BAD_GATEWAY.value(),
+                messageManager.getMessage("error.summary.badGateway"),
+                messageManager.getMessage(ex.getCode()),
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(error);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
