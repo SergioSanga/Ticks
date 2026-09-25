@@ -106,9 +106,11 @@ export enum ChatHeaderAction {
   Tasks = 'tasks',
   Search = 'search',
   Info = 'info',
+  Members = 'members',
   More = 'more',
   Profile = 'profile',
   Settings = 'settings',
+  JumpToDate = 'jumpToDate',
 }
 
 export interface ChatHeaderActionItem {

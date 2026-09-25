@@ -214,6 +214,12 @@
         border-color: var(--syn-pulse-line);
       }
 
+      &[data-role='admin'] {
+        background: var(--syn-pulse-soft);
+        color: var(--syn-pulse-strong);
+        border-color: var(--syn-pulse-line);
+      }
+
       &[data-role='member'] {
         background: var(--syn-panel-muted);
         color: var(--syn-graphite-secondary);

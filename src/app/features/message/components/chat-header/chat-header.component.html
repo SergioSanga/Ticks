@@ -23,8 +23,14 @@
 
     <span class="syn-divider syn-divider--vertical chat-header__divider"></span>
 
-    <div class="chat-header__members">
-      <div class="syn-avatar-group chat-header__avatars">
+    <button
+      type="button"
+      class="chat-header__members"
+      title="Miembros"
+      [attr.aria-label]="'Miembros (' + channel().memberCount + ')'"
+      (click)="action.emit(membersAction)"
+    >
+      <span class="syn-avatar-group chat-header__avatars">
         @for (member of channel().members; track member.initials) {
           <app-avatar
             [initials]="member.initials"
@@ -33,9 +39,9 @@
             [size]="20"
           />
         }
-      </div>
+      </span>
       <span class="chat-header__count">{{ channel().memberCount }}</span>
-    </div>
+    </button>
 
     @for (item of secondaryActions; track item.id) {
       <button

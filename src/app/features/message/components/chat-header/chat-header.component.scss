@@ -50,7 +50,13 @@
     border-radius: var(--syn-radius-md);
     background: var(--syn-panel);
     border: 1px solid var(--syn-border);
+    font: inherit;
+    color: inherit;
     cursor: pointer;
+
+    &:hover {
+      background: var(--syn-panel-muted);
+    }
   }
 
   // display: .syn-avatar-group

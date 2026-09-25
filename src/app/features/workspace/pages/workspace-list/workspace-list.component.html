@@ -78,9 +78,9 @@
                 <td class="ws-list__table-cell">
                   <span
                     class="ws-list__badge ws-list__badge--role"
-                    [attr.data-role]="isOwner(ws) ? 'owner' : 'member'"
+                    [attr.data-role]="getRoleKey(ws)"
                   >
-                    {{ isOwner(ws) ? 'Propietario' : 'Miembro' }}
+                    {{ getRoleLabel(ws) }}
                   </span>
                 </td>
                 <td class="ws-list__table-cell ws-list__table-cell--center">

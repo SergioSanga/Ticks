@@ -109,3 +109,32 @@
   border-radius: 50%;
   background: var(--syn-pulse);
 }
+
+.notifications__item-count {
+  font-size: var(--syn-text-xs);
+  font-weight: 700;
+  color: var(--syn-graphite-secondary);
+  background: var(--syn-panel-muted);
+  border-radius: var(--syn-radius-lg);
+  padding: 2px var(--syn-space-2);
+}
+
+.notifications__item-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--syn-graphite-muted);
+  cursor: pointer;
+  transition: transform 0.15s;
+
+  &:hover {
+    color: var(--syn-graphite);
+  }
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}

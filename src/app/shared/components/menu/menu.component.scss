@@ -32,6 +32,15 @@
   color: var(--syn-graphite);
 }
 
+.syn-menu__trigger--pill {
+  padding: 0;
+  background: transparent;
+}
+
+.syn-menu__trigger--pill:hover {
+  background: transparent;
+}
+
 .syn-menu__list {
   position: absolute;
   top: calc(100% + var(--syn-space-1));

@@ -73,6 +73,7 @@
         [groups]="store.messageGroups()"
         [currentUserId]="currentUserId()"
         [taskByMessageId]="taskByMessageId()"
+        [loadingOlder]="store.isLoadingOlder()"
         (threadOpen)="onOpenThread($event)"
         (authorClick)="onAuthorClick($event)"
         (editRequested)="onEditRequested($event)"
@@ -84,9 +85,31 @@
       <app-message-composer
         [channelName]="store.activeChannelName()"
         [typingNames]="store.typingNames()"
+        [disabled]="store.hasMoreNewer()"
         (send)="onSend($event)"
         (typing)="store.typingActivity()"
       />
+      @if (store.hasMoreNewer()) {
+        <div class="chat__history-banner" role="status">
+          <span class="chat__history-banner-text">No estás en los mensajes más recientes</span>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            [disabled]="store.isLoadingNewer()"
+            (click)="onLoadNewer()"
+          >
+            {{ store.isLoadingNewer() ? 'Cargando…' : 'Cargar más recientes' }}
+          </button>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            [disabled]="store.isLoadingNewer()"
+            (click)="onReturnToLatest()"
+          >
+            Volver al inicio
+          </button>
+        </div>
+      }
       @if (showScrollDown()) {
         <button
           type="button"
@@ -141,6 +164,7 @@
 
 <app-channel-details-panel
   [open]="showDetails()"
+  [tab]="detailsTab()"
   [channel]="store.activeChannel()"
   [members]="channelMembers()"
   [isLoading]="isMembersLoading()"
@@ -268,6 +292,36 @@
     >
       Eliminar
     </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="jumpModalOpen()"
+  title="Ir a una fecha"
+  (closed)="closeJumpModal()"
+  (confirmed)="confirmJumpToDate()"
+>
+  <label class="chat__field">
+    <span class="chat__field-label">Fecha</span>
+    <input
+      class="chat__field-input"
+      type="date"
+      [value]="jumpDate()"
+      (change)="onJumpDateChange($event)"
+    />
+  </label>
+  <p class="chat__modal-text">
+    Se mostrarán los mensajes a partir del inicio de esa fecha. Podrás desplazarte para ver el
+    resto.
+  </p>
+  @if (jumpModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeJumpModal()">Cancelar</app-button>
+    <app-button [disabled]="!jumpDate() || jumpLoading()" (click)="confirmJumpToDate()"
+      >Ir</app-button
+    >
   </div>
 </app-modal>
 

@@ -50,6 +50,11 @@ const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
 const FALLBACK_SUMMARY_ERROR = 'No se pudo generar el resumen en este momento.';
 const TYPING_TIMEOUT_MS = 3000;
 const MIN_UNREAD_FOR_SUMMARY = 2;
+const MESSAGE_PAGE_SIZE = 50;
+const HISTORY_FUTURE_CURSOR = '9999-12-31T23:59:59';
+const MAX_NEWER_ITERATIONS = 10;
+const MAX_HISTORY_WALK_ITERATIONS = 10;
+const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const inFlightReactions = new Set<string>();
 let markReadInFlight = false;
 
@@ -124,6 +129,10 @@ export interface MessageState {
   readonly unreadSummary: UnreadSummary | null;
   readonly unreadSummaryLoading: boolean;
   readonly unreadSummaryError: string | null;
+  readonly isLoadingOlder: boolean;
+  readonly hasMoreOlder: boolean;
+  readonly isLoadingNewer: boolean;
+  readonly hasMoreNewer: boolean;
 }
 
 const initialPinsState = {
@@ -166,6 +175,10 @@ const initialMessageState: MessageState = {
   isBlockActionLoading: false,
   workspaceMembers: [],
   typingNames: [],
+  isLoadingOlder: false,
+  hasMoreOlder: false,
+  isLoadingNewer: false,
+  hasMoreNewer: false,
 };
 
 const upsertMessage = <T extends { readonly id: string }>(list: readonly T[], message: T): T[] => {
@@ -182,6 +195,38 @@ const removeMessage = <T extends { readonly id: string }>(
   list: readonly T[],
   messageId: string
 ): T[] => list.filter(m => m.id !== messageId);
+
+const prependMessages = (
+  existing: readonly StoredMessage[],
+  older: readonly StoredMessage[]
+): StoredMessage[] => {
+  if (older.length === 0) return [...existing];
+  const seen = new Set(existing.map(message => message.id));
+  const fresh = older.filter(message => !seen.has(message.id));
+  return fresh.length > 0 ? [...fresh, ...existing] : [...existing];
+};
+
+const mergeChronological = (
+  base: readonly StoredMessage[],
+  incoming: readonly StoredMessage[]
+): StoredMessage[] => {
+  if (incoming.length === 0) return [...base];
+  const byId = new Map<string, StoredMessage>();
+  base.forEach(message => byId.set(message.id, message));
+  incoming.forEach(message => {
+    if (!byId.has(message.id)) byId.set(message.id, message);
+  });
+  return Array.from(byId.values()).sort((a, b) =>
+    a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0
+  );
+};
+
+const nextDayStart = (date: string): string => {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(Date.UTC(year, month - 1, day + 1));
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}T00:00:00`;
+};
 
 const patchReaction = (
   reactions: readonly import('../models/chat-view.model').ChatReaction[] | undefined,
@@ -311,6 +356,9 @@ export const MessageStore = signalStore(
       let unsubscribeFromWorkspace: (() => void) | null = null;
       let listeningWorkspaceId = '';
       let pinsRequest = 0;
+      let historyRequest = 0;
+      let newerWalkCursor: string | null = null;
+      let jumpInFlight = false;
       const typingByUser = new Map<string, string>();
       const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
       let typingTimer: ReturnType<typeof setTimeout> | null = null;
@@ -401,6 +449,271 @@ export const MessageStore = signalStore(
               canManagePins: false,
             });
           }
+        }
+      };
+
+      const resetHistoryState = (): void => {
+        historyRequest += 1;
+        newerWalkCursor = null;
+        jumpInFlight = false;
+        patchState(store, {
+          isLoadingOlder: false,
+          hasMoreOlder: false,
+          isLoadingNewer: false,
+          hasMoreNewer: false,
+        });
+      };
+
+      const loadOlderMessages = async (): Promise<boolean> => {
+        const wsId = workspaceId();
+        const channelId = store.activeChannelId();
+        if (!wsId || !channelId || jumpInFlight) return false;
+        if (store.isLoadingOlder() || !store.hasMoreOlder()) return false;
+        const oldest = store.messages()[0];
+        if (!oldest) return false;
+        const request = ++historyRequest;
+        patchState(store, { isLoadingOlder: true, error: null });
+        try {
+          const dtos = await firstValueFrom(
+            messageService.getMessages(wsId, channelId, {
+              before: oldest.createdAt,
+              limit: MESSAGE_PAGE_SIZE,
+            })
+          );
+          if (
+            request !== historyRequest ||
+            channelId !== store.activeChannelId() ||
+            wsId !== workspaceId()
+          ) {
+            return false;
+          }
+          const older = toFlatMessages(
+            dtos.filter(dto => dto.parentId == null),
+            currentUserId(),
+            membersFor(wsId),
+            new Map()
+          );
+          patchState(store, state => ({
+            messages: prependMessages(state.messages, older),
+            hasMoreOlder: dtos.length === MESSAGE_PAGE_SIZE,
+            isLoadingOlder: false,
+          }));
+          return true;
+        } catch (error) {
+          if (
+            request === historyRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId()
+          ) {
+            patchState(store, { isLoadingOlder: false, error: toMessageError(error) });
+          }
+          return false;
+        }
+      };
+
+      const jumpToDate = async (date: string): Promise<boolean> => {
+        const wsId = workspaceId();
+        const channelId = store.activeChannelId();
+        if (!wsId || !channelId || jumpInFlight || !DATE_ONLY_PATTERN.test(date)) return false;
+        const request = ++historyRequest;
+        newerWalkCursor = null;
+        jumpInFlight = true;
+        patchState(store, { isLoadingOlder: false, isLoadingNewer: false, error: null });
+        try {
+          const dayStart = `${date}T00:00:00`;
+          const stillCurrent = (): boolean =>
+            request === historyRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId();
+          const [firstPage, probe] = await Promise.all([
+            firstValueFrom(
+              messageService.getMessages(wsId, channelId, {
+                before: nextDayStart(date),
+                limit: MESSAGE_PAGE_SIZE,
+              })
+            ),
+            firstValueFrom(
+              messageService.getMessages(wsId, channelId, {
+                before: HISTORY_FUTURE_CURSOR,
+                limit: MESSAGE_PAGE_SIZE,
+              })
+            ),
+          ]);
+          if (!stillCurrent()) return false;
+          const pages: MessageResponseDto[][] = [firstPage];
+          let reachedChannelStart = false;
+          for (let iteration = 0; iteration <= MAX_HISTORY_WALK_ITERATIONS; iteration += 1) {
+            const oldestPage = pages[pages.length - 1];
+            const oldestRaw = oldestPage[0];
+            if (!oldestRaw) {
+              reachedChannelStart = true;
+              break;
+            }
+            if (oldestRaw.createdAt < dayStart) {
+              break;
+            }
+            if (oldestPage.length < MESSAGE_PAGE_SIZE) {
+              reachedChannelStart = true;
+              break;
+            }
+            if (iteration === MAX_HISTORY_WALK_ITERATIONS) break;
+            const olderPage = await firstValueFrom(
+              messageService.getMessages(wsId, channelId, {
+                before: oldestRaw.createdAt,
+                limit: MESSAGE_PAGE_SIZE,
+              })
+            );
+            if (!stillCurrent()) return false;
+            pages.push(olderPage);
+          }
+          const chronological = pages.slice().reverse().flat();
+          const roots = chronological.filter(dto => dto.parentId == null);
+          const trimmedToDayStart = roots.some(dto => dto.createdAt < dayStart);
+          const messages = toFlatMessages(
+            roots.filter(dto => dto.createdAt >= dayStart),
+            currentUserId(),
+            membersFor(wsId),
+            new Map()
+          );
+          if (messages.length === 0) return false;
+          const probeRoots = probe.filter(dto => dto.parentId == null);
+          const latestRoot = probeRoots[probeRoots.length - 1];
+          const hasMoreNewer = latestRoot ? !messages.some(m => m.id === latestRoot.id) : true;
+          patchState(store, {
+            messages,
+            hasMoreOlder: trimmedToDayStart || !reachedChannelStart,
+            hasMoreNewer,
+            error: null,
+          });
+          return true;
+        } catch (error) {
+          if (
+            request === historyRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId()
+          ) {
+            patchState(store, { error: toMessageError(error) });
+          }
+          return false;
+        } finally {
+          jumpInFlight = false;
+        }
+      };
+
+      const loadNewerMessages = async (): Promise<boolean> => {
+        const wsId = workspaceId();
+        const channelId = store.activeChannelId();
+        if (!wsId || !channelId || jumpInFlight) return false;
+        if (store.isLoadingNewer() || !store.hasMoreNewer()) return false;
+        const request = ++historyRequest;
+        const windowOldest = store.messages()[0]?.createdAt ?? null;
+        const windowIds = new Set(store.messages().map(message => message.id));
+        const collected: StoredMessage[] = [];
+        patchState(store, { isLoadingNewer: true, error: null });
+        try {
+          const members = membersFor(wsId);
+          let connected = false;
+          for (let iteration = 0; iteration < MAX_NEWER_ITERATIONS; iteration += 1) {
+            const cursor = newerWalkCursor ?? HISTORY_FUTURE_CURSOR;
+            const page = await firstValueFrom(
+              messageService.getMessages(wsId, channelId, {
+                before: cursor,
+                limit: MESSAGE_PAGE_SIZE,
+              })
+            );
+            if (
+              request !== historyRequest ||
+              channelId !== store.activeChannelId() ||
+              wsId !== workspaceId()
+            ) {
+              return false;
+            }
+            if (page.length === 0) {
+              connected = false;
+              newerWalkCursor = null;
+              break;
+            }
+            const pageMessages = toFlatMessages(
+              page.filter(dto => dto.parentId == null),
+              currentUserId(),
+              members,
+              new Map()
+            );
+            collected.push(...pageMessages);
+            newerWalkCursor = page[0].createdAt;
+            const overlapsWindow = pageMessages.some(message => windowIds.has(message.id));
+            if (overlapsWindow || page.length < MESSAGE_PAGE_SIZE) {
+              connected = true;
+              break;
+            }
+          }
+          if (!connected) {
+            patchState(store, { isLoadingNewer: false });
+            return false;
+          }
+          newerWalkCursor = null;
+          const newerOnly = windowOldest
+            ? collected.filter(message => message.createdAt >= windowOldest)
+            : collected;
+          patchState(store, state => ({
+            messages: mergeChronological(state.messages, newerOnly),
+            hasMoreNewer: false,
+            isLoadingNewer: false,
+          }));
+          return true;
+        } catch (error) {
+          if (
+            request === historyRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId()
+          ) {
+            patchState(store, { isLoadingNewer: false, error: toMessageError(error) });
+          }
+          return false;
+        }
+      };
+
+      const returnToLatest = async (): Promise<boolean> => {
+        const wsId = workspaceId();
+        const channelId = store.activeChannelId();
+        if (!wsId || !channelId || jumpInFlight) return false;
+        const request = ++historyRequest;
+        newerWalkCursor = null;
+        patchState(store, { isLoadingNewer: true, error: null });
+        try {
+          const dtos = await firstValueFrom(
+            messageService.getMessages(wsId, channelId, { limit: MESSAGE_PAGE_SIZE })
+          );
+          if (
+            request !== historyRequest ||
+            channelId !== store.activeChannelId() ||
+            wsId !== workspaceId()
+          ) {
+            return false;
+          }
+          const messages = toFlatMessages(
+            dtos.filter(dto => dto.parentId == null),
+            currentUserId(),
+            membersFor(wsId),
+            new Map()
+          );
+          patchState(store, {
+            messages,
+            hasMoreOlder: dtos.length === MESSAGE_PAGE_SIZE,
+            hasMoreNewer: false,
+            isLoadingNewer: false,
+            isLoadingOlder: false,
+          });
+          return true;
+        } catch (error) {
+          if (
+            request === historyRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId()
+          ) {
+            patchState(store, { isLoadingNewer: false, error: toMessageError(error) });
+          }
+          return false;
         }
       };
 
@@ -589,6 +902,7 @@ export const MessageStore = signalStore(
           if (isNewReply) bumpThreadCount(parentId);
           return;
         }
+        if (store.hasMoreNewer()) return;
         patchState(store, state => ({
           messages: upsertMessage(state.messages, message),
         }));
@@ -773,6 +1087,7 @@ export const MessageStore = signalStore(
         const channel = store.directChannels().find(c => c.id === conversationId);
         if (!wsId || !channel) return;
         resetPins();
+        resetHistoryState();
         observedReplyIds.clear();
         processedDeletions.clear();
         clearTypingState();
@@ -790,7 +1105,9 @@ export const MessageStore = signalStore(
         });
         try {
           const members = await ensureMembers(wsId);
-          const dtos = await firstValueFrom(messageService.getMessages(wsId, conversationId));
+          const dtos = await firstValueFrom(
+            messageService.getMessages(wsId, conversationId, { limit: MESSAGE_PAGE_SIZE })
+          );
           const messages = toFlatMessages(
             dtos.filter(d => d.parentId == null),
             currentUserId(),
@@ -809,7 +1126,12 @@ export const MessageStore = signalStore(
               ]
             : [];
           listenToChannel(wsId, conversationId);
-          patchState(store, { messages, channelMembers, isLoading: false });
+          patchState(store, {
+            messages,
+            channelMembers,
+            isLoading: false,
+            hasMoreOlder: dtos.length === MESSAGE_PAGE_SIZE,
+          });
           await fetchUnreadState(wsId, conversationId);
         } catch (error) {
           patchState(store, { isLoading: false, error: toMessageError(error) });
@@ -864,6 +1186,10 @@ export const MessageStore = signalStore(
 
       return {
         loadPinnedMessages,
+        loadOlderMessages,
+        loadNewerMessages,
+        jumpToDate,
+        returnToLatest,
 
         openPins(): void {
           patchState(store, { pinsOpen: true });
@@ -956,6 +1282,7 @@ export const MessageStore = signalStore(
 
         resetChat(): void {
           resetPins();
+          resetHistoryState();
           stopListening();
           clearTypingState();
           stopListeningToWorkspace();
@@ -1077,6 +1404,7 @@ export const MessageStore = signalStore(
 
         async selectChannel(channel: Channel): Promise<void> {
           resetPins();
+          resetHistoryState();
           observedReplyIds.clear();
           processedDeletions.clear();
           clearTypingState();
@@ -1101,7 +1429,9 @@ export const MessageStore = signalStore(
           try {
             const members = await ensureMembers(wsId);
             const [dtos, channelMemberDtos] = await Promise.all([
-              firstValueFrom(messageService.getMessages(wsId, channel.id)),
+              firstValueFrom(
+                messageService.getMessages(wsId, channel.id, { limit: MESSAGE_PAGE_SIZE })
+              ),
               firstValueFrom(channelsService.getChannelMembers(wsId, channel.id)),
             ]);
             if (store.activeChannelId() !== channel.id || workspaceId() !== wsId) return;
@@ -1122,7 +1452,12 @@ export const MessageStore = signalStore(
               })
               .slice(0, 3);
             listenToChannel(wsId, channel.id);
-            patchState(store, { messages, channelMembers, isLoading: false });
+            patchState(store, {
+              messages,
+              channelMembers,
+              isLoading: false,
+              hasMoreOlder: dtos.length === MESSAGE_PAGE_SIZE,
+            });
             await loadPinnedMessages();
             await fetchUnreadState(wsId, channel.id);
           } catch (error) {
@@ -1135,6 +1470,7 @@ export const MessageStore = signalStore(
           const conversationId = store.activeChannel()?.id;
           if (!wsId || !conversationId) return false;
           if (!content.trim() && !fileItemIds.length) return false;
+          if (store.hasMoreNewer()) return false;
           stopTyping();
           try {
             const members = membersFor(wsId);

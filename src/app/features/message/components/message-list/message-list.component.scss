@@ -12,6 +12,23 @@
     padding: var(--syn-space-4) var(--syn-space-6) var(--syn-space-2);
   }
 
+  &__loading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--syn-space-2);
+    padding: var(--syn-space-3) var(--syn-space-4);
+    background: var(--syn-panel);
+  }
+
+  &__loading-text {
+    font-size: var(--syn-text-xs);
+    color: var(--syn-graphite-tertiary);
+  }
+
   // tamano y color del texto: .syn-divider__label
   &__divider-label {
     padding: 3px var(--syn-space-3);

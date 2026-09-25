@@ -4,8 +4,15 @@
   [open]="isOpen()"
   (toggle)="onToggle($event)"
 >
-  <summary class="syn-menu__trigger" aria-label="Abrir menú">
-    <span [class]="'syn-icon-' + triggerIcon()" aria-hidden="true"></span>
+  <summary
+    class="syn-menu__trigger"
+    [class.syn-menu__trigger--pill]="triggerVariant() === 'pill'"
+    [attr.aria-label]="triggerLabel()"
+  >
+    <ng-content select="[menuTrigger]" />
+    @if (triggerIcon(); as icon) {
+      <span [class]="'syn-icon-' + icon" aria-hidden="true"></span>
+    }
   </summary>
   <ul class="syn-menu__list" role="menu">
     @for (item of items(); track item.id) {
