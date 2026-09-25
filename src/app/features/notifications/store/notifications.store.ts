@@ -12,6 +12,7 @@ import {
   mapBackendNotification,
 } from '../models/notification.model';
 import { NotificationsService } from '../services/notifications.service';
+import { NotificationSoundService } from '../services/notification-sound.service';
 import { ChannelsService, WorkspaceMemberDto } from '../../channels/services/channels.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import { toErrorMessage } from '../../channels/utils/api-error.util';
@@ -232,7 +233,8 @@ export const NotificationsStore = signalStore(
       store,
       notificationsService = inject(NotificationsService),
       channelsService = inject(ChannelsService),
-      workspaceStore = inject(WorkspaceStore)
+      workspaceStore = inject(WorkspaceStore),
+      notificationSound = inject(NotificationSoundService)
     ) => {
       let isLoadingPage = false;
       let isLoadingRecent = false;
@@ -330,6 +332,7 @@ export const NotificationsStore = signalStore(
             store.items().some(item => item.id === notification.id) ||
             store.latestItems().some(item => item.id === notification.id);
           if (alreadyKnown) return;
+          notificationSound.play();
           const onFirstPage = store.currentPage() === 0;
           patchState(store, {
             items: onFirstPage ? mergeById([notification], store.items()) : store.items(),
