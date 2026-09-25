@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { AuthStore } from '../../../features/auth/store/auth.store';
@@ -16,6 +16,7 @@ import { AvatarColor } from '../../../features/workspace/models/chat-view.model'
 describe('UserHeaderComponent', () => {
   let router: Router;
   let userMock: jest.Mock;
+  let logoutMock: jest.Mock;
   let currentStatus: ReturnType<typeof signal<UserStatus>>;
   let latestItemsSignal: ReturnType<typeof signal<Notification[]>>;
   let notificationsStore: {
@@ -38,6 +39,7 @@ describe('UserHeaderComponent', () => {
     }));
     currentStatus = signal<UserStatus>(UserStatus.ONLINE);
     latestItemsSignal = signal<Notification[]>([]);
+    logoutMock = jest.fn();
 
     notificationsStore = {
       unreadCount: signal<number | null>(0),
@@ -53,7 +55,7 @@ describe('UserHeaderComponent', () => {
       imports: [UserHeaderComponent],
       providers: [
         provideRouter([]),
-        { provide: AuthStore, useValue: { user: userMock } },
+        { provide: AuthStore, useValue: { user: userMock, logout: logoutMock } },
         { provide: NotificationsStore, useValue: notificationsStore },
         { provide: I18nService, useValue: { translate: (key: string) => key } },
         {
@@ -102,11 +104,68 @@ describe('UserHeaderComponent', () => {
     expect(text).toContain('U');
   });
 
-  it('does not render a logout button', () => {
+  it('renders the account menu entries', () => {
     const fixture = TestBed.createComponent(UserHeaderComponent);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).not.toContain('Cerrar sesión');
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Mi perfil');
+    expect(text).toContain('Configuración');
+    expect(text).toContain('Cerrar sesión');
+  });
+
+  it('opens the account menu when the profile pill is clicked', () => {
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+
+    const summary = fixture.nativeElement.querySelector('.syn-menu summary') as HTMLElement;
+    summary.click();
+    fixture.detectChanges();
+
+    const details = fixture.nativeElement.querySelector('.syn-menu') as HTMLDetailsElement;
+    expect(details.open).toBe(true);
+  });
+
+  it('closes the notification bell when the account menu is opened', () => {
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+
+    const bell = fixture.nativeElement.querySelector(
+      '.user-header__dropdown'
+    ) as HTMLDetailsElement;
+    bell.open = true;
+    bell.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+    expect(bell.open).toBe(true);
+
+    openAccountMenu(fixture);
+    expect(bell.open).toBe(false);
+  });
+
+  it('closes the account menu when the notification bell is opened', () => {
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+
+    openAccountMenu(fixture);
+
+    const bell = fixture.nativeElement.querySelector(
+      '.user-header__dropdown'
+    ) as HTMLDetailsElement;
+    bell.open = true;
+    bell.dispatchEvent(new Event('toggle'));
+    fixture.detectChanges();
+
+    expect(accountMenu(fixture).open).toBe(false);
+  });
+
+  it('logs out when "Cerrar sesión" is selected', () => {
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+
+    clickMenuItem(fixture, 'Cerrar sesión');
+
+    expect(logoutMock).toHaveBeenCalledTimes(1);
+    expect(accountMenu(fixture).open).toBe(false);
   });
 
   it('navigates to settings when the settings button is clicked', () => {
@@ -180,14 +239,44 @@ describe('UserHeaderComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/notifications']);
   });
 
-  it('navigates to profile when the user block is clicked', () => {
+  it('navigates to profile when "Mi perfil" is selected', () => {
     const fixture = TestBed.createComponent(UserHeaderComponent);
     fixture.detectChanges();
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    const user = fixture.nativeElement.querySelector('.user-header__user') as HTMLElement;
-    user.click();
+    clickMenuItem(fixture, 'Mi perfil');
 
     expect(navigateSpy).toHaveBeenCalledWith(['/profile']);
   });
+
+  it('navigates to settings when "Configuración" is selected from the menu', () => {
+    const fixture = TestBed.createComponent(UserHeaderComponent);
+    fixture.detectChanges();
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    clickMenuItem(fixture, 'Configuración');
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/settings']);
+  });
 });
+
+function accountMenu(fixture: ComponentFixture<UserHeaderComponent>): HTMLDetailsElement {
+  return fixture.nativeElement.querySelector('.syn-menu') as HTMLDetailsElement;
+}
+
+function openAccountMenu(fixture: ComponentFixture<UserHeaderComponent>): void {
+  const menu = accountMenu(fixture);
+  menu.open = true;
+  menu.dispatchEvent(new Event('toggle'));
+  fixture.detectChanges();
+}
+
+function clickMenuItem(fixture: ComponentFixture<UserHeaderComponent>, label: string): void {
+  openAccountMenu(fixture);
+  const items = Array.from(
+    fixture.nativeElement.querySelectorAll('[role="menuitem"]') as NodeListOf<HTMLButtonElement>
+  );
+  const item = items.find(button => button.textContent?.trim() === label);
+  item?.click();
+  fixture.detectChanges();
+}

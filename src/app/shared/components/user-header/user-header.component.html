@@ -49,20 +49,27 @@
         </div>
       </div>
     </details>
-    <button
-      type="button"
-      class="user-header__user"
-      [attr.aria-label]="'Mi perfil: ' + userName()"
-      (click)="openProfile()"
+    <app-menu
+      class="user-header__profile-menu"
+      [items]="profileMenuItems()"
+      [triggerIcon]="null"
+      triggerVariant="pill"
+      [triggerLabel]="'Mi perfil: ' + userName()"
+      align="end"
+      [isOpen]="profileMenuOpen()"
+      (isOpenChange)="onProfileMenuToggle($event)"
+      (selected)="onProfileMenuAction($event)"
     >
-      <div class="user-header__user-avatar">{{ userInitials() }}</div>
-      <div class="user-header__user-info">
-        <span class="user-header__user-name">{{ userName() }}</span>
-        <span class="user-header__user-status">
-          <span class="user-header__status-dot"></span>
-          {{ statusLabel() }}
-        </span>
+      <div menuTrigger class="user-header__user">
+        <div class="user-header__user-avatar">{{ userInitials() }}</div>
+        <div class="user-header__user-info">
+          <span class="user-header__user-name">{{ userName() }}</span>
+          <span class="user-header__user-status">
+            <span class="user-header__status-dot"></span>
+            {{ statusLabel() }}
+          </span>
+        </div>
       </div>
-    </button>
+    </app-menu>
   </div>
 </header>
