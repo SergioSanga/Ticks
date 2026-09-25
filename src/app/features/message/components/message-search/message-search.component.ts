@@ -18,6 +18,7 @@ import { MessageAuthorFilter, MessageSearchResult } from '../../models/message-s
 import { ViewToggleComponent } from '../../../../shared/components/view-toggle/view-toggle.component';
 import { ViewOption } from '../../../../shared/components/view-toggle/view-toggle.model';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
+import { AiIconComponent } from '../../../../shared/components/ai-icon/ai-icon.component';
 import { AvatarColor } from '../../../workspace/models/chat-view.model';
 import { TextUtils } from '../../../../utils';
 
@@ -32,7 +33,7 @@ const AUTHOR_FILTER_OPTIONS: ViewOption[] = [
   selector: 'app-message-search',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ViewToggleComponent, AvatarComponent],
+  imports: [FormsModule, ViewToggleComponent, AvatarComponent, AiIconComponent],
   templateUrl: './message-search.component.html',
   styleUrl: './message-search.component.scss',
   host: { class: 'message-search' },

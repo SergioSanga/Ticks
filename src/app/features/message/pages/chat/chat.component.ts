@@ -29,6 +29,7 @@ import {
   MemberProfilePanelComponent,
 } from '../../components/member-profile-panel/member-profile-panel.component';
 import { ChannelDetailsPanelComponent } from '../../../channels/components/channel-details-panel/channel-details-panel.component';
+import { UnreadSummaryComponent } from '../../components/unread-summary/unread-summary.component';
 import { ButtonComponent } from '../../../../shared/components/button/button.component';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { ToastComponent } from '../../../../shared/components/toast/toast.component';
@@ -96,6 +97,7 @@ const initialModalState = <T>(): ModalState<T> => ({
     MessageSearchComponent,
     MemberProfilePanelComponent,
     ChannelDetailsPanelComponent,
+    UnreadSummaryComponent,
     ButtonComponent,
     ModalComponent,
     ToastComponent,
@@ -323,6 +325,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected onSend(submit: ComposerSubmit): void {
     void this.store.sendMessage(submit.content, submit.fileItemIds).then(() => {
       afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+      void this.store.markConversationRead();
     });
   }
 
@@ -342,6 +345,19 @@ export class ChatComponent implements OnInit, OnDestroy {
     const el = event.target as HTMLElement;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     this.showScrollDown.set(distanceFromBottom > 100);
+
+    if (distanceFromBottom <= 100) {
+      void this.store.markConversationRead();
+    }
+  }
+
+  protected goToFirstUnread(messageId: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { messageId },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   protected async onEditRequested(event: { messageId: string; content: string }): Promise<void> {

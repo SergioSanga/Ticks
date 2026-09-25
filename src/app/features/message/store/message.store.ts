@@ -21,6 +21,8 @@ import {
   ConversationResponseDto,
   MessageResponseDto,
   ReactionAggregateDto,
+  UnreadState,
+  UnreadSummary,
   WorkspaceMemberDto,
 } from '../models/message-dto.model';
 import { UserStatus } from '../../../models';
@@ -45,8 +47,24 @@ import {
 import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
+const FALLBACK_SUMMARY_ERROR = 'No se pudo generar el resumen en este momento.';
 const TYPING_TIMEOUT_MS = 3000;
+const MIN_UNREAD_FOR_SUMMARY = 2;
 const inFlightReactions = new Set<string>();
+let markReadInFlight = false;
+
+const toSummaryError = (error: unknown): string => {
+  if (error instanceof HttpErrorResponse) {
+    const message = error.error?.message;
+    return typeof message === 'string' && message.trim().length > 0
+      ? message
+      : FALLBACK_SUMMARY_ERROR;
+  }
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+  return FALLBACK_SUMMARY_ERROR;
+};
 
 const toMessageError = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
@@ -102,6 +120,10 @@ export interface MessageState {
   readonly pinsPage: number;
   readonly pinsHasMore: boolean;
   readonly pinsOpen: boolean;
+  readonly unreadState: UnreadState | null;
+  readonly unreadSummary: UnreadSummary | null;
+  readonly unreadSummaryLoading: boolean;
+  readonly unreadSummaryError: string | null;
 }
 
 const initialPinsState = {
@@ -116,8 +138,16 @@ const initialPinsState = {
   pinsOpen: false,
 };
 
+const initialUnreadState = {
+  unreadState: null as UnreadState | null,
+  unreadSummary: null as UnreadSummary | null,
+  unreadSummaryLoading: false,
+  unreadSummaryError: null as string | null,
+};
+
 const initialMessageState: MessageState = {
   ...initialPinsState,
+  ...initialUnreadState,
   channels: [],
   directMessages: [],
   directChannels: [],
@@ -620,6 +650,22 @@ export const MessageStore = signalStore(
         }));
       };
 
+      const fetchUnreadState = async (wsId: string, conversationId: string): Promise<void> => {
+        try {
+          const state = await firstValueFrom(messageService.getUnreadState(wsId, conversationId));
+          if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+          patchState(store, {
+            unreadState: state.unreadCount > 0 ? state : null,
+            unreadSummary: null,
+            unreadSummaryError: null,
+            unreadSummaryLoading: false,
+          });
+        } catch {
+          if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+          patchState(store, { unreadState: null });
+        }
+      };
+
       const applyRealtimeEvent = (
         event: RealtimeMessageEvent,
         members: ReadonlyMap<string, MemberIdentity>
@@ -649,6 +695,11 @@ export const MessageStore = signalStore(
             break;
           case 'MESSAGE_CREATED':
             routeCreatedMessage(payload.parentId, message);
+            if (payload.userId !== currentUserId()) {
+              const activeConversationId = store.activeChannel()?.id;
+              const wsId = workspaceId();
+              if (activeConversationId && wsId) void fetchUnreadState(wsId, activeConversationId);
+            }
             break;
           case 'MESSAGE_UPDATED':
             patchState(store, state => ({
@@ -735,6 +786,7 @@ export const MessageStore = signalStore(
           isReactionLoading: false,
           isLoading: true,
           error: null,
+          ...initialUnreadState,
         });
         try {
           const members = await ensureMembers(wsId);
@@ -758,6 +810,7 @@ export const MessageStore = signalStore(
             : [];
           listenToChannel(wsId, conversationId);
           patchState(store, { messages, channelMembers, isLoading: false });
+          await fetchUnreadState(wsId, conversationId);
         } catch (error) {
           patchState(store, { isLoading: false, error: toMessageError(error) });
         }
@@ -849,6 +902,58 @@ export const MessageStore = signalStore(
           }
         },
 
+        async loadUnreadState(wsId: string, conversationId: string): Promise<void> {
+          await fetchUnreadState(wsId, conversationId);
+        },
+
+        async summarizeUnread(): Promise<void> {
+          const state = store.unreadState();
+          const wsId = workspaceId();
+          if (!state || state.unreadCount < MIN_UNREAD_FOR_SUMMARY || !wsId) return;
+          if (store.unreadSummaryLoading()) return;
+          const conversationId = state.conversationId;
+          patchState(store, { unreadSummaryLoading: true, unreadSummaryError: null });
+          try {
+            const summary = await firstValueFrom(
+              messageService.summarizeUnread(wsId, conversationId)
+            );
+            if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+            patchState(store, { unreadSummary: summary, unreadSummaryLoading: false });
+          } catch (error) {
+            if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+            patchState(store, {
+              unreadSummaryError: toSummaryError(error),
+              unreadSummaryLoading: false,
+            });
+          }
+        },
+
+        closeUnreadSummary(): void {
+          patchState(store, {
+            unreadSummary: null,
+            unreadSummaryError: null,
+            unreadSummaryLoading: false,
+          });
+        },
+
+        async markConversationRead(): Promise<void> {
+          const state = store.unreadState();
+          const wsId = workspaceId();
+          if (!state || state.unreadCount === 0 || !wsId || markReadInFlight) return;
+          const conversationId = state.conversationId;
+          markReadInFlight = true;
+          try {
+            await firstValueFrom(messageService.markConversationRead(wsId, conversationId));
+          } catch {
+            markReadInFlight = false;
+            return;
+          }
+          markReadInFlight = false;
+          if (store.activeChannelId() === conversationId && workspaceId() === wsId) {
+            patchState(store, { unreadState: null });
+          }
+        },
+
         resetChat(): void {
           resetPins();
           stopListening();
@@ -872,6 +977,7 @@ export const MessageStore = signalStore(
             error: null,
             blockedUserIds: [],
             workspaceMembers: [],
+            ...initialUnreadState,
           });
         },
 
@@ -984,6 +1090,7 @@ export const MessageStore = signalStore(
             isReactionLoading: false,
             isLoading: true,
             error: null,
+            ...initialUnreadState,
           });
           const wsId = workspaceId();
           if (!wsId) {
@@ -1017,6 +1124,7 @@ export const MessageStore = signalStore(
             listenToChannel(wsId, channel.id);
             patchState(store, { messages, channelMembers, isLoading: false });
             await loadPinnedMessages();
+            await fetchUnreadState(wsId, channel.id);
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }
