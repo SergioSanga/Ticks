@@ -23,12 +23,14 @@ export class WelcomeComponent {
     {
       icon: 'check-square',
       title: 'Tareas',
-      description: 'Crea tareas, asígnalas a tu equipo y haz seguimiento de lo que queda por hacer.',
+      description:
+        'Crea tareas, asígnalas a tu equipo y haz seguimiento de lo que queda por hacer.',
     },
     {
       icon: 'folder',
       title: 'Archivos',
-      description: 'Comparte y encuentra fácilmente los archivos que necesitas para trabajar con tu equipo.',
+      description:
+        'Comparte y encuentra fácilmente los archivos que necesitas para trabajar con tu equipo.',
     },
   ];
 

@@ -173,11 +173,19 @@ export class WorkspaceListComponent implements OnInit {
   }
 
   getRoleLabel(workspace: Workspace): string {
-    return getWorkspaceRoleLabel(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
+    return getWorkspaceRoleLabel(
+      workspace.role ?? null,
+      workspace.ownerId,
+      this.authStore.user()?.id
+    );
   }
 
   getRoleKey(workspace: Workspace): 'owner' | 'admin' | 'member' {
-    return getWorkspaceRoleKey(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
+    return getWorkspaceRoleKey(
+      workspace.role ?? null,
+      workspace.ownerId,
+      this.authStore.user()?.id
+    );
   }
 
   isSelected(workspace: Workspace): boolean {

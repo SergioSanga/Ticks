@@ -19,7 +19,9 @@ export const isAlreadyMemberError = (error: unknown): boolean => {
 export const mapWorkspaceErrorMessage = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 404) {
-      return error.error?.message ?? 'No pudimos encontrar este workspace con el código proporcionado.';
+      return (
+        error.error?.message ?? 'No pudimos encontrar este workspace con el código proporcionado.'
+      );
     }
 
     return error.error?.message ?? error.message ?? 'Ocurrió un error inesperado.';

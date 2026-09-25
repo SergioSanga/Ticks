@@ -28,11 +28,22 @@ export class WorkspaceSelectComponent implements OnInit {
   }
 
   getWorkspaceRole(workspace: { ownerId: string; role?: string | null }): string {
-    return getWorkspaceRoleLabel(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
+    return getWorkspaceRoleLabel(
+      workspace.role ?? null,
+      workspace.ownerId,
+      this.authStore.user()?.id
+    );
   }
 
-  getWorkspaceRoleKey(workspace: { ownerId: string; role?: string | null }): 'owner' | 'admin' | 'member' {
-    return getWorkspaceRoleKey(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
+  getWorkspaceRoleKey(workspace: {
+    ownerId: string;
+    role?: string | null;
+  }): 'owner' | 'admin' | 'member' {
+    return getWorkspaceRoleKey(
+      workspace.role ?? null,
+      workspace.ownerId,
+      this.authStore.user()?.id
+    );
   }
 
   onSelectWorkspace(workspaceId: string): void {
