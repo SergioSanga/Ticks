@@ -17,6 +17,6 @@ public class UpdateNotificationPreferenceCommand extends CommandExecutor<UpdateN
 
     @Override
     protected NotificationPreferenceResponseDto onExecute(UpdateNotificationPreferenceInput input) {
-        return service.update(input.userId(), input.workspaceId(), input.notifyOnReplies());
+        return service.update(input.userId(), input.workspaceId(), input.notifyOnReplies(), input.soundEnabled());
     }
 }

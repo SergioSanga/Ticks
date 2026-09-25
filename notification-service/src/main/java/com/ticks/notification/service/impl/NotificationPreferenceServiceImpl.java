@@ -20,17 +20,30 @@ public class NotificationPreferenceServiceImpl implements NotificationPreference
 
     @Override
     public NotificationPreferenceResponseDto get(UUID userId, UUID workspaceId) {
-        boolean enabled = shouldNotifyOnReplies(userId, workspaceId);
-        return new NotificationPreferenceResponseDto(workspaceId, enabled);
+        return repository.findByUserIdAndWorkspaceId(userId, workspaceId)
+            .map(preference -> new NotificationPreferenceResponseDto(
+                workspaceId,
+                enabled(preference.getNotifyOnReplies()),
+                enabled(preference.getSoundEnabled())))
+            .orElseGet(() -> new NotificationPreferenceResponseDto(workspaceId, true, true));
     }
 
     @Override
-    public NotificationPreferenceResponseDto update(UUID userId, UUID workspaceId, boolean notifyOnReplies) {
+    public NotificationPreferenceResponseDto update(UUID userId, UUID workspaceId, Boolean notifyOnReplies, Boolean soundEnabled) {
         NotificationPreferenceEntity preference = repository.findByUserIdAndWorkspaceId(userId, workspaceId)
             .orElseGet(() -> new NotificationPreferenceEntity(UUID.randomUUID(), userId, workspaceId));
-        preference.setNotifyOnReplies(notifyOnReplies);
-        save(preference, userId, workspaceId, notifyOnReplies);
-        return new NotificationPreferenceResponseDto(workspaceId, notifyOnReplies);
+        if (notifyOnReplies != null) {
+            preference.setNotifyOnReplies(notifyOnReplies);
+        }
+        if (soundEnabled != null) {
+            preference.setSoundEnabled(soundEnabled);
+        }
+        boolean replies = enabled(preference.getNotifyOnReplies());
+        boolean sound = enabled(preference.getSoundEnabled());
+        preference.setNotifyOnReplies(replies);
+        preference.setSoundEnabled(sound);
+        save(preference, userId, workspaceId, replies, sound);
+        return new NotificationPreferenceResponseDto(workspaceId, replies, sound);
     }
 
     @Override
@@ -41,14 +54,19 @@ public class NotificationPreferenceServiceImpl implements NotificationPreference
             .orElse(true);
     }
 
-    private void save(NotificationPreferenceEntity preference, UUID userId, UUID workspaceId, boolean enabled) {
+    private void save(NotificationPreferenceEntity preference, UUID userId, UUID workspaceId, boolean notifyOnReplies, boolean soundEnabled) {
         try {
             repository.save(preference);
         } catch (DuplicateKeyException duplicate) {
             repository.findByUserIdAndWorkspaceId(userId, workspaceId).ifPresent(existing -> {
-                existing.setNotifyOnReplies(enabled);
+                existing.setNotifyOnReplies(notifyOnReplies);
+                existing.setSoundEnabled(soundEnabled);
                 repository.save(existing);
             });
         }
+    }
+
+    private static boolean enabled(Boolean value) {
+        return !Boolean.FALSE.equals(value);
     }
 }

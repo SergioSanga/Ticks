@@ -49,6 +49,6 @@ public class NotificationPreferenceController {
             @PathVariable UUID workspaceId,
             @Valid @RequestBody NotificationPreferenceUpdateRequestDto request) {
         return ResponseEntity.ok(updateCommand.execute(
-            new UpdateNotificationPreferenceInput(userId, workspaceId, request.notifyOnReplies())));
+            new UpdateNotificationPreferenceInput(userId, workspaceId, request.notifyOnReplies(), request.soundEnabled())));
     }
 }
