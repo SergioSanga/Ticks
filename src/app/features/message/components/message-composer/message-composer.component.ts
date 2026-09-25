@@ -81,6 +81,7 @@ export class MessageComposerComponent {
   readonly channelName = input.required<string>();
   readonly typingNames = input<string[]>([]);
   readonly compact = input(false);
+  readonly disabled = input(false);
   readonly send = output<ComposerSubmit>();
   readonly typing = output<void>();
 
@@ -397,7 +398,7 @@ export class MessageComposerComponent {
   }
 
   protected submit(): void {
-    if (!this.canSubmit()) {
+    if (!this.canSubmit() || this.disabled()) {
       return;
     }
     const editor = this.editorRef()?.nativeElement;

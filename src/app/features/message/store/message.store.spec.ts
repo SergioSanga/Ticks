@@ -297,6 +297,415 @@ describe('MessageStore', () => {
     });
   });
 
+  describe('message history pagination', () => {
+    const fullPage = Array.from({ length: 50 }, (_, index) =>
+      dto({
+        id: `page-${index}`,
+        createdAt: `2024-06-01T10:00:${String(index).padStart(2, '0')}.000Z`,
+      })
+    );
+    const olderPage = [dto({ id: 'older-0', createdAt: '2024-06-01T09:00:00.000Z' })];
+    const futureCursor = '9999-12-31T23:59:59';
+    const dayAfterJump = '2024-06-02T00:00:00';
+    const prevDayMessage = dto({ id: 'prev-day', createdAt: '2024-05-31T23:59:00.000Z' });
+    const boundaryPage = [prevDayMessage];
+    const earlyDayPage = [
+      prevDayMessage,
+      ...Array.from({ length: 49 }, (_, index) =>
+        dto({
+          id: `early-${index}`,
+          createdAt: `2024-06-01T08:00:${String(index).padStart(2, '0')}.000Z`,
+        })
+      ),
+    ];
+
+    const spyHistory = (
+      handler: (options: { before?: string; limit?: number }) => MessageResponseDto[]
+    ): void => {
+      jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA]));
+      jest
+        .spyOn(messageService, 'getMessages')
+        .mockImplementation((_ws, _conv, options = {}) => of(handler(options)));
+    };
+
+    const windowPage = Array.from({ length: 5 }, (_, index) =>
+      dto({
+        id: `win-${index}`,
+        createdAt: `2024-06-01T10:00:0${index}.000Z`,
+      })
+    );
+
+    const setupJumpedWindow = async (): Promise<void> => {
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return windowPage;
+        if (options.before === futureCursor) {
+          return [...windowPage, dto({ id: 'latest-root', createdAt: '2024-06-01T12:00:00.000Z' })];
+        }
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+      expect(store.hasMoreNewer()).toBe(true);
+    };
+
+    it('requests older pages with the oldest cursor and preserves loaded messages', async () => {
+      spyHistory(options => (options.before === fullPage[0].createdAt ? olderPage : fullPage));
+      await store.selectChannel(channel);
+      expect(store.hasMoreOlder()).toBe(true);
+
+      expect(await store.loadOlderMessages()).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: fullPage[0].createdAt,
+        limit: 50,
+      });
+      const ids = store.messages().map(message => message.id);
+      expect(ids[0]).toBe('older-0');
+      expect(ids).toHaveLength(51);
+      expect(ids.slice(1)).toEqual(fullPage.map(message => message.id));
+      expect(store.hasMoreOlder()).toBe(false);
+      expect(store.isLoadingOlder()).toBe(false);
+    });
+
+    it('marks a short initial page as fully loaded', async () => {
+      spyHistory(() => fullPage.slice(0, 10));
+      await store.selectChannel(channel);
+
+      expect(store.hasMoreOlder()).toBe(false);
+      expect(await store.loadOlderMessages()).toBe(false);
+      expect(messageService.getMessages).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores repeated older requests while one is in flight', async () => {
+      spyHistory(() => fullPage);
+      await store.selectChannel(channel);
+      const pending = new Subject<MessageResponseDto[]>();
+      jest.spyOn(messageService, 'getMessages').mockReturnValueOnce(pending);
+
+      const first = store.loadOlderMessages();
+      const second = store.loadOlderMessages();
+
+      expect(messageService.getMessages).toHaveBeenCalledTimes(2);
+      pending.next(olderPage);
+      pending.complete();
+      expect(await first).toBe(true);
+      expect(await second).toBe(false);
+      expect(store.messages()[0].id).toBe('older-0');
+      expect(store.isLoadingOlder()).toBe(false);
+    });
+
+    it('discards an older page that arrives after switching channels', async () => {
+      spyHistory(() => fullPage);
+      await store.selectChannel(channel);
+      const pending = new Subject<MessageResponseDto[]>();
+      jest.spyOn(messageService, 'getMessages').mockReturnValueOnce(pending);
+
+      const load = store.loadOlderMessages();
+      await store.selectChannel({ ...channel, id: 'channel-2' });
+      pending.next(olderPage);
+      pending.complete();
+
+      expect(await load).toBe(false);
+      expect(store.activeChannelId()).toBe('channel-2');
+      expect(store.messages().map(message => message.id)).not.toContain('older-0');
+      expect(store.isLoadingOlder()).toBe(false);
+    });
+
+    it('replaces the window on a date jump and flags newer messages', async () => {
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return fullPage;
+        if (options.before === fullPage[0].createdAt) return boundaryPage;
+        if (options.before === futureCursor) {
+          return [...fullPage, dto({ id: 'latest-root', createdAt: '2024-07-01T10:00:00.000Z' })];
+        }
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: dayAfterJump,
+        limit: 50,
+      });
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: fullPage[0].createdAt,
+        limit: 50,
+      });
+      expect(store.messages().map(message => message.id)).toEqual(
+        fullPage.map(message => message.id)
+      );
+      expect(store.hasMoreOlder()).toBe(true);
+      expect(store.hasMoreNewer()).toBe(true);
+    });
+
+    it('reports no newer messages when the window already holds the newest one', async () => {
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return fullPage;
+        if (options.before === fullPage[0].createdAt) return boundaryPage;
+        if (options.before === futureCursor) return fullPage;
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+      expect(store.hasMoreNewer()).toBe(false);
+      expect(store.hasMoreOlder()).toBe(true);
+    });
+
+    it('keeps the current window when nothing exists before the chosen date', async () => {
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return [];
+        if (options.before === futureCursor) return fullPage;
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(false);
+      expect(store.messages().map(message => message.id)).toEqual(
+        fullPage.map(message => message.id)
+      );
+      expect(store.hasMoreNewer()).toBe(false);
+    });
+
+    it('trims the window to the first message of the chosen date', async () => {
+      const mixedPage = [
+        dto({ id: 'may-31', createdAt: '2024-05-31T22:00:00.000Z' }),
+        ...Array.from({ length: 49 }, (_, index) =>
+          dto({
+            id: `day-${index}`,
+            createdAt: `2024-06-01T08:00:${String(index).padStart(2, '0')}.000Z`,
+          })
+        ),
+      ];
+      spyHistory(() => mixedPage);
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      const ids = store.messages().map(message => message.id);
+      expect(ids[0]).toBe('day-0');
+      expect(ids).toHaveLength(49);
+      expect(ids).not.toContain('may-31');
+      expect(store.hasMoreOlder()).toBe(true);
+    });
+
+    it('walks back an extra page when the day exceeds the first page', async () => {
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return fullPage;
+        if (options.before === fullPage[0].createdAt) return earlyDayPage;
+        if (options.before === futureCursor) return fullPage;
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: fullPage[0].createdAt,
+        limit: 50,
+      });
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toHaveLength(99);
+      expect(ids[0]).toBe('early-0');
+      expect(ids[48]).toBe('early-48');
+      expect(ids[49]).toBe(fullPage[0].id);
+      expect(store.hasMoreOlder()).toBe(true);
+      expect(store.isLoadingOlder()).toBe(false);
+    });
+
+    it('stops the history walk at the iteration cap', async () => {
+      let walkFetches = 0;
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return fullPage;
+        if (options.before === futureCursor) return fullPage;
+        if (options.before === fullPage[0].createdAt || walkFetches > 0) {
+          const page = walkFetches;
+          walkFetches += 1;
+          const minute = 59 - page;
+          return Array.from({ length: 50 }, (_, index) =>
+            dto({
+              id: `walk-${page}-${index}`,
+              createdAt: `2024-06-01T09:${String(minute).padStart(2, '0')}:${String(index).padStart(
+                2,
+                '0'
+              )}.000Z`,
+            })
+          );
+        }
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledTimes(13);
+      expect(store.hasMoreOlder()).toBe(true);
+      expect(store.messages()).toHaveLength(550);
+      expect(store.isLoadingOlder()).toBe(false);
+    });
+
+    it('rejects malformed jump dates without calling the API', async () => {
+      spyHistory(() => fullPage);
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01T00:00:00')).toBe(false);
+      expect(await store.jumpToDate('not-a-date')).toBe(false);
+      expect(messageService.getMessages).toHaveBeenCalledTimes(1);
+    });
+
+    it('connects to the window in a single newer request when pages overlap', async () => {
+      await setupJumpedWindow();
+      const newerPage = [
+        ...windowPage,
+        ...Array.from({ length: 45 }, (_, index) =>
+          dto({
+            id: `new-${index}`,
+            createdAt: `2024-06-01T11:00:${String(index).padStart(2, '0')}.000Z`,
+          })
+        ),
+      ];
+      jest
+        .spyOn(messageService, 'getMessages')
+        .mockImplementation((_ws, _conv, options = {}) =>
+          of(options.before === futureCursor ? newerPage : [])
+        );
+
+      expect(await store.loadNewerMessages()).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: futureCursor,
+        limit: 50,
+      });
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toHaveLength(50);
+      expect(ids.slice(0, 5)).toEqual(windowPage.map(message => message.id));
+      expect(store.hasMoreNewer()).toBe(false);
+      expect(store.isLoadingNewer()).toBe(false);
+    });
+
+    it('marches down with a chained cursor until it overlaps the window', async () => {
+      await setupJumpedWindow();
+      const gapPage = Array.from({ length: 50 }, (_, index) =>
+        dto({
+          id: `gap-${index}`,
+          createdAt: `2024-06-01T11:00:${String(index).padStart(2, '0')}.000Z`,
+        })
+      );
+      jest.spyOn(messageService, 'getMessages').mockImplementation((_ws, _conv, options = {}) => {
+        if (options.before === futureCursor) return of(gapPage);
+        if (options.before === gapPage[0].createdAt) return of(windowPage.slice(2));
+        return of([]);
+      });
+
+      expect(await store.loadNewerMessages()).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: gapPage[0].createdAt,
+        limit: 50,
+      });
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toHaveLength(55);
+      expect(ids.slice(0, 5)).toEqual(windowPage.map(message => message.id));
+      expect(ids.slice(5)).toEqual(gapPage.map(message => message.id));
+      expect(store.hasMoreNewer()).toBe(false);
+    });
+
+    it('keeps the window when the gap exceeds the iteration cap', async () => {
+      await setupJumpedWindow();
+      const endlessPage = Array.from({ length: 50 }, (_, index) =>
+        dto({
+          id: `far-${index}`,
+          createdAt: `2024-07-01T11:00:${String(index).padStart(2, '0')}.000Z`,
+        })
+      );
+      jest.spyOn(messageService, 'getMessages').mockImplementation(() => of(endlessPage));
+
+      expect(await store.loadNewerMessages()).toBe(false);
+
+      expect(store.messages().map(message => message.id)).toEqual(
+        windowPage.map(message => message.id)
+      );
+      expect(store.hasMoreNewer()).toBe(true);
+      expect(store.isLoadingNewer()).toBe(false);
+    });
+
+    it('drops messages older than the window when the newest page spans the whole history', async () => {
+      const olderDay = dto({ id: 'older-day', createdAt: '2024-05-31T22:00:00.000Z' });
+      const loneDayMessage = dto({ id: 'lone-day', createdAt: '2024-06-01T10:00:00.000Z' });
+      const nextDayMessage = dto({ id: 'next-day', createdAt: '2024-06-02T09:00:00.000Z' });
+      const wholeHistory = [olderDay, loneDayMessage, nextDayMessage];
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return [olderDay, loneDayMessage];
+        return wholeHistory;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+      expect(store.messages().map(message => message.id)).toEqual(['lone-day']);
+      expect(store.hasMoreNewer()).toBe(true);
+
+      expect(await store.loadNewerMessages()).toBe(true);
+
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toEqual(['lone-day', 'next-day']);
+      expect(ids).not.toContain('older-day');
+      expect(store.hasMoreNewer()).toBe(false);
+      expect(store.isLoadingNewer()).toBe(false);
+    });
+
+    it('discards the part of the overlapping page older than the window', async () => {
+      await setupJumpedWindow();
+      const tailOlder = dto({ id: 'tail-old', createdAt: '2024-06-01T09:59:00.000Z' });
+      const leadingNewer = dto({ id: 'newer-0', createdAt: '2024-06-01T10:30:00.000Z' });
+      jest
+        .spyOn(messageService, 'getMessages')
+        .mockImplementation((_ws, _conv, options = {}) =>
+          of(options.before === futureCursor ? [tailOlder, ...windowPage, leadingNewer] : [])
+        );
+
+      expect(await store.loadNewerMessages()).toBe(true);
+
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toEqual([...windowPage.map(message => message.id), 'newer-0']);
+      expect(ids).not.toContain('tail-old');
+      expect(store.hasMoreNewer()).toBe(false);
+      expect(store.isLoadingNewer()).toBe(false);
+    });
+
+    it('ignores realtime messages while the window is not at the newest', async () => {
+      await setupJumpedWindow();
+
+      simulateEvent('/topic/conversations/channel-1', {
+        type: 'MESSAGE_CREATED',
+        workspaceId: 'workspace-1',
+        conversationId: 'channel-1',
+        payload: dto({ id: 'rt-new', content: 'En vivo', userId: 'user-2' }),
+        occurredAt: '2024-06-01T13:00:00.000Z',
+      });
+
+      expect(store.messages().map(message => message.id)).toEqual(
+        windowPage.map(message => message.id)
+      );
+    });
+
+    it('blocks sending from a jumped window until the latest page is restored', async () => {
+      await setupJumpedWindow();
+
+      expect(await store.sendMessage('Hola')).toBe(false);
+      expect(messageService.sendMessage).not.toHaveBeenCalled();
+
+      jest
+        .spyOn(messageService, 'getMessages')
+        .mockImplementation((_ws, _conv, options = {}) => of(options.before ? [] : fullPage));
+      expect(await store.returnToLatest()).toBe(true);
+      expect(store.hasMoreNewer()).toBe(false);
+      expect(store.messages().map(message => message.id)).toEqual(
+        fullPage.map(message => message.id)
+      );
+    });
+  });
+
   it('does nothing when no workspace is selected', async () => {
     (TestBed.inject(WorkspaceStore).selectedWorkspace as jest.Mock).mockReturnValue(null);
 

@@ -120,7 +120,8 @@
     <div
       #editor
       class="composer__editor"
-      contenteditable="true"
+      [attr.contenteditable]="disabled() ? 'false' : 'true'"
+      [tabindex]="disabled() ? -1 : 0"
       role="textbox"
       aria-label="Escribe un mensaje"
       [attr.data-placeholder]="placeholder()"
@@ -164,7 +165,7 @@
     <button
       type="button"
       class="syn-button syn-button--icon-sm composer__send"
-      [disabled]="!canSubmit()"
+      [disabled]="!canSubmit() || disabled()"
       aria-label="Enviar mensaje"
       (click)="submit()"
     >
