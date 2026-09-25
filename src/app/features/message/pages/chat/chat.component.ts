@@ -81,6 +81,21 @@ const initialModalState = <T>(): ModalState<T> => ({
   error: null,
 });
 
+const OLDER_SCROLL_THRESHOLD = 200;
+const NEWER_SCROLL_THRESHOLD = 100;
+const NEWER_SUPPRESS_MS = 1000;
+
+const toDateInputValue = (date: Date): string => {
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+interface HistoryAnchor {
+  readonly channelId: string | null;
+  readonly scrollHeight: number;
+  readonly scrollTop: number;
+}
+
 @Component({
   selector: 'app-chat',
   standalone: true,
@@ -178,6 +193,16 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly toastVisible = signal(false);
   protected readonly toastMessage = signal('');
   protected readonly showScrollDown = signal(false);
+
+  protected readonly jumpModalOpen = signal(false);
+  protected readonly jumpDate = signal('');
+  protected readonly jumpLoading = signal(false);
+  protected readonly jumpModalError = signal<string | null>(null);
+
+  private newerSuppressUntil = 0;
+  private olderAnchor: HistoryAnchor | null = null;
+  private pendingFillChannelId: string | null = null;
+  private lastFillAttemptId: string | null = null;
   private readonly injector = inject(Injector);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private queryParamSub: Subscription | null = null;
@@ -197,6 +222,44 @@ export class ChatComponent implements OnInit, OnDestroy {
 
     afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
     this.autoScrollTimer = setTimeout(() => this.scrollToBottom(), 300);
+  });
+
+  private readonly olderHistoryEffect = effect(() => {
+    const loading = this.store.isLoadingOlder();
+    const channelId = this.store.activeChannelId();
+    if (loading) return;
+    const anchor = this.olderAnchor;
+    const fillChannelId = this.pendingFillChannelId;
+    if (!anchor && !fillChannelId) return;
+    const validAnchor = anchor && anchor.channelId === channelId ? anchor : null;
+    const validFill = fillChannelId === channelId;
+    if (anchor && !validAnchor) this.olderAnchor = null;
+    if (fillChannelId && !validFill) this.pendingFillChannelId = null;
+    if (!validAnchor && !validFill) return;
+    afterNextRender(
+      () => {
+        if (validAnchor && this.olderAnchor === validAnchor) {
+          const el = this.scrollHost();
+          if (el) {
+            el.scrollTop = validAnchor.scrollTop + (el.scrollHeight - validAnchor.scrollHeight);
+          }
+          this.olderAnchor = null;
+        } else if (validFill && this.pendingFillChannelId === fillChannelId) {
+          this.pendingFillChannelId = null;
+          this.scrollToBottom();
+        }
+      },
+      { injector: this.injector }
+    );
+  });
+
+  private readonly fillViewportEffect = effect(() => {
+    const messages = this.store.messages();
+    const loading = this.store.isLoadingOlder();
+    const hasMore = this.store.hasMoreOlder();
+    const channelId = this.store.activeChannelId();
+    if (!channelId || loading || !hasMore || messages.length === 0) return;
+    afterNextRender(() => this.maybeFillViewport(channelId), { injector: this.injector });
   });
 
   protected readonly railItems = RAIL_ITEMS;
@@ -361,6 +424,52 @@ export class ChatComponent implements OnInit, OnDestroy {
     const el = event.target as HTMLElement;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     this.showScrollDown.set(distanceFromBottom > 100);
+
+    if (
+      el.scrollTop <= OLDER_SCROLL_THRESHOLD &&
+      this.store.hasMoreOlder() &&
+      !this.store.isLoadingOlder()
+    ) {
+      this.requestOlder(el);
+    }
+    if (
+      distanceFromBottom <= NEWER_SCROLL_THRESHOLD &&
+      this.store.hasMoreNewer() &&
+      !this.store.isLoadingNewer() &&
+      Date.now() >= this.newerSuppressUntil
+    ) {
+      void this.store.loadNewerMessages();
+    }
+  }
+
+  private requestOlder(el: HTMLElement): void {
+    const anchor: HistoryAnchor = this.olderAnchor ?? {
+      channelId: this.store.activeChannelId(),
+      scrollHeight: el.scrollHeight,
+      scrollTop: el.scrollTop,
+    };
+    this.olderAnchor = anchor;
+    void this.store.loadOlderMessages().then(started => {
+      if (!started && this.olderAnchor === anchor) {
+        this.olderAnchor = null;
+      }
+    });
+  }
+
+  private maybeFillViewport(channelId: string): void {
+    if (channelId !== this.store.activeChannelId()) return;
+    if (this.store.isLoadingOlder() || !this.store.hasMoreOlder()) return;
+    const el = this.scrollHost();
+    if (!el || el.scrollHeight > el.clientHeight) return;
+    const oldestId = this.store.messages()[0]?.id ?? null;
+    if (!oldestId || oldestId === this.lastFillAttemptId) return;
+    this.lastFillAttemptId = oldestId;
+    this.pendingFillChannelId = channelId;
+    void this.store.loadOlderMessages().then(started => {
+      if (!started && this.pendingFillChannelId === channelId) {
+        this.pendingFillChannelId = null;
+      }
+    });
   }
 
   protected async onEditRequested(event: { messageId: string; content: string }): Promise<void> {
@@ -583,6 +692,8 @@ export class ChatComponent implements OnInit, OnDestroy {
       });
     } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
+    } else if (action === ChatHeaderAction.JumpToDate) {
+      this.openJumpModal();
     } else if (action === ChatHeaderAction.Info) {
       this.detailsTab.set(ChannelDetailsTab.About);
       this.openDetailsPanel();
@@ -922,6 +1033,55 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected onCloseTaskDetail(): void {
     this.taskDetailOpen.set(false);
+  }
+
+  protected openJumpModal(): void {
+    if (!this.store.activeChannelId()) return;
+    if (!this.jumpDate()) {
+      this.jumpDate.set(toDateInputValue(new Date()));
+    }
+    this.jumpModalError.set(null);
+    this.jumpModalOpen.set(true);
+  }
+
+  protected closeJumpModal(): void {
+    this.jumpModalOpen.set(false);
+    this.jumpModalError.set(null);
+  }
+
+  protected onJumpDateChange(event: Event): void {
+    this.jumpDate.set((event.target as HTMLInputElement).value);
+  }
+
+  protected async confirmJumpToDate(): Promise<void> {
+    const date = this.jumpDate();
+    if (!date || this.jumpLoading()) return;
+    this.jumpLoading.set(true);
+    this.jumpModalError.set(null);
+    const ok = await this.store.jumpToDate(date);
+    this.jumpLoading.set(false);
+    if (!ok) {
+      this.jumpModalError.set(this.store.error() ?? 'No hay mensajes en o antes de esa fecha');
+      return;
+    }
+    this.jumpModalOpen.set(false);
+    this.newerSuppressUntil = Date.now() + NEWER_SUPPRESS_MS;
+    afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+    if (this.autoScrollTimer) clearTimeout(this.autoScrollTimer);
+    this.autoScrollTimer = setTimeout(() => this.scrollToBottom(), 300);
+  }
+
+  protected onLoadNewer(): void {
+    this.newerSuppressUntil = 0;
+    void this.store.loadNewerMessages();
+  }
+
+  protected async onReturnToLatest(): Promise<void> {
+    const ok = await this.store.returnToLatest();
+    if (ok) {
+      this.newerSuppressUntil = 0;
+      afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+    }
   }
 
   private showToast(message: string): void {

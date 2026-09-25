@@ -57,6 +57,22 @@ describe('MessageService', () => {
     req.flush([dto]);
   });
 
+  it('sends cursor pagination params when provided', () => {
+    service
+      .getMessages('workspace-1', 'channel-1', { before: '2024-06-01T10:00:00', limit: 50 })
+      .subscribe();
+
+    const req = httpMock.expectOne(
+      request =>
+        request.url === '/api/v1/conversations/channel-1/messages' &&
+        request.params.has('before') &&
+        request.params.has('limit')
+    );
+    expect(req.request.params.get('before')).toBe('2024-06-01T10:00:00');
+    expect(req.request.params.get('limit')).toBe('50');
+    req.flush([dto]);
+  });
+
   it('loads a page of channel pins with workspace context', () => {
     service.getPinnedMessages('workspace-1', 'channel-1', 2).subscribe();
     const req = httpMock.expectOne('/api/v1/channels/channel-1/pins?page=2&size=20');

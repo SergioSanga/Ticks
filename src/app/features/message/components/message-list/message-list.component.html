@@ -1,3 +1,10 @@
+@if (loadingOlder()) {
+  <div class="message-list__loading" role="status">
+    <span class="syn-spinner syn-spinner--sm" aria-hidden="true"></span>
+    <span class="message-list__loading-text">Cargando mensajes anteriores…</span>
+  </div>
+}
+
 @for (group of groups(); track group.id) {
   <p class="syn-divider syn-divider--labeled message-list__divider">
     <span class="syn-divider__label message-list__divider-label">{{ group.label }}</span>

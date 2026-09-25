@@ -39,4 +39,17 @@ describe('ChatHeaderComponent task action', () => {
     button?.click();
     expect(emitted).toEqual([ChatHeaderAction.Members]);
   });
+
+  it('emits the jump-to-date action from the calendar button', () => {
+    const fixture = TestBed.createComponent(ChatHeaderComponent);
+    fixture.componentRef.setInput('channel', { name: 'Planning', members: [], memberCount: 0 });
+    const emitted: ChatHeaderAction[] = [];
+    fixture.componentInstance.action.subscribe(action => emitted.push(action));
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector(
+      'button[aria-label="Ir a una fecha"]'
+    );
+    button.click();
+    expect(emitted).toEqual([ChatHeaderAction.JumpToDate]);
+  });
 });

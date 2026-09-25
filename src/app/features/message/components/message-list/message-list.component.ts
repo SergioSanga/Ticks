@@ -23,6 +23,7 @@ export class MessageListComponent {
 
   readonly groups = input.required<readonly ChatDateGroup[]>();
   readonly currentUserId = input.required<string>();
+  readonly loadingOlder = input(false);
   readonly threadOpen = output<ChatMessage>();
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
