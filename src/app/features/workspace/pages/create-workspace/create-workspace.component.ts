@@ -1,12 +1,9 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { ButtonComponent } from '../../../../shared/components/button';
-import { WorkspaceService } from '../../services/workspace.service';
 import { WorkspaceStore } from '../../store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
-import { ROUTES } from '../../../../core/constants';
+import { FULL_ROUTES } from '../../../../core/constants';
 
 @Component({
   selector: 'app-create-workspace',
@@ -18,7 +15,6 @@ import { ROUTES } from '../../../../core/constants';
 })
 export class CreateWorkspaceComponent {
   private readonly router = inject(Router);
-  private readonly workspaceService = inject(WorkspaceService);
   private readonly workspaceStore = inject(WorkspaceStore);
   private readonly authStore = inject(AuthStore);
 
@@ -44,38 +40,22 @@ export class CreateWorkspaceComponent {
     this.isLoading.set(true);
     this.error.set(null);
 
-    try {
-      const response = await firstValueFrom(
-        this.workspaceService.createWorkspace({ name: this.workspaceName().trim() })
-      );
-      const inviteCode = response.inviteCode?.trim();
-      this.workspaceStore.setSelectedWorkspace(response);
-      if (inviteCode) {
-        await this.router.navigate([
-          `/${ROUTES.WORKSPACE.ROOT}`,
-          ROUTES.WORKSPACE.JOIN,
-          inviteCode,
-        ]);
-        return;
-      }
+    const success = await this.workspaceStore.createWorkspace(this.workspaceName().trim());
 
-      await this.router.navigate([`/${ROUTES.WORKSPACE.ROOT}`, ROUTES.WORKSPACE.JOIN]);
-    } catch (err) {
-      this.isLoading.set(false);
-      this.error.set(this.mapError(err as HttpErrorResponse));
+    this.isLoading.set(false);
+
+    if (success) {
+      await this.router.navigate([FULL_ROUTES.WORKSPACE_SELECT]);
+    } else {
+      this.error.set(this.workspaceStore.error() ?? 'Error al crear el workspace');
     }
   }
 
   onBack(): void {
-    void this.router.navigate([`/${ROUTES.WELCOME}`]);
+    void this.router.navigate([FULL_ROUTES.WELCOME]);
   }
 
   onLogout(): void {
     void this.authStore.logout();
-  }
-
-  private mapError(err: HttpErrorResponse): string {
-    if (err.status === 409) return 'Ya existe un workspace con ese nombre';
-    return err.error?.message ?? err.message ?? 'Error al crear el workspace';
   }
 }

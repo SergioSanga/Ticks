@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { ROUTES } from './core/constants';
 import { authGuard } from './core/guards/auth.guard';
+import { welcomeGuard } from './core/guards/welcome.guard';
 
 export const routes: Routes = [
   {
@@ -24,7 +25,7 @@ export const routes: Routes = [
   },
   {
     path: ROUTES.WELCOME,
-    canActivate: [authGuard],
+    canActivate: [authGuard, welcomeGuard],
     loadComponent: () =>
       import('./features/workspace/pages/welcome/welcome.component').then(m => m.WelcomeComponent),
   },

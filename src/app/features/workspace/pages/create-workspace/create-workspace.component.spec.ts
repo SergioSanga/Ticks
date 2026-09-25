@@ -1,18 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
-import { WorkspaceService } from '../../services/workspace.service';
 import { AuthStore } from '../../../auth/store/auth.store';
+import { WorkspaceStore } from '../../store/workspace.store';
 import { CreateWorkspaceComponent } from './create-workspace.component';
 
 describe('CreateWorkspaceComponent', () => {
-  let workspaceService: { createWorkspace: jest.Mock };
+  let workspaceStore: { createWorkspace: jest.Mock; error: jest.Mock };
   let router: Router;
 
   beforeEach(async () => {
-    workspaceService = {
-      createWorkspace: jest.fn(),
+    workspaceStore = {
+      createWorkspace: jest.fn().mockResolvedValue(true),
+      error: jest.fn().mockReturnValue(null),
     };
 
     await TestBed.configureTestingModule({
@@ -20,7 +20,7 @@ describe('CreateWorkspaceComponent', () => {
       providers: [
         provideHttpClient(),
         provideRouter([]),
-        { provide: WorkspaceService, useValue: workspaceService },
+        { provide: WorkspaceStore, useValue: workspaceStore },
         {
           provide: AuthStore,
           useValue: { logout: jest.fn().mockResolvedValue(undefined) },
@@ -43,24 +43,13 @@ describe('CreateWorkspaceComponent', () => {
   });
 
   it('should navigate to the invite confirmation page after creating a workspace', async () => {
-    workspaceService.createWorkspace.mockReturnValue(
-      of({
-        id: 'workspace-1',
-        name: 'Acme',
-        ownerId: 'user-1',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        inviteCode: 'acme-invite',
-      })
-    );
-
     const fixture = create();
     fixture.componentInstance.workspaceName.set('Acme');
 
-    fixture.componentInstance.onSubmit();
+    await fixture.componentInstance.onSubmit();
     await fixture.whenStable();
 
-    expect(workspaceService.createWorkspace).toHaveBeenCalledWith({ name: 'Acme' });
-    expect(router.navigate).toHaveBeenCalledWith(['/workspace', 'join', 'acme-invite']);
+    expect(workspaceStore.createWorkspace).toHaveBeenCalledWith('Acme');
+    expect(router.navigate).toHaveBeenCalledWith(['/workspace/select']);
   });
 });
