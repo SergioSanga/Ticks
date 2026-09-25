@@ -83,7 +83,7 @@ const initialModalState = <T>(): ModalState<T> => ({
 
 const OLDER_SCROLL_THRESHOLD = 200;
 const NEWER_SCROLL_THRESHOLD = 100;
-const NEWER_SUPPRESS_MS = 1000;
+const SCROLL_SUPPRESS_MS = 1000;
 
 const toDateInputValue = (date: Date): string => {
   const pad = (value: number): string => String(value).padStart(2, '0');
@@ -200,9 +200,11 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly jumpModalError = signal<string | null>(null);
 
   private newerSuppressUntil = 0;
+  private olderSuppressUntil = 0;
   private olderAnchor: HistoryAnchor | null = null;
   private pendingFillChannelId: string | null = null;
   private lastFillAttemptId: string | null = null;
+  private dateLandedChannelId: string | null = null;
   private readonly injector = inject(Injector);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private queryParamSub: Subscription | null = null;
@@ -417,7 +419,16 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
+    this.dateLandedChannelId = null;
     this.showScrollDown.set(false);
+  }
+
+  protected scrollToTop(): void {
+    const el = this.scrollHost();
+    if (el) {
+      el.scrollTop = 0;
+    }
+    this.showScrollDown.set(true);
   }
 
   protected onMessageListScroll(event: Event): void {
@@ -428,7 +439,8 @@ export class ChatComponent implements OnInit, OnDestroy {
     if (
       el.scrollTop <= OLDER_SCROLL_THRESHOLD &&
       this.store.hasMoreOlder() &&
-      !this.store.isLoadingOlder()
+      !this.store.isLoadingOlder() &&
+      Date.now() >= this.olderSuppressUntil
     ) {
       this.requestOlder(el);
     }
@@ -443,6 +455,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   private requestOlder(el: HTMLElement): void {
+    if (this.store.isLoadingOlder()) return;
     const anchor: HistoryAnchor = this.olderAnchor ?? {
       channelId: this.store.activeChannelId(),
       scrollHeight: el.scrollHeight,
@@ -464,6 +477,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     const oldestId = this.store.messages()[0]?.id ?? null;
     if (!oldestId || oldestId === this.lastFillAttemptId) return;
     this.lastFillAttemptId = oldestId;
+    if (this.dateLandedChannelId && this.dateLandedChannelId === channelId) {
+      this.requestOlder(el);
+      return;
+    }
     this.pendingFillChannelId = channelId;
     void this.store.loadOlderMessages().then(started => {
       if (!started && this.pendingFillChannelId === channelId) {
@@ -1061,14 +1078,14 @@ export class ChatComponent implements OnInit, OnDestroy {
     const ok = await this.store.jumpToDate(date);
     this.jumpLoading.set(false);
     if (!ok) {
-      this.jumpModalError.set(this.store.error() ?? 'No hay mensajes en o antes de esa fecha');
+      this.jumpModalError.set(this.store.error() ?? 'No hay mensajes en esa fecha');
       return;
     }
     this.jumpModalOpen.set(false);
-    this.newerSuppressUntil = Date.now() + NEWER_SUPPRESS_MS;
-    afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
-    if (this.autoScrollTimer) clearTimeout(this.autoScrollTimer);
-    this.autoScrollTimer = setTimeout(() => this.scrollToBottom(), 300);
+    this.newerSuppressUntil = Date.now() + SCROLL_SUPPRESS_MS;
+    this.olderSuppressUntil = Date.now() + SCROLL_SUPPRESS_MS;
+    this.dateLandedChannelId = this.store.activeChannelId();
+    afterNextRender(() => this.scrollToTop(), { injector: this.injector });
   }
 
   protected onLoadNewer(): void {

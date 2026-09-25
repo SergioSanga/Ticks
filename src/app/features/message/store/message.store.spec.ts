@@ -307,6 +307,17 @@ describe('MessageStore', () => {
     const olderPage = [dto({ id: 'older-0', createdAt: '2024-06-01T09:00:00.000Z' })];
     const futureCursor = '9999-12-31T23:59:59';
     const dayAfterJump = '2024-06-02T00:00:00';
+    const prevDayMessage = dto({ id: 'prev-day', createdAt: '2024-05-31T23:59:00.000Z' });
+    const boundaryPage = [prevDayMessage];
+    const earlyDayPage = [
+      prevDayMessage,
+      ...Array.from({ length: 49 }, (_, index) =>
+        dto({
+          id: `early-${index}`,
+          createdAt: `2024-06-01T08:00:${String(index).padStart(2, '0')}.000Z`,
+        })
+      ),
+    ];
 
     const spyHistory = (
       handler: (options: { before?: string; limit?: number }) => MessageResponseDto[]
@@ -403,6 +414,7 @@ describe('MessageStore', () => {
     it('replaces the window on a date jump and flags newer messages', async () => {
       spyHistory(options => {
         if (options.before === dayAfterJump) return fullPage;
+        if (options.before === fullPage[0].createdAt) return boundaryPage;
         if (options.before === futureCursor) {
           return [...fullPage, dto({ id: 'latest-root', createdAt: '2024-07-01T10:00:00.000Z' })];
         }
@@ -416,6 +428,10 @@ describe('MessageStore', () => {
         before: dayAfterJump,
         limit: 50,
       });
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: fullPage[0].createdAt,
+        limit: 50,
+      });
       expect(store.messages().map(message => message.id)).toEqual(
         fullPage.map(message => message.id)
       );
@@ -426,6 +442,7 @@ describe('MessageStore', () => {
     it('reports no newer messages when the window already holds the newest one', async () => {
       spyHistory(options => {
         if (options.before === dayAfterJump) return fullPage;
+        if (options.before === fullPage[0].createdAt) return boundaryPage;
         if (options.before === futureCursor) return fullPage;
         return fullPage;
       });
@@ -449,6 +466,83 @@ describe('MessageStore', () => {
         fullPage.map(message => message.id)
       );
       expect(store.hasMoreNewer()).toBe(false);
+    });
+
+    it('trims the window to the first message of the chosen date', async () => {
+      const mixedPage = [
+        dto({ id: 'may-31', createdAt: '2024-05-31T22:00:00.000Z' }),
+        ...Array.from({ length: 49 }, (_, index) =>
+          dto({
+            id: `day-${index}`,
+            createdAt: `2024-06-01T08:00:${String(index).padStart(2, '0')}.000Z`,
+          })
+        ),
+      ];
+      spyHistory(() => mixedPage);
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      const ids = store.messages().map(message => message.id);
+      expect(ids[0]).toBe('day-0');
+      expect(ids).toHaveLength(49);
+      expect(ids).not.toContain('may-31');
+      expect(store.hasMoreOlder()).toBe(true);
+    });
+
+    it('walks back an extra page when the day exceeds the first page', async () => {
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return fullPage;
+        if (options.before === fullPage[0].createdAt) return earlyDayPage;
+        if (options.before === futureCursor) return fullPage;
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledWith('workspace-1', 'channel-1', {
+        before: fullPage[0].createdAt,
+        limit: 50,
+      });
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toHaveLength(99);
+      expect(ids[0]).toBe('early-0');
+      expect(ids[48]).toBe('early-48');
+      expect(ids[49]).toBe(fullPage[0].id);
+      expect(store.hasMoreOlder()).toBe(true);
+      expect(store.isLoadingOlder()).toBe(false);
+    });
+
+    it('stops the history walk at the iteration cap', async () => {
+      let walkFetches = 0;
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return fullPage;
+        if (options.before === futureCursor) return fullPage;
+        if (options.before === fullPage[0].createdAt || walkFetches > 0) {
+          const page = walkFetches;
+          walkFetches += 1;
+          const minute = 59 - page;
+          return Array.from({ length: 50 }, (_, index) =>
+            dto({
+              id: `walk-${page}-${index}`,
+              createdAt: `2024-06-01T09:${String(minute).padStart(2, '0')}:${String(index).padStart(
+                2,
+                '0'
+              )}.000Z`,
+            })
+          );
+        }
+        return fullPage;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+
+      expect(messageService.getMessages).toHaveBeenCalledTimes(13);
+      expect(store.hasMoreOlder()).toBe(true);
+      expect(store.messages()).toHaveLength(550);
+      expect(store.isLoadingOlder()).toBe(false);
     });
 
     it('rejects malformed jump dates without calling the API', async () => {
@@ -533,6 +627,49 @@ describe('MessageStore', () => {
         windowPage.map(message => message.id)
       );
       expect(store.hasMoreNewer()).toBe(true);
+      expect(store.isLoadingNewer()).toBe(false);
+    });
+
+    it('drops messages older than the window when the newest page spans the whole history', async () => {
+      const olderDay = dto({ id: 'older-day', createdAt: '2024-05-31T22:00:00.000Z' });
+      const loneDayMessage = dto({ id: 'lone-day', createdAt: '2024-06-01T10:00:00.000Z' });
+      const nextDayMessage = dto({ id: 'next-day', createdAt: '2024-06-02T09:00:00.000Z' });
+      const wholeHistory = [olderDay, loneDayMessage, nextDayMessage];
+      spyHistory(options => {
+        if (options.before === dayAfterJump) return [olderDay, loneDayMessage];
+        return wholeHistory;
+      });
+      await store.selectChannel(channel);
+
+      expect(await store.jumpToDate('2024-06-01')).toBe(true);
+      expect(store.messages().map(message => message.id)).toEqual(['lone-day']);
+      expect(store.hasMoreNewer()).toBe(true);
+
+      expect(await store.loadNewerMessages()).toBe(true);
+
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toEqual(['lone-day', 'next-day']);
+      expect(ids).not.toContain('older-day');
+      expect(store.hasMoreNewer()).toBe(false);
+      expect(store.isLoadingNewer()).toBe(false);
+    });
+
+    it('discards the part of the overlapping page older than the window', async () => {
+      await setupJumpedWindow();
+      const tailOlder = dto({ id: 'tail-old', createdAt: '2024-06-01T09:59:00.000Z' });
+      const leadingNewer = dto({ id: 'newer-0', createdAt: '2024-06-01T10:30:00.000Z' });
+      jest
+        .spyOn(messageService, 'getMessages')
+        .mockImplementation((_ws, _conv, options = {}) =>
+          of(options.before === futureCursor ? [tailOlder, ...windowPage, leadingNewer] : [])
+        );
+
+      expect(await store.loadNewerMessages()).toBe(true);
+
+      const ids = store.messages().map(message => message.id);
+      expect(ids).toEqual([...windowPage.map(message => message.id), 'newer-0']);
+      expect(ids).not.toContain('tail-old');
+      expect(store.hasMoreNewer()).toBe(false);
       expect(store.isLoadingNewer()).toBe(false);
     });
 

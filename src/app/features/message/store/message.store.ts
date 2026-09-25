@@ -49,6 +49,7 @@ const TYPING_TIMEOUT_MS = 3000;
 const MESSAGE_PAGE_SIZE = 50;
 const HISTORY_FUTURE_CURSOR = '9999-12-31T23:59:59';
 const MAX_NEWER_ITERATIONS = 10;
+const MAX_HISTORY_WALK_ITERATIONS = 10;
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const inFlightReactions = new Set<string>();
 
@@ -489,11 +490,15 @@ export const MessageStore = signalStore(
         jumpInFlight = true;
         patchState(store, { isLoadingOlder: false, isLoadingNewer: false, error: null });
         try {
-          const cursor = nextDayStart(date);
-          const [window, probe] = await Promise.all([
+          const dayStart = `${date}T00:00:00`;
+          const stillCurrent = (): boolean =>
+            request === historyRequest &&
+            channelId === store.activeChannelId() &&
+            wsId === workspaceId();
+          const [firstPage, probe] = await Promise.all([
             firstValueFrom(
               messageService.getMessages(wsId, channelId, {
-                before: cursor,
+                before: nextDayStart(date),
                 limit: MESSAGE_PAGE_SIZE,
               })
             ),
@@ -504,26 +509,49 @@ export const MessageStore = signalStore(
               })
             ),
           ]);
-          if (
-            request !== historyRequest ||
-            channelId !== store.activeChannelId() ||
-            wsId !== workspaceId()
-          ) {
-            return false;
+          if (!stillCurrent()) return false;
+          const pages: MessageResponseDto[][] = [firstPage];
+          let reachedChannelStart = false;
+          for (let iteration = 0; iteration <= MAX_HISTORY_WALK_ITERATIONS; iteration += 1) {
+            const oldestPage = pages[pages.length - 1];
+            const oldestRaw = oldestPage[0];
+            if (!oldestRaw) {
+              reachedChannelStart = true;
+              break;
+            }
+            if (oldestRaw.createdAt < dayStart) {
+              break;
+            }
+            if (oldestPage.length < MESSAGE_PAGE_SIZE) {
+              reachedChannelStart = true;
+              break;
+            }
+            if (iteration === MAX_HISTORY_WALK_ITERATIONS) break;
+            const olderPage = await firstValueFrom(
+              messageService.getMessages(wsId, channelId, {
+                before: oldestRaw.createdAt,
+                limit: MESSAGE_PAGE_SIZE,
+              })
+            );
+            if (!stillCurrent()) return false;
+            pages.push(olderPage);
           }
+          const chronological = pages.slice().reverse().flat();
+          const roots = chronological.filter(dto => dto.parentId == null);
+          const trimmedToDayStart = roots.some(dto => dto.createdAt < dayStart);
           const messages = toFlatMessages(
-            window.filter(dto => dto.parentId == null),
+            roots.filter(dto => dto.createdAt >= dayStart),
             currentUserId(),
             membersFor(wsId),
             new Map()
           );
           if (messages.length === 0) return false;
-          const roots = probe.filter(dto => dto.parentId == null);
-          const latestRoot = roots.length > 0 ? roots[roots.length - 1] : undefined;
+          const probeRoots = probe.filter(dto => dto.parentId == null);
+          const latestRoot = probeRoots[probeRoots.length - 1];
           const hasMoreNewer = latestRoot ? !messages.some(m => m.id === latestRoot.id) : true;
           patchState(store, {
             messages,
-            hasMoreOlder: window.length === MESSAGE_PAGE_SIZE,
+            hasMoreOlder: trimmedToDayStart || !reachedChannelStart,
             hasMoreNewer,
             error: null,
           });
@@ -548,6 +576,7 @@ export const MessageStore = signalStore(
         if (!wsId || !channelId || jumpInFlight) return false;
         if (store.isLoadingNewer() || !store.hasMoreNewer()) return false;
         const request = ++historyRequest;
+        const windowOldest = store.messages()[0]?.createdAt ?? null;
         const windowIds = new Set(store.messages().map(message => message.id));
         const collected: StoredMessage[] = [];
         patchState(store, { isLoadingNewer: true, error: null });
@@ -593,8 +622,11 @@ export const MessageStore = signalStore(
             return false;
           }
           newerWalkCursor = null;
+          const newerOnly = windowOldest
+            ? collected.filter(message => message.createdAt >= windowOldest)
+            : collected;
           patchState(store, state => ({
-            messages: mergeChronological(state.messages, collected),
+            messages: mergeChronological(state.messages, newerOnly),
             hasMoreNewer: false,
             isLoadingNewer: false,
           }));
