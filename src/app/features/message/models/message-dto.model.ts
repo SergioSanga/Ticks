@@ -88,3 +88,17 @@ export interface PinnedMessagesResponseDto {
   readonly hasMore: boolean;
   readonly canManage: boolean;
 }
+
+export interface UnreadState {
+  readonly conversationId: string;
+  readonly unreadCount: number;
+  readonly firstUnreadMessageId: string | null;
+}
+
+export interface UnreadSummary {
+  readonly conversationId: string;
+  readonly unreadCount: number;
+  readonly summarizedCount: number;
+  readonly firstUnreadMessageId: string | null;
+  readonly summary: string;
+}

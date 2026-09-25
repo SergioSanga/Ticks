@@ -23,6 +23,22 @@ export interface SearchParams {
   readonly size: number;
 }
 
+export interface AiSearchParams {
+  readonly query: string;
+  readonly author: MessageAuthorFilter;
+  readonly channel?: string;
+  readonly from?: string;
+  readonly to?: string;
+}
+
+interface SpringPageResponse {
+  readonly content?: MessageResponseDto[];
+  readonly totalElements?: number;
+  readonly totalPages?: number;
+  readonly number?: number;
+  readonly last?: boolean;
+}
+
 export const DEFAULT_SEARCH_SIZE = 20;
 
 const AUTHOR_COLORS: readonly AvatarColor[] = [
@@ -77,6 +93,39 @@ export class MessageSearchService {
     return this.http
       .get<MessageSearchPage | MessageResponseDto[]>(url, { headers, params: httpParams })
       .pipe(switchMap(page => this.enrichPage(workspaceId, page)));
+  }
+
+  searchAi(workspaceId: string, params: AiSearchParams): Observable<MessageSearchPage> {
+    const url = this.baseUrl + API_ENDPOINTS.CONVERSATIONS.WORKSPACE_AI_SEARCH;
+    const headers = new HttpHeaders({ 'X-Workspace-Id': workspaceId });
+
+    const body: Record<string, string | number> = {
+      query: params.query.trim(),
+      topK: DEFAULT_SEARCH_SIZE,
+    };
+    if (params.author === 'me') {
+      body['author'] = 'me';
+    }
+    if (params.channel) {
+      body['channel'] = params.channel;
+    }
+    if (params.from) {
+      body['from'] = params.from;
+    }
+    if (params.to) {
+      body['to'] = params.to;
+    }
+
+    return this.http.post<SpringPageResponse>(url, body, { headers }).pipe(
+      map(raw => ({
+        content: raw.content ?? [],
+        totalElements: raw.totalElements ?? raw.content?.length ?? 0,
+        totalPages: raw.totalPages ?? 1,
+        pageNumber: raw.number ?? 0,
+        last: raw.last ?? true,
+      })),
+      switchMap(page => this.enrichPage(workspaceId, page))
+    );
   }
 
   private enrichPage(

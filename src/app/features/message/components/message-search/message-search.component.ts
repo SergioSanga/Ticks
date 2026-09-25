@@ -18,6 +18,7 @@ import { MessageAuthorFilter, MessageSearchResult } from '../../models/message-s
 import { ViewToggleComponent } from '../../../../shared/components/view-toggle/view-toggle.component';
 import { ViewOption } from '../../../../shared/components/view-toggle/view-toggle.model';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
+import { AiIconComponent } from '../../../../shared/components/ai-icon/ai-icon.component';
 import { AvatarColor } from '../../../workspace/models/chat-view.model';
 import { TextUtils } from '../../../../utils';
 
@@ -32,7 +33,7 @@ const AUTHOR_FILTER_OPTIONS: ViewOption[] = [
   selector: 'app-message-search',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ViewToggleComponent, AvatarComponent],
+  imports: [FormsModule, ViewToggleComponent, AvatarComponent, AiIconComponent],
   templateUrl: './message-search.component.html',
   styleUrl: './message-search.component.scss',
   host: { class: 'message-search' },
@@ -66,6 +67,7 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   protected readonly hasNext = computed(() => this.store.hasNext());
   protected readonly error = computed(() => this.store.error());
   protected readonly query = computed(() => this.store.query());
+  protected readonly mode = computed(() => this.store.mode());
   protected readonly hasResults = computed(() => this.store.hasResults());
   protected readonly isEmpty = computed(() => this.store.isEmpty());
   protected readonly totalElements = computed(() => this.store.totalElements());
@@ -179,6 +181,10 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
 
   protected onAuthorChange(id: string): void {
     this.updateFilters({ author: id as MessageAuthorFilter });
+  }
+
+  protected toggleAi(): void {
+    this.store.setMode(this.mode() === 'ai' ? 'classic' : 'ai');
   }
 
   protected onClear(): void {

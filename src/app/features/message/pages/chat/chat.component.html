@@ -57,6 +57,17 @@
           </button>
         </div>
       }
+      <app-unread-summary
+        [unreadCount]="store.unreadState()?.unreadCount ?? 0"
+        [firstUnreadMessageId]="store.unreadState()?.firstUnreadMessageId ?? null"
+        [summary]="store.unreadSummary()"
+        [summarizedCount]="store.unreadSummary()?.summarizedCount ?? 0"
+        [isLoading]="store.unreadSummaryLoading()"
+        [error]="store.unreadSummaryError()"
+        (summarizeRequested)="store.summarizeUnread()"
+        (closed)="store.closeUnreadSummary()"
+        (goToFirstUnread)="goToFirstUnread($event)"
+      />
       <app-message-list
         #messageList
         [groups]="store.messageGroups()"

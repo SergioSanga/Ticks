@@ -39,7 +39,11 @@ export const API_ENDPOINTS = {
   },
   CONVERSATIONS: {
     WORKSPACE_SEARCH: '/messages/search',
+    WORKSPACE_AI_SEARCH: '/messages/search/ai',
     MESSAGES: '/conversations',
+    UNREAD: '/conversations/{conversationId}/unread',
+    UNREAD_SUMMARY: '/conversations/{conversationId}/unread-summary',
+    READ: '/conversations/{conversationId}/read',
     DIRECT: '/conversations/direct',
     DIRECT_TARGET: '/conversations/direct/{targetUserId}',
     DIRECT_PIN: '/conversations/{conversationId}/pin',

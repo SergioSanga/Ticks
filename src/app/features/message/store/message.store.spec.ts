@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { of, Subject, throwError } from 'rxjs';
 import { AuthStore } from '../../auth/store/auth.store';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
@@ -128,6 +129,13 @@ describe('MessageStore', () => {
             addReaction: jest.fn(),
             removeReaction: jest.fn(),
             deleteMessage: jest.fn(),
+            getUnreadState: jest
+              .fn()
+              .mockReturnValue(
+                of({ conversationId: 'channel-1', unreadCount: 0, firstUnreadMessageId: null })
+              ),
+            summarizeUnread: jest.fn(),
+            markConversationRead: jest.fn().mockReturnValue(of(void 0)),
           },
         },
         {
@@ -1527,6 +1535,204 @@ describe('MessageStore', () => {
       await store.selectChannel({ ...channel, id: 'channel-2' });
 
       expect(store.typingNames()).toEqual([]);
+    });
+  });
+  describe('unread state', () => {
+    const unreadTopic = '/topic/conversations/channel-1';
+    const unreadDto = (unreadCount: number) => ({
+      conversationId: 'channel-1',
+      unreadCount,
+      firstUnreadMessageId: unreadCount > 0 ? 'msg-9' : null,
+    });
+    const summaryDto = {
+      conversationId: 'channel-1',
+      unreadCount: 12,
+      summarizedCount: 12,
+      firstUnreadMessageId: 'msg-9',
+      summary: 'El equipo revisó Docker',
+    };
+
+    beforeEach(() => {
+      jest.spyOn(messageService, 'getWorkspaceMembers').mockReturnValue(of([memberA, memberB]));
+      jest.spyOn(messageService, 'getMessages').mockReturnValue(of([dto({})]));
+      jest.spyOn(messageService, 'getUnreadState').mockReturnValue(of(unreadDto(12)));
+    });
+
+    it('loads the unread state when a channel is selected', async () => {
+      await store.selectChannel(channel);
+
+      expect(messageService.getUnreadState).toHaveBeenCalledWith('workspace-1', 'channel-1');
+      expect(store.unreadState()?.unreadCount).toBe(12);
+      expect(store.unreadState()?.firstUnreadMessageId).toBe('msg-9');
+    });
+
+    it('hides the banner when there is nothing unread', async () => {
+      jest.spyOn(messageService, 'getUnreadState').mockReturnValue(of(unreadDto(0)));
+
+      await store.selectChannel(channel);
+
+      expect(store.unreadState()).toBeNull();
+    });
+
+    it('keeps the chat working when the unread request fails', async () => {
+      jest
+        .spyOn(messageService, 'getUnreadState')
+        .mockReturnValue(throwError(() => new HttpErrorResponse({ status: 403 })));
+
+      await store.selectChannel(channel);
+
+      expect(store.unreadState()).toBeNull();
+      expect(store.error()).toBeNull();
+    });
+
+    it('does not summarize with fewer than two unread messages', async () => {
+      jest.spyOn(messageService, 'getUnreadState').mockReturnValue(of(unreadDto(1)));
+      await store.selectChannel(channel);
+
+      await store.summarizeUnread();
+
+      expect(messageService.summarizeUnread).not.toHaveBeenCalled();
+      expect(store.unreadSummary()).toBeNull();
+    });
+
+    it('stores the summary and never marks the conversation as read', async () => {
+      jest.spyOn(messageService, 'summarizeUnread').mockReturnValue(of(summaryDto));
+      await store.selectChannel(channel);
+
+      await store.summarizeUnread();
+
+      expect(messageService.summarizeUnread).toHaveBeenCalledWith('workspace-1', 'channel-1');
+      expect(store.unreadSummary()?.summary).toBe('El equipo revisó Docker');
+      expect(store.unreadSummaryLoading()).toBe(false);
+      expect(store.unreadState()?.unreadCount).toBe(12);
+      expect(messageService.markConversationRead).not.toHaveBeenCalled();
+    });
+
+    it('does not send a second summarize request while one is in flight', async () => {
+      const pending = new Subject<typeof summaryDto>();
+      jest.spyOn(messageService, 'summarizeUnread').mockReturnValue(pending);
+      await store.selectChannel(channel);
+
+      const first = store.summarizeUnread();
+      await store.summarizeUnread();
+
+      expect(messageService.summarizeUnread).toHaveBeenCalledTimes(1);
+      expect(store.unreadSummaryLoading()).toBe(true);
+
+      pending.next(summaryDto);
+      pending.complete();
+      await first;
+
+      expect(store.unreadSummary()?.summary).toBe('El equipo revisó Docker');
+      expect(store.unreadSummaryLoading()).toBe(false);
+    });
+
+    it('shows the backend message when the summary fails', async () => {
+      jest.spyOn(messageService, 'summarizeUnread').mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 502,
+              error: { message: 'No se pudo generar el resumen en este momento' },
+            })
+        )
+      );
+      await store.selectChannel(channel);
+
+      await store.summarizeUnread();
+
+      expect(store.unreadSummaryError()).toBe('No se pudo generar el resumen en este momento');
+      expect(store.unreadSummary()).toBeNull();
+      expect(store.unreadSummaryLoading()).toBe(false);
+    });
+
+    it('falls back to the default summary error when the backend sends no message', async () => {
+      jest
+        .spyOn(messageService, 'summarizeUnread')
+        .mockReturnValue(throwError(() => new HttpErrorResponse({ status: 504 })));
+      await store.selectChannel(channel);
+
+      await store.summarizeUnread();
+
+      expect(store.unreadSummaryError()).toBe('No se pudo generar el resumen en este momento.');
+    });
+
+    it('clears the summary panel without touching the unread count', async () => {
+      jest.spyOn(messageService, 'summarizeUnread').mockReturnValue(of(summaryDto));
+      await store.selectChannel(channel);
+      await store.summarizeUnread();
+
+      store.closeUnreadSummary();
+
+      expect(store.unreadSummary()).toBeNull();
+      expect(store.unreadSummaryError()).toBeNull();
+      expect(store.unreadState()?.unreadCount).toBe(12);
+    });
+
+    it('clears the unread count only after a successful read POST', async () => {
+      await store.selectChannel(channel);
+
+      await store.markConversationRead();
+
+      expect(messageService.markConversationRead).toHaveBeenCalledWith('workspace-1', 'channel-1');
+      expect(store.unreadState()).toBeNull();
+    });
+
+    it('keeps the unread count when the read POST fails', async () => {
+      jest
+        .spyOn(messageService, 'markConversationRead')
+        .mockReturnValue(throwError(() => new Error('network down')));
+      await store.selectChannel(channel);
+
+      await store.markConversationRead();
+
+      expect(store.unreadState()?.unreadCount).toBe(12);
+    });
+
+    it('refreshes the unread count on a realtime message from another author', async () => {
+      const getUnreadState = jest
+        .spyOn(messageService, 'getUnreadState')
+        .mockReturnValueOnce(of(unreadDto(12)))
+        .mockReturnValue(of(unreadDto(13)));
+      await store.selectChannel(channel);
+
+      simulateEvent(unreadTopic, {
+        type: 'MESSAGE_CREATED',
+        conversationId: 'channel-1',
+        payload: dto({ id: 'msg-2', userId: 'user-2', content: 'nuevo' }),
+      } as RealtimeMessageEvent);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(getUnreadState).toHaveBeenCalledTimes(2);
+      expect(store.unreadState()?.unreadCount).toBe(13);
+    });
+
+    it('does not refresh the unread count for own messages', async () => {
+      const getUnreadState = jest
+        .spyOn(messageService, 'getUnreadState')
+        .mockReturnValue(of(unreadDto(12)));
+      await store.selectChannel(channel);
+
+      simulateEvent(unreadTopic, {
+        type: 'MESSAGE_CREATED',
+        conversationId: 'channel-1',
+        payload: dto({ id: 'msg-3', userId: 'user-1', content: 'mio' }),
+      } as RealtimeMessageEvent);
+      await Promise.resolve();
+
+      expect(getUnreadState).toHaveBeenCalledTimes(1);
+    });
+
+    it('resets unread state when switching channels', async () => {
+      await store.selectChannel(channel);
+      expect(store.unreadState()?.unreadCount).toBe(12);
+
+      jest.spyOn(messageService, 'getUnreadState').mockReturnValue(of(unreadDto(0)));
+      await store.selectChannel({ ...channel, id: 'channel-2' });
+
+      expect(store.unreadState()).toBeNull();
+      expect(store.unreadSummary()).toBeNull();
     });
   });
 });

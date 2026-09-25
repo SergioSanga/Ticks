@@ -1,0 +1,110 @@
+.unread-summary {
+  display: flex;
+  flex-direction: column;
+  background: var(--syn-panel, #ffffff);
+  border-bottom: 1px solid var(--syn-border-subtle, rgba(0, 0, 0, 0.08));
+  font-size: 0.875rem;
+
+  &__banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--syn-space-2, 0.5rem) var(--syn-space-4, 1rem);
+    background: var(--syn-pulse-soft, #eff6ff);
+    border-left: 4px solid var(--syn-pulse, #2563eb);
+    gap: var(--syn-space-3, 0.75rem);
+    flex-wrap: wrap;
+  }
+
+  &__count {
+    font-weight: 600;
+    color: var(--syn-pulse-strong, #1d4ed8);
+  }
+
+  &__action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--syn-space-2, 0.5rem);
+    min-height: 36px;
+    font-weight: 600;
+  }
+
+  &__loading {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-2, 0.5rem);
+    padding: var(--syn-space-3, 0.75rem) var(--syn-space-4, 1rem);
+    color: var(--syn-graphite-muted, #6b7280);
+    font-style: italic;
+  }
+
+  &__error {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-2, 0.5rem);
+    padding: var(--syn-space-2, 0.5rem) var(--syn-space-4, 1rem);
+    background: var(--syn-danger-soft, #fef2f2);
+    color: var(--syn-danger, #dc2626);
+    border-left: 4px solid var(--syn-danger, #dc2626);
+
+    span {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    padding: var(--syn-space-3, 0.75rem) var(--syn-space-4, 1rem);
+    background: var(--syn-panel-muted, #f9fafb);
+    border-left: 4px solid var(--syn-pulse, #2563eb);
+    gap: var(--syn-space-2, 0.5rem);
+  }
+
+  &__card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-3, 0.75rem);
+  }
+
+  &__card-title {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-2, 0.5rem);
+    font-weight: 600;
+    color: var(--syn-graphite, #111827);
+
+    h3 {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 600;
+    }
+  }
+
+  &__ai-sparkle {
+    color: var(--syn-pulse, #2563eb);
+    font-size: 1.125rem;
+  }
+
+  &__card-meta {
+    font-size: 0.8125rem;
+    color: var(--syn-graphite-muted, #6b7280);
+    margin-left: auto;
+  }
+
+  &__card-body {
+    padding: var(--syn-space-2, 0.5rem) 0;
+    line-height: 1.55;
+    color: var(--syn-graphite, #1f2937);
+  }
+
+  &__card-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-2, 0.5rem);
+    margin-top: var(--syn-space-2, 0.5rem);
+    flex-wrap: wrap;
+  }
+}

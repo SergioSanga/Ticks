@@ -13,6 +13,8 @@ import {
   PinnedMessagesResponseDto,
   MessageType,
   ReactionAggregateDto,
+  UnreadState,
+  UnreadSummary,
   WorkspaceMemberDto,
 } from '../models/message-dto.model';
 
@@ -42,6 +44,33 @@ export class MessageService {
 
   private buildHeaders(workspaceId: string): HttpHeaders {
     return new HttpHeaders({ 'X-Workspace-Id': workspaceId });
+  }
+
+  private buildConversationScopedUrl(template: string, conversationId: string): string {
+    return this.baseUrl + template.replace('{conversationId}', conversationId);
+  }
+
+  getUnreadState(workspaceId: string, conversationId: string): Observable<UnreadState> {
+    return this.http.get<UnreadState>(
+      this.buildConversationScopedUrl(API_ENDPOINTS.CONVERSATIONS.UNREAD, conversationId),
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  summarizeUnread(workspaceId: string, conversationId: string): Observable<UnreadSummary> {
+    return this.http.post<UnreadSummary>(
+      this.buildConversationScopedUrl(API_ENDPOINTS.CONVERSATIONS.UNREAD_SUMMARY, conversationId),
+      {},
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  markConversationRead(workspaceId: string, conversationId: string): Observable<void> {
+    return this.http.post<void>(
+      this.buildConversationScopedUrl(API_ENDPOINTS.CONVERSATIONS.READ, conversationId),
+      {},
+      { headers: this.buildHeaders(workspaceId) }
+    );
   }
 
   private buildFollowUrl(conversationId: string, threadId: string): string {

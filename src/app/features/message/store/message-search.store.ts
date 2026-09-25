@@ -30,12 +30,15 @@ const toSearchErrorMessage = (error: unknown): string => {
   return typeof error === 'string' && error.trim().length > 0 ? error : FALLBACK_SEARCH_ERROR;
 };
 
+export type MessageSearchMode = 'classic' | 'ai';
+
 export interface MessageSearchState {
   readonly channel: string;
   readonly from: string;
   readonly to: string;
   readonly query: string;
   readonly author: MessageAuthorFilter;
+  readonly mode: MessageSearchMode;
   readonly results: MessageSearchResult[];
   readonly totalElements: number;
   readonly isLoading: boolean;
@@ -49,6 +52,7 @@ const initialMessageSearchState: MessageSearchState = {
   to: '',
   query: '',
   author: 'all',
+  mode: 'classic',
   results: [],
   totalElements: 0,
   isLoading: false,
@@ -136,7 +140,17 @@ export const MessageSearchStore = signalStore(
 
         patchState(store, { isLoading: true, error: null });
         try {
-          const response = await firstValueFrom(searchService.search(wsId, params));
+          const response = await firstValueFrom(
+            store.mode() === 'ai'
+              ? searchService.searchAi(wsId, {
+                  query: trimmed,
+                  author: store.author(),
+                  channel: store.channel() || undefined,
+                  from: store.from() || undefined,
+                  to: store.to() || undefined,
+                })
+              : searchService.search(wsId, params)
+          );
           if (currentRequest !== requestId) return false;
           const content: MessageSearchResult[] = Array.isArray(response)
             ? (response as unknown as MessageSearchResult[])
@@ -167,6 +181,24 @@ export const MessageSearchStore = signalStore(
       };
 
       return {
+        setMode(mode: MessageSearchMode): void {
+          if (store.mode() === mode) {
+            return;
+          }
+          ++requestId;
+          patchState(store, {
+            mode,
+            results: [],
+            totalElements: 0,
+            hasNext: false,
+            isLoading: false,
+            error: null,
+          });
+          if (store.query().trim().length > 0) {
+            void runSearch(0);
+          }
+        },
+
         applyFilters(
           filters: Pick<MessageSearchState, 'query' | 'author' | 'channel' | 'from' | 'to'>
         ): void {

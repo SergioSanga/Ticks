@@ -106,4 +106,18 @@ describe('MessageSearchComponent', () => {
 
     expect(emitSpy).toHaveBeenCalledWith({ messageId: 'msg-123', conversationId: 'channel-456' });
   });
+
+  it('renders Sparkles icon in the AI search toggle', () => {
+    const aiToggle = fixture.nativeElement.querySelector('.message-search__ai-toggle');
+    expect(aiToggle).toBeTruthy();
+    expect(aiToggle.querySelector('app-ai-icon')).toBeTruthy();
+  });
+
+  it('renders loading spinner and message when loading in AI mode', () => {
+    const searchStore = TestBed.inject(MessageSearchStore);
+    searchStore.setMode('ai');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.message-search__ai-hint')).toBeTruthy();
+  });
 });

@@ -167,4 +167,43 @@ describe('MessageService', () => {
     expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
     req.flush([member]);
   });
+
+  it('gets the unread state of a conversation with the workspace header', () => {
+    const state = { conversationId: 'channel-1', unreadCount: 12, firstUnreadMessageId: 'msg-9' };
+    service.getUnreadState('workspace-1', 'channel-1').subscribe(result => {
+      expect(result).toEqual(state);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/unread');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush(state);
+  });
+
+  it('requests the unread summary with a POST and workspace header', () => {
+    const summary = {
+      conversationId: 'channel-1',
+      unreadCount: 12,
+      summarizedCount: 12,
+      firstUnreadMessageId: 'msg-9',
+      summary: 'El equipo revisó Docker',
+    };
+    service.summarizeUnread('workspace-1', 'channel-1').subscribe(result => {
+      expect(result).toEqual(summary);
+    });
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/unread-summary');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush(summary);
+  });
+
+  it('marks a conversation as read with a POST', () => {
+    service.markConversationRead('workspace-1', 'channel-1').subscribe();
+
+    const req = httpMock.expectOne('/api/v1/conversations/channel-1/read');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('X-Workspace-Id')).toBe('workspace-1');
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
 });

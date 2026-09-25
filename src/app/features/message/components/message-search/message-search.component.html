@@ -37,7 +37,30 @@
       [active]="author()"
       (changed)="onAuthorChange($event)"
     />
+
+    <button
+      type="button"
+      class="syn-button message-search__ai-toggle"
+      [class.syn-button--secondary]="mode() !== 'ai'"
+      [class.message-search__ai-toggle--active]="mode() === 'ai'"
+      [attr.aria-pressed]="mode() === 'ai'"
+      (click)="toggleAi()"
+    >
+      <app-ai-icon aria-hidden="true" />
+      Búsqueda con IA
+    </button>
   </div>
+
+  @if (isLoading() && mode() === 'ai') {
+    <p class="message-search__loading" aria-live="polite">
+      <span class="syn-spinner syn-spinner--sm" aria-hidden="true"></span>
+      <span>Buscando con IA…</span>
+    </p>
+  }
+
+  @if (mode() === 'ai') {
+    <p class="message-search__ai-hint">Resultados ordenados por similitud semántica con IA.</p>
+  }
 
   <div class="message-search__filters">
     <label class="message-search__channel-filter"
@@ -87,10 +110,11 @@
   @if (isEmpty() && !error()) {
     <p class="message-search__empty">No hay mensajes que coincidan con la búsqueda.</p>
   } @else if (hasResults()) {
-    <ul class="message-search__results">
-      @for (message of results(); track message.id) {
+    <ul class="message-search__results" [class.message-search__results--ai]="mode() === 'ai'">
+      @for (message of results(); track message.id; let i = $index) {
         <li
           class="message-search__result"
+          [style.--stagger-delay.ms]="i * 40"
           tabindex="0"
           (click)="onResultClick(message)"
           (keyup.enter)="onResultClick(message)"
