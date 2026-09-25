@@ -21,10 +21,12 @@ import {
 import { UserHeaderComponent } from '../../../../shared/components/user-header/user-header.component';
 import { WorkspaceFilter } from '../../models/workspace-filter.model';
 import { Workspace } from '../../../../models';
+import { WorkspaceMemberDto } from '../../services/workspace.service';
 import { RailDestination, AvatarColor } from '../../models/chat-view.model';
 import { buildInviteUrl } from '../../utils/join.utils';
 import { getWorkspaceRoleKey, getWorkspaceRoleLabel } from '../../../../utils';
 import { RAIL_ITEMS } from '../../data/rail-nav';
+import { WorkspaceDetailsPanelComponent } from '../../components/workspace-details-panel/workspace-details-panel.component';
 
 interface ModalState<T> {
   open: boolean;
@@ -54,6 +56,7 @@ const initialModalState = <T>(): ModalState<T> => ({
     WorkspaceRailComponent,
     WorkspaceFilterSidebarComponent,
     UserHeaderComponent,
+    WorkspaceDetailsPanelComponent,
   ],
   templateUrl: './workspace-list.component.html',
   styleUrl: './workspace-list.component.scss',
@@ -66,6 +69,7 @@ export class WorkspaceListComponent implements OnInit {
   readonly createModal = signal<ModalState<Workspace>>(initialModalState());
   readonly editModal = signal<ModalState<Workspace>>(initialModalState());
   readonly deleteModal = signal<ModalState<Workspace>>(initialModalState());
+  readonly detailsWorkspace = signal<Workspace | null>(null);
 
   readonly toastVisible = signal(false);
   readonly toastMessage = signal('');
@@ -74,6 +78,8 @@ export class WorkspaceListComponent implements OnInit {
   readonly pageSize = 10;
   readonly currentPage = signal(1);
   protected readonly Math = Math;
+
+  readonly currentUserId = computed(() => this.authStore.user()?.id ?? '');
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -212,6 +218,41 @@ export class WorkspaceListComponent implements OnInit {
 
   onDeleteWorkspace(workspace: Workspace): void {
     this.deleteModal.set({ open: true, data: workspace, name: '', loading: false, error: null });
+  }
+
+  onViewDetails(workspace: Workspace): void {
+    this.detailsWorkspace.set(workspace);
+    void this.workspaceStore.loadMembers(workspace.id);
+  }
+
+  onCloseDetails(): void {
+    this.detailsWorkspace.set(null);
+    this.workspaceStore.clearMembers();
+  }
+
+  async onRemoveMember(member: WorkspaceMemberDto): Promise<void> {
+    const workspace = this.detailsWorkspace();
+    if (!workspace) return;
+    await this.removeMember(workspace, member);
+  }
+
+  private async removeMember(workspace: Workspace, member: WorkspaceMemberDto): Promise<void> {
+    const success = await this.workspaceStore.removeMember(workspace.id, member.userId);
+    if (success) {
+      this.showToast('Miembro eliminado');
+    } else {
+      this.showToast(this.workspaceStore.membersError() ?? 'No se pudo eliminar al miembro');
+    }
+  }
+
+  onCopyPanelInvite(): void {
+    const workspace = this.detailsWorkspace();
+    if (workspace) this.onInviteLink(workspace);
+  }
+
+  onRetryMembers(): void {
+    const workspace = this.detailsWorkspace();
+    if (workspace) void this.workspaceStore.loadMembers(workspace.id);
   }
 
   private readonly actionHandlers: Record<string, (ws: Workspace) => void> = {

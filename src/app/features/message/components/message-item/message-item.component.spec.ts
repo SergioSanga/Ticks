@@ -125,4 +125,26 @@ describe('MessageItemComponent reactions', () => {
     expect(listener).not.toHaveBeenCalled();
     expect(threadOpened).not.toHaveBeenCalled();
   });
+
+  it('requests deletion of own messages from the menu', () => {
+    const deleteRequested = jest.fn();
+    fixture.componentInstance.deleteRequested.subscribe(deleteRequested);
+    fixture.componentRef.setInput('message', message());
+    fixture.componentRef.setInput('self', true);
+    fixture.detectChanges();
+
+    selectMenuAction('Eliminar mensaje');
+
+    expect(deleteRequested).toHaveBeenCalledWith(message());
+  });
+
+  it('hides the delete action from other authors', () => {
+    fixture.componentRef.setInput('message', message());
+    fixture.componentRef.setInput('self', false);
+    fixture.detectChanges();
+    const labels = Array.from(host.querySelectorAll('[role="menuitem"]')).map(
+      item => item.textContent ?? ''
+    );
+    expect(labels.some(label => label.includes('Eliminar mensaje'))).toBe(false);
+  });
 });

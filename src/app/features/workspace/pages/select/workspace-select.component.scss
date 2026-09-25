@@ -21,24 +21,10 @@
     padding: var(--syn-space-4) var(--syn-space-6);
   }
 
-  &__user {
-    display: flex;
-    align-items: center;
-    gap: var(--syn-space-3);
-  }
-
   &__avatar {
-    width: 2rem;
-    height: 2rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 50%;
-    background: var(--syn-pulse);
-    color: var(--syn-on-accent);
-    font-family: var(--syn-font-display);
-    font-size: 0.75rem;
-    font-weight: 700;
 
     &--workspace {
       width: 2.75rem;
@@ -49,28 +35,6 @@
       font-family: var(--syn-font-display);
       font-size: 0.9375rem;
       font-weight: 700;
-    }
-  }
-
-  &__name {
-    font-family: var(--syn-font-display);
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--syn-graphite);
-  }
-
-  &__logout {
-    background: none;
-    border: none;
-    color: var(--syn-graphite-secondary);
-    font-family: var(--syn-font-display);
-    font-size: 0.875rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color 150ms var(--syn-ease);
-
-    &:hover {
-      color: var(--syn-graphite);
     }
   }
 

@@ -1,5 +1,5 @@
 <main class="join-page">
-  <button type="button" class="join-page__logout" (click)="onLogout()">Cerrar sesión</button>
+  <app-user-chip class="join-page__session" />
 
   <div class="join-page__container">
     <header class="join-page__hero">
@@ -64,6 +64,10 @@
             </app-button>
           </div>
 
+          @if (store.joinError()) {
+            <p class="join-page__alert" role="alert">{{ store.joinError() }}</p>
+          }
+
           <div class="join-page__invite">
             <div class="join-page__invite-icon" aria-hidden="true">
               <i class="syn-icon-link" aria-hidden="true"></i>
@@ -94,4 +98,6 @@
       }
     </section>
   </div>
+
+  <app-toast [visible]="toastVisible()" [message]="toastMessage()" />
 </main>

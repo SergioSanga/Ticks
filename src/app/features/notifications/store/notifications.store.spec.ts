@@ -9,6 +9,7 @@ import {
   mapBackendNotification,
 } from '../models/notification.model';
 import { NotificationsService } from '../services/notifications.service';
+import { NotificationSoundService } from '../services/notification-sound.service';
 import { NotificationsStore } from './notifications.store';
 
 const dto = (id: string, createdAt: string, read = false): BackendNotificationDto => ({
@@ -54,12 +55,14 @@ describe('NotificationsStore', () => {
     markAsRead: jest.fn(),
     markAllRead: jest.fn(),
   };
+  const sound = { play: jest.fn() };
 
   beforeEach(() => {
     jest.clearAllMocks();
     TestBed.configureTestingModule({
       providers: [
         { provide: NotificationsService, useValue: service },
+        { provide: NotificationSoundService, useValue: sound },
         { provide: ChannelsService, useValue: { getWorkspaceMembers: jest.fn() } },
         {
           provide: WorkspaceStore,
@@ -108,6 +111,13 @@ describe('NotificationsStore', () => {
     expect(store.items().map(item => item.id)).toEqual(['newer', 'older']);
     expect(store.unreadCount()).toBe(2);
     expect(store.totalElements()).toBe(2);
+  });
+
+  it('plays the notification sound only for genuinely new notifications', () => {
+    store.receiveNotification(dto('first', '2026-09-11T10:00:00Z'));
+    store.receiveNotification(dto('first', '2026-09-11T10:00:00Z'));
+
+    expect(sound.play).toHaveBeenCalledTimes(1);
   });
 
   it('preserves a realtime notification that arrives while page zero is loading', async () => {

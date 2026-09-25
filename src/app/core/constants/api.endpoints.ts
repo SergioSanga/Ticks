@@ -26,6 +26,7 @@ export const API_ENDPOINTS = {
     BY_ID: '/workspaces',
     INVITE: '/workspaces/invite',
     JOIN: '/workspaces/join',
+    MEMBERS: '/workspaces',
   },
   CHANNELS: {
     ROOT: '/channels',

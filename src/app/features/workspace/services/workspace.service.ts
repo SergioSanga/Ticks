@@ -10,6 +10,16 @@ export interface CreateWorkspaceRequest {
   icon?: string;
 }
 
+export interface WorkspaceMemberDto {
+  readonly id: string;
+  readonly userId: string;
+  readonly username: string;
+  readonly name: string;
+  readonly roleName: string;
+  readonly createdAt: string;
+  readonly isActive: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -54,6 +64,18 @@ export class WorkspaceService {
     return this.http.post<Workspace>(
       this.buildUrl(`${API_ENDPOINTS.WORKSPACES.JOIN}/${encodeURIComponent(code)}`),
       null
+    );
+  }
+
+  getWorkspaceMembers(workspaceId: string): Observable<WorkspaceMemberDto[]> {
+    return this.http.get<WorkspaceMemberDto[]>(
+      this.buildUrl(`${API_ENDPOINTS.WORKSPACES.MEMBERS}/${workspaceId}/members`)
+    );
+  }
+
+  removeWorkspaceMember(workspaceId: string, targetUserId: string): Observable<void> {
+    return this.http.delete<void>(
+      this.buildUrl(`${API_ENDPOINTS.WORKSPACES.MEMBERS}/${workspaceId}/members/${targetUserId}`)
     );
   }
 }

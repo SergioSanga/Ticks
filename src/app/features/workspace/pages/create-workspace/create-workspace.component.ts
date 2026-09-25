@@ -1,6 +1,8 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '../../../../shared/components/button';
+import { UserChipComponent } from '../../../../shared/components/user-chip';
 import { WorkspaceStore } from '../../store/workspace.store';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { FULL_ROUTES } from '../../../../core/constants';
@@ -8,7 +10,7 @@ import { FULL_ROUTES } from '../../../../core/constants';
 @Component({
   selector: 'app-create-workspace',
   standalone: true,
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, UserChipComponent],
   templateUrl: './create-workspace.component.html',
   styleUrl: './create-workspace.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,5 +59,10 @@ export class CreateWorkspaceComponent {
 
   onLogout(): void {
     void this.authStore.logout();
+  }
+
+  private mapError(err: HttpErrorResponse): string {
+    if (err.status === 409) return 'Ya existe un workspace con ese nombre';
+    return err.error?.message ?? err.message ?? 'Error al crear el workspace';
   }
 }
