@@ -84,6 +84,7 @@ class NotificationPreferenceServiceImplTest {
 
         assertThat(result.workspaceId()).isEqualTo(workspaceId);
         assertThat(result.notifyOnReplies()).isFalse();
+        assertThat(result.soundEnabled()).isTrue();
     }
 
     @Test
@@ -93,13 +94,14 @@ class NotificationPreferenceServiceImplTest {
         NotificationPreferenceResponseDto result = service.get(userId, workspaceId);
 
         assertThat(result.notifyOnReplies()).isTrue();
+        assertThat(result.soundEnabled()).isTrue();
     }
 
     @Test
     void update_createsPreferenceWhenMissing() {
         when(repository.findByUserIdAndWorkspaceId(userId, workspaceId)).thenReturn(Optional.empty());
 
-        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, false);
+        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, false, null);
 
         verify(repository).findByUserIdAndWorkspaceId(userId, workspaceId);
         verify(repository).save(any(NotificationPreferenceEntity.class));
@@ -111,7 +113,7 @@ class NotificationPreferenceServiceImplTest {
         NotificationPreferenceEntity existing = preference(true);
         when(repository.findByUserIdAndWorkspaceId(userId, workspaceId)).thenReturn(Optional.of(existing));
 
-        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, false);
+        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, false, null);
 
         verify(repository).save(existing);
         assertThat(existing.getNotifyOnReplies()).isFalse();
@@ -128,12 +130,37 @@ class NotificationPreferenceServiceImplTest {
                 .thenThrow(new DuplicateKeyException("race"))
                 .thenReturn(existing);
 
-        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, false);
+        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, false, null);
 
         verify(repository, times(2)).save(any(NotificationPreferenceEntity.class));
         verify(repository).save(existing);
         assertThat(existing.getNotifyOnReplies()).isFalse();
         assertThat(result.notifyOnReplies()).isFalse();
+    }
+
+    @Test
+    void update_whenSoundEnabledOnly_updatesSoundAndKeepsReplies() {
+        NotificationPreferenceEntity existing = preference(true);
+        when(repository.findByUserIdAndWorkspaceId(userId, workspaceId)).thenReturn(Optional.of(existing));
+
+        NotificationPreferenceResponseDto result = service.update(userId, workspaceId, null, false);
+
+        verify(repository).save(existing);
+        assertThat(existing.getNotifyOnReplies()).isTrue();
+        assertThat(existing.getSoundEnabled()).isFalse();
+        assertThat(result.notifyOnReplies()).isTrue();
+        assertThat(result.soundEnabled()).isFalse();
+    }
+
+    @Test
+    void get_whenSoundEnabledIsNull_defaultsToTrue() {
+        NotificationPreferenceEntity entity = preference(true);
+        entity.setSoundEnabled(null);
+        when(repository.findByUserIdAndWorkspaceId(userId, workspaceId)).thenReturn(Optional.of(entity));
+
+        NotificationPreferenceResponseDto result = service.get(userId, workspaceId);
+
+        assertThat(result.soundEnabled()).isTrue();
     }
 
     @Test
