@@ -7,6 +7,7 @@ import {
   OnDestroy,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -179,6 +180,23 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private queryParamSub: Subscription | null = null;
+  private lastAutoScrolledChannelId: string | null = null;
+  private autoScrollTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly autoScrollEffect = effect(() => {
+    const loading = this.store.isLoading();
+    const channelId = this.store.activeChannelId();
+    const messages = this.store.messages();
+    if (loading || !channelId || !messages.length) return;
+    if (this.lastAutoScrolledChannelId === channelId) return;
+    this.lastAutoScrolledChannelId = channelId;
+
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('messageId') || params.has('threadId')) return;
+
+    afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+    this.autoScrollTimer = setTimeout(() => this.scrollToBottom(), 300);
+  });
 
   protected readonly railItems = RAIL_ITEMS;
   protected readonly activeRail = RailDestination.Channels;
@@ -910,6 +928,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.autoScrollTimer) clearTimeout(this.autoScrollTimer);
     this.queryParamSub?.unsubscribe();
     this.store.disconnectRealtime();
   }
