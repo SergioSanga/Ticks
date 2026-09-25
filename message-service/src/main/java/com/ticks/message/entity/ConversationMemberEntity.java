@@ -84,6 +84,7 @@ public class ConversationMemberEntity extends Audit {
     public void setLastReadAt(LocalDateTime lastReadAt) { this.lastReadAt = lastReadAt; }
 
     public LocalDateTime getJoinedAt() { return joinedAt; }
+    public void setJoinedAt(LocalDateTime joinedAt) { this.joinedAt = joinedAt; }
 
     public ConversationRoleEnum getRole() { return role; }
     public void setRole(ConversationRoleEnum role) { this.role = role; }

@@ -64,6 +64,15 @@ spring:
             - StripPrefix=2
             - PrefixPath=/api/v1
 
+        - id: message-unread-summary
+          order: -1
+          uri: lb://message-service
+          predicates:
+            - Path=/api/v1/conversations/*/unread-summary
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+
         - id: message-service
           uri: lb://message-service
           predicates:

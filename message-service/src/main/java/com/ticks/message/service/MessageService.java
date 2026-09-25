@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
 import com.ticks.message.dto.response.MessageResponseDto;
+import com.ticks.message.dto.response.UnreadStateResponseDto;
+import com.ticks.message.dto.response.UnreadSummaryResponseDto;
 
 public interface MessageService {
 
@@ -48,4 +50,10 @@ public interface MessageService {
 		LocalDate from, LocalDate to,
 		UUID authorId, int topK
 	);
+
+	UnreadStateResponseDto getUnreadState(UUID workspaceId, UUID userId, UUID conversationId);
+
+	void markConversationRead(UUID workspaceId, UUID userId, UUID conversationId);
+
+	UnreadSummaryResponseDto summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId);
 }
