@@ -1,3 +1,5 @@
+export type WorkspaceRole = 'OWNER' | 'ADMIN' | 'MEMBER';
+
 export interface Workspace {
   id: string;
   name: string;
@@ -7,6 +9,7 @@ export interface Workspace {
   inviteCode?: string;
   memberCount?: number;
   ownerId: string;
+  role?: WorkspaceRole;
   createdAt: Date;
   updatedAt: Date;
 }

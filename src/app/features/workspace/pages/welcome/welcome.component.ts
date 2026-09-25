@@ -17,18 +17,18 @@ export class WelcomeComponent {
   readonly features = [
     {
       icon: 'hash',
-      title: 'Canales organizados',
-      description: 'Conversaciones por tema, proyecto o equipo.',
+      title: 'Canales',
+      description: 'Crea canales por equipo o tema y mantén las conversaciones organizadas.',
     },
     {
       icon: 'check-square',
-      title: 'Tareas compartidas',
-      description: 'Asigne, siga y complete tareas en equipo.',
+      title: 'Tareas',
+      description: 'Crea tareas, asígnalas a tu equipo y haz seguimiento de lo que queda por hacer.',
     },
     {
       icon: 'folder',
-      title: 'Archivos centralizados',
-      description: 'Todos los archivos del equipo en un solo lugar.',
+      title: 'Archivos',
+      description: 'Comparte y encuentra fácilmente los archivos que necesitas para trabajar con tu equipo.',
     },
   ];
 

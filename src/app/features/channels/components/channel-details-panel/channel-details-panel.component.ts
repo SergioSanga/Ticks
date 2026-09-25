@@ -21,7 +21,7 @@ import { MessageService } from '../../../message/services/message.service';
 import { MessageAttachmentsComponent } from '../../../message/components/message-attachments/message-attachments.component';
 import { ChatAttachment } from '../../../message/models/chat-view.model';
 import { ConversationFileDto } from '../../../message/models/message-dto.model';
-import { FileUtils } from '../../../../utils';
+import { FileUtils, getRoleLabel } from '../../../../utils';
 
 const FILES_ERROR = 'No se pudieron cargar los archivos.';
 const IDLE_FILES: ChannelFilesState = { loading: false, error: null, files: [] };
@@ -181,14 +181,7 @@ export class ChannelDetailsPanelComponent {
   }
 
   getRoleLabel(role: string): string {
-    switch (role) {
-      case 'OWNER':
-        return 'Propietario';
-      case 'ADMIN':
-        return 'Admin';
-      default:
-        return 'Miembro';
-    }
+    return getRoleLabel(role);
   }
 
   getStatusLabel(member: ChannelMemberDetail): string {

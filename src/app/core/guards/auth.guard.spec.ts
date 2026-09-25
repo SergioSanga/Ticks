@@ -11,6 +11,7 @@ jest.mock('@angular/core', () => ({
 
 describe('authGuard', () => {
   const navigate = jest.fn();
+  const createUrlTree = jest.fn().mockReturnValue({} as never);
   const check = () =>
     TestBed.runInInjectionContext(() =>
       authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)
@@ -19,7 +20,10 @@ describe('authGuard', () => {
   beforeEach(() => {
     localStorage.clear();
     navigate.mockClear();
-    TestBed.configureTestingModule({ providers: [{ provide: Router, useValue: { navigate } }] });
+    createUrlTree.mockClear();
+    TestBed.configureTestingModule({
+      providers: [{ provide: Router, useValue: { navigate, createUrlTree } }],
+    });
   });
 
   afterEach(() => {
@@ -30,8 +34,9 @@ describe('authGuard', () => {
   it('does not allow a development bypass in production', () => {
     jest.mocked(core.isDevMode).mockReturnValue(false);
     localStorage.setItem('dev_bypass_auth', '1');
-    expect(check()).toBe(false);
-    expect(navigate).toHaveBeenCalledWith([FULL_ROUTES.LOGIN]);
+    const result = check();
+    expect(createUrlTree).toHaveBeenCalledWith([FULL_ROUTES.LOGIN]);
+    expect(result).not.toBe(true);
   });
 
   it('preserves the explicit development bypass', () => {
