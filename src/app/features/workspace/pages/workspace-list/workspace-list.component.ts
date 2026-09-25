@@ -23,6 +23,7 @@ import { WorkspaceFilter } from '../../models/workspace-filter.model';
 import { Workspace } from '../../../../models';
 import { RailDestination, AvatarColor } from '../../models/chat-view.model';
 import { buildInviteUrl } from '../../utils/join.utils';
+import { getWorkspaceRoleKey, getWorkspaceRoleLabel } from '../../../../utils';
 import { RAIL_ITEMS } from '../../data/rail-nav';
 
 interface ModalState<T> {
@@ -163,6 +164,14 @@ export class WorkspaceListComponent implements OnInit {
 
   isOwner(workspace: Workspace): boolean {
     return workspace.ownerId === this.authStore.user()?.id;
+  }
+
+  getRoleLabel(workspace: Workspace): string {
+    return getWorkspaceRoleLabel(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
+  }
+
+  getRoleKey(workspace: Workspace): 'owner' | 'admin' | 'member' {
+    return getWorkspaceRoleKey(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
   }
 
   isSelected(workspace: Workspace): boolean {

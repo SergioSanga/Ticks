@@ -3,6 +3,7 @@ import { ButtonComponent } from '@shared/components/button';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { WorkspaceStore } from '../../store/workspace.store';
 import { Workspace } from '../../../../models';
+import { getWorkspaceRoleKey, getWorkspaceRoleLabel } from '../../../../utils';
 
 @Component({
   selector: 'app-workspace-select',
@@ -36,9 +37,12 @@ export class WorkspaceSelectComponent implements OnInit {
     void this.workspaceStore.loadWorkspaces();
   }
 
-  getWorkspaceRole(workspace: { ownerId: string }): string {
-    const userId = this.authStore.user()?.id;
-    return workspace.ownerId === userId ? 'Owner' : 'Miembro';
+  getWorkspaceRole(workspace: { ownerId: string; role?: string | null }): string {
+    return getWorkspaceRoleLabel(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
+  }
+
+  getWorkspaceRoleKey(workspace: { ownerId: string; role?: string | null }): 'owner' | 'admin' | 'member' {
+    return getWorkspaceRoleKey(workspace.role ?? null, workspace.ownerId, this.authStore.user()?.id);
   }
 
   onSelectWorkspace(workspaceId: string): void {

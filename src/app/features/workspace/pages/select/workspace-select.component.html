@@ -11,8 +11,8 @@
 
   <div class="workspace-select__container">
     <section class="workspace-select__hero">
-      <h1 class="workspace-select__title">Seleccionar un workspace</h1>
-      <p class="workspace-select__subtitle">Elegir el workspace al que se desea acceder</p>
+      <h1 class="workspace-select__title">Seleccione un workspace</h1>
+      <p class="workspace-select__subtitle">Elige el workspace al que deseas acceder</p>
     </section>
 
     @if (isLoading()) {
@@ -61,7 +61,9 @@
 
             <span
               class="workspace-select__role"
-              [class.workspace-select__role--owner]="getWorkspaceRole(workspace) === 'Owner'"
+              [attr.data-role]="getWorkspaceRoleKey(workspace)"
+              [class.workspace-select__role--owner]="getWorkspaceRoleKey(workspace) === 'owner'"
+              [class.workspace-select__role--admin]="getWorkspaceRoleKey(workspace) === 'admin'"
             >
               {{ getWorkspaceRole(workspace) }}
             </span>
@@ -70,9 +72,9 @@
       </div>
     } @else {
       <div class="workspace-select__state">
-        <h2 class="workspace-select__state-title">Todavía no tienes workspaces</h2>
+        <h2 class="workspace-select__state-title">Todavia no tienes workspaces</h2>
         <p class="workspace-select__state-copy">
-          Crea uno nuevo o únete con una invitación para empezar.
+          Crea uno nuevo o unete con una invitación para empezar.
         </p>
       </div>
     }
