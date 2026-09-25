@@ -8,10 +8,12 @@ import {
   NotificationCounts,
   NotificationFilter,
   NotificationGroup,
+  NotificationGroupData,
   NotificationType,
   mapBackendNotification,
 } from '../models/notification.model';
 import { NotificationsService, NOTIFICATIONS_PAGE_SIZE } from '../services/notifications.service';
+import { clusterNotifications } from '../utils/notification-grouping';
 import { NotificationSoundService } from '../services/notification-sound.service';
 import { ChannelsService, WorkspaceMemberDto } from '../../channels/services/channels.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
@@ -31,6 +33,7 @@ export interface NotificationsState {
   readonly error: string | null;
   readonly unreadCount: number | null;
   readonly page: number;
+  readonly expandedClusterKeys: readonly string[];
 }
 
 function filterNotifications(
@@ -70,7 +73,7 @@ function filterNotifications(
 
 function groupNotificationsByDate(
   items: readonly Notification[]
-): readonly { label: string; id: NotificationGroup; items: Notification[] }[] {
+): readonly NotificationGroupData[] {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yesterday = new Date(startOfToday);
@@ -98,27 +101,26 @@ function groupNotificationsByDate(
     }
   }
 
+  const bucket = (
+    id: NotificationGroup,
+    label: string,
+    bucketItems: Notification[]
+  ): NotificationGroupData => ({
+    label,
+    id,
+    items: bucketItems,
+    clusters: clusterNotifications(bucketItems),
+  });
+
   return [
-    {
-      label: GROUP_LABELS.Today,
-      id: NotificationGroup.Today,
-      items: groups[NotificationGroup.Today],
-    },
-    {
-      label: GROUP_LABELS.Yesterday,
-      id: NotificationGroup.Yesterday,
-      items: groups[NotificationGroup.Yesterday],
-    },
-    {
-      label: GROUP_LABELS.ThisWeek,
-      id: NotificationGroup.ThisWeek,
-      items: groups[NotificationGroup.ThisWeek],
-    },
-    {
-      label: GROUP_LABELS.Older,
-      id: NotificationGroup.Older,
-      items: groups[NotificationGroup.Older],
-    },
+    bucket(NotificationGroup.Today, GROUP_LABELS.Today, groups[NotificationGroup.Today]),
+    bucket(
+      NotificationGroup.Yesterday,
+      GROUP_LABELS.Yesterday,
+      groups[NotificationGroup.Yesterday]
+    ),
+    bucket(NotificationGroup.ThisWeek, GROUP_LABELS.ThisWeek, groups[NotificationGroup.ThisWeek]),
+    bucket(NotificationGroup.Older, GROUP_LABELS.Older, groups[NotificationGroup.Older]),
   ].filter(g => g.items.length > 0);
 }
 
@@ -132,6 +134,7 @@ const initialNotificationsState: NotificationsState = {
   error: null,
   unreadCount: null,
   page: 0,
+  expandedClusterKeys: [],
 };
 
 const newestFirst = (a: Notification, b: Notification): number =>
@@ -223,6 +226,7 @@ export const NotificationsStore = signalStore(
       currentPage: computed(currentPage),
       paginatedItems: computed(paginatedItems),
       groupedItems: computed(() => groupNotificationsByDate(paginatedItems())),
+      expandedClusterKeySet: computed(() => new Set(store.expandedClusterKeys())),
       counts: computed((): NotificationCounts => {
         const items = store.items();
         return {
@@ -361,16 +365,25 @@ export const NotificationsStore = signalStore(
         },
 
         setFilter(filter: NotificationFilter): void {
-          patchState(store, { activeFilter: filter, page: 0 });
+          patchState(store, { activeFilter: filter, page: 0, expandedClusterKeys: [] });
         },
 
         setSearchQuery(query: string): void {
-          patchState(store, { searchQuery: query, page: 0 });
+          patchState(store, { searchQuery: query, page: 0, expandedClusterKeys: [] });
         },
 
         setPage(page: number): void {
           const clamped = Math.max(0, Math.min(page, store.totalPages() - 1));
-          patchState(store, { page: clamped });
+          patchState(store, { page: clamped, expandedClusterKeys: [] });
+        },
+
+        toggleCluster(key: string): void {
+          const keys = store.expandedClusterKeys();
+          patchState(store, {
+            expandedClusterKeys: keys.includes(key)
+              ? keys.filter(existing => existing !== key)
+              : [...keys, key],
+          });
         },
 
         async markAsRead(id: string): Promise<void> {
@@ -391,6 +404,41 @@ export const NotificationsStore = signalStore(
           });
           try {
             await firstValueFrom(notificationsService.markAsRead(id));
+          } catch (error) {
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, {
+              items: previousItems,
+              latestItems: previousLatest,
+              unreadCount: previousUnreadCount,
+              error: toErrorMessage(error),
+            });
+          }
+        },
+
+        async markGroupRead(ids: readonly string[]): Promise<void> {
+          const idSet = new Set(ids);
+          const previousItems = store.items();
+          const previousLatest = store.latestItems();
+          const previousUnreadCount = store.unreadCount();
+          const unreadIds = previousItems
+            .filter(item => idSet.has(item.id) && !item.read)
+            .map(item => item.id);
+          if (unreadIds.length === 0) return;
+          const requestGeneration = sessionGeneration;
+          const markRead = (list: readonly Notification[]): readonly Notification[] =>
+            list.map(n => (idSet.has(n.id) ? { ...n, read: true } : n));
+          patchState(store, {
+            items: markRead(previousItems),
+            latestItems: markRead(previousLatest),
+            unreadCount:
+              previousUnreadCount === null
+                ? null
+                : Math.max(0, previousUnreadCount - unreadIds.length),
+          });
+          try {
+            await Promise.all(
+              unreadIds.map(id => firstValueFrom(notificationsService.markAsRead(id)))
+            );
           } catch (error) {
             if (requestGeneration !== sessionGeneration) return;
             patchState(store, {

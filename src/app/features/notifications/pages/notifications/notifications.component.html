@@ -65,7 +65,13 @@
         <app-notifications-empty [title]="emptyTitle()" [desc]="emptyDesc()" />
       } @else {
         @for (group of items(); track group.id) {
-          <app-notification-group [group]="group" (view)="onViewNotification($event)" />
+          <app-notification-group
+            [group]="group"
+            [expandedKeys]="expandedKeys()"
+            (view)="onViewNotification($event)"
+            (toggled)="onToggleCluster($event)"
+            (markRead)="onMarkGroupRead($event)"
+          />
         }
       }
     </div>

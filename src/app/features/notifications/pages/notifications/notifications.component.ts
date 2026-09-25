@@ -46,6 +46,7 @@ export class NotificationsComponent implements OnInit {
   private readonly store = inject(NotificationsStore);
 
   readonly items = this.store.groupedItems;
+  readonly expandedKeys = this.store.expandedClusterKeySet;
   readonly counts = this.store.counts;
   readonly unreadCount = this.store.unreadCount;
   readonly activeFilter = this.store.activeFilter;
@@ -107,6 +108,14 @@ export class NotificationsComponent implements OnInit {
       void this.store.markAsRead(notification.id);
     }
     navigateToNotification(this.router, notification);
+  }
+
+  onToggleCluster(key: string): void {
+    this.store.toggleCluster(key);
+  }
+
+  onMarkGroupRead(ids: readonly string[]): void {
+    void this.store.markGroupRead(ids);
   }
 
   emptyTitle(): string {

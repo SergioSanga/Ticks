@@ -20,9 +20,25 @@ export class NotificationItemComponent {
   readonly NotificationType = NotificationType;
 
   readonly item = input.required<Notification>();
+  readonly groupCount = input(1);
+  readonly expanded = input(false);
   readonly view = output<Notification>();
+  readonly toggled = output<void>();
 
   private readonly i18n = inject(I18nService);
+
+  onActivate(): void {
+    if (this.groupCount() > 1 && !this.expanded()) {
+      this.toggled.emit();
+    } else {
+      this.view.emit(this.item());
+    }
+  }
+
+  onToggleChevron(event: Event): void {
+    event.stopPropagation();
+    this.toggled.emit();
+  }
 
   get isSystem(): boolean {
     return isSystemNotification(this.item());
