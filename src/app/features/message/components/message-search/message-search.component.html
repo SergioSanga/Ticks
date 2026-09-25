@@ -37,7 +37,21 @@
       [active]="author()"
       (changed)="onAuthorChange($event)"
     />
+
+    <button
+      type="button"
+      class="syn-button message-search__ai-toggle"
+      [class.message-search__ai-toggle--active]="mode() === 'ai'"
+      [attr.aria-pressed]="mode() === 'ai'"
+      (click)="toggleAi()"
+    >
+      Búsqueda con IA
+    </button>
   </div>
+
+  @if (mode() === 'ai') {
+    <p class="message-search__ai-hint">Resultados ordenados por similitud semántica con IA.</p>
+  }
 
   <div class="message-search__filters">
     <label class="message-search__channel-filter"

@@ -16,14 +16,16 @@ describe('MessageSearchStore filters', () => {
     author: 'all' as const,
   };
   const search = jest.fn();
+  const searchAi = jest.fn();
   let store: InstanceType<typeof MessageSearchStore>;
   beforeEach(() => {
     search.mockReset().mockReturnValue(of({ content: [], totalElements: 0, last: true }));
+    searchAi.mockReset().mockReturnValue(of({ content: [], totalElements: 0, last: true }));
     TestBed.configureTestingModule({
       providers: [
         { provide: WorkspaceStore, useValue: { selectedWorkspace: signal({ id: 'workspace' }) } },
         { provide: MessageStore, useValue: { activeChannelName: signal('General') } },
-        { provide: MessageSearchService, useValue: { search } },
+        { provide: MessageSearchService, useValue: { search, searchAi } },
       ],
     });
     store = TestBed.inject(MessageSearchStore);
@@ -60,5 +62,42 @@ describe('MessageSearchStore filters', () => {
     await Promise.resolve();
     expect(store.totalElements()).toBe(0);
     expect(store.channel()).toBe('');
+  });
+  it('starts in classic mode and searches with the classic endpoint', () => {
+    expect(store.mode()).toBe('classic');
+    store.applyFilters(filters);
+    expect(search).toHaveBeenCalledWith('workspace', { ...filters, page: 0, size: 20 });
+    expect(searchAi).not.toHaveBeenCalled();
+  });
+  it('switches to AI mode and re-runs the search against the AI endpoint', async () => {
+    store.applyFilters(filters);
+    expect(search).toHaveBeenCalledTimes(1);
+    store.setMode('ai');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(store.mode()).toBe('ai');
+    expect(searchAi).toHaveBeenCalledWith('workspace', {
+      query: 'hello',
+      author: 'all',
+      channel: 'channel',
+      from: '2026-09-01',
+      to: '2026-09-10',
+    });
+    expect(store.isLoading()).toBe(false);
+  });
+  it('keeps AI mode without searching when the query is empty', () => {
+    store.setMode('ai');
+    expect(store.mode()).toBe('ai');
+    expect(searchAi).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
+  });
+  it('switches back to classic mode and clears previous AI results', async () => {
+    store.applyFilters(filters);
+    store.setMode('ai');
+    await Promise.resolve();
+    store.setMode('classic');
+    await Promise.resolve();
+    expect(store.mode()).toBe('classic');
+    expect(search).toHaveBeenCalledTimes(2);
   });
 });

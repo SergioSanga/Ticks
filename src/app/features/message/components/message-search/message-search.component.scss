@@ -132,6 +132,24 @@
     flex-shrink: 0;
   }
 
+  &__ai-toggle {
+    flex-shrink: 0;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  &__ai-toggle--active {
+    background: var(--syn-pulse);
+    border-color: var(--syn-pulse);
+    color: #fff;
+  }
+
+  &__ai-hint {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--syn-graphite-muted);
+  }
+
   &__error {
     margin: 0;
   }

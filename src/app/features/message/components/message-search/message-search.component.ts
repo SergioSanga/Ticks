@@ -66,6 +66,7 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   protected readonly hasNext = computed(() => this.store.hasNext());
   protected readonly error = computed(() => this.store.error());
   protected readonly query = computed(() => this.store.query());
+  protected readonly mode = computed(() => this.store.mode());
   protected readonly hasResults = computed(() => this.store.hasResults());
   protected readonly isEmpty = computed(() => this.store.isEmpty());
   protected readonly totalElements = computed(() => this.store.totalElements());
@@ -179,6 +180,10 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
 
   protected onAuthorChange(id: string): void {
     this.updateFilters({ author: id as MessageAuthorFilter });
+  }
+
+  protected toggleAi(): void {
+    this.store.setMode(this.mode() === 'ai' ? 'classic' : 'ai');
   }
 
   protected onClear(): void {
