@@ -27,6 +27,7 @@ export interface WorkspaceState {
   isJoined: boolean;
   isAlreadyMember: boolean;
   error: string | null;
+  joinError: string | null;
   copyState: CopyState;
   searchQuery: string;
   filter: WorkspaceFilter;
@@ -45,6 +46,7 @@ export const initialWorkspaceState: WorkspaceState = {
   isJoined: false,
   isAlreadyMember: false,
   error: null,
+  joinError: null,
   copyState: 'idle',
   searchQuery: '',
   filter: 'all',
@@ -163,7 +165,9 @@ export const WorkspaceStore = signalStore(
           selectedWorkspace,
           isLoading: false,
           isJoined: Boolean(invitedWorkspace),
+          isAlreadyMember: Boolean(invitedWorkspace),
           error: null,
+          joinError: null,
         });
       } catch (error) {
         setErrorState(error);
@@ -197,7 +201,7 @@ export const WorkspaceStore = signalStore(
         return false;
       }
 
-      patchState(store, { isJoining: true, error: null });
+      patchState(store, { isJoining: true, error: null, joinError: null });
 
       try {
         const joined = await firstValueFrom(workspaceService.joinWorkspace(code));
@@ -228,7 +232,7 @@ export const WorkspaceStore = signalStore(
           return true;
         }
 
-        patchState(store, { isJoining: false, error: mapWorkspaceErrorMessage(error) });
+        patchState(store, { isJoining: false, joinError: mapWorkspaceErrorMessage(error) });
         return false;
       }
     };

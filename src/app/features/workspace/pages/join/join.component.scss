@@ -151,6 +151,16 @@
     color: var(--syn-graphite);
   }
 
+  &__alert {
+    margin: 0;
+    padding: var(--syn-space-2) var(--syn-space-4);
+    background: var(--syn-danger-soft);
+    border: 1px solid var(--syn-danger);
+    border-radius: var(--syn-radius-md);
+    color: var(--syn-danger);
+    font-size: 0.875rem;
+  }
+
   &__workspace-summary {
     display: flex;
     align-items: center;

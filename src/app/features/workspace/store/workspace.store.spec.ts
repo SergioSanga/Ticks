@@ -296,7 +296,7 @@ describe('WorkspaceStore', () => {
     expect(store.error()).toBe('No pudimos encontrar este workspace con el código proporcionado.');
   });
 
-  it('keeps localized backend join errors', async () => {
+  it('keeps localized backend join errors in joinError', async () => {
     jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
       of({
         id: 'workspace-1',
@@ -312,15 +312,54 @@ describe('WorkspaceStore', () => {
           new HttpErrorResponse({
             status: 400,
             statusText: 'Bad Request',
-            error: { message: 'Ya eres miembro de este workspace' },
+            error: { message: 'No puedes unirte a este workspace' },
           })
       )
     );
 
     await store.loadInvite('acme-invite');
-    await store.joinWorkspace();
+    const joined = await store.joinWorkspace();
 
-    expect(store.error()).toBe('Ya eres miembro de este workspace');
+    expect(joined).toBe(false);
+    expect(store.joinError()).toBe('No puedes unirte a este workspace');
+    expect(store.error()).toBeNull();
+    expect(store.isJoined()).toBe(false);
+  });
+
+  it('clears joinError when a later join succeeds', async () => {
+    jest.spyOn(workspaceService, 'getWorkspaceByInviteCode').mockReturnValue(
+      of({
+        id: 'workspace-1',
+        name: 'Acme',
+        icon: null,
+        memberCount: 12,
+      })
+    );
+    jest.spyOn(workspaceService, 'getWorkspaces').mockReturnValue(of([]));
+    const joinSpy = jest
+      .spyOn(workspaceService, 'joinWorkspace')
+      .mockReturnValueOnce(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 500,
+              statusText: 'Internal Server Error',
+              error: { message: 'Fallo temporal' },
+            })
+        )
+      )
+      .mockReturnValueOnce(of(workspace('workspace-1')));
+
+    await store.loadInvite('acme-invite');
+    await store.joinWorkspace();
+    expect(store.joinError()).toBe('Fallo temporal');
+
+    const joined = await store.joinWorkspace();
+
+    expect(joinSpy).toHaveBeenCalledTimes(2);
+    expect(joined).toBe(true);
+    expect(store.joinError()).toBeNull();
+    expect(store.isJoined()).toBe(true);
   });
 
   it('sets isAlreadyMember when backend returns 409', async () => {
@@ -378,6 +417,7 @@ describe('WorkspaceStore', () => {
     await store.loadInvite('acme-invite');
 
     expect(store.isJoined()).toBe(true);
+    expect(store.isAlreadyMember()).toBe(true);
     expect(store.canContinue()).toBe(true);
     expect(store.selectedWorkspace()?.inviteCode).toBe('acme-invite');
   });
