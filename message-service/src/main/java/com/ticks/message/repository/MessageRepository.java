@@ -130,4 +130,17 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		@Param("to") LocalDateTime to,
 		@Param("authorId") UUID authorId,
 		Pageable pageable);
+
+	@Query("""
+		SELECT DISTINCT m FROM MessageEntity m
+		JOIN m.conversation c
+		JOIN c.members cm
+		WHERE m.id IN :ids
+			AND c.workspaceId = :workspaceId
+			AND cm.userId = :userId
+		""")
+	List<MessageEntity> findForAiResults(
+		@Param("ids") List<UUID> ids,
+		@Param("workspaceId") UUID workspaceId,
+		@Param("userId") UUID userId);
 }

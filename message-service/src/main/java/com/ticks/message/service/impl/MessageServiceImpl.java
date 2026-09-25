@@ -11,8 +11,14 @@ import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.entity.MessageFileEntity;
 import com.ticks.message.entity.MessageReactionEntity;
+import com.ticks.message.exception.AiServiceException;
+import com.ticks.message.exception.DownstreamServiceException;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
+import com.ticks.message.gateway.aiservice.client.AiServiceFeignClient;
+import com.ticks.message.gateway.aiservice.dto.request.AiSearchRequest;
+import com.ticks.message.gateway.aiservice.dto.response.AiSearchResponse;
+import com.ticks.message.gateway.aiservice.dto.response.AiSearchResult;
 import com.ticks.message.gateway.fileservice.dto.response.FileItemDto;
 import com.ticks.message.gateway.workspaceservice.WorkspaceServiceClient;
 import com.ticks.message.mapper.MessageMapper;
@@ -27,16 +33,22 @@ import com.ticks.message.service.UserBlockService;
 
 import lombok.extern.slf4j.Slf4j;
 
+import feign.FeignException;
+
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.SocketTimeoutException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +67,7 @@ public class MessageServiceImpl implements MessageService {
 	private final ConversationAccessGuard conversationAccessGuard;
 	private final UserBlockService userBlockService;
 	private final MessageReactionRepository messageReactionRepository;
+	private final AiServiceFeignClient aiServiceFeignClient;
 
 	public MessageServiceImpl(ConversationRepository conversationRepository,
                               MessageRepository messageRepository,
@@ -63,7 +76,8 @@ public class MessageServiceImpl implements MessageService {
                               MessageAttachmentResolver messageAttachmentResolver,
                               ConversationAccessGuard conversationAccessGuard,
                               UserBlockService userBlockService,
-                              MessageReactionRepository messageReactionRepository) {
+                              MessageReactionRepository messageReactionRepository,
+                              AiServiceFeignClient aiServiceFeignClient) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
@@ -72,6 +86,7 @@ public class MessageServiceImpl implements MessageService {
         this.conversationAccessGuard = conversationAccessGuard;
         this.userBlockService = userBlockService;
         this.messageReactionRepository = messageReactionRepository;
+        this.aiServiceFeignClient = aiServiceFeignClient;
     }
 
 	@Override
@@ -256,6 +271,105 @@ public class MessageServiceImpl implements MessageService {
 		Map<UUID, List<ReactionAggregateDto>> reactions = reactionsByMessage(page.getContent(), userId);
 		return page.map(message -> withDetails(messageMapper.toResponse(message), 0L,
 			reactions.getOrDefault(message.getId(), List.of())));
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Page<MessageResponseDto> searchWithAi(
+			UUID workspaceId, UUID userId,
+			String query, UUID channelId,
+			LocalDate from, LocalDate to,
+			UUID authorId, int topK) {
+		if (channelId != null) {
+			ConversationEntity conversation = findConversation(channelId);
+			ensureWorkspaceMemberIfChannel(conversation, userId);
+			conversationAccessGuard.ensureVisible(conversation, userId);
+		}
+
+		long startedAt = System.currentTimeMillis();
+		AiSearchResponse aiResponse = callAiSearch(new AiSearchRequest(
+			query, topK,
+			workspaceId.toString(), userId.toString(),
+			channelId != null ? channelId.toString() : null,
+			authorId != null ? authorId.toString() : null,
+			from != null ? from.toString() : null,
+			to != null ? to.toString() : null));
+
+		List<AiSearchResult> aiResults = aiResponse.results();
+		if (aiResults.isEmpty()) {
+			log.info("AI search returned no results in {} ms", System.currentTimeMillis() - startedAt);
+			return new PageImpl<>(Collections.emptyList());
+		}
+
+		List<UUID> orderedIds = new ArrayList<>(aiResults.size());
+		for (AiSearchResult result : aiResults) {
+			try {
+				orderedIds.add(UUID.fromString(result.id()));
+			} catch (RuntimeException exception) {
+				log.warn("AI service returned an invalid message id");
+				throw new AiServiceException("error.ai.invalidResponse");
+			}
+		}
+
+		List<MessageEntity> messages = messageRepository.findForAiResults(orderedIds, workspaceId, userId);
+		Map<UUID, Integer> positions = new HashMap<>();
+		for (int index = 0; index < orderedIds.size(); index++) {
+			positions.putIfAbsent(orderedIds.get(index), index);
+		}
+		messages.sort(Comparator.comparing(message ->
+			positions.getOrDefault(message.getId(), Integer.MAX_VALUE)));
+
+		Map<UUID, List<ReactionAggregateDto>> reactions = reactionsByMessage(messages, userId);
+		List<MessageResponseDto> content = messages.stream()
+			.map(message -> withDetails(messageMapper.toResponse(message), 0L,
+				reactions.getOrDefault(message.getId(), List.of())))
+			.toList();
+
+		log.info("AI search finished: requested={} returned={} durationMs={}",
+			orderedIds.size(), content.size(), System.currentTimeMillis() - startedAt);
+		return new PageImpl<>(content, PageRequest.of(0, Math.max(content.size(), 1)), content.size());
+	}
+
+	private AiSearchResponse callAiSearch(AiSearchRequest request) {
+		try {
+			AiSearchResponse response = aiServiceFeignClient.search(request);
+			if (response == null || response.results() == null) {
+				log.warn("AI service returned an invalid response body");
+				throw new AiServiceException("error.ai.invalidResponse");
+			}
+			return response;
+		} catch (AiServiceException exception) {
+			throw exception;
+		} catch (DownstreamServiceException exception) {
+			log.warn("AI service returned HTTP {}: {}",
+				exception.getDownstreamStatus(), exception.getMessage());
+			throw new AiServiceException("error.ai.unavailable");
+		} catch (FeignException exception) {
+			if (isTimeout(exception)) {
+				log.warn("AI service call timed out");
+				throw new AiServiceException("error.ai.timeout");
+			}
+			log.warn("AI service call failed: {}", exception.getMessage());
+			throw new AiServiceException("error.ai.unavailable");
+		}
+	}
+
+	private boolean isTimeout(Throwable exception) {
+		Throwable current = exception;
+		while (current != null) {
+			if (current instanceof SocketTimeoutException) {
+				return true;
+			}
+			String message = current.getMessage();
+			if (message != null) {
+				String lower = message.toLowerCase();
+				if (lower.contains("timed out") || lower.contains("timeout")) {
+					return true;
+				}
+			}
+			current = current.getCause();
+		}
+		return false;
 	}
 
 	private ConversationEntity findConversation(UUID conversationId) {

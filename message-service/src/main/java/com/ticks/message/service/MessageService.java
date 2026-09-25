@@ -41,4 +41,11 @@ public interface MessageService {
 		LocalDate from, LocalDate to,
 		UUID authorId, Pageable pageable
 	);
+
+	Page<MessageResponseDto> searchWithAi(
+		UUID workspaceId, UUID userId,
+		String query, UUID channelId,
+		LocalDate from, LocalDate to,
+		UUID authorId, int topK
+	);
 }
