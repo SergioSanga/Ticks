@@ -8,10 +8,12 @@ import {
   NotificationCounts,
   NotificationFilter,
   NotificationGroup,
+  NotificationGroupData,
   NotificationType,
   mapBackendNotification,
 } from '../models/notification.model';
-import { NotificationsService } from '../services/notifications.service';
+import { NotificationsService, NOTIFICATIONS_PAGE_SIZE } from '../services/notifications.service';
+import { clusterNotifications } from '../utils/notification-grouping';
 import { NotificationSoundService } from '../services/notification-sound.service';
 import { ChannelsService, WorkspaceMemberDto } from '../../channels/services/channels.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
@@ -19,6 +21,7 @@ import { toErrorMessage } from '../../channels/utils/api-error.util';
 import { TextUtils, assignColor } from '../../../utils';
 
 export const RECENT_ITEMS_LIMIT = 10;
+export const MAX_LOAD_PAGES = 50;
 
 export interface NotificationsState {
   readonly items: readonly Notification[];
@@ -29,9 +32,8 @@ export interface NotificationsState {
   readonly isLoadingRecent: boolean;
   readonly error: string | null;
   readonly unreadCount: number | null;
-  readonly currentPage: number;
-  readonly totalPages: number;
-  readonly totalElements: number;
+  readonly page: number;
+  readonly expandedClusterKeys: readonly string[];
 }
 
 function filterNotifications(
@@ -69,6 +71,59 @@ function filterNotifications(
   return filtered;
 }
 
+function groupNotificationsByDate(
+  items: readonly Notification[]
+): readonly NotificationGroupData[] {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(startOfToday);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const weekStart = new Date(startOfToday);
+  weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+
+  const groups: Record<NotificationGroup, Notification[]> = {
+    [NotificationGroup.Today]: [],
+    [NotificationGroup.Yesterday]: [],
+    [NotificationGroup.ThisWeek]: [],
+    [NotificationGroup.Older]: [],
+  };
+
+  for (const item of items) {
+    const date = new Date(item.createdAt);
+    if (date >= startOfToday) {
+      groups[NotificationGroup.Today].push(item);
+    } else if (date >= yesterday) {
+      groups[NotificationGroup.Yesterday].push(item);
+    } else if (date >= weekStart) {
+      groups[NotificationGroup.ThisWeek].push(item);
+    } else {
+      groups[NotificationGroup.Older].push(item);
+    }
+  }
+
+  const bucket = (
+    id: NotificationGroup,
+    label: string,
+    bucketItems: Notification[]
+  ): NotificationGroupData => ({
+    label,
+    id,
+    items: bucketItems,
+    clusters: clusterNotifications(bucketItems),
+  });
+
+  return [
+    bucket(NotificationGroup.Today, GROUP_LABELS.Today, groups[NotificationGroup.Today]),
+    bucket(
+      NotificationGroup.Yesterday,
+      GROUP_LABELS.Yesterday,
+      groups[NotificationGroup.Yesterday]
+    ),
+    bucket(NotificationGroup.ThisWeek, GROUP_LABELS.ThisWeek, groups[NotificationGroup.ThisWeek]),
+    bucket(NotificationGroup.Older, GROUP_LABELS.Older, groups[NotificationGroup.Older]),
+  ].filter(g => g.items.length > 0);
+}
+
 const initialNotificationsState: NotificationsState = {
   items: [],
   latestItems: [],
@@ -78,9 +133,8 @@ const initialNotificationsState: NotificationsState = {
   isLoadingRecent: false,
   error: null,
   unreadCount: null,
-  currentPage: 0,
-  totalPages: 0,
-  totalElements: 0,
+  page: 0,
+  expandedClusterKeys: [],
 };
 
 const newestFirst = (a: Notification, b: Notification): number =>
@@ -153,81 +207,41 @@ const resolveActors = async (
 export const NotificationsStore = signalStore(
   { providedIn: 'root' },
   withState(initialNotificationsState),
-  withComputed(store => ({
-    filteredItems: computed(() => {
-      return filterNotifications(store.items(), store.activeFilter(), store.searchQuery());
-    }),
-    groupedItems: computed(() => {
-      const filtered = filterNotifications(
-        store.items(),
-        store.activeFilter(),
-        store.searchQuery()
+  withComputed(store => {
+    const filtered = () =>
+      filterNotifications(store.items(), store.activeFilter(), store.searchQuery());
+    const total = () => filtered().length;
+    const totalPages = () => Math.max(1, Math.ceil(total() / NOTIFICATIONS_PAGE_SIZE));
+    const currentPage = () => Math.min(store.page(), totalPages() - 1);
+    const paginatedItems = () =>
+      filtered().slice(
+        currentPage() * NOTIFICATIONS_PAGE_SIZE,
+        (currentPage() + 1) * NOTIFICATIONS_PAGE_SIZE
       );
 
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const yesterday = new Date(startOfToday);
-      yesterday.setDate(yesterday.getDate() - 1);
-      const weekStart = new Date(startOfToday);
-      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
-
-      const groups: Record<NotificationGroup, Notification[]> = {
-        [NotificationGroup.Today]: [],
-        [NotificationGroup.Yesterday]: [],
-        [NotificationGroup.ThisWeek]: [],
-        [NotificationGroup.Older]: [],
-      };
-
-      for (const item of filtered) {
-        const date = new Date(item.createdAt);
-        if (date >= startOfToday) {
-          groups[NotificationGroup.Today].push(item);
-        } else if (date >= yesterday) {
-          groups[NotificationGroup.Yesterday].push(item);
-        } else if (date >= weekStart) {
-          groups[NotificationGroup.ThisWeek].push(item);
-        } else {
-          groups[NotificationGroup.Older].push(item);
-        }
-      }
-
-      return [
-        {
-          label: GROUP_LABELS.Today,
-          id: NotificationGroup.Today,
-          items: groups[NotificationGroup.Today],
-        },
-        {
-          label: GROUP_LABELS.Yesterday,
-          id: NotificationGroup.Yesterday,
-          items: groups[NotificationGroup.Yesterday],
-        },
-        {
-          label: GROUP_LABELS.ThisWeek,
-          id: NotificationGroup.ThisWeek,
-          items: groups[NotificationGroup.ThisWeek],
-        },
-        {
-          label: GROUP_LABELS.Older,
-          id: NotificationGroup.Older,
-          items: groups[NotificationGroup.Older],
-        },
-      ].filter(g => g.items.length > 0);
-    }),
-    counts: computed((): NotificationCounts => {
-      const items = store.items();
-      return {
-        all: items.length,
-        unread: items.filter(n => !n.read).length,
-        mentions: items.filter(n => n.type === NotificationType.Mention).length,
-        tasks: items.filter(
-          n => n.type === NotificationType.Task || n.type === NotificationType.TaskUpdate
-        ).length,
-      };
-    }),
-    hasNextPage: computed(() => store.currentPage() < store.totalPages() - 1),
-    hasPreviousPage: computed(() => store.currentPage() > 0),
-  })),
+    return {
+      filteredItems: computed(filtered),
+      totalElements: computed(total),
+      totalPages: computed(totalPages),
+      currentPage: computed(currentPage),
+      paginatedItems: computed(paginatedItems),
+      groupedItems: computed(() => groupNotificationsByDate(paginatedItems())),
+      expandedClusterKeySet: computed(() => new Set(store.expandedClusterKeys())),
+      counts: computed((): NotificationCounts => {
+        const items = store.items();
+        return {
+          all: items.length,
+          unread: items.filter(n => !n.read).length,
+          mentions: items.filter(n => n.type === NotificationType.Mention).length,
+          tasks: items.filter(
+            n => n.type === NotificationType.Task || n.type === NotificationType.TaskUpdate
+          ).length,
+        };
+      }),
+      hasNextPage: computed(() => currentPage() < totalPages() - 1),
+      hasPreviousPage: computed(() => currentPage() > 0),
+    };
+  }),
   withMethods(
     (
       store,
@@ -236,54 +250,43 @@ export const NotificationsStore = signalStore(
       workspaceStore = inject(WorkspaceStore),
       notificationSound = inject(NotificationSoundService)
     ) => {
-      let isLoadingPage = false;
+      let isLoadingAll = false;
       let isLoadingRecent = false;
       let isLoadingUnreadCount = false;
       let sessionGeneration = 0;
 
-      const goToPage = async (page: number): Promise<void> => {
-        if (isLoadingPage) return;
-        if (page < 0) return;
-        const knownTotalPages = store.totalPages();
-        if (knownTotalPages > 0 && page >= knownTotalPages) return;
-        isLoadingPage = true;
+      const loadAll = async (): Promise<void> => {
+        if (isLoadingAll) return;
+        isLoadingAll = true;
         const requestGeneration = sessionGeneration;
-        const idsAtStart = new Set(store.items().map(item => item.id));
         patchState(store, { isLoading: true, error: null });
         try {
           if (!workspaceStore.selectedWorkspace()) {
             await workspaceStore.loadWorkspaces();
           }
-          const result = await firstValueFrom(notificationsService.getNotifications(page));
-          const enriched = await resolveActors(result.items, channelsService, workspaceStore);
-          if (requestGeneration !== sessionGeneration) return;
-          const concurrent =
-            page === 0
-              ? store.items().filter(item => !idsAtStart.has(item.id))
-              : ([] as readonly Notification[]);
-          const fetchedIds = new Set(result.items.map(item => item.id));
-          const extrasFromRealtime = concurrent.filter(item => !fetchedIds.has(item.id)).length;
+          const collected: Notification[] = [];
+          for (let page = 0; page < MAX_LOAD_PAGES; page++) {
+            const result = await firstValueFrom(notificationsService.getNotifications(page));
+            if (requestGeneration !== sessionGeneration) return;
+            const enriched = await resolveActors(result.items, channelsService, workspaceStore);
+            if (requestGeneration !== sessionGeneration) return;
+            collected.push(...enriched);
+            if (result.page.last) break;
+          }
           patchState(store, {
-            items: mergeById(concurrent, enriched),
+            items: mergeById(collected, store.items()),
             isLoading: false,
-            currentPage: result.page.number,
-            totalPages: result.page.totalPages,
-            totalElements: result.page.totalElements + extrasFromRealtime,
           });
         } catch (error) {
           if (requestGeneration !== sessionGeneration) return;
           patchState(store, { error: toErrorMessage(error), isLoading: false });
         } finally {
-          if (requestGeneration === sessionGeneration) isLoadingPage = false;
+          if (requestGeneration === sessionGeneration) isLoadingAll = false;
         }
       };
 
       return {
-        async loadNotifications(): Promise<void> {
-          await goToPage(0);
-        },
-
-        goToPage,
+        loadNotifications: loadAll,
 
         async refreshRecent(): Promise<void> {
           if (isLoadingRecent) return;
@@ -333,12 +336,10 @@ export const NotificationsStore = signalStore(
             store.latestItems().some(item => item.id === notification.id);
           if (alreadyKnown) return;
           notificationSound.play();
-          const onFirstPage = store.currentPage() === 0;
           patchState(store, {
-            items: onFirstPage ? mergeById([notification], store.items()) : store.items(),
+            items: mergeById([notification], store.items()),
             latestItems: mergeLatest([notification, ...store.latestItems()]),
             unreadCount: notification.read ? store.unreadCount() : (store.unreadCount() ?? 0) + 1,
-            totalElements: store.totalElements() + 1,
           });
           if (!workspaceStore.selectedWorkspace() && !notification.workspaceId) {
             await workspaceStore.loadWorkspaces();
@@ -357,18 +358,32 @@ export const NotificationsStore = signalStore(
 
         reset(): void {
           sessionGeneration++;
-          isLoadingPage = false;
+          isLoadingAll = false;
           isLoadingRecent = false;
           isLoadingUnreadCount = false;
           patchState(store, initialNotificationsState);
         },
 
         setFilter(filter: NotificationFilter): void {
-          patchState(store, { activeFilter: filter });
+          patchState(store, { activeFilter: filter, page: 0, expandedClusterKeys: [] });
         },
 
         setSearchQuery(query: string): void {
-          patchState(store, { searchQuery: query });
+          patchState(store, { searchQuery: query, page: 0, expandedClusterKeys: [] });
+        },
+
+        setPage(page: number): void {
+          const clamped = Math.max(0, Math.min(page, store.totalPages() - 1));
+          patchState(store, { page: clamped, expandedClusterKeys: [] });
+        },
+
+        toggleCluster(key: string): void {
+          const keys = store.expandedClusterKeys();
+          patchState(store, {
+            expandedClusterKeys: keys.includes(key)
+              ? keys.filter(existing => existing !== key)
+              : [...keys, key],
+          });
         },
 
         async markAsRead(id: string): Promise<void> {
@@ -389,6 +404,41 @@ export const NotificationsStore = signalStore(
           });
           try {
             await firstValueFrom(notificationsService.markAsRead(id));
+          } catch (error) {
+            if (requestGeneration !== sessionGeneration) return;
+            patchState(store, {
+              items: previousItems,
+              latestItems: previousLatest,
+              unreadCount: previousUnreadCount,
+              error: toErrorMessage(error),
+            });
+          }
+        },
+
+        async markGroupRead(ids: readonly string[]): Promise<void> {
+          const idSet = new Set(ids);
+          const previousItems = store.items();
+          const previousLatest = store.latestItems();
+          const previousUnreadCount = store.unreadCount();
+          const unreadIds = previousItems
+            .filter(item => idSet.has(item.id) && !item.read)
+            .map(item => item.id);
+          if (unreadIds.length === 0) return;
+          const requestGeneration = sessionGeneration;
+          const markRead = (list: readonly Notification[]): readonly Notification[] =>
+            list.map(n => (idSet.has(n.id) ? { ...n, read: true } : n));
+          patchState(store, {
+            items: markRead(previousItems),
+            latestItems: markRead(previousLatest),
+            unreadCount:
+              previousUnreadCount === null
+                ? null
+                : Math.max(0, previousUnreadCount - unreadIds.length),
+          });
+          try {
+            await Promise.all(
+              unreadIds.map(id => firstValueFrom(notificationsService.markAsRead(id)))
+            );
           } catch (error) {
             if (requestGeneration !== sessionGeneration) return;
             patchState(store, {

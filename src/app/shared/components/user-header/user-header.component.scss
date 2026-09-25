@@ -133,6 +133,11 @@
     border-top: 1px solid var(--syn-border-subtle);
   }
 
+  &__profile-menu {
+    display: inline-flex;
+    align-items: center;
+  }
+
   &__user {
     display: flex;
     align-items: center;

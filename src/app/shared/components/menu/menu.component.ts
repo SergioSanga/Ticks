@@ -21,7 +21,9 @@ export class MenuComponent {
   private readonly el = inject(ElementRef);
 
   readonly items = input.required<MenuItem[]>();
-  readonly triggerIcon = input('more');
+  readonly triggerIcon = input<string | null>('more');
+  readonly triggerVariant = input<'icon' | 'pill'>('icon');
+  readonly triggerLabel = input('Abrir menú');
   readonly align = input<'start' | 'end'>('start');
   readonly isOpen = model(false);
   readonly selected = output<string>();

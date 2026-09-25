@@ -1,0 +1,37 @@
+<header class="notification-sidebar__head">
+  <span class="notification-sidebar__eyebrow">Actividad</span>
+  <h2 class="notification-sidebar__title">Notificaciones</h2>
+</header>
+
+<div class="notification-sidebar__search">
+  <i class="syn-icon-search" aria-hidden="true"></i>
+  <input
+    type="search"
+    class="notification-sidebar__search-input"
+    placeholder="Buscar notificaciones"
+    aria-label="Buscar notificaciones"
+    [value]="searchQuery()"
+    (input)="onQueryInput($event)"
+  />
+</div>
+
+<nav class="notification-sidebar__section" aria-label="Filtros">
+  <h3 class="notification-sidebar__section-title">Filtros</h3>
+  @for (f of filters; track f.value) {
+    <button
+      type="button"
+      class="notification-sidebar__item"
+      [class.notification-sidebar__item--active]="f.value === activeFilter()"
+      [attr.aria-pressed]="f.value === activeFilter()"
+      (click)="filterSelected.emit(f.value)"
+    >
+      @if (f.icon === 'at') {
+        <span class="notification-sidebar__item-at" aria-hidden="true">&#64;</span>
+      } @else {
+        <i [class]="'syn-icon-' + f.icon" aria-hidden="true"></i>
+      }
+      <span class="notification-sidebar__item-label">{{ f.label }}</span>
+      <span class="notification-sidebar__item-count">{{ counts()[f.value] }}</span>
+    </button>
+  }
+</nav>

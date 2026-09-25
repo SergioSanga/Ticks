@@ -54,10 +54,17 @@ export interface Notification {
   readonly read: boolean;
 }
 
+export interface NotificationCluster {
+  readonly key: string;
+  readonly items: readonly Notification[];
+  readonly unreadCount: number;
+}
+
 export interface NotificationGroupData {
   readonly label: string;
   readonly id: NotificationGroup;
   readonly items: readonly Notification[];
+  readonly clusters: readonly NotificationCluster[];
 }
 
 export interface NotificationCounts {

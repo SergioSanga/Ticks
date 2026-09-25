@@ -1,0 +1,24 @@
+<div class="notifications__cluster">
+  <app-notification-item
+    [item]="cluster().items[0]"
+    [groupCount]="cluster().items.length"
+    [expanded]="expanded()"
+    (view)="view.emit($event)"
+    (toggled)="toggled.emit()"
+  />
+
+  @if (expanded()) {
+    <div class="notifications__cluster-items">
+      @for (item of remainingItems(); track item.id) {
+        <app-notification-item [item]="item" (view)="view.emit($event)" />
+      }
+      @if (unreadIds().length > 0) {
+        <div class="notifications__cluster-actions">
+          <app-button variant="ghost" (click)="markRead.emit(unreadIds())">
+            Marcar como leído
+          </app-button>
+        </div>
+      }
+    </div>
+  }
+</div>

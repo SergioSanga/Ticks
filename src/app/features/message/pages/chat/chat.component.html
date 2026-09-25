@@ -130,6 +130,7 @@
 
 <app-channel-details-panel
   [open]="showDetails()"
+  [tab]="detailsTab()"
   [channel]="store.activeChannel()"
   [members]="channelMembers()"
   [isLoading]="isMembersLoading()"

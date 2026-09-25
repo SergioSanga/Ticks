@@ -16,12 +16,13 @@ import { FULL_ROUTES } from '../../../core/constants';
 import { Notification } from '../../../features/notifications/models/notification.model';
 import { navigateToNotification } from '../../../features/notifications/utils/notification-navigation';
 import { NotificationItemComponent } from '../../../features/notifications/components/notification-item/notification-item.component';
+import { MenuComponent, MenuItem } from '../menu';
 
 @Component({
   selector: 'app-user-header',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NotificationItemComponent],
+  imports: [NotificationItemComponent, MenuComponent],
   templateUrl: './user-header.component.html',
   styleUrl: './user-header.component.scss',
 })
@@ -42,6 +43,13 @@ export class UserHeaderComponent {
   protected readonly notificationsLoading = this.notificationsStore.isLoadingRecent;
   protected readonly latestItems = this.notificationsStore.latestItems;
   protected readonly isOpen = signal(false);
+  protected readonly profileMenuOpen = signal(false);
+
+  protected readonly profileMenuItems = computed<MenuItem[]>(() => [
+    { id: 'profile', label: 'Mi perfil', icon: 'user' },
+    { id: 'settings', label: 'Configuración', icon: 'settings' },
+    { id: 'logout', label: 'Cerrar sesión', tone: 'danger' },
+  ]);
 
   constructor() {
     void this.notificationsStore.loadUnreadCount();
@@ -74,15 +82,32 @@ export class UserHeaderComponent {
     void this.router.navigate([FULL_ROUTES.SETTINGS]);
   }
 
-  protected openProfile(): void {
-    void this.router.navigate([FULL_ROUTES.PROFILE]);
-  }
-
   protected onBellToggle(event: Event): void {
     const open = (event.target as HTMLDetailsElement).open;
     this.isOpen.set(open);
     if (open) {
+      this.profileMenuOpen.set(false);
       void this.notificationsStore.refreshRecent();
+    }
+  }
+
+  protected onProfileMenuToggle(open: boolean): void {
+    this.profileMenuOpen.set(open);
+    if (open) {
+      this.closeDropdown();
+    }
+  }
+
+  protected onProfileMenuAction(action: string): void {
+    switch (action) {
+      case 'profile':
+        void this.router.navigate([FULL_ROUTES.PROFILE]);
+        return;
+      case 'settings':
+        void this.router.navigate([FULL_ROUTES.SETTINGS]);
+        return;
+      case 'logout':
+        void this.authStore.logout();
     }
   }
 

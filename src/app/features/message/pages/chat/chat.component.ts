@@ -7,6 +7,7 @@ import {
   OnDestroy,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -39,7 +40,7 @@ import { TasksStore } from '../../../tasks/store/tasks.store';
 import type { CreateTaskDto, UpdateTaskDto } from '../../../tasks/services/tasks.service';
 import type { Task } from '../../../tasks/models/task.model';
 import { ChannelsService, WorkspaceMemberDto } from '../../../channels/services/channels.service';
-import { ChannelMemberDetail } from '../../../channels/models/channel.model';
+import { ChannelDetailsTab, ChannelMemberDetail } from '../../../channels/models/channel.model';
 import { resolveChannelMembers } from '../../../channels/utils/member-resolver';
 import { RAIL_ITEMS } from '../../../workspace/data/rail-nav';
 import { ChannelSection, ChatHeaderAction, ChatMessage } from '../../models/chat-view.model';
@@ -124,6 +125,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     return !!id && !this.store.directChannels().some(channel => channel.id === id);
   });
   protected readonly showDetails = signal(false);
+  protected readonly detailsTab = signal<ChannelDetailsTab>(ChannelDetailsTab.About);
   protected readonly showSidebar = signal(false);
   protected readonly isMobile = computed(() => this.breakpoint.isMobile());
   protected readonly channelMembers = signal<readonly ChannelMemberDetail[]>([]);
@@ -179,6 +181,23 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
   private queryParamSub: Subscription | null = null;
+  private lastAutoScrolledChannelId: string | null = null;
+  private autoScrollTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly autoScrollEffect = effect(() => {
+    const loading = this.store.isLoading();
+    const channelId = this.store.activeChannelId();
+    const messages = this.store.messages();
+    if (loading || !channelId || !messages.length) return;
+    if (this.lastAutoScrolledChannelId === channelId) return;
+    this.lastAutoScrolledChannelId = channelId;
+
+    const params = this.route.snapshot.queryParamMap;
+    if (params.has('messageId') || params.has('threadId')) return;
+
+    afterNextRender(() => this.scrollToBottom(), { injector: this.injector });
+    this.autoScrollTimer = setTimeout(() => this.scrollToBottom(), 300);
+  });
 
   protected readonly railItems = RAIL_ITEMS;
   protected readonly activeRail = RailDestination.Channels;
@@ -565,6 +584,10 @@ export class ChatComponent implements OnInit, OnDestroy {
     } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
     } else if (action === ChatHeaderAction.Info) {
+      this.detailsTab.set(ChannelDetailsTab.About);
+      this.openDetailsPanel();
+    } else if (action === ChatHeaderAction.Members) {
+      this.detailsTab.set(ChannelDetailsTab.Members);
       this.openDetailsPanel();
     } else if (action === ChatHeaderAction.Profile) {
       void this.router.navigate([FULL_ROUTES.PROFILE]);
@@ -910,6 +933,7 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.toastTimer) clearTimeout(this.toastTimer);
+    if (this.autoScrollTimer) clearTimeout(this.autoScrollTimer);
     this.queryParamSub?.unsubscribe();
     this.store.disconnectRealtime();
   }

@@ -5,6 +5,7 @@ import { ChannelsService } from '../../channels/services/channels.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 import {
   BackendNotificationDto,
+  NotificationFilter,
   NotificationPage,
   mapBackendNotification,
 } from '../models/notification.model';
@@ -155,29 +156,62 @@ describe('NotificationsStore', () => {
     expect(store.unreadCount()).toBe(7);
   });
 
-  it('navigates between pages, replacing items and tracking nearby pages', async () => {
-    const pageZero = page(
-      [dto('zero', '2026-09-11T12:00:00Z'), dto('one', '2026-09-11T11:00:00Z')],
-      8,
-      0,
-      4
-    );
-    const pageOne = page([dto('two', '2026-09-11T10:00:00Z')], 8, 1, 4);
-    service.getNotifications.mockReturnValueOnce(of(pageZero)).mockReturnValueOnce(of(pageOne));
+  it('fetches every server page until the last one', async () => {
+    service.getNotifications
+      .mockReturnValueOnce(of(page([dto('a', '2026-09-11T12:00:00Z')], 30, 0, 2)))
+      .mockReturnValueOnce(
+        of(page([dto('b', '2026-09-11T11:00:00Z'), dto('c', '2026-09-11T10:00:00Z')], 30, 1, 2))
+      );
 
     await store.loadNotifications();
-    expect(store.items().map(item => item.id)).toEqual(['zero', 'one']);
+
+    expect(service.getNotifications).toHaveBeenCalledTimes(2);
+    expect(store.items().map(item => item.id)).toEqual(['a', 'b', 'c']);
+    expect(store.totalElements()).toBe(3);
+    expect(store.totalPages()).toBe(1);
+  });
+
+  it('paginates the filtered list client-side', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => dto(`n${i}`, '2026-09-11T10:00:00Z'));
+    service.getNotifications.mockReturnValue(of(page(many, 25, 0, 1)));
+
+    await store.loadNotifications();
+
+    expect(store.totalElements()).toBe(25);
+    expect(store.totalPages()).toBe(2);
     expect(store.currentPage()).toBe(0);
+    expect(store.paginatedItems()).toHaveLength(20);
+    expect(store.groupedItems().reduce((sum, group) => sum + group.items.length, 0)).toBe(20);
     expect(store.hasNextPage()).toBe(true);
     expect(store.hasPreviousPage()).toBe(false);
 
-    await store.goToPage(1);
-    expect(service.getNotifications).toHaveBeenCalledWith(1);
-    expect(store.items().map(item => item.id)).toEqual(['two']);
+    store.setPage(1);
+
     expect(store.currentPage()).toBe(1);
-    expect(store.hasNextPage()).toBe(true);
+    expect(store.paginatedItems()).toHaveLength(5);
+    expect(store.hasNextPage()).toBe(false);
     expect(store.hasPreviousPage()).toBe(true);
   });
+
+  it('shows filtered results from the first page, resetting filter and search changes', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => dto(`n${i}`, '2026-09-11T10:00:00Z'));
+    service.getNotifications.mockReturnValue(of(page(many, 25, 0, 1)));
+    await store.loadNotifications();
+
+    store.setPage(1);
+    expect(store.currentPage()).toBe(1);
+
+    store.setFilter(NotificationFilter.Unread);
+    expect(store.currentPage()).toBe(0);
+    expect(store.totalElements()).toBe(25);
+
+    store.setPage(1);
+    store.setSearchQuery('notification n3');
+    expect(store.currentPage()).toBe(0);
+    expect(store.totalElements()).toBe(1);
+    expect(store.paginatedItems().map(item => item.id)).toEqual(['n3']);
+  });
+
   it('does not mark missing or read items and restores authoritative count on rollback', async () => {
     service.getUnreadCount.mockReturnValue(of(9));
     await store.loadUnreadCount(true);
@@ -194,12 +228,104 @@ describe('NotificationsStore', () => {
     expect(store.items().find(item => item.id === 'unread')?.read).toBe(false);
   });
 
+  it('collapses notifications from the same conversation and thread into clusters', async () => {
+    const items: BackendNotificationDto[] = [
+      { ...dto('dm2', '2026-09-11T12:00:00Z'), type: 'DM', conversationId: 'conv-1' },
+      { ...dto('dm1', '2026-09-11T11:00:00Z'), type: 'DM', conversationId: 'conv-1' },
+      { ...dto('mention', '2026-09-11T10:00:00Z'), conversationId: 'conv-1' },
+      {
+        ...dto('reply', '2026-09-11T09:00:00Z'),
+        type: 'MESSAGE',
+        threadId: 'thread-1',
+        conversationId: 'conv-1',
+      },
+      dto('standalone', '2026-09-11T08:00:00Z'),
+    ];
+    service.getNotifications.mockReturnValue(of(page(items, items.length)));
+
+    await store.loadNotifications();
+
+    const clusters = store.groupedItems().flatMap(group => group.clusters);
+    expect(clusters.map(cluster => [cluster.key, cluster.items.length])).toEqual([
+      ['dm:conv-1', 2],
+      ['mention:conv-1', 1],
+      ['thread:thread-1', 1],
+      ['id:standalone', 1],
+    ]);
+    expect(store.groupedItems().reduce((sum, group) => sum + group.items.length, 0)).toBe(5);
+  });
+
+  it('toggles cluster expansion and clears it on filter, search, or page changes', () => {
+    store.toggleCluster('dm:conv-1');
+    expect(store.expandedClusterKeys()).toEqual(['dm:conv-1']);
+    expect(store.expandedClusterKeySet().has('dm:conv-1')).toBe(true);
+
+    store.toggleCluster('dm:conv-1');
+    expect(store.expandedClusterKeys()).toEqual([]);
+
+    store.toggleCluster('dm:conv-1');
+    store.setFilter(NotificationFilter.Unread);
+    expect(store.expandedClusterKeys()).toEqual([]);
+
+    store.toggleCluster('thread:t1');
+    store.setPage(1);
+    expect(store.expandedClusterKeys()).toEqual([]);
+
+    store.toggleCluster('thread:t1');
+    store.setSearchQuery('hello');
+    expect(store.expandedClusterKeys()).toEqual([]);
+  });
+
+  it('marks a whole cluster as read optimistically and calls the service per unread item', async () => {
+    service.getUnreadCount.mockReturnValue(of(5));
+    await store.loadUnreadCount(true);
+    store.receiveNotification(dto('a', '2026-09-11T12:00:00Z'));
+    store.receiveNotification(dto('b', '2026-09-11T11:00:00Z'));
+    store.receiveNotification(dto('read', '2026-09-11T10:00:00Z', true));
+    expect(store.unreadCount()).toBe(7);
+    service.markAsRead.mockReturnValue(of(undefined));
+
+    await store.markGroupRead(['a', 'b', 'read']);
+
+    expect(store.items().every(item => item.read)).toBe(true);
+    expect(store.unreadCount()).toBe(5);
+    expect(service.markAsRead).toHaveBeenCalledTimes(2);
+    expect(service.markAsRead).toHaveBeenCalledWith('a');
+    expect(service.markAsRead).toHaveBeenCalledWith('b');
+  });
+
+  it('does not call the service when every cluster member is already read', async () => {
+    store.receiveNotification(dto('read', '2026-09-11T10:00:00Z', true));
+
+    await store.markGroupRead(['read', 'missing']);
+
+    expect(service.markAsRead).not.toHaveBeenCalled();
+  });
+
+  it('rolls back cluster read state when the service fails', async () => {
+    service.getUnreadCount.mockReturnValue(of(3));
+    await store.loadUnreadCount(true);
+    store.receiveNotification(dto('a', '2026-09-11T12:00:00Z'));
+    store.receiveNotification(dto('b', '2026-09-11T11:00:00Z'));
+    expect(store.unreadCount()).toBe(5);
+    service.markAsRead.mockReturnValue(throwError(() => new Error('failed')));
+
+    await store.markGroupRead(['a', 'b']);
+
+    expect(store.items().find(item => item.id === 'a')?.read).toBe(false);
+    expect(store.items().find(item => item.id === 'b')?.read).toBe(false);
+    expect(store.unreadCount()).toBe(5);
+    expect(store.error()).toContain('failed');
+  });
+
   it('resets all notification state', () => {
     store.receiveNotification(dto('notification', '2026-09-11T12:00:00Z'));
+    store.toggleCluster('dm:conv-1');
     store.reset();
     expect(store.items()).toEqual([]);
     expect(store.unreadCount()).toBeNull();
     expect(store.totalElements()).toBe(0);
+    expect(store.expandedClusterKeys()).toEqual([]);
   });
 
   it('ignores requests completed after the notification session is reset', async () => {

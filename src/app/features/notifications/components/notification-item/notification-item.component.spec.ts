@@ -90,4 +90,62 @@ describe('NotificationItemComponent', () => {
     expect(host.textContent).toContain('Custom title');
     expect(host.textContent).not.toContain('notification.unknown.key');
   });
+
+  describe('grouped mode', () => {
+    const activateRow = () => host.querySelector<HTMLElement>('.notifications__item')?.click();
+    const clickChevron = () =>
+      host.querySelector<HTMLButtonElement>('.notifications__item-chevron')?.click();
+
+    let view: jest.Mock;
+    let toggle: jest.Mock;
+
+    beforeEach(() => {
+      view = jest.fn();
+      toggle = jest.fn();
+      fixture.componentInstance.view.subscribe(view);
+      fixture.componentInstance.toggled.subscribe(toggle);
+    });
+
+    it('emits view and renders no chevron for a single notification', () => {
+      fixture.componentRef.setInput('item', notification());
+      fixture.detectChanges();
+
+      activateRow();
+
+      expect(view).toHaveBeenCalledTimes(1);
+      expect(toggle).not.toHaveBeenCalled();
+      expect(host.querySelector('.notifications__item-chevron')).toBeNull();
+      expect(host.querySelector('.notifications__item-count')).toBeNull();
+    });
+
+    it('shows a +N badge and expands on row click when collapsed', () => {
+      fixture.componentRef.setInput('item', notification());
+      fixture.componentRef.setInput('groupCount', 3);
+      fixture.componentRef.setInput('expanded', false);
+      fixture.detectChanges();
+
+      activateRow();
+
+      expect(host.textContent).toContain('+2');
+      expect(toggle).toHaveBeenCalledTimes(1);
+      expect(view).not.toHaveBeenCalled();
+    });
+
+    it('emits view on row click when expanded, and toggles only from the chevron', () => {
+      fixture.componentRef.setInput('item', notification());
+      fixture.componentRef.setInput('groupCount', 3);
+      fixture.componentRef.setInput('expanded', true);
+      fixture.detectChanges();
+
+      activateRow();
+
+      expect(view).toHaveBeenCalledTimes(1);
+      expect(toggle).not.toHaveBeenCalled();
+
+      clickChevron();
+
+      expect(toggle).toHaveBeenCalledTimes(1);
+      expect(view).toHaveBeenCalledTimes(1);
+    });
+  });
 });

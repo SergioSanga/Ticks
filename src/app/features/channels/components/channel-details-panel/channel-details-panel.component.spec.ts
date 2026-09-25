@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ChannelDetailsPanelComponent } from './channel-details-panel.component';
-import { Channel, ChannelMemberDetail } from '../../models/channel.model';
+import { Channel, ChannelDetailsTab, ChannelMemberDetail } from '../../models/channel.model';
 import { MessageService } from '../../../message/services/message.service';
 
 const mockChannel: Channel = {
@@ -104,6 +104,20 @@ describe('ChannelDetailsPanelComponent', () => {
     fixture.componentInstance.setTab('members');
     fixture.detectChanges();
 
+    const memberItems = fixture.nativeElement.querySelectorAll('.channel-panel__member-item');
+    expect(memberItems.length).toBe(2);
+  });
+
+  it('should open on the members tab when the tab input is members', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('tab', ChannelDetailsTab.Members);
+    fixture.componentRef.setInput('open', true);
+    fixture.componentRef.setInput('channel', mockChannel);
+    fixture.componentRef.setInput('members', mockMembers);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.activeTab()).toBe(ChannelDetailsTab.Members);
+    fixture.detectChanges();
     const memberItems = fixture.nativeElement.querySelectorAll('.channel-panel__member-item');
     expect(memberItems.length).toBe(2);
   });

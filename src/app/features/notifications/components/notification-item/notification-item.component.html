@@ -3,8 +3,8 @@
   [class.notifications__item--unread]="!item().read"
   role="button"
   tabindex="0"
-  (click)="view.emit(item())"
-  (keyup.enter)="view.emit(item())"
+  (click)="onActivate()"
+  (keyup.enter)="onActivate()"
 >
   <app-avatar [initials]="actorInitials" [color]="actorColor" [size]="40" />
   <div class="notifications__item-content">
@@ -47,6 +47,18 @@
       <span class="notifications__item-time">{{ relativeTime() }}</span>
       @if (!item().read) {
         <span class="notifications__item-dot"></span>
+      }
+      @if (groupCount() > 1) {
+        <span class="notifications__item-count">+{{ groupCount() - 1 }}</span>
+        <button
+          type="button"
+          class="notifications__item-chevron"
+          [class.notifications__item-chevron--open]="expanded()"
+          [attr.aria-label]="expanded() ? 'Colapsar grupo' : 'Mostrar más notificaciones'"
+          (click)="onToggleChevron($event)"
+        >
+          <i class="syn-icon-chevron-down" aria-hidden="true"></i>
+        </button>
       }
     </div>
   </div>
