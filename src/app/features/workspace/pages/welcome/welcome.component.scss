@@ -92,6 +92,13 @@
     object-fit: contain;
   }
 
+  &__card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-3);
+    margin-bottom: var(--syn-space-4);
+  }
+
   &__title {
     font-family: var(--syn-font-display);
     font-size: 3rem;
@@ -178,7 +185,6 @@
     border-radius: var(--syn-radius-md);
     color: var(--syn-pulse);
     font-size: 1.25rem;
-    margin-bottom: var(--syn-space-4);
     transition:
       background-color 300ms var(--syn-ease),
       color 300ms var(--syn-ease);
@@ -190,7 +196,7 @@
     font-weight: 600;
     line-height: 1.33;
     color: var(--syn-graphite);
-    margin-bottom: var(--syn-space-2);
+    margin: 0;
   }
 
   &__card-desc {

@@ -13,17 +13,17 @@
       <h1 class="welcome__title">Bienvenido a Ticks</h1>
 
       <p class="welcome__subtitle">
-        Colabore con su equipo en tiempo real. Canales, tareas, archivos y más en un solo lugar.
+        Trabaja con tu equipo desde un solo lugar. 
       </p>
 
       <div class="welcome__actions">
         <app-button size="lg" [fullWidth]="true" (click)="onCreateWorkspace()">
           <i class="syn-icon-plus" aria-hidden="true"></i>
-          Crear su primer espacio de trabajo
+          Crea tu espacio de trabajo
         </app-button>
 
         <button type="button" class="welcome__join-link" (click)="onJoinWorkspace()">
-          ¿Ya tiene una invitación? Unirse a un espacio de trabajo
+          ¿Ya tienes una invitación? Unase a un espacio de trabajo
         </button>
       </div>
     </section>
@@ -31,10 +31,12 @@
     <section class="welcome__features">
       @for (feature of features; track feature.title) {
         <article class="welcome__card">
-          <div class="welcome__card-icon">
-            <i class="syn-icon-{{ feature.icon }}" aria-hidden="true"></i>
+          <div class="welcome__card-header">
+            <div class="welcome__card-icon">
+              <i class="syn-icon-{{ feature.icon }}" aria-hidden="true"></i>
+            </div>
+            <h3 class="welcome__card-title">{{ feature.title }}</h3>
           </div>
-          <h3 class="welcome__card-title">{{ feature.title }}</h3>
           <p class="welcome__card-desc">{{ feature.description }}</p>
         </article>
       }
