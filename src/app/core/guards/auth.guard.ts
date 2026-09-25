@@ -16,6 +16,5 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
-  router.navigate([FULL_ROUTES.LOGIN]);
-  return false;
+  return router.createUrlTree([FULL_ROUTES.LOGIN]);
 };
