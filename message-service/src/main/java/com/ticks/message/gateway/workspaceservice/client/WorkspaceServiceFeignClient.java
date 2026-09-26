@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import java.util.List;
 import java.util.UUID;
 
 @FeignClient(name = "workspace-service")
@@ -15,6 +16,9 @@ public interface WorkspaceServiceFeignClient {
     WorkspaceMemberRoleResponseDto getMemberRole(
             @PathVariable("workspaceId") UUID workspaceId,
             @PathVariable("userId") UUID userId);
+
+    @GetMapping("/api/internal/workspaces/{workspaceId}/member-ids")
+    List<UUID> getMemberIds(@PathVariable("workspaceId") UUID workspaceId);
 
     @PostMapping("/api/internal/tasks/clear-by-message/{messageId}")
     void clearTasksByMessage(@PathVariable("messageId") UUID messageId);

@@ -8,7 +8,7 @@ public interface NotificationPreferenceService {
 
     NotificationPreferenceResponseDto get(UUID userId, UUID workspaceId);
 
-    NotificationPreferenceResponseDto update(UUID userId, UUID workspaceId, boolean notifyOnReplies);
+    NotificationPreferenceResponseDto update(UUID userId, UUID workspaceId, Boolean notifyOnReplies, Boolean soundEnabled);
 
     boolean shouldNotifyOnReplies(UUID userId, UUID workspaceId);
 }

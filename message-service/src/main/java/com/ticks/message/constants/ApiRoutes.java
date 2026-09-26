@@ -27,6 +27,9 @@ public final class ApiRoutes {
     public static final String DIRECT_CONVERSATION_OPEN = DIRECT_CONVERSATIONS + "/{targetUserId}";
     public static final String CONVERSATION_PIN = CONVERSATIONS + "/{conversationId}/pin";
     public static final String CONVERSATION_FILES = CONVERSATIONS + "/{conversationId}/files";
+    public static final String CONVERSATION_UNREAD = CONVERSATIONS + "/{conversationId}/unread";
+    public static final String CONVERSATION_READ = CONVERSATIONS + "/{conversationId}/read";
+    public static final String CONVERSATION_UNREAD_SUMMARY = CONVERSATIONS + "/{conversationId}/unread-summary";
 
     //user blocks (direct-message level)
     public static final String BLOCKS = API_V1 + "/blocks";

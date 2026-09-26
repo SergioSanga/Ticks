@@ -4,6 +4,7 @@ import com.ticks.message.gateway.workspaceservice.client.WorkspaceServiceFeignCl
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -20,6 +21,12 @@ public class WorkspaceServiceClientImpl implements WorkspaceServiceClient {
     public String getWorkspaceMemberRole(UUID workspaceId, UUID userId) {
         log.debug("Fetching workspace member role for user {} in workspace {}", userId, workspaceId);
         return feignClient.getMemberRole(workspaceId, userId).role();
+    }
+
+    @Override
+    public List<UUID> getWorkspaceMemberIds(UUID workspaceId) {
+        log.debug("Fetching workspace member IDs for workspace {}", workspaceId);
+        return feignClient.getMemberIds(workspaceId);
     }
 
     @Override

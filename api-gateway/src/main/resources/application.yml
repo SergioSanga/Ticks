@@ -52,6 +52,27 @@ spring:
                 name: authCircuitBreaker
                 fallbackUri: forward:/fallback/auth
 
+        # Ruta dedicada a la busqueda IA: sin CircuitBreaker/Timelimiter (3s) para que
+        # no se corten las llamadas al servicio externo de IA. El unico techo es el
+        # read-timeout del cliente Feign ai-service en message-service.
+        - id: message-ai-search
+          order: -1
+          uri: lb://message-service
+          predicates:
+            - Path=/api/v1/messages/search/ai
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+
+        - id: message-unread-summary
+          order: -1
+          uri: lb://message-service
+          predicates:
+            - Path=/api/v1/conversations/*/unread-summary
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+
         - id: message-service
           uri: lb://message-service
           predicates:
@@ -173,6 +194,8 @@ resilience4j:
     instances:
       fileCircuitBreaker:
         timeout-duration: 120s
+      workspaceCircuitBreaker:
+        timeout-duration: 20s
 
 management:
   endpoints:

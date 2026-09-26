@@ -18,6 +18,8 @@ pipeline {
 
     parameters {
         string(name: 'BRANCH', defaultValue: 'develop', description: 'Branch to checkout, build and deploy')
+        string(name: 'GOOGLE_CLIENT_ID', defaultValue: '',
+            description: 'Google OAuth Web client ID. Must match the frontend; required for deployment.')
         booleanParam(name: 'RUN_SONAR', defaultValue: false, description: 'Run SonarQube static analysis?')
         string(name: 'GIT_CREDENTIALS', defaultValue: '', description: 'Jenkins credential ID for repo access')
         booleanParam(name: 'MAVEN_DEPLOY', defaultValue: false,
@@ -44,6 +46,19 @@ pipeline {
                     } else {
                         git branch: params.BRANCH, url: REPO_URL, poll: false
                     }
+                }
+            }
+        }
+
+        stage('Validate Google configuration') {
+            when { expression { params.DEPLOY } }
+            steps {
+                script {
+                    def googleClientId = params.GOOGLE_CLIENT_ID?.trim()
+                    if (!(googleClientId ==~ /[A-Za-z0-9_-]+\.apps\.googleusercontent\.com/)) {
+                        error('Set GOOGLE_CLIENT_ID to the OAuth Web client ID used by the frontend before deploying.')
+                    }
+                    env.GOOGLE_CLIENT_ID = googleClientId
                 }
             }
         }
@@ -174,7 +189,7 @@ pipeline {
                                 -e SMTP_PORT=1025 \\
                                 -e SMTP_AUTH=false \\
                                 -e FRONTEND_URL=http://localhost:4200 \\
-                                -e GOOGLE_CLIENT_ID= \\
+                                -e GOOGLE_CLIENT_ID \\
                                 ${env.IMAGE}
                         """
                     }

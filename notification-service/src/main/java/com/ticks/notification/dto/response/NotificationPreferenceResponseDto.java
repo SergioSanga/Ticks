@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record NotificationPreferenceResponseDto(
     UUID workspaceId,
-    Boolean notifyOnReplies
+    Boolean notifyOnReplies,
+    Boolean soundEnabled
 ) {
 }

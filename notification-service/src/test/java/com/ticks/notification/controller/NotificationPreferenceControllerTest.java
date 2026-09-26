@@ -48,20 +48,21 @@ class NotificationPreferenceControllerTest {
     @Test
     void getPreference_returnsOkWithUserIdFromHeader() throws Exception {
         NotificationPreferenceResponseDto response =
-                new NotificationPreferenceResponseDto(workspaceId, true);
+                new NotificationPreferenceResponseDto(workspaceId, true, true);
         when(getNotificationPreferenceCommand.execute(any())).thenReturn(response);
 
         mockMvc.perform(get("/api/v1/notifications/preferences/" + workspaceId)
                         .header(SecurityConstants.USER_ID_HEADER, userId.toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workspaceId").value(workspaceId.toString()))
-                .andExpect(jsonPath("$.notifyOnReplies").value(true));
+                .andExpect(jsonPath("$.notifyOnReplies").value(true))
+                .andExpect(jsonPath("$.soundEnabled").value(true));
     }
 
     @Test
     void updatePreference_returnsUpdatedDto() throws Exception {
         NotificationPreferenceResponseDto response =
-                new NotificationPreferenceResponseDto(workspaceId, false);
+                new NotificationPreferenceResponseDto(workspaceId, false, false);
         when(updateNotificationPreferenceCommand.execute(any())).thenReturn(response);
 
         mockMvc.perform(patch("/api/v1/notifications/preferences/" + workspaceId)
@@ -70,6 +71,22 @@ class NotificationPreferenceControllerTest {
                         .content("{\"notifyOnReplies\": false}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workspaceId").value(workspaceId.toString()))
-                .andExpect(jsonPath("$.notifyOnReplies").value(false));
+                .andExpect(jsonPath("$.notifyOnReplies").value(false))
+                .andExpect(jsonPath("$.soundEnabled").value(false));
+    }
+
+    @Test
+    void updatePreference_partialBodyWithOnlySoundEnabled() throws Exception {
+        NotificationPreferenceResponseDto response =
+                new NotificationPreferenceResponseDto(workspaceId, true, false);
+        when(updateNotificationPreferenceCommand.execute(any())).thenReturn(response);
+
+        mockMvc.perform(patch("/api/v1/notifications/preferences/" + workspaceId)
+                        .header(SecurityConstants.USER_ID_HEADER, userId.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"soundEnabled\": false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.notifyOnReplies").value(true))
+                .andExpect(jsonPath("$.soundEnabled").value(false));
     }
 }

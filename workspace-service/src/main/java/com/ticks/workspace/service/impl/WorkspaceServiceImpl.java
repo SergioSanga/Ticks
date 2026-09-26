@@ -199,6 +199,18 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
     @Transactional(readOnly = true)
     @Override
+    public List<UUID> getWorkspaceMemberIds(UUID workspaceId) {
+        WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.workspace.not_found", workspaceId));
+
+        return workspaceMemberRepository.findActiveMembersByWorkspaceId(workspaceId)
+                .stream()
+                .map(WorkspaceMemberEntity::getUserId)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
     public WorkspaceInviteResponseDto findByInviteCode(String code) {
         WorkspaceEntity workspace = workspaceRepository.findActiveByInviteCode(code)
                 .orElseThrow(() -> new NotFoundException("error.workspace.invite_not_found"));
@@ -237,7 +249,9 @@ public class WorkspaceServiceImpl implements WorkspaceService {
 
         WorkspaceEntity saved = workspaceRepository.save(workspace);
         int memberCount = (int) workspaceMemberRepository.countByWorkspaceIdAndIsActiveTrue(saved.getId());
-        return workspaceMapper.toResponse(saved, memberCount);
+        WorkspaceResponseDto response = workspaceMapper.toResponse(saved, memberCount);
+        workspaceEventPublisher.publishMemberJoined(response, userId, userId);
+        return response;
     }
 
     @Transactional
