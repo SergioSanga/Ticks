@@ -157,6 +157,21 @@ public interface MessageRepository extends JpaRepository<MessageEntity, UUID> {
 		@Param("since") LocalDateTime since);
 
 	@Query("""
+		SELECT m.conversation.id AS conversationId, COUNT(m) AS unreadCount
+		FROM MessageEntity m, ConversationMemberEntity cm
+		WHERE cm.conversation.id = m.conversation.id
+			AND cm.userId = :userId
+			AND m.conversation.workspaceId = :workspaceId
+			AND m.userId <> :userId
+			AND m.contentDeleted = false
+			AND m.createdAt > COALESCE(cm.lastReadAt, cm.joinedAt)
+		GROUP BY m.conversation.id
+		""")
+	List<ConversationUnreadCountView> countUnreadByConversation(
+		@Param("workspaceId") UUID workspaceId,
+		@Param("userId") UUID userId);
+
+	@Query("""
 		SELECT m FROM MessageEntity m
 		WHERE m.conversation.id = :conversationId
 			AND m.userId <> :userId

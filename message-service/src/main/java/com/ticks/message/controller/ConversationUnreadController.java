@@ -1,5 +1,7 @@
 package com.ticks.message.controller;
 
+import com.ticks.message.enums.SummaryMode;
+import org.springframework.web.bind.annotation.RequestParam;
 import com.ticks.message.command.input.GetUnreadStateInput;
 import com.ticks.message.command.input.MarkConversationReadInput;
 import com.ticks.message.command.input.SummarizeUnreadInput;
@@ -87,9 +89,14 @@ public class ConversationUnreadController {
     public ResponseEntity<UnreadSummaryResponseDto> summarizeUnread(
         @Parameter(hidden = true) @RequestHeader(SecurityConstants.WORKSPACE_ID_HEADER) UUID workspaceId,
         @Parameter(hidden = true) @RequestHeader(SecurityConstants.USER_ID_HEADER) UUID userId,
-        @PathVariable UUID conversationId
+        @PathVariable UUID conversationId,
+        @RequestParam(defaultValue = "BASIC") SummaryMode mode
     ) {
         return ResponseEntity.ok(
-            summarizeUnreadCommand.execute(new SummarizeUnreadInput(workspaceId, userId, conversationId)));
+            summarizeUnreadCommand.execute(new SummarizeUnreadInput(workspaceId, userId, conversationId, mode)));
+    }
+
+    public ResponseEntity<UnreadSummaryResponseDto> summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId) {
+        return summarizeUnread(workspaceId, userId, conversationId, SummaryMode.BASIC);
     }
 }
