@@ -204,4 +204,28 @@ public interface ChannelService {
      *                                                         not a workspace member
      */
     void ensureWorkspaceMember(UUID workspaceId, UUID userId);
+
+    /**
+     * Automatically joins a user to all public channels in a workspace.
+     *
+     * @param workspaceId the workspace UUID
+     * @param userId      the user UUID to join
+     */
+    void autoJoinPublicChannels(UUID workspaceId, UUID userId);
+
+    /**
+     * Automatically joins all workspace members to a newly created public channel.
+     *
+     * @param workspaceId the workspace UUID
+     * @param channelId   the channel UUID
+     */
+    void autoJoinMembersToPublicChannel(UUID workspaceId, UUID channelId);
+
+    /**
+     * Checks if the workspace has a "general" channel.
+     *
+     * @param workspaceId the workspace UUID
+     * @return true if general channel exists, false otherwise
+     */
+    boolean hasGeneralChannel(UUID workspaceId);
 }

@@ -29,5 +29,7 @@ public interface WorkspaceService {
     WorkspaceMemberRoleResponseDto getMemberRole(UUID workspaceId, UUID userId);
     WorkspaceMemberRoleResponseDto updateMemberRole(UUID workspaceId, UUID targetUserId, String newRole, UUID userId);
 
+    List<UUID> getWorkspaceMemberIds(UUID workspaceId);
+
     void reactivateMember(UUID workspaceId, UUID targetUserId, UUID userId);
 }

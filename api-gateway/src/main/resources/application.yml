@@ -194,6 +194,8 @@ resilience4j:
     instances:
       fileCircuitBreaker:
         timeout-duration: 120s
+      workspaceCircuitBreaker:
+        timeout-duration: 20s
 
 management:
   endpoints:

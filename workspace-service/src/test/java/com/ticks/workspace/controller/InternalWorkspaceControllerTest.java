@@ -1,7 +1,9 @@
 package com.ticks.workspace.controller;
 
 import com.ticks.workspace.command.input.GetMemberRoleInput;
+import com.ticks.workspace.command.input.GetWorkspaceMemberIdsInput;
 import com.ticks.workspace.command.workspace.GetMemberRoleCommand;
+import com.ticks.workspace.command.workspace.GetWorkspaceMemberIdsCommand;
 import com.ticks.workspace.dto.response.WorkspaceMemberRoleResponseDto;
 import com.ticks.workspace.enums.WorkspaceRole;
 import com.ticks.workspace.exception.ForbiddenException;
@@ -15,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,11 +30,14 @@ class InternalWorkspaceControllerTest {
     @Mock
     private GetMemberRoleCommand getMemberRoleCommand;
 
+    @Mock
+    private GetWorkspaceMemberIdsCommand getWorkspaceMemberIdsCommand;
+
     private InternalWorkspaceController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new InternalWorkspaceController(getMemberRoleCommand);
+        controller = new InternalWorkspaceController(getMemberRoleCommand, getWorkspaceMemberIdsCommand);
     }
 
     @Test
