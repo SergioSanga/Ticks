@@ -14,6 +14,8 @@ public interface TaskService {
 
     List<TaskResponseDto> findAll(UUID workspaceId, UUID userId, com.ticks.workspace.enums.TaskScope scope);
 
+    List<TaskResponseDto> findAll(UUID workspaceId, UUID userId, com.ticks.workspace.enums.TaskScope scope, UUID channelId);
+
     TaskResponseDto findById(UUID workspaceId, UUID taskId, UUID userId);
 
     TaskResponseDto update(UpdateTaskRequestDto dto, UUID workspaceId, UUID taskId, UUID userId);

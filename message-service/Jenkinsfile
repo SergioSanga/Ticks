@@ -51,7 +51,11 @@ pipeline {
         stage('Build & Test') {
             steps {
                 echo "Building and testing ${SERVICE_NAME}"
-                sh "mvn -B -ntp -f ${SERVICE_NAME}/pom.xml clean verify -Dspring.cloud.config.enabled=false"
+                script {
+                    env.DOCKER_API_VERSION = sh(
+                        script: "docker version --format '{{.Server.APIVersion}}'", returnStdout: true).trim()
+                    sh "mvn -B -ntp -f ${SERVICE_NAME}/pom.xml -Dapi.version=${env.DOCKER_API_VERSION} clean verify -Dspring.cloud.config.enabled=false"
+                }
             }
             post {
                 always {
@@ -91,7 +95,7 @@ pipeline {
             }
             steps {
                 withCredentials([file(credentialsId: 'nexus-settings', variable: 'SETTINGS')]) {
-                    sh "mvn -B -ntp --settings \"\$SETTINGS\" -f ${SERVICE_NAME}/pom.xml deploy"
+                    sh "mvn -B -ntp --settings \"\$SETTINGS\" -f ${SERVICE_NAME}/pom.xml -DskipTests deploy"
                 }
             }
         }

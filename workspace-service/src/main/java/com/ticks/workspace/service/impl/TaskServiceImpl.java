@@ -106,6 +106,12 @@ public class TaskServiceImpl implements TaskService {
     @Transactional(readOnly = true)
     @Override
     public List<TaskResponseDto> findAll(UUID workspaceId, UUID userId, com.ticks.workspace.enums.TaskScope scope) {
+        return findAll(workspaceId, userId, scope, null);
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<TaskResponseDto> findAll(UUID workspaceId, UUID userId, com.ticks.workspace.enums.TaskScope scope, UUID channelId) {
         WorkspaceEntity workspace = workspaceRepository.findActiveById(workspaceId)
                 .orElseThrow(() -> new NotFoundException("error.workspace.not_found"));
         validateMemberAccess(workspace, userId);
@@ -113,6 +119,7 @@ public class TaskServiceImpl implements TaskService {
                 ? taskRepository.findParticipatingByWorkspaceId(workspaceId, userId)
                 : taskRepository.findByWorkspaceId(workspaceId);
         return tasks.stream()
+                .filter(task -> channelId == null || channelId.equals(task.getChannelId()))
                 .map(task -> buildResponse(task, task.getCreatedBy()))
                 .toList();
     }
