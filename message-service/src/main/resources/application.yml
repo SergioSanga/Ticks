@@ -55,6 +55,15 @@ spring:
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: message-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.ticks.message.listener,com.ticks.message.event"
+        spring.json.value.default.type: com.ticks.message.listener.WorkspaceMemberJoinedListener$WorkspaceMemberJoinedEvent
+        spring.json.use.type.info.headers: false
 
   jackson:
     serialization:
