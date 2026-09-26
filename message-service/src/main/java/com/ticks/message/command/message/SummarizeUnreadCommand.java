@@ -19,6 +19,6 @@ public class SummarizeUnreadCommand extends CommandExecutor<SummarizeUnreadInput
 
     @Override
     protected UnreadSummaryResponseDto onExecute(SummarizeUnreadInput input) {
-        return messageService.summarizeUnread(input.workspaceId(), input.userId(), input.conversationId());
+        return messageService.summarizeUnread(input.workspaceId(), input.userId(), input.conversationId(), input.mode());
     }
 }

@@ -11,9 +11,12 @@ import java.time.LocalDateTime;
 
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
+import com.ticks.message.dto.response.ConversationReadStateResponseDto;
+import com.ticks.message.dto.response.ConversationUnreadCountDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.dto.response.UnreadStateResponseDto;
 import com.ticks.message.dto.response.UnreadSummaryResponseDto;
+import com.ticks.message.enums.SummaryMode;
 
 public interface MessageService {
 
@@ -55,5 +58,15 @@ public interface MessageService {
 
 	void markConversationRead(UUID workspaceId, UUID userId, UUID conversationId);
 
-	UnreadSummaryResponseDto summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId);
+	UnreadSummaryResponseDto summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId, SummaryMode mode);
+
+	List<ConversationUnreadCountDto> getUnreadCounts(UUID workspaceId, UUID userId);
+
+	ConversationReadStateResponseDto getReadState(UUID workspaceId, UUID userId, UUID conversationId);
+
+	UnreadSummaryResponseDto summarizeConversation(UUID workspaceId, UUID userId, UUID conversationId, SummaryMode mode);
+
+	default UnreadSummaryResponseDto summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId) {
+		return summarizeUnread(workspaceId, userId, conversationId, SummaryMode.BASIC);
+	}
 }

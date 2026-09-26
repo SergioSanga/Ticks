@@ -22,7 +22,7 @@ spring:
             logger-level: BASIC
 
   config:
-    import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:8888
+    import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:8888,optional:classpath:application-local.yml
 
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ticks_messages}
@@ -79,6 +79,10 @@ spring:
 application:
   ai:
     base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    groq:
+      base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+      api-key: ${GROQ_API_KEY:}
+      model: ${GROQ_MODEL:openai/gpt-oss-120b}
   security:
     jwt:
       secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}

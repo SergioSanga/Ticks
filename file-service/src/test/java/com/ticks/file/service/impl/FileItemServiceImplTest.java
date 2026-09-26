@@ -4,6 +4,7 @@ import com.ticks.file.config.StorageProperties;
 import com.ticks.file.entity.FileItemEntity;
 import com.ticks.file.enums.FileTypeEnum;
 import com.ticks.file.exception.NotFoundException;
+import com.ticks.file.gateway.messageservice.MessageServiceClient;
 import com.ticks.file.mapper.FileItemMapper;
 import com.ticks.file.repository.FileItemRepository;
 import com.ticks.file.service.StorageService;
@@ -38,6 +39,9 @@ class FileItemServiceImplTest {
     @Mock
     private StorageService storageService;
 
+    @Mock
+    private MessageServiceClient messageServiceClient;
+
     private StorageProperties storageProperties;
     private FileItemServiceImpl fileItemService;
 
@@ -47,7 +51,7 @@ class FileItemServiceImplTest {
                 "http://minio:9000", "ticks-files", "us-east-1",
                 "test-access", "test-secret", 60, "http://localhost:9000");
         fileItemService = new FileItemServiceImpl(fileItemRepository, fileItemMapper,
-                storageService, storageProperties);
+                storageService, storageProperties, messageServiceClient);
     }
 
     @Test

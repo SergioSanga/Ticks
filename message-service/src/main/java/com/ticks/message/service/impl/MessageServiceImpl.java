@@ -4,6 +4,9 @@ import com.ticks.message.constants.ConversationTypeEnum;
 import com.ticks.message.constants.MessageTypeEnum;
 import com.ticks.message.dto.request.CreateMessageRequestDto;
 import com.ticks.message.dto.request.UpdateMessageRequestDto;
+import com.ticks.message.dto.response.ConversationReadStateResponseDto;
+import com.ticks.message.dto.response.ConversationUnreadCountDto;
+import com.ticks.message.dto.response.MemberReadStateDto;
 import com.ticks.message.dto.response.MessageResponseDto;
 import com.ticks.message.dto.response.ReactionAggregateDto;
 import com.ticks.message.dto.response.UnreadStateResponseDto;
@@ -13,12 +16,14 @@ import com.ticks.message.entity.ConversationMemberEntity;
 import com.ticks.message.entity.MessageEntity;
 import com.ticks.message.entity.MessageFileEntity;
 import com.ticks.message.entity.MessageReactionEntity;
+import com.ticks.message.enums.SummaryMode;
 import com.ticks.message.exception.AiServiceException;
 import com.ticks.message.exception.BadRequestException;
 import com.ticks.message.exception.DownstreamServiceException;
 import com.ticks.message.exception.ForbiddenException;
 import com.ticks.message.exception.NotFoundException;
 import com.ticks.message.gateway.aiservice.client.AiServiceFeignClient;
+import com.ticks.message.gateway.aiservice.client.GroqAssistantClient;
 import com.ticks.message.gateway.aiservice.dto.request.AiSearchRequest;
 import com.ticks.message.gateway.aiservice.dto.request.AiSummarizeRequest;
 import com.ticks.message.gateway.aiservice.dto.response.AiSearchResponse;
@@ -41,6 +46,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import feign.FeignException;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -78,6 +84,7 @@ public class MessageServiceImpl implements MessageService {
 	private final UserBlockService userBlockService;
 	private final MessageReactionRepository messageReactionRepository;
 	private final AiServiceFeignClient aiServiceFeignClient;
+	private final GroqAssistantClient groqAssistantClient;
 	private final ConversationMemberRepository conversationMemberRepository;
 
 	public MessageServiceImpl(ConversationRepository conversationRepository,
@@ -90,6 +97,23 @@ public class MessageServiceImpl implements MessageService {
                               MessageReactionRepository messageReactionRepository,
                               AiServiceFeignClient aiServiceFeignClient,
                               ConversationMemberRepository conversationMemberRepository) {
+        this(conversationRepository, messageRepository, messageMapper, workspaceServiceClient,
+            messageAttachmentResolver, conversationAccessGuard, userBlockService, messageReactionRepository,
+            aiServiceFeignClient, conversationMemberRepository, null);
+    }
+
+    @Autowired
+    public MessageServiceImpl(ConversationRepository conversationRepository,
+                              MessageRepository messageRepository,
+                              MessageMapper messageMapper,
+                              WorkspaceServiceClient workspaceServiceClient,
+                              MessageAttachmentResolver messageAttachmentResolver,
+                              ConversationAccessGuard conversationAccessGuard,
+                              UserBlockService userBlockService,
+                              MessageReactionRepository messageReactionRepository,
+                              AiServiceFeignClient aiServiceFeignClient,
+                              ConversationMemberRepository conversationMemberRepository,
+                              GroqAssistantClient groqAssistantClient) {
         this.conversationRepository = conversationRepository;
         this.messageRepository = messageRepository;
         this.messageMapper = messageMapper;
@@ -100,6 +124,7 @@ public class MessageServiceImpl implements MessageService {
         this.messageReactionRepository = messageReactionRepository;
         this.aiServiceFeignClient = aiServiceFeignClient;
         this.conversationMemberRepository = conversationMemberRepository;
+        this.groqAssistantClient = groqAssistantClient;
     }
 
 	@Override
@@ -372,6 +397,28 @@ public class MessageServiceImpl implements MessageService {
 			});
 	}
 
+	@Override
+	@Transactional(readOnly = true)
+	public List<ConversationUnreadCountDto> getUnreadCounts(UUID workspaceId, UUID userId) {
+		return messageRepository.countUnreadByConversation(workspaceId, userId)
+			.stream()
+			.map(view -> new ConversationUnreadCountDto(view.getConversationId(), view.getUnreadCount()))
+			.toList();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public ConversationReadStateResponseDto getReadState(UUID workspaceId, UUID userId, UUID conversationId) {
+		ConversationEntity conversation = findConversation(conversationId);
+		ensureConversationUnreadScope(conversation, workspaceId, userId);
+		List<MemberReadStateDto> members = conversationMemberRepository.findByConversation_Id(conversationId)
+			.stream()
+			.filter(member -> !member.getUserId().equals(userId))
+			.map(member -> new MemberReadStateDto(member.getUserId(), member.getLastReadAt()))
+			.toList();
+		return new ConversationReadStateResponseDto(conversationId, members);
+	}
+
 	private void ensureConversationUnreadScope(ConversationEntity conversation, UUID workspaceId, UUID userId) {
 		if (!conversation.getWorkspaceId().equals(workspaceId)) {
 			throw new NotFoundException("error.conversation.notFound");
@@ -391,7 +438,8 @@ public class MessageServiceImpl implements MessageService {
 
 	@Override
 	@Transactional(readOnly = true)
-	public UnreadSummaryResponseDto summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId) {
+	public UnreadSummaryResponseDto summarizeUnread(UUID workspaceId, UUID userId, UUID conversationId,
+			SummaryMode mode) {
 		ConversationEntity conversation = findConversation(conversationId);
 		ensureConversationUnreadScope(conversation, workspaceId, userId);
 		ConversationMemberEntity member = loadMember(conversationId, userId);
@@ -417,10 +465,36 @@ public class MessageServiceImpl implements MessageService {
 		if (contents.isEmpty()) {
 			throw new BadRequestException("error.unread.notEnoughUnread");
 		}
-		AiSummarizeResponse ai = callAiSummarize(
-			new AiSummarizeRequest(contents, userId.toString(), workspaceId.toString(), conversationId.toString()));
+		String summary = mode == SummaryMode.ADVANCED
+			? callAdvancedSummarize(contents)
+			: callAiSummarize(new AiSummarizeRequest(
+				contents, userId.toString(), workspaceId.toString(), conversationId.toString())).summary();
 		return new UnreadSummaryResponseDto(conversationId, (int) unread, contents.size(),
-			firstUnreadMessageId, ai.summary().trim());
+			firstUnreadMessageId, summary.trim());
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public UnreadSummaryResponseDto summarizeConversation(UUID workspaceId, UUID userId, UUID conversationId,
+			SummaryMode mode) {
+		ConversationEntity conversation = findConversation(conversationId);
+		ensureConversationUnreadScope(conversation, workspaceId, userId);
+		List<MessageEntity> latest = new ArrayList<>(messageRepository.findByConversation_IdOrderByCreatedAtDesc(
+			conversationId, PageRequest.of(0, MAX_SUMMARY_MESSAGES)));
+		Collections.reverse(latest);
+		List<String> contents = trimToCharCap(
+			latest.stream()
+				.map(MessageEntity::getContent)
+				.filter(content -> content != null && !content.isBlank())
+				.toList());
+		if (contents.size() < MIN_SUMMARY_UNREAD) {
+			throw new BadRequestException("error.summary.notEnoughMessages");
+		}
+		String summary = mode == SummaryMode.ADVANCED
+			? callAdvancedSummarize(contents)
+			: callAiSummarize(new AiSummarizeRequest(
+				contents, userId.toString(), workspaceId.toString(), conversationId.toString())).summary();
+		return new UnreadSummaryResponseDto(conversationId, 0, contents.size(), null, summary.trim());
 	}
 
 	private List<String> trimToCharCap(List<String> orderedAsc) {
@@ -463,6 +537,34 @@ public class MessageServiceImpl implements MessageService {
 				throw new AiServiceException("error.unread.aiTimeout");
 			}
 			log.warn("AI summarize call failed: {}", exception.getMessage());
+			throw new AiServiceException("error.unread.aiUnavailable");
+		}
+	}
+
+	private String callAdvancedSummarize(List<String> contents) {
+		if (groqAssistantClient == null || !groqAssistantClient.isConfigured()) {
+			log.warn("Advanced summary requested but Groq is not configured");
+			throw new AiServiceException("error.unread.aiUnavailable");
+		}
+		try {
+			String summary = groqAssistantClient.summarize(contents);
+			if (summary == null || summary.isBlank()) {
+				log.warn("Groq returned an invalid summarize response");
+				throw new AiServiceException("error.unread.aiInvalidResponse");
+			}
+			return summary;
+		} catch (AiServiceException exception) {
+			throw exception;
+		} catch (DownstreamServiceException exception) {
+			log.warn("Groq summarize downstream error HTTP {}: {}",
+				exception.getDownstreamStatus(), exception.getMessage());
+			throw new AiServiceException("error.unread.aiUnavailable");
+		} catch (FeignException exception) {
+			if (isTimeout(exception)) {
+				log.warn("Groq summarize call timed out");
+				throw new AiServiceException("error.unread.aiTimeout");
+			}
+			log.warn("Groq summarize call failed: {}", exception.getMessage());
 			throw new AiServiceException("error.unread.aiUnavailable");
 		}
 	}
