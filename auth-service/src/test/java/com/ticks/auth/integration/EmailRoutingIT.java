@@ -48,22 +48,22 @@ class EmailRoutingIT {
     @Test
     void register_storesNormalizedEmail() {
         ResponseEntity<UserResponse> response = rest.postForEntity("/auth/register",
-                new RegisterRequest("routing_user", "Profa@Gmail.COM", PASSWORD, "Profa"),
+                new RegisterRequest("routing_user", "Profa@Example.COM", PASSWORD, "Profa"),
                 UserResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody().email()).isEqualTo("profa@gmail.com");
+        assertThat(response.getBody().email()).isEqualTo("profa@example.com");
     }
 
     @Test
     void register_twiceWithDifferentCase_isDuplicate() {
         rest.postForEntity("/auth/register",
-                new RegisterRequest("routing_user", "profa@gmail.com", PASSWORD, "Profa"),
+                new RegisterRequest("routing_user", "profa@example.com", PASSWORD, "Profa"),
                 UserResponse.class);
 
         ResponseEntity<?> duplicate = rest.postForEntity("/auth/register",
-                new RegisterRequest("routing_other", "PROFA@GMAIL.com", PASSWORD, "Profa"),
+                new RegisterRequest("routing_other", "PROFA@EXAMPLE.com", PASSWORD, "Profa"),
                 Object.class);
 
         assertThat(duplicate.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
@@ -71,17 +71,17 @@ class EmailRoutingIT {
 
     @Test
     void forgotPassword_withDifferentCase_sendsToRegisteredAddress() {
-        saveUser("RoutingCase", "Profa@Gmail.com");
+        saveUser("RoutingCase", "Profa@Example.com");
 
         ResponseEntity<ResetChallengeResponse> response = rest.postForEntity(
                 "/auth/forgot-password",
-                new ForgotPasswordRequest("PROFA@gmail.com"),
+                new ForgotPasswordRequest("PROFA@example.com"),
                 ResetChallengeResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().challengeToken()).isNotBlank();
-        verify(emailService).sendPasswordResetEmail(eq("Profa@Gmail.com"), anyString());
+        verify(emailService).sendPasswordResetEmail(eq("Profa@Example.com"), anyString());
     }
 
     @Test

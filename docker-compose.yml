@@ -291,6 +291,8 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-}
+      ALLOW_LOCAL_SMTP: ${ALLOW_LOCAL_SMTP:-false}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:

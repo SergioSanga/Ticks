@@ -19,16 +19,17 @@ spring:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
 
   mail:
-    host: ${SMTP_HOST:mailhog}
-    port: ${SMTP_PORT:1025}
-    username: ${SMTP_USERNAME:}
-    password: ${SMTP_PASSWORD:}
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
     properties:
       mail:
         smtp:
           auth: ${SMTP_AUTH:true}
           starttls:
             enable: ${SMTP_STARTTLS:true}
+            required: ${SMTP_STARTTLS:true}
           connectiontimeout: 10000
           timeout: 10000
           writetimeout: 10000
@@ -38,7 +39,10 @@ application:
     jwt:
       secret-key: ${JWT_SECRET_KEY}
   email:
-    from: ${SMTP_FROM:}
+    from: ${SMTP_FROM}
+    from-name: ${SMTP_FROM_NAME:}
+  email-verification:
+    frontend-url: ${FRONTEND_URL}
 
 logging:
   level:
