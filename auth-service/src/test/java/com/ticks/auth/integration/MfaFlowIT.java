@@ -96,7 +96,7 @@ class MfaFlowIT {
         ResponseEntity<MfaStatusResponse> enableResponse = rest.exchange(
                 "/auth/mfa/enable",
                 HttpMethod.POST,
-                new HttpEntity<>(new MfaEnableRequest(null), userHeaders(userId)),
+                new HttpEntity<>(new MfaEnableRequest(), userHeaders(userId)),
                 MfaStatusResponse.class);
         assertThat(enableResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(enableResponse.getBody()).isNotNull();
@@ -154,7 +154,7 @@ class MfaFlowIT {
         rest.exchange(
                 "/auth/mfa/enable",
                 HttpMethod.POST,
-                new HttpEntity<>(new MfaEnableRequest(null), userHeaders(userId)),
+                new HttpEntity<>(new MfaEnableRequest(), userHeaders(userId)),
                 MfaStatusResponse.class);
 
         ResponseEntity<MfaSendCodeResponse> sendCodeResponse = rest.postForEntity(

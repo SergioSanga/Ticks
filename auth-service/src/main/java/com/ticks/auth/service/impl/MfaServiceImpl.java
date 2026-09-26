@@ -66,7 +66,7 @@ public class MfaServiceImpl implements MfaService {
 
     @Transactional
     @Override
-    public MfaStatusResponse enableMfa(UUID userId, String userEmail, String emailOverride) {
+    public MfaStatusResponse enableMfa(UUID userId, String userEmail) {
         MfaSettingEntity setting = mfaSettingRepository.findByUserId(userId)
                 .orElseGet(() -> {
                     UserEntity user = userRepository.findById(userId)
@@ -74,7 +74,7 @@ public class MfaServiceImpl implements MfaService {
                     return new MfaSettingEntity(user);
                 });
 
-        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, resolveEmail(userEmail, emailOverride));
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, com.ticks.auth.util.Emails.normalize(userEmail));
 
         mfaSettingRepository.save(setting);
         log.info("MFA enabled for user {}", userId);
@@ -119,8 +119,7 @@ public class MfaServiceImpl implements MfaService {
         String challengeToken = UUID.randomUUID().toString();
         String code = generateCode();
 
-        String email = setting.getEmail() != null ? setting.getEmail() : user.getEmail();
-        emailService.sendMfaCode(email, code);
+        emailService.sendMfaCode(user.getEmail(), code);
 
         MfaChallengeEntity entity = new MfaChallengeEntity(
                 userId, challengeToken,
@@ -201,9 +200,5 @@ public class MfaServiceImpl implements MfaService {
             code.append(RANDOM.nextInt(10));
         }
         return code.toString();
-    }
-
-    private String resolveEmail(String userEmail, String emailOverride) {
-        return (emailOverride != null && !emailOverride.isBlank()) ? emailOverride : userEmail;
     }
 }

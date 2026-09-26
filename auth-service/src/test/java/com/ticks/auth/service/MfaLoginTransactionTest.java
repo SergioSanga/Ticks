@@ -40,7 +40,7 @@ class MfaLoginTransactionTest {
                 encoder.encode("OriginalPassword123!"), "MFA Test", null, UserStatus.OFFLINE);
         user.markEmailVerified();
         user = users.save(user);
-        mfaService.enableMfa(user.getId(), user.getEmail(), null);
+        mfaService.enableMfa(user.getId(), user.getEmail());
         return user;
     }
 

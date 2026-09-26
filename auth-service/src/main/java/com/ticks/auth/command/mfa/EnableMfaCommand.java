@@ -17,6 +17,6 @@ public class EnableMfaCommand extends CommandExecutor<EnableMfaInput, MfaStatusR
 
     @Override
     protected MfaStatusResponse onExecute(EnableMfaInput input) {
-        return mfaService.enableMfa(input.userId(), input.userEmail(), input.emailOverride());
+        return mfaService.enableMfa(input.userId(), input.userEmail());
     }
 }
