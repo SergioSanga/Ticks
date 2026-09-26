@@ -15,6 +15,9 @@ import com.ticks.auth.repository.MfaSettingRepository;
 import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.EmailService;
 import com.ticks.auth.service.MfaService;
+import com.ticks.auth.util.AfterCommit;
+
+import org.springframework.transaction.PlatformTransactionManager;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +42,7 @@ public class MfaServiceImpl implements MfaService {
     private final MfaMapper mapper;
     private final PasswordEncoder passwordEncoder;
     private final MfaProperties properties;
+    private final PlatformTransactionManager transactionManager;
 
     public MfaServiceImpl(
             MfaSettingRepository mfaSettingRepository,
@@ -47,7 +51,8 @@ public class MfaServiceImpl implements MfaService {
             EmailService emailService,
             MfaMapper mapper,
             PasswordEncoder passwordEncoder,
-            MfaProperties properties
+            MfaProperties properties,
+            PlatformTransactionManager transactionManager
     ) {
         this.mfaSettingRepository = mfaSettingRepository;
         this.mfaChallengeRepository = mfaChallengeRepository;
@@ -56,6 +61,7 @@ public class MfaServiceImpl implements MfaService {
         this.mapper = mapper;
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
+        this.transactionManager = transactionManager;
     }
 
     @Transactional(readOnly = true)
@@ -119,8 +125,6 @@ public class MfaServiceImpl implements MfaService {
         String challengeToken = UUID.randomUUID().toString();
         String code = generateCode();
 
-        emailService.sendMfaCode(user.getEmail(), code);
-
         MfaChallengeEntity entity = new MfaChallengeEntity(
                 userId, challengeToken,
                 LocalDateTime.now().plusMinutes(properties.codeExpirationMinutes())
@@ -128,7 +132,17 @@ public class MfaServiceImpl implements MfaService {
         entity.setCodeHash(passwordEncoder.encode(code));
         mfaChallengeRepository.save(entity);
 
-        log.info("MFA code sent for user {}", userId);
+        AfterCommit.run(() -> {
+            try {
+                emailService.sendMfaCode(user.getEmail(), code);
+            } catch (RuntimeException ex) {
+                AfterCommit.inNewTransaction(
+                        transactionManager, () -> mfaChallengeRepository.delete(entity));
+                throw ex;
+            }
+        });
+
+        log.info("MFA code challenge created for user {}", userId);
         return new MfaSendCodeResponse(challengeToken);
     }
 

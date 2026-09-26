@@ -23,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -44,6 +45,7 @@ class MfaServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private EmailService emailService;
     @Mock private MfaMapper mapper;
+    @Mock private PlatformTransactionManager transactionManager;
 
     private static final int CODE_LENGTH = 6;
     private static final int CODE_EXPIRATION_MINUTES = 5;
@@ -61,7 +63,8 @@ class MfaServiceTest {
         mfaService = new MfaServiceImpl(
                 mfaSettingRepository, mfaChallengeRepository, userRepository,
                 emailService, mapper, passwordEncoder,
-                new MfaProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS)
+                new MfaProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS),
+                transactionManager
         );
         userId = UUID.randomUUID();
         user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserStatus.ONLINE);
@@ -271,7 +274,8 @@ class MfaServiceTest {
         MfaService expiredService = new MfaServiceImpl(
                 mfaSettingRepository, mfaChallengeRepository, userRepository,
                 emailService, mapper, passwordEncoder,
-                new MfaProperties(CODE_LENGTH, 0, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS)
+                new MfaProperties(CODE_LENGTH, 0, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS),
+                transactionManager
         );
 
         MfaSettingEntity setting = new MfaSettingEntity(user);

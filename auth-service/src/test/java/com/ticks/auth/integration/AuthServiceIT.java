@@ -1,5 +1,6 @@
 package com.ticks.auth.integration;
 
+import com.ticks.auth.dto.request.ForgotPasswordRequest;
 import com.ticks.auth.dto.request.LoginRequest;
 import com.ticks.auth.dto.request.RegisterRequest;
 import com.ticks.auth.dto.response.AuthResponse;
@@ -8,6 +9,7 @@ import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.UserEventPublisher;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,6 +33,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -78,6 +82,7 @@ class AuthServiceIT {
     void setUp() {
         jdbcTemplate.execute("DELETE FROM login_attempts");
         jdbcTemplate.execute("DELETE FROM refresh_tokens");
+        jdbcTemplate.execute("DELETE FROM password_reset_tokens");
         jdbcTemplate.execute("DELETE FROM users");
     }
 
@@ -242,6 +247,35 @@ class AuthServiceIT {
         assertThat(taken.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(taken.getBody()).isNotNull();
         assertThat(taken.getBody().get("available")).isEqualTo(false);
+    }
+
+    @Test
+    void forgotPassword_whenSmtpFails_shouldReturn503_andKeepChallenge() {
+        registerVerifiedUser();
+        doThrow(new MailSendException("smtp down"))
+                .when(mailSender).send(any(SimpleMailMessage.class));
+
+        ResponseEntity<Map> response = rest.postForEntity(
+                "/auth/forgot-password", new ForgotPasswordRequest(TEST_EMAIL), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        Integer pendingTokens = jdbcTemplate.queryForObject(
+                "select count(*) from password_reset_tokens pt "
+                        + "join users u on u.id = pt.user_id where u.email = ?",
+                Integer.class, TEST_EMAIL);
+        assertThat(pendingTokens).as("reset challenge persists after mail failure").isPositive();
+    }
+
+    @Test
+    void register_whenSmtpFails_shouldReturn503_andNotCreateUser() {
+        doThrow(new MailSendException("smtp down"))
+                .when(mailSender).send(any(SimpleMailMessage.class));
+
+        ResponseEntity<Map> response = rest.postForEntity("/auth/register",
+                new RegisterRequest(TEST_USERNAME, TEST_EMAIL, TEST_PASSWORD, TEST_NAME), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(userRepository.findByEmail(TEST_EMAIL)).isEmpty();
     }
 
     private void registerVerifiedUser() {
