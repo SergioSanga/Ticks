@@ -138,3 +138,21 @@
     transform: rotate(180deg);
   }
 }
+
+.notifications__item--compact {
+  gap: var(--syn-space-2);
+  padding: var(--syn-space-2) var(--syn-space-3);
+
+  .notifications__item-content,
+  .notifications__item-body {
+    gap: 2px;
+  }
+
+  .notifications__item-body {
+    font-size: var(--syn-text-xs);
+  }
+
+  .notifications__item-preview {
+    padding-inline-start: var(--syn-space-1);
+  }
+}

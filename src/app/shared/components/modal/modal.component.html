@@ -11,12 +11,12 @@
       <header class="modal__header">
         <h2>{{ title() }}</h2>
         <button
-          class="syn-button syn-button--ghost syn-button--icon"
+          class="syn-button syn-button--ghost syn-button--icon-md modal__close"
           type="button"
           aria-label="Cerrar"
           (click)="closed.emit()"
         >
-          ×
+          <i class="syn-icon-close" aria-hidden="true"></i>
         </button>
       </header>
       <div class="modal__body">

@@ -1,7 +1,9 @@
-<header class="files-sidebar__head">
-  <span class="files-sidebar__eyebrow">Biblioteca</span>
-  <h2 class="files-sidebar__title">Archivos</h2>
-</header>
+<app-workspace-switcher
+  class="files-sidebar__switcher"
+  [workspaces]="workspaces()"
+  [selectedWorkspaceId]="selectedWorkspaceId()"
+  (selected)="workspaceSelected.emit($event)"
+/>
 
 <div class="files-sidebar__search">
   <i class="syn-icon-search" aria-hidden="true"></i>

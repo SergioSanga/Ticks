@@ -4,153 +4,286 @@
   [attr.aria-busy]="isLoading()"
   (ngSubmit)="$event.preventDefault()"
 >
-  <div class="message-search__heading">
-    <h2>Buscar mensajes</h2>
+  <div class="message-search__top">
+    <h2 class="message-search__title">Buscar mensajes</h2>
     <button
       type="button"
-      class="syn-button syn-button--ghost syn-button--icon-sm"
+      class="message-search__icon-btn"
       aria-label="Cerrar búsqueda"
-      title="Cerrar búsqueda"
+      title="Cerrar (Esc)"
       (click)="onClose()"
     >
       <i class="syn-icon-close" aria-hidden="true"></i>
     </button>
   </div>
-  <div class="message-search__controls">
-    <label class="message-search__input-wrapper">
-      <i class="syn-icon-search message-search__icon" aria-hidden="true"></i>
-      <input
-        type="search"
-        class="message-search__input"
-        placeholder="Buscar mensajes…"
-        aria-label="Buscar mensajes"
-        [(ngModel)]="searchQuery"
-        [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="onQueryChange($event)"
-        autocomplete="off"
-      />
-    </label>
 
-    <app-view-toggle
-      class="message-search__author-toggle"
-      [options]="authorOptions"
-      [active]="author()"
-      (changed)="onAuthorChange($event)"
+  <header class="message-search__bar" [class.message-search__bar--ai]="mode() === 'ai'">
+    @if (isLoading()) {
+      <span class="syn-spinner syn-spinner--sm message-search__lead" aria-hidden="true"></span>
+    } @else {
+      <i class="syn-icon-search message-search__lead" aria-hidden="true"></i>
+    }
+    <input
+      #searchInput
+      type="search"
+      class="message-search__input"
+      [placeholder]="mode() === 'ai' ? 'Pregunta o describe lo que buscas…' : 'Buscar mensajes…'"
+      aria-label="Buscar mensajes"
+      [(ngModel)]="searchQuery"
+      [ngModelOptions]="{ standalone: true }"
+      (ngModelChange)="onQueryChange($event)"
+      autocomplete="off"
     />
-
+    @if (searchQuery) {
+      <button
+        type="button"
+        class="message-search__icon-btn"
+        aria-label="Borrar texto"
+        title="Borrar texto"
+        (click)="onClearQuery()"
+      >
+        <i class="syn-icon-close" aria-hidden="true"></i>
+      </button>
+    }
     <button
       type="button"
-      class="syn-button message-search__ai-toggle"
-      [class.syn-button--secondary]="mode() !== 'ai'"
-      [class.message-search__ai-toggle--active]="mode() === 'ai'"
+      class="message-search__ai"
+      [class.message-search__ai--active]="mode() === 'ai'"
       [attr.aria-pressed]="mode() === 'ai'"
+      title="Búsqueda semántica con IA"
       (click)="toggleAi()"
     >
       <app-ai-icon aria-hidden="true" />
-      Búsqueda con IA
+      IA
     </button>
-  </div>
-
-  @if (isLoading() && mode() === 'ai') {
-    <p class="message-search__loading" aria-live="polite">
-      <span class="syn-spinner syn-spinner--sm" aria-hidden="true"></span>
-      <span>Buscando con IA…</span>
-    </p>
-  }
-
-  @if (mode() === 'ai') {
-    <p class="message-search__ai-hint">Resultados ordenados por similitud semántica con IA.</p>
-  }
+  </header>
 
   <div class="message-search__filters">
-    <label class="message-search__channel-filter"
-      >Canal
+    <div class="message-search__segmented" role="radiogroup" aria-label="Autor">
+      @for (option of authorOptions; track option.id) {
+        <button
+          type="button"
+          role="radio"
+          class="message-search__segment"
+          [attr.aria-checked]="author() === option.id"
+          (click)="onAuthorChange(option.id)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    <label class="message-search__chip" [class.message-search__chip--active]="!!channel()">
+      <span class="message-search__chip-label">#</span>
       <select
         name="channel"
+        aria-label="Canal"
         [ngModel]="channel()"
         (ngModelChange)="onFilterChange('channel', $event)"
       >
-        <option value="">Todo el workspace</option>
+        <option value="">Todos los canales</option>
         @for (item of channels(); track item.id) {
-          <option [value]="item.id">#{{ item.name }}</option>
+          <option [value]="item.id">{{ item.name }}</option>
         }
       </select>
     </label>
-    <label
-      >Desde
+
+    <label class="message-search__chip" [class.message-search__chip--active]="!!from()">
+      <span class="message-search__chip-label">Desde</span>
       <input
         type="date"
         name="from"
+        aria-label="Desde"
         [max]="to() || '9999-12-31'"
         [ngModel]="from()"
         (ngModelChange)="onFilterChange('from', $event)"
       />
     </label>
-    <label
-      >Hasta
+
+    <label class="message-search__chip" [class.message-search__chip--active]="!!to()">
+      <span class="message-search__chip-label">Hasta</span>
       <input
         type="date"
         name="to"
+        aria-label="Hasta"
         [min]="from() || '0001-01-01'"
         [ngModel]="to()"
         (ngModelChange)="onFilterChange('to', $event)"
       />
     </label>
-    <button type="button" class="syn-button syn-button--secondary" (click)="onClear()">
-      Limpiar
-    </button>
+
+    @if (hasActiveFilters() || searchQuery) {
+      <button type="button" class="message-search__clear" (click)="onClear()">
+        Limpiar todo
+      </button>
+    }
   </div>
 
-  @if (error()) {
-    <p class="message-search__error syn-tag--danger" role="alert">
-      {{ error() }}
+  @if (mode() === 'ai') {
+    <p class="message-search__ai-hint">
+      <app-ai-icon aria-hidden="true" />
+      Resultados ordenados por similitud semántica, no solo por palabras exactas.
     </p>
   }
 
-  @if (isEmpty() && !error()) {
-    <p class="message-search__empty">No hay mensajes que coincidan con la búsqueda.</p>
-  } @else if (hasResults()) {
-    <ul class="message-search__results" [class.message-search__results--ai]="mode() === 'ai'">
-      @for (message of results(); track message.id; let i = $index) {
-        <li
-          class="message-search__result"
-          [style.--stagger-delay.ms]="i * 40"
-          tabindex="0"
-          (click)="onResultClick(message)"
-          (keyup.enter)="onResultClick(message)"
-        >
-          <app-avatar
-            [initials]="message.authorInitials ?? initialsOf(message.userId)"
-            [color]="message.authorColor ?? AvatarColor.Blurple"
-            [size]="32"
-          />
-          <div class="message-search__result-body">
-            <div class="message-search__result-head">
-              <span class="message-search__result-author">{{ authorName(message) }}</span>
-              <span class="message-search__result-channel">{{ channelName(message) }}</span>
-            </div>
-            <p class="message-search__result-content" [innerHTML]="highlight(message)"></p>
-            <span class="message-search__result-date">
-              {{ formatDate(message.createdAt) }} · {{ formatTime(message.createdAt) }}
+  <div class="message-search__body">
+    @if (error()) {
+      <div class="message-search__state message-search__state--error" role="alert">
+        <span class="message-search__state-icon" aria-hidden="true">
+          <i class="syn-icon-alert"></i>
+        </span>
+        <p class="message-search__state-title">No pudimos completar la búsqueda</p>
+        <p class="message-search__state-text">{{ error() }}</p>
+      </div>
+    } @else if (showIntro()) {
+      <div class="message-search__state">
+        <span class="message-search__state-icon" aria-hidden="true">
+          <i class="syn-icon-search"></i>
+        </span>
+        <p class="message-search__state-title">Busca en tus conversaciones</p>
+        <p class="message-search__state-text">
+          Escribe una palabra o frase. Usa los filtros para acotar por autor, canal o fechas.
+        </p>
+      </div>
+    } @else if (isLoading() && !hasResults()) {
+      <ul class="message-search__results" aria-hidden="true">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <li class="message-search__skeleton">
+            <span class="message-search__skeleton-avatar"></span>
+            <span class="message-search__skeleton-lines">
+              <span></span>
+              <span></span>
             </span>
-          </div>
-        </li>
-      }
-    </ul>
-
-    @if (hasNext()) {
-      <button
-        type="button"
-        class="message-search__load-more syn-button syn-button--ghost"
-        [disabled]="isLoading()"
-        (click)="onLoadMore()"
-      >
-        @if (isLoading()) {
-          Cargando…
-        } @else {
-          Cargar más
+          </li>
         }
-      </button>
+      </ul>
+    } @else if (isEmpty()) {
+      <div class="message-search__state">
+        <span class="message-search__state-icon" aria-hidden="true">
+          <i class="syn-icon-search"></i>
+        </span>
+        <p class="message-search__state-title">Sin resultados</p>
+        <p class="message-search__state-text">
+          @if (hasActiveFilters()) {
+            Prueba con otras palabras o quita algunos filtros.
+          } @else if (mode() !== 'ai') {
+            Prueba con otras palabras o activa la búsqueda con IA.
+          } @else {
+            Prueba describiendo lo que buscas con otras palabras.
+          }
+        </p>
+      </div>
+    } @else if (hasResults()) {
+      @if (mode() === 'ai') {
+        <section class="message-search__answer" aria-live="polite">
+          @if (answer(); as text) {
+            <header class="message-search__answer-head">
+              <span class="message-search__answer-title">
+                <app-ai-icon aria-hidden="true" />
+                Respuesta con IA avanzada
+              </span>
+              <button
+                type="button"
+                class="message-search__icon-btn"
+                aria-label="Cerrar respuesta"
+                title="Cerrar respuesta"
+                (click)="onCloseAnswer()"
+              >
+                <i class="syn-icon-close" aria-hidden="true"></i>
+              </button>
+            </header>
+            <div class="message-search__answer-body">
+              <app-ai-text-reveal [fullText]="text" [stepMs]="30" />
+            </div>
+            <p class="message-search__answer-meta">
+              Basada en los mensajes de abajo. Puede contener errores.
+              @if (answerIsStale()) {
+                <button type="button" class="message-search__answer-link" (click)="onAskAi()">
+                  Responder de nuevo
+                </button>
+              }
+            </p>
+          } @else if (answerLoading()) {
+            <p class="message-search__answer-loading">
+              <span class="syn-spinner syn-spinner--sm" aria-hidden="true"></span>
+              Pensando la respuesta…
+            </p>
+          } @else {
+            <button
+              type="button"
+              class="message-search__answer-btn"
+              [disabled]="!canAnswer()"
+              (click)="onAskAi()"
+            >
+              <app-ai-icon aria-hidden="true" />
+              Responder con IA avanzada
+            </button>
+            @if (answerError(); as err) {
+              <p class="message-search__answer-error" role="alert">{{ err }}</p>
+            }
+          }
+        </section>
+      }
+      <ul class="message-search__results" [class.message-search__results--ai]="mode() === 'ai'">
+        @for (message of results(); track message.id; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="message-search__result"
+              [class.message-search__result--active]="selectedId() === message.id"
+              [attr.aria-current]="selectedId() === message.id || null"
+              [style.--stagger-delay.ms]="i * 30"
+              (click)="onResultClick(message)"
+            >
+              <app-avatar
+                [initials]="message.authorInitials ?? initialsOf(message.userId)"
+                [color]="message.authorColor ?? AvatarColor.Blurple"
+                [size]="32"
+              />
+              <span class="message-search__result-body">
+                <span class="message-search__result-head">
+                  <span class="message-search__result-author">{{ authorName(message) }}</span>
+                  <span class="message-search__result-channel"># {{ channelName(message) }}</span>
+                  <time class="message-search__result-date" [attr.datetime]="message.createdAt">
+                    {{ formatDate(message.createdAt) }} · {{ formatTime(message.createdAt) }}
+                  </time>
+                </span>
+                <span class="message-search__result-content" [innerHTML]="highlight(message)"></span>
+              </span>
+              <i class="syn-icon-chevron-right message-search__result-go" aria-hidden="true"></i>
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (hasNext()) {
+        <button
+          type="button"
+          class="message-search__load-more"
+          [disabled]="isLoading()"
+          (click)="onLoadMore()"
+        >
+          @if (isLoading()) {
+            <span class="syn-spinner syn-spinner--sm" aria-hidden="true"></span>
+            Cargando…
+          } @else {
+            Cargar más resultados
+          }
+        </button>
+      }
     }
-  }
+  </div>
+
+  <footer class="message-search__footer">
+    <span aria-live="polite">
+      @if (hasResults()) {
+        {{ totalElements() || results().length }}
+        {{ (totalElements() || results().length) === 1 ? 'resultado' : 'resultados' }}
+      }
+    </span>
+    <span class="message-search__keys">
+      <kbd>Enter</kbd> abrir
+      <kbd>Esc</kbd> cerrar
+    </span>
+  </footer>
 </form>

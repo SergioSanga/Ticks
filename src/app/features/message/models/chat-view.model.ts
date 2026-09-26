@@ -77,6 +77,10 @@ export interface AttachmentTile {
   readonly tone: FileTone;
 }
 
+export type MessageSendState = 'sending' | 'failed';
+
+export type MessageReceipt = 'sending' | 'failed' | 'sent' | 'read';
+
 export interface ChatMessage {
   readonly id: string;
   readonly conversationId?: string;
@@ -93,6 +97,7 @@ export interface ChatMessage {
   readonly parentId?: string | null;
   readonly isFollowing?: boolean;
   readonly attachments?: readonly ChatAttachment[];
+  readonly sendState?: MessageSendState;
 }
 
 export interface ChatDateGroup {
@@ -111,6 +116,7 @@ export enum ChatHeaderAction {
   Profile = 'profile',
   Settings = 'settings',
   JumpToDate = 'jumpToDate',
+  Summarize = 'summarize',
 }
 
 export interface ChatHeaderActionItem {

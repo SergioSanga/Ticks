@@ -16,6 +16,7 @@ import {
   ChatMessage,
   ChannelHeader,
   DirectMessageItem,
+  MessageSendState,
 } from '../models/chat-view.model';
 import {
   ConversationResponseDto,
@@ -23,11 +24,14 @@ import {
   ReactionAggregateDto,
   UnreadState,
   UnreadSummary,
+  SummaryMode,
+  MessageType,
   WorkspaceMemberDto,
 } from '../models/message-dto.model';
 import { UserStatus } from '../../../models';
 import { MemberAvatar } from '../../workspace/models/chat-view.model';
 import {
+  ConversationReadPayload,
   MemberIdentity,
   ReactionPayload,
   RealtimeMessageEvent,
@@ -44,9 +48,15 @@ import {
   typingStopTopic,
   workspaceTopic,
 } from '../../../core/constants';
+import { NotificationSoundService } from '../../notifications/services/notification-sound.service';
 import { getAccessToken } from '../../../core/auth-storage';
 
 const FALLBACK_MESSAGE_ERROR = 'Ocurrió un error inesperado.';
+
+const localIsoNow = (): string => {
+  const now = new Date();
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, -1);
+};
 const FALLBACK_SUMMARY_ERROR = 'No se pudo generar el resumen en este momento.';
 const TYPING_TIMEOUT_MS = 3000;
 const MIN_UNREAD_FOR_SUMMARY = 2;
@@ -57,6 +67,7 @@ const MAX_HISTORY_WALK_ITERATIONS = 10;
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const inFlightReactions = new Set<string>();
 let markReadInFlight = false;
+let viewingLatest = true;
 
 const toSummaryError = (error: unknown): string => {
   if (error instanceof HttpErrorResponse) {
@@ -129,6 +140,9 @@ export interface MessageState {
   readonly unreadSummary: UnreadSummary | null;
   readonly unreadSummaryLoading: boolean;
   readonly unreadSummaryError: string | null;
+  readonly conversationSummaryOpen: boolean;
+  readonly readState: Readonly<Record<string, string | null>>;
+  readonly unreadCounts: Readonly<Record<string, number>>;
   readonly isLoadingOlder: boolean;
   readonly hasMoreOlder: boolean;
   readonly isLoadingNewer: boolean;
@@ -152,11 +166,14 @@ const initialUnreadState = {
   unreadSummary: null as UnreadSummary | null,
   unreadSummaryLoading: false,
   unreadSummaryError: null as string | null,
+  conversationSummaryOpen: false,
+  readState: {} as Readonly<Record<string, string | null>>,
 };
 
 const initialMessageState: MessageState = {
   ...initialPinsState,
   ...initialUnreadState,
+  unreadCounts: {},
   channels: [],
   directMessages: [],
   directChannels: [],
@@ -343,7 +360,8 @@ export const MessageStore = signalStore(
       channelsService = inject(ChannelsService),
       authStore = inject(AuthStore),
       workspaceStore = inject(WorkspaceStore),
-      realtime = inject(WebSocketService)
+      realtime = inject(WebSocketService),
+      notificationSound = inject(NotificationSoundService)
     ) => {
       const workspaceId = (): string => workspaceStore.selectedWorkspace()?.id ?? '';
       const currentUserId = (): string | null => authStore.user()?.id ?? null;
@@ -967,6 +985,81 @@ export const MessageStore = signalStore(
         }));
       };
 
+      const markRead = async (): Promise<void> => {
+        const state = store.unreadState();
+        const wsId = workspaceId();
+        if (!state || state.unreadCount === 0 || !wsId || markReadInFlight) return;
+        const conversationId = state.conversationId;
+        markReadInFlight = true;
+        try {
+          await firstValueFrom(messageService.markConversationRead(wsId, conversationId));
+        } catch {
+          markReadInFlight = false;
+          return;
+        }
+        markReadInFlight = false;
+        if (store.activeChannelId() === conversationId && workspaceId() === wsId) {
+          patchState(store, { unreadState: null });
+        }
+      };
+
+      const fetchReadState = async (wsId: string, conversationId: string): Promise<void> => {
+        try {
+          const state = await firstValueFrom(messageService.getReadState(wsId, conversationId));
+          if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+          patchState(store, {
+            readState: Object.fromEntries(
+              state.members.map(member => [member.userId, member.lastReadAt])
+            ),
+          });
+        } catch {
+          if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+          patchState(store, { readState: {} });
+        }
+      };
+
+      const pendingSends = new Map<
+        string,
+        { content: string; fileItemIds: readonly string[]; conversationId: string }
+      >();
+
+      const setSendState = (tempId: string, sendState: MessageSendState | undefined): void => {
+        patchState(store, state => ({
+          messages: state.messages.map(m => (m.id === tempId ? { ...m, sendState } : m)),
+        }));
+      };
+
+      const discardLocalMessage = (messageId: string): void => {
+        patchState(store, state => ({
+          messages: state.messages.filter(m => m.id !== messageId),
+        }));
+      };
+
+      const deliverPending = async (tempId: string): Promise<boolean> => {
+        const pending = pendingSends.get(tempId);
+        const wsId = workspaceId();
+        if (!pending || !wsId) return false;
+        setSendState(tempId, 'sending');
+        try {
+          const members = membersFor(wsId);
+          const dto = await firstValueFrom(
+            messageService.sendMessage(wsId, pending.conversationId, pending.content, pending.fileItemIds)
+          );
+          pendingSends.delete(tempId);
+          discardLocalMessage(tempId);
+          if (store.activeChannelId() !== pending.conversationId) return true;
+          const created = toFlatMessages([dto], currentUserId(), members, new Map());
+          patchState(store, {
+            messages: created.reduce((acc, m) => upsertMessage(acc, m), store.messages()),
+            error: null,
+          });
+          return true;
+        } catch {
+          setSendState(tempId, 'failed');
+          return false;
+        }
+      };
+
       const fetchUnreadState = async (wsId: string, conversationId: string): Promise<void> => {
         try {
           const state = await firstValueFrom(messageService.getUnreadState(wsId, conversationId));
@@ -975,6 +1068,7 @@ export const MessageStore = signalStore(
             unreadState: state.unreadCount > 0 ? state : null,
             unreadSummary: null,
             unreadSummaryError: null,
+            conversationSummaryOpen: false,
             unreadSummaryLoading: false,
           });
         } catch {
@@ -992,6 +1086,13 @@ export const MessageStore = signalStore(
         }
         if (event.type === 'USER_TYPING' || event.type === 'USER_STOPPED_TYPING') {
           applyTypingEvent(event, members);
+          return;
+        }
+        if (event.type === 'CONVERSATION_READ') {
+          const { userId, readAt } = event.payload as ConversationReadPayload;
+          if (userId && readAt && userId !== currentUserId()) {
+            patchState(store, state => ({ readState: { ...state.readState, [userId]: readAt } }));
+          }
           return;
         }
         if (event.type === 'REACTION_ADDED' || event.type === 'REACTION_REMOVED') {
@@ -1013,9 +1114,14 @@ export const MessageStore = signalStore(
           case 'MESSAGE_CREATED':
             routeCreatedMessage(payload.parentId, message);
             if (payload.userId !== currentUserId()) {
+              notificationSound.play();
               const activeConversationId = store.activeChannel()?.id;
               const wsId = workspaceId();
-              if (activeConversationId && wsId) void fetchUnreadState(wsId, activeConversationId);
+              if (activeConversationId && wsId) {
+                void fetchUnreadState(wsId, activeConversationId).then(() => {
+                  if (viewingLatest && document.visibilityState === 'visible') void markRead();
+                });
+              }
             }
             break;
           case 'MESSAGE_UPDATED':
@@ -1036,8 +1142,81 @@ export const MessageStore = signalStore(
         }
       };
 
+      const unreadWatchers = new Map<string, () => void>();
+
+      const setUnreadCount = (conversationId: string, count: number): void => {
+        patchState(store, state => {
+          const next = { ...state.unreadCounts };
+          if (count > 0) {
+            next[conversationId] = count;
+          } else {
+            delete next[conversationId];
+          }
+          return { unreadCounts: next };
+        });
+      };
+
+      const onWatchedEvent = (event: RealtimeMessageEvent): void => {
+        if (event.type !== 'MESSAGE_CREATED') return;
+        if (event.conversationId === store.activeChannelId()) return;
+        const payload = event.payload as MessageResponseDto;
+        if (!payload?.userId || payload.userId === currentUserId()) return;
+        setUnreadCount(event.conversationId, (store.unreadCounts()[event.conversationId] ?? 0) + 1);
+      };
+
+      const stopUnreadWatchers = (): void => {
+        unreadWatchers.forEach(unsubscribe => unsubscribe());
+        unreadWatchers.clear();
+      };
+
+      const syncUnreadWatchers = (): void => {
+        const ids = new Set([
+          ...store.channels().filter(channel => channel.isJoined).map(channel => channel.id),
+          ...store.directChannels().map(channel => channel.id),
+        ]);
+        unreadWatchers.forEach((unsubscribe, id) => {
+          if (!ids.has(id)) {
+            unsubscribe();
+            unreadWatchers.delete(id);
+          }
+        });
+        if (!ids.size) return;
+        realtime.connect(getAccessToken() ?? '');
+        ids.forEach(id => {
+          if (!unreadWatchers.has(id)) {
+            unreadWatchers.set(
+              id,
+              realtime.subscribe<RealtimeMessageEvent>(conversationTopic(id), onWatchedEvent)
+            );
+          }
+        });
+      };
+
+      const fetchUnreadCounts = async (wsId: string): Promise<void> => {
+        try {
+          const counts = await firstValueFrom(messageService.getUnreadCounts(wsId));
+          if (workspaceId() !== wsId) return;
+          const activeId = store.activeChannelId();
+          patchState(store, {
+            unreadCounts: Object.fromEntries(
+              counts
+                .filter(item => item.unreadCount > 0 && item.conversationId !== activeId)
+                .map(item => [item.conversationId, item.unreadCount])
+            ),
+          });
+        } catch {
+          return;
+        }
+      };
+
+      const trackUnread = (wsId: string): void => {
+        syncUnreadWatchers();
+        void fetchUnreadCounts(wsId);
+      };
+
       const listenToChannel = (wsId: string, channelId: string): void => {
         stopListening();
+        setUnreadCount(channelId, 0);
         const token = getAccessToken() ?? '';
         realtime.connect(token);
         unsubscribeFromChannel = realtime.subscribe<RealtimeMessageEvent>(
@@ -1136,6 +1315,7 @@ export const MessageStore = signalStore(
             hasMoreOlder: dtos.length === MESSAGE_PAGE_SIZE,
           });
           await fetchUnreadState(wsId, conversationId);
+          await fetchReadState(wsId, conversationId);
         } catch (error) {
           patchState(store, { isLoading: false, error: toMessageError(error) });
         }
@@ -1235,7 +1415,7 @@ export const MessageStore = signalStore(
           await fetchUnreadState(wsId, conversationId);
         },
 
-        async summarizeUnread(): Promise<void> {
+        async summarizeUnread(mode: SummaryMode = 'BASIC'): Promise<void> {
           const state = store.unreadState();
           const wsId = workspaceId();
           if (!state || state.unreadCount < MIN_UNREAD_FOR_SUMMARY || !wsId) return;
@@ -1244,10 +1424,42 @@ export const MessageStore = signalStore(
           patchState(store, { unreadSummaryLoading: true, unreadSummaryError: null });
           try {
             const summary = await firstValueFrom(
-              messageService.summarizeUnread(wsId, conversationId)
+              messageService.summarizeUnread(wsId, conversationId, mode)
             );
             if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
             patchState(store, { unreadSummary: summary, unreadSummaryLoading: false });
+          } catch (error) {
+            if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+            patchState(store, {
+              unreadSummaryError: toSummaryError(error),
+              unreadSummaryLoading: false,
+            });
+          }
+        },
+
+        openConversationSummary(): void {
+          patchState(store, {
+            conversationSummaryOpen: true,
+            unreadSummary: null,
+            unreadSummaryError: null,
+          });
+        },
+
+        async summarizeConversation(mode: SummaryMode = 'BASIC'): Promise<void> {
+          const conversationId = store.activeChannelId();
+          const wsId = workspaceId();
+          if (!conversationId || !wsId || store.unreadSummaryLoading()) return;
+          patchState(store, { unreadSummaryLoading: true, unreadSummaryError: null });
+          try {
+            const summary = await firstValueFrom(
+              messageService.summarizeConversation(wsId, conversationId, mode)
+            );
+            if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
+            patchState(store, {
+              unreadSummary: summary,
+              unreadSummaryLoading: false,
+              conversationSummaryOpen: false,
+            });
           } catch (error) {
             if (store.activeChannelId() !== conversationId || workspaceId() !== wsId) return;
             patchState(store, {
@@ -1265,23 +1477,14 @@ export const MessageStore = signalStore(
           });
         },
 
-        async markConversationRead(): Promise<void> {
-          const state = store.unreadState();
-          const wsId = workspaceId();
-          if (!state || state.unreadCount === 0 || !wsId || markReadInFlight) return;
-          const conversationId = state.conversationId;
-          markReadInFlight = true;
-          try {
-            await firstValueFrom(messageService.markConversationRead(wsId, conversationId));
-          } catch {
-            markReadInFlight = false;
-            return;
-          }
-          markReadInFlight = false;
-          if (store.activeChannelId() === conversationId && workspaceId() === wsId) {
-            patchState(store, { unreadState: null });
-          }
+        setViewingLatest(value: boolean): void {
+          viewingLatest = value;
         },
+
+        async markConversationRead(): Promise<void> {
+          await markRead();
+        },
+
 
         resetChat(): void {
           resetPins();
@@ -1289,9 +1492,11 @@ export const MessageStore = signalStore(
           stopListening();
           clearTypingState();
           stopListeningToWorkspace();
+          stopUnreadWatchers();
           observedReplyIds.clear();
           processedDeletions.clear();
           patchState(store, {
+            unreadCounts: {},
             channels: [],
             directMessages: [],
             directChannels: [],
@@ -1320,6 +1525,7 @@ export const MessageStore = signalStore(
             const channels = await firstValueFrom(channelsService.loadWithMembership(wsId));
             patchState(store, { channels, isLoading: false });
             listenToWorkspace(wsId);
+            trackUnread(wsId);
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }
@@ -1350,6 +1556,7 @@ export const MessageStore = signalStore(
               );
             });
             patchState(store, { directMessages: sortDirectItems(items), directChannels: channels });
+            trackUnread(wsId);
           } catch (error) {
             patchState(store, { error: toMessageError(error) });
           }
@@ -1463,6 +1670,7 @@ export const MessageStore = signalStore(
             });
             await loadPinnedMessages();
             await fetchUnreadState(wsId, channel.id);
+            await fetchReadState(wsId, channel.id);
           } catch (error) {
             patchState(store, { isLoading: false, error: toMessageError(error) });
           }
@@ -1475,21 +1683,41 @@ export const MessageStore = signalStore(
           if (!content.trim() && !fileItemIds.length) return false;
           if (store.hasMoreNewer()) return false;
           stopTyping();
-          try {
-            const members = membersFor(wsId);
-            const dto = await firstValueFrom(
-              messageService.sendMessage(wsId, conversationId, content, fileItemIds)
-            );
-            const created = toFlatMessages([dto], currentUserId(), members, new Map());
-            patchState(store, {
-              messages: created.reduce((acc, m) => upsertMessage(acc, m), store.messages()),
-              error: null,
-            });
-            return true;
-          } catch (error) {
-            patchState(store, { error: toMessageError(error) });
-            return false;
-          }
+          const userId = currentUserId();
+          if (!userId) return false;
+          const tempId = `pending-${crypto.randomUUID()}`;
+          const now = localIsoNow();
+          const draft: MessageResponseDto = {
+            id: tempId,
+            conversationId,
+            workspaceId: wsId,
+            userId,
+            parentId: null,
+            content,
+            messageType: MessageType.Text,
+            edited: false,
+            pinned: false,
+            contentDeleted: false,
+            createdAt: now,
+            updatedAt: now,
+            replyCount: 0,
+            files: [],
+          };
+          const [optimistic] = toFlatMessages([draft], userId, membersFor(wsId), new Map());
+          pendingSends.set(tempId, { content, fileItemIds, conversationId });
+          patchState(store, {
+            messages: upsertMessage(store.messages(), { ...optimistic, sendState: 'sending' }),
+          });
+          return deliverPending(tempId);
+        },
+
+        retrySend(tempId: string): Promise<boolean> {
+          return deliverPending(tempId);
+        },
+
+        discardFailed(tempId: string): void {
+          pendingSends.delete(tempId);
+          discardLocalMessage(tempId);
         },
 
         async editMessage(messageId: string, content: string): Promise<boolean> {

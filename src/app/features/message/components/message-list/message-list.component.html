@@ -17,6 +17,9 @@
       [self]="message.author.userId === currentUserId()"
       [hasTask]="!!linked"
       [linkedTask]="linked"
+      [readTimes]="readTimes()"
+      (retrySend)="retrySend.emit($event)"
+      (discardFailed)="discardFailed.emit($event)"
       (threadOpen)="threadOpen.emit($event)"
       (authorClick)="authorClick.emit($event)"
       (editRequested)="editRequested.emit($event)"
@@ -24,5 +27,17 @@
       (createTask)="createTask.emit($event)"
       (openTask)="openTask.emit($event)"
     />
+  }
+} @empty {
+  @if (!loading() && !loadingOlder()) {
+    <div class="message-list__empty" role="status">
+      <div class="message-list__empty-art" aria-hidden="true">
+        <img src="assets/images/empty-states/message-empty.png" alt="" />
+      </div>
+      <p class="message-list__empty-title">No hay mensajes aún</p>
+      <p class="message-list__empty-text">
+        Envía el primer mensaje para iniciar la conversación.
+      </p>
+    </div>
   }
 }

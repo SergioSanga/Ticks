@@ -1,22 +1,17 @@
-import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { FULL_ROUTES } from '../../../../core/constants';
 import { UserStatus } from '../../../../models';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { ProfileComponent } from './profile.component';
 
 describe('ProfileComponent', () => {
-  const back = jest.fn();
-
   beforeEach(async () => {
-    back.mockReset();
-
     await TestBed.configureTestingModule({
       imports: [ProfileComponent],
       providers: [
         provideRouter([]),
-        { provide: Location, useValue: { back } },
         {
           provide: AuthStore,
           useValue: {
@@ -51,12 +46,13 @@ describe('ProfileComponent', () => {
     expect(text).not.toContain('Teléfono');
   });
 
-  it('should return to the previous page from the header', () => {
+  it('should return to the workspace from the header', () => {
     const fixture = TestBed.createComponent(ProfileComponent);
     fixture.detectChanges();
+    const navigateSpy = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     fixture.nativeElement.querySelector('.profile__back').click();
 
-    expect(back).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith([FULL_ROUTES.WORKSPACE_LIST]);
   });
 });

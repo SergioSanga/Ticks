@@ -11,6 +11,7 @@ import { Router } from '@angular/router';
 import { AuthStore } from '../../../features/auth/store/auth.store';
 import { NotificationsStore } from '../../../features/notifications/store/notifications.store';
 import { PresenceService } from '../../../core/services/presence.service';
+import { ThemeService } from '../../../core/services/theme.service';
 import { UserStatus } from '../../../models/user.model';
 import { FULL_ROUTES } from '../../../core/constants';
 import { Notification } from '../../../features/notifications/models/notification.model';
@@ -31,6 +32,9 @@ export class UserHeaderComponent {
   private readonly presenceService = inject(PresenceService);
   private readonly notificationsStore = inject(NotificationsStore);
   private readonly router = inject(Router);
+  private readonly themeService = inject(ThemeService);
+
+  protected readonly isDark = computed(() => this.themeService.theme() === 'dark');
 
   private readonly bellRef = viewChild.required<ElementRef<HTMLDetailsElement>>('bellDropdown');
 
@@ -68,6 +72,10 @@ export class UserHeaderComponent {
     );
   });
 
+  protected readonly status = computed(
+    () => this.authStore.user()?.status ?? this.presenceService.currentStatus()
+  );
+
   protected readonly statusLabel = computed(() => {
     const labels: Record<string, string> = {
       [UserStatus.ONLINE]: 'Activo',
@@ -75,7 +83,7 @@ export class UserHeaderComponent {
       [UserStatus.OFFLINE]: 'Desconectado',
       [UserStatus.DND]: 'No molestar',
     };
-    return labels[this.presenceService.currentStatus()] ?? 'Desconectado';
+    return labels[this.status()] ?? 'Desconectado';
   });
 
   protected openSettings(): void {
@@ -131,5 +139,9 @@ export class UserHeaderComponent {
   protected openAllNotifications(): void {
     this.closeDropdown();
     void this.router.navigate([FULL_ROUTES.NOTIFICATIONS]);
+  }
+
+  protected toggleTheme(event: MouseEvent): void {
+    this.themeService.toggle(event);
   }
 }

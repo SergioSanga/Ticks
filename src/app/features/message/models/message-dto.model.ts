@@ -95,6 +95,23 @@ export interface UnreadState {
   readonly firstUnreadMessageId: string | null;
 }
 
+export type SummaryMode = 'BASIC' | 'ADVANCED';
+
+export interface ConversationUnreadCount {
+  readonly conversationId: string;
+  readonly unreadCount: number;
+}
+
+export interface MemberReadState {
+  readonly userId: string;
+  readonly lastReadAt: string | null;
+}
+
+export interface ConversationReadState {
+  readonly conversationId: string;
+  readonly members: readonly MemberReadState[];
+}
+
 export interface UnreadSummary {
   readonly conversationId: string;
   readonly unreadCount: number;

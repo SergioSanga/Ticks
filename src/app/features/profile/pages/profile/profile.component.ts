@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Location } from '@angular/common';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthStore } from '../../../auth/store/auth.store';
@@ -37,7 +36,6 @@ const USERNAME_MAX_LENGTH = 50;
 const STATUS_OPTIONS: readonly ProfileStatusOption[] = [
   { value: UserStatus.ONLINE, label: 'Activo', description: 'Disponible para mensajes' },
   { value: UserStatus.AWAY, label: 'Ausente', description: 'Responderé más tarde' },
-  { value: UserStatus.DND, label: 'No molestar', description: 'Sin notificaciones' },
   { value: UserStatus.OFFLINE, label: 'Invisible', description: 'Aparecer desconectado' },
 ];
 
@@ -72,14 +70,18 @@ const ACCOUNT_OPTIONS: readonly AccountOption[] = [
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'closeStatusMenu()',
+  },
 })
 export class ProfileComponent {
   private readonly fb = inject(FormBuilder);
   private readonly authStore = inject(AuthStore);
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly statusDetails = viewChild<ElementRef<HTMLDetailsElement>>('statusDetails');
   private readonly logoutDialog = viewChild<ElementRef<HTMLDialogElement>>('logoutDialog');
+  private readonly usernameInput = viewChild<ElementRef<HTMLInputElement>>('usernameInput');
 
   protected readonly user = this.authStore.user;
   protected readonly isLoading = this.authStore.isLoading;
@@ -103,7 +105,7 @@ export class ProfileComponent {
   protected readonly status = computed(() => this.user()?.status ?? UserStatus.OFFLINE);
 
   protected readonly currentStatus = computed(
-    () => STATUS_OPTIONS.find(option => option.value === this.status()) ?? STATUS_OPTIONS[3]
+    () => STATUS_OPTIONS.find(option => option.value === this.status()) ?? STATUS_OPTIONS[2]
   );
 
   protected readonly usernameForm = this.fb.nonNullable.group({
@@ -124,6 +126,7 @@ export class ProfileComponent {
     } as never);
     this.authStore.clearError();
     this.editMode.set(true);
+    setTimeout(() => this.usernameInput()?.nativeElement.focus());
   }
 
   onCancelEdit(): void {
@@ -170,7 +173,7 @@ export class ProfileComponent {
   }
 
   protected goBack(): void {
-    this.location.back();
+    void this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
   }
 
   protected openLogoutConfirm(): void {
@@ -189,6 +192,18 @@ export class ProfileComponent {
     void this.authStore.logout();
   }
 
+  protected isUnchanged(): boolean {
+    const value = this.usernameForm.getRawValue()[FORM_FIELD_NAMES.USERNAME].trim();
+    return value === (this.user()?.username ?? '');
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    const details = this.statusDetails()?.nativeElement;
+    if (details?.open && !details.contains(event.target as Node)) {
+      this.closeStatusMenu();
+    }
+  }
+
   protected hasError(error: string): boolean {
     const control = this.usernameForm.get(FORM_FIELD_NAMES.USERNAME);
     return control ? control.hasError(error) && control.touched : false;
@@ -199,7 +214,7 @@ export class ProfileComponent {
     return control ? control.invalid && control.touched : false;
   }
 
-  private closeStatusMenu(): void {
+  protected closeStatusMenu(): void {
     this.statusDetails()?.nativeElement.removeAttribute('open');
   }
 }

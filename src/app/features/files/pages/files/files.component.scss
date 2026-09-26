@@ -20,19 +20,23 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--syn-space-5);
+  padding: var(--syn-space-1);
 }
 
 .files__banner {
   display: block;
-  margin-bottom: var(--syn-space-4);
+  margin-bottom: var(--syn-space-1);
 }
 
 .files__header {
   display: flex;
   align-items: center;
   gap: var(--syn-space-3);
-  margin-bottom: var(--syn-space-5);
+  margin-bottom: var(--syn-space-1);
+  padding: var(--syn-space-3) var(--syn-space-4);
+  background: var(--syn-panel);
+  border: 1px solid var(--syn-border-subtle);
+  border-radius: var(--syn-radius-lg);
 }
 
 .files__header-icon {
@@ -105,7 +109,8 @@
 }
 
 .files__section {
-  margin-bottom: var(--syn-space-6);
+  padding: var(--syn-space-4) var(--syn-space-4) 0;
+  margin-bottom: var(--syn-space-2);
 }
 
 .files__section-title {

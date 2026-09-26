@@ -60,18 +60,6 @@
   }
 }
 
-.chat__search-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--syn-z-overlay, 60);
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: var(--syn-space-6, 1.5rem);
-  background: color-mix(in srgb, var(--syn-canvas, #fff) 60%, transparent);
-  backdrop-filter: blur(2px);
-}
-
 .chat__history-banner {
   display: flex;
   align-items: center;
@@ -108,11 +96,6 @@
   .chat__history-banner-text {
     font-size: var(--syn-text-xs);
     color: var(--syn-graphite-secondary);
-  }
-
-  .chat__search-overlay {
-    padding: var(--syn-space-3);
-    align-items: flex-start;
   }
 
   .chat__add-member-list {

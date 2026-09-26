@@ -95,6 +95,21 @@ export class MessageSearchService {
       .pipe(switchMap(page => this.enrichPage(workspaceId, page)));
   }
 
+  answerAi(
+    workspaceId: string,
+    question: string,
+    messageIds: string[],
+    authors: Record<string, string>
+  ): Observable<{ answer: string; sourceIds: string[] }> {
+    const url = this.baseUrl + API_ENDPOINTS.CONVERSATIONS.WORKSPACE_AI_ANSWER;
+    const headers = new HttpHeaders({ 'X-Workspace-Id': workspaceId });
+    return this.http.post<{ answer: string; sourceIds: string[] }>(
+      url,
+      { question: question.trim(), messageIds, authors },
+      { headers }
+    );
+  }
+
   searchAi(workspaceId: string, params: AiSearchParams): Observable<MessageSearchPage> {
     const url = this.baseUrl + API_ENDPOINTS.CONVERSATIONS.WORKSPACE_AI_SEARCH;
     const headers = new HttpHeaders({ 'X-Workspace-Id': workspaceId });

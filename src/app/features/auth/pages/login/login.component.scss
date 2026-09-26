@@ -51,7 +51,7 @@
 
     &--active {
       background: var(--syn-pulse);
-      color: var(--syn-neutral-0);
+      color: var(--syn-on-accent);
     }
 
     &:hover:not(&--active) {

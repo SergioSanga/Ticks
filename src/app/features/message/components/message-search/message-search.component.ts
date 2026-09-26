@@ -1,12 +1,16 @@
 import {
   ChangeDetectionStrategy,
+  AfterViewInit,
   Component,
+  ElementRef,
   EventEmitter,
   Output,
   computed,
   inject,
   OnInit,
   OnDestroy,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -14,35 +18,40 @@ import { MessageStore } from '../../store/message.store';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { MessageSearchStore } from '../../store/message-search.store';
+import { MessageSearchService } from '../../services/message-search.service';
+import { WorkspaceStore } from '../../../workspace/store/workspace.store';
+import { AiTextRevealComponent } from '../../../../shared/components/ai-text-reveal/ai-text-reveal.component';
+import { firstValueFrom } from 'rxjs';
 import { MessageAuthorFilter, MessageSearchResult } from '../../models/message-search.model';
-import { ViewToggleComponent } from '../../../../shared/components/view-toggle/view-toggle.component';
-import { ViewOption } from '../../../../shared/components/view-toggle/view-toggle.model';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { AiIconComponent } from '../../../../shared/components/ai-icon/ai-icon.component';
 import { AvatarColor } from '../../../workspace/models/chat-view.model';
 import { TextUtils } from '../../../../utils';
 
 const QUERY_DEBOUNCE_MS = 300;
+const ANSWER_CONTEXT_SIZE = 12;
 
-const AUTHOR_FILTER_OPTIONS: ViewOption[] = [
-  { id: 'all', icon: '', label: 'Todos' },
-  { id: 'me', icon: '', label: 'Mis mensajes' },
+const AUTHOR_FILTER_OPTIONS: readonly { id: MessageAuthorFilter; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'me', label: 'Míos' },
 ];
 
 @Component({
   selector: 'app-message-search',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ViewToggleComponent, AvatarComponent, AiIconComponent],
+  imports: [FormsModule, AvatarComponent, AiIconComponent, AiTextRevealComponent],
   templateUrl: './message-search.component.html',
   styleUrl: './message-search.component.scss',
   host: { class: 'message-search' },
 })
-export class MessageSearchComponent implements OnInit, OnDestroy {
+export class MessageSearchComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly store = inject(MessageSearchStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly messages = inject(MessageStore);
+  private readonly searchService = inject(MessageSearchService);
+  private readonly workspaceStore = inject(WorkspaceStore);
   protected readonly channels = computed(() =>
     this.messages.channels().filter(channel => channel.isJoined)
   );
@@ -72,6 +81,24 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   protected readonly isEmpty = computed(() => this.store.isEmpty());
   protected readonly totalElements = computed(() => this.store.totalElements());
   protected readonly author = computed(() => this.store.author());
+  protected readonly hasActiveFilters = computed(
+    () => !!this.channel() || !!this.from() || !!this.to() || this.author() !== 'all'
+  );
+  protected readonly showIntro = computed(
+    () => !this.query().trim() && !this.hasResults() && !this.isLoading() && !this.error()
+  );
+  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  protected readonly selectedId = signal<string | null>(null);
+  protected readonly answer = signal<string | null>(null);
+  protected readonly answerFor = signal<string | null>(null);
+  protected readonly answerLoading = signal(false);
+  protected readonly answerError = signal<string | null>(null);
+  protected readonly canAnswer = computed(
+    () => this.mode() === 'ai' && this.hasResults() && this.query().trim().length >= 2
+  );
+  protected readonly answerIsStale = computed(
+    () => !!this.answerFor() && this.answerFor() !== this.query().trim()
+  );
   protected channelName(message: MessageSearchResult): string {
     return (
       this.messages.channels().find(channel => channel.id === message.conversationId)?.name ??
@@ -171,6 +198,7 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   };
 
   protected onResultClick(message: MessageSearchResult): void {
+    this.selectedId.set(message.id);
     this.resultClicked.emit({ messageId: message.id, conversationId: message.conversationId });
   }
 
@@ -190,6 +218,48 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
   protected onClear(): void {
     this.searchQuery = '';
     this.updateFilters({ query: '', channel: '', from: '', to: '', author: 'all' });
+  }
+
+  protected onClearQuery(): void {
+    this.searchQuery = '';
+    this.updateFilters({ query: '' });
+    this.searchInput()?.nativeElement.focus();
+  }
+
+  protected async onAskAi(): Promise<void> {
+    const workspaceId = this.workspaceStore.selectedWorkspace()?.id;
+    const question = this.query().trim();
+    if (!workspaceId || !this.canAnswer() || this.answerLoading()) return;
+    const top = this.results().slice(0, ANSWER_CONTEXT_SIZE);
+    const authors: Record<string, string> = {};
+    top.forEach(message => {
+      if (message.authorName) authors[message.userId] = message.authorName;
+    });
+    this.answerLoading.set(true);
+    this.answerError.set(null);
+    try {
+      const response = await firstValueFrom(
+        this.searchService.answerAi(
+          workspaceId,
+          question,
+          top.map(message => message.id),
+          authors
+        )
+      );
+      this.answer.set(response.answer);
+      this.answerFor.set(question);
+    } catch (error) {
+      const message = (error as { error?: { message?: string } })?.error?.message;
+      this.answerError.set(message || 'No se pudo generar la respuesta. Intenta de nuevo.');
+    } finally {
+      this.answerLoading.set(false);
+    }
+  }
+
+  protected onCloseAnswer(): void {
+    this.answer.set(null);
+    this.answerFor.set(null);
+    this.answerError.set(null);
   }
 
   protected onLoadMore(): void {
@@ -216,6 +286,10 @@ export class MessageSearchComponent implements OnInit, OnDestroy {
       .subscribe(value => {
         if (value === this.searchQuery) this.updateFilters({ query: value });
       });
+  }
+
+  ngAfterViewInit(): void {
+    this.searchInput()?.nativeElement.focus();
   }
 
   ngOnDestroy(): void {

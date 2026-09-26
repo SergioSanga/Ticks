@@ -64,7 +64,9 @@
         [summarizedCount]="store.unreadSummary()?.summarizedCount ?? 0"
         [isLoading]="store.unreadSummaryLoading()"
         [error]="store.unreadSummaryError()"
-        (summarizeRequested)="store.summarizeUnread()"
+        [conversationOpen]="store.conversationSummaryOpen()"
+        (summarizeRequested)="store.summarizeUnread($event)"
+        (conversationSummaryRequested)="store.summarizeConversation($event)"
         (closed)="store.closeUnreadSummary()"
         (goToFirstUnread)="goToFirstUnread($event)"
       />
@@ -74,6 +76,10 @@
         [currentUserId]="currentUserId()"
         [taskByMessageId]="taskByMessageId()"
         [loadingOlder]="store.isLoadingOlder()"
+        [loading]="store.isLoading()"
+        [readTimes]="readTimes()"
+        (retrySend)="store.retrySend($event)"
+        (discardFailed)="store.discardFailed($event)"
         (threadOpen)="onOpenThread($event)"
         (authorClick)="onAuthorClick($event)"
         (editRequested)="onEditRequested($event)"
@@ -121,6 +127,13 @@
         </button>
       }
     </section>
+    @if (showSearch()) {
+      <app-message-search
+        (closed)="onCloseSearch()"
+        (resultClicked)="onResultClicked($event.messageId, $event.conversationId)"
+        (keydown.escape)="onCloseSearch()"
+      />
+    }
     @if (store.threadRoot(); as root) {
       <app-thread-panel
         [rootMessage]="root"
@@ -147,20 +160,6 @@
   />
 }
 
-@if (showSearch()) {
-  <div
-    class="chat__search-overlay"
-    tabindex="0"
-    (click)="onCloseSearch()"
-    (keydown.escape)="onCloseSearch()"
-  >
-    <app-message-search
-      (click)="$event.stopPropagation()"
-      (closed)="onCloseSearch()"
-      (resultClicked)="onResultClicked($event.messageId, $event.conversationId)"
-    />
-  </div>
-}
 
 <app-channel-details-panel
   [open]="showDetails()"

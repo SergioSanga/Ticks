@@ -40,9 +40,13 @@ export const API_ENDPOINTS = {
   CONVERSATIONS: {
     WORKSPACE_SEARCH: '/messages/search',
     WORKSPACE_AI_SEARCH: '/messages/search/ai',
+    WORKSPACE_AI_ANSWER: '/messages/search/ai/answer',
     MESSAGES: '/conversations',
     UNREAD: '/conversations/{conversationId}/unread',
     UNREAD_SUMMARY: '/conversations/{conversationId}/unread-summary',
+    CONVERSATION_SUMMARY: '/conversations/{conversationId}/summary',
+    READ_STATE: '/conversations/{conversationId}/read-state',
+    UNREAD_COUNTS: '/conversations/unread-counts',
     READ: '/conversations/{conversationId}/read',
     DIRECT: '/conversations/direct',
     DIRECT_TARGET: '/conversations/direct/{targetUserId}',

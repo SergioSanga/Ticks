@@ -255,20 +255,24 @@ export const ChannelsStore = signalStore(
         channelId: string,
         isFavorite: boolean
       ): Promise<boolean> => {
-        patchState(store, { isLoading: true, error: null });
+        const applyFavorite = (value: boolean): void =>
+          patchState(store, state => ({
+            channels: state.channels.map(ch =>
+              ch.id === channelId ? { ...ch, isFavorite: value } : ch
+            ),
+          }));
+        applyFavorite(isFavorite);
+        patchState(store, { error: null });
         try {
           if (isFavorite) {
             await firstValueFrom(channelsService.favoriteChannel(workspaceId, channelId));
           } else {
             await firstValueFrom(channelsService.unfavoriteChannel(workspaceId, channelId));
           }
-          patchState(store, state => ({
-            channels: state.channels.map(ch => (ch.id === channelId ? { ...ch, isFavorite } : ch)),
-            isLoading: false,
-          }));
           return true;
         } catch (error) {
-          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          applyFavorite(!isFavorite);
+          patchState(store, { error: toErrorMessage(error) });
           return false;
         }
       };

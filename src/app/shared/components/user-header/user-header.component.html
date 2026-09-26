@@ -4,6 +4,25 @@
     <button
       type="button"
       class="user-header__icon-btn"
+      [attr.aria-label]="isDark() ? 'Activar modo claro' : 'Activar modo oscuro'"
+      (click)="toggleTheme($event)"
+    >
+      @if (isDark()) {
+        <svg class="user-header__theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+          />
+        </svg>
+      } @else {
+        <svg class="user-header__theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      }
+    </button>
+    <button
+      type="button"
+      class="user-header__icon-btn"
       aria-label="Configuración"
       (click)="openSettings()"
     >
@@ -38,7 +57,11 @@
             <p class="user-header__panel-empty">No hay notificaciones</p>
           } @else {
             @for (notification of latestItems(); track notification.id) {
-              <app-notification-item [item]="notification" (view)="onViewNotification($event)" />
+              <app-notification-item
+                [item]="notification"
+                [compact]="true"
+                (view)="onViewNotification($event)"
+              />
             }
           }
         </div>
@@ -65,7 +88,7 @@
         <div class="user-header__user-info">
           <span class="user-header__user-name">{{ userName() }}</span>
           <span class="user-header__user-status">
-            <span class="user-header__status-dot"></span>
+            <span [class]="'user-header__status-dot user-header__status-dot--' + status()"></span>
             {{ statusLabel() }}
           </span>
         </div>

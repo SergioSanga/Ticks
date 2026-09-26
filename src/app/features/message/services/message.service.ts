@@ -15,6 +15,9 @@ import {
   ReactionAggregateDto,
   UnreadState,
   UnreadSummary,
+  SummaryMode,
+  ConversationReadState,
+  ConversationUnreadCount,
   WorkspaceMemberDto,
 } from '../models/message-dto.model';
 
@@ -57,10 +60,40 @@ export class MessageService {
     );
   }
 
-  summarizeUnread(workspaceId: string, conversationId: string): Observable<UnreadSummary> {
+  summarizeUnread(
+    workspaceId: string,
+    conversationId: string,
+    mode: SummaryMode = 'BASIC'
+  ): Observable<UnreadSummary> {
     return this.http.post<UnreadSummary>(
       this.buildConversationScopedUrl(API_ENDPOINTS.CONVERSATIONS.UNREAD_SUMMARY, conversationId),
       {},
+      { headers: this.buildHeaders(workspaceId), params: { mode } }
+    );
+  }
+
+  summarizeConversation(
+    workspaceId: string,
+    conversationId: string,
+    mode: SummaryMode = 'BASIC'
+  ): Observable<UnreadSummary> {
+    return this.http.post<UnreadSummary>(
+      this.buildConversationScopedUrl(API_ENDPOINTS.CONVERSATIONS.CONVERSATION_SUMMARY, conversationId),
+      {},
+      { headers: this.buildHeaders(workspaceId), params: { mode } }
+    );
+  }
+
+  getUnreadCounts(workspaceId: string): Observable<ConversationUnreadCount[]> {
+    return this.http.get<ConversationUnreadCount[]>(
+      `${this.baseUrl}${API_ENDPOINTS.CONVERSATIONS.UNREAD_COUNTS}`,
+      { headers: this.buildHeaders(workspaceId) }
+    );
+  }
+
+  getReadState(workspaceId: string, conversationId: string): Observable<ConversationReadState> {
+    return this.http.get<ConversationReadState>(
+      this.buildConversationScopedUrl(API_ENDPOINTS.CONVERSATIONS.READ_STATE, conversationId),
       { headers: this.buildHeaders(workspaceId) }
     );
   }

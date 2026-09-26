@@ -3,106 +3,141 @@
     <button
       type="button"
       class="settings__back"
-      aria-label="Volver a la pantalla anterior"
-      title="Volver"
+      aria-label="Volver a mi workspace"
+      title="Volver a mi workspace"
       (click)="goBack()"
     >
       <i class="syn-icon-chevron-left" aria-hidden="true"></i>
     </button>
     <div>
       <h1 class="settings__page-title">Configuración</h1>
-      <p class="settings__page-subtitle">Preferencias de tu cuenta</p>
+      <p class="settings__page-subtitle">Preferencias de tu cuenta, idioma y seguridad</p>
     </div>
   </header>
 
-  <section class="settings__card">
-    <h2 class="settings__title">Cuenta</h2>
-    <ul class="settings__options">
-      @for (option of options; track option.id) {
-        <li class="settings__option">
-          <button
-            type="button"
-            class="settings__option-btn"
-            [disabled]="!option.enabled"
-            (click)="onOptionSelect(option)"
-          >
-            <span
-              [class]="'settings__option-icon syn-icon-' + option.icon"
-              aria-hidden="true"
-            ></span>
-            <span class="settings__option-text">
+  <div class="settings__grid">
+    <section class="settings__card settings__card--full" aria-labelledby="settings-account-title">
+      <header class="settings__card-header">
+        <h2 id="settings-account-title" class="settings__title">Cuenta</h2>
+        <p class="settings__desc">Accesos y preferencias de tu cuenta</p>
+      </header>
+      <ul class="settings__options">
+        @for (option of options; track option.id) {
+          <li>
+            <button
+              type="button"
+              class="settings__option-btn"
+              [disabled]="!option.enabled"
+              (click)="onOptionSelect(option)"
+            >
+              <span class="settings__option-top">
+                <span class="settings__option-icon" aria-hidden="true">
+                  <i [class]="'syn-icon-' + option.icon"></i>
+                </span>
+                @if (option.enabled) {
+                  <i class="syn-icon-chevron-right settings__option-chevron" aria-hidden="true"></i>
+                } @else {
+                  <span class="settings__soon">Próximamente</span>
+                }
+              </span>
               <span class="settings__option-label">{{ option.label }}</span>
               <span class="settings__option-desc">{{ option.description }}</span>
-            </span>
-            @if (option.enabled) {
-              <i class="syn-icon-chevron-right settings__option-chevron" aria-hidden="true"></i>
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="settings__card" aria-labelledby="settings-language-title">
+      <header class="settings__card-header">
+        <h2 id="settings-language-title" class="settings__title">Idioma</h2>
+        <p class="settings__desc">Idioma de la interfaz</p>
+      </header>
+      <div class="settings__segmented" role="radiogroup" aria-label="Cambiar idioma">
+        <button
+          type="button"
+          role="radio"
+          class="settings__segment"
+          [attr.aria-checked]="currentLanguage() === 'es'"
+          (click)="onLanguageSelect('es')"
+        >
+          <span class="settings__segment-code">ES</span>
+          Español
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="settings__segment"
+          [attr.aria-checked]="currentLanguage() === 'en'"
+          (click)="onLanguageSelect('en')"
+        >
+          <span class="settings__segment-code">EN</span>
+          English
+        </button>
+      </div>
+    </section>
+
+    <section class="settings__card" aria-labelledby="settings-security-title">
+      <header class="settings__card-header">
+        <h2 id="settings-security-title" class="settings__title">Seguridad</h2>
+        <p class="settings__desc">Protege el acceso a tu cuenta</p>
+      </header>
+      <label class="settings__switch-row" [class.settings__switch-row--busy]="mfaLoading()">
+        <span class="settings__option-icon" aria-hidden="true">
+          <i class="syn-icon-lock"></i>
+        </span>
+        <span class="settings__switch-text">
+          <span class="settings__option-label">Verificación en dos pasos</span>
+          <span class="settings__option-desc">
+            @if (mfaLoading()) {
+              Cargando…
+            } @else if (mfaEnabled()) {
+              Activada · te pediremos un código por correo
+            } @else {
+              Desactivada · solo contraseña
             }
-          </button>
-        </li>
+          </span>
+        </span>
+        <input
+          class="settings__switch"
+          type="checkbox"
+          role="switch"
+          [checked]="mfaEnabled()"
+          [disabled]="mfaLoading() || !mfaReady()"
+          (change)="toggleMfa($event)"
+        />
+      </label>
+      @if (mfaError()) {
+        <p class="settings__error" role="alert">
+          <i class="syn-icon-alert" aria-hidden="true"></i>
+          {{ mfaError() }}
+        </p>
       }
-    </ul>
-  </section>
+    </section>
 
-  <section class="settings__card">
-    <h2 class="settings__title">Idioma</h2>
-    <div class="settings__language" role="group" aria-label="Cambiar idioma">
-      <button
-        type="button"
-        class="settings__lang-btn"
-        [attr.aria-pressed]="currentLanguage() === 'es'"
-        (click)="onLanguageSelect('es')"
-      >
-        Español
-      </button>
-      <button
-        type="button"
-        class="settings__lang-btn"
-        [attr.aria-pressed]="currentLanguage() === 'en'"
-        (click)="onLanguageSelect('en')"
-      >
-        English
-      </button>
+    <section class="settings__card settings__card--full settings__card--danger">
+      <div>
+        <h2 class="settings__danger-title">Cerrar sesión</h2>
+        <p class="settings__danger-desc">Salir de tu cuenta en este dispositivo</p>
+      </div>
+      <app-button variant="danger" [loading]="isLoggingOut()" (click)="openLogoutConfirm()">
+        Cerrar sesión
+      </app-button>
+    </section>
+  </div>
+
+  <dialog
+    #logoutDialog
+    class="settings__dialog"
+    aria-labelledby="logout-dialog-title"
+    (click)="$event.target === $event.currentTarget && cancelLogout()"
+  >
+    <div class="settings__dialog-icon" aria-hidden="true">
+      <i class="syn-icon-alert"></i>
     </div>
-  </section>
-
-  <section class="settings__card">
-    <h2 class="settings__title">Seguridad</h2>
-    <label class="settings__option-btn">
-      <i class="syn-icon-lock" aria-hidden="true"></i>
-      <span class="settings__option-text">
-        <span class="settings__option-label">Verificación en dos pasos</span>
-        <span class="settings__option-desc">Código por correo electrónico</span>
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        [checked]="mfaEnabled()"
-        [disabled]="mfaLoading() || !mfaReady()"
-        (change)="toggleMfa($event)"
-      />
-    </label>
-    @if (mfaError()) {
-      <p class="syn-field__error" role="alert">{{ mfaError() }}</p>
-    }
-  </section>
-
-  <section class="settings__card settings__card--danger">
-    <header class="settings__danger-header">
-      <h2 class="settings__danger-title">Cerrar sesión</h2>
-      <p class="settings__danger-desc">Salir de tu cuenta en este dispositivo</p>
-    </header>
-    <app-button variant="danger" [loading]="isLoggingOut()" (click)="openLogoutConfirm()">
-      Cerrar sesión
-    </app-button>
-  </section>
-
-  <dialog #logoutDialog class="settings__dialog" aria-labelledby="logout-dialog-title">
-    <header class="settings__dialog-header">
-      <h2 id="logout-dialog-title" class="settings__dialog-title">Cerrar sesión</h2>
-    </header>
+    <h2 id="logout-dialog-title" class="settings__dialog-title">¿Cerrar sesión?</h2>
     <p class="settings__dialog-text">
-      ¿Estás seguro que querés cerrar sesión? Tendrás que volver a iniciar sesión para acceder a tu
-      cuenta.
+      Tendrás que volver a iniciar sesión para acceder a tu cuenta.
     </p>
     <footer class="settings__dialog-actions">
       <app-button type="button" variant="ghost" (click)="cancelLogout()">Cancelar</app-button>

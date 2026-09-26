@@ -399,7 +399,7 @@
       color: var(--syn-graphite-secondary);
 
       &:hover {
-        background: oklch(0.95 0.02 25);
+        background: var(--syn-danger-soft);
         border-color: var(--syn-danger);
         color: var(--syn-danger);
       }

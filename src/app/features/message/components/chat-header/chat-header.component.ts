@@ -41,6 +41,7 @@ export class ChatHeaderComponent {
 
   protected readonly secondaryActions: readonly ChatHeaderActionItem[] = [
     { id: ChatHeaderAction.JumpToDate, icon: 'calendar', label: 'Ir a una fecha' },
+    { id: ChatHeaderAction.Summarize, icon: 'list', label: 'Resumir conversación' },
     { id: ChatHeaderAction.Search, icon: 'search', label: 'Buscar' },
     { id: ChatHeaderAction.Info, icon: 'info', label: 'Información' },
     { id: ChatHeaderAction.More, icon: 'more', label: 'Más' },

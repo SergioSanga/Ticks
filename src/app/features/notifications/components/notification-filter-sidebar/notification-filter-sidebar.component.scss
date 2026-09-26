@@ -6,34 +6,15 @@
   width: var(--syn-sidebar-width);
   max-width: 100%;
   flex-shrink: 0;
-  padding: var(--syn-space-4) var(--syn-space-3);
+  padding: 0 var(--syn-space-3) var(--syn-space-4);
   background: var(--syn-panel);
   border-inline-end: 1px solid var(--syn-border-subtle);
   overflow-y: auto;
 }
 
 .notification-sidebar {
-  &__head {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 0 var(--syn-space-2);
-  }
-
-  &__eyebrow {
-    font-size: 0.625rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--syn-graphite-muted);
-  }
-
-  &__title {
-    margin: 0;
-    font-family: var(--syn-font-display);
-    font-size: 1.125rem;
-    line-height: 1.2;
-    color: var(--syn-graphite);
+  &__switcher {
+    margin: 0 calc(var(--syn-space-3) * -1);
   }
 
   &__search {
@@ -56,8 +37,8 @@
     border: 1px solid var(--syn-border-subtle);
     border-radius: var(--syn-radius-md);
     background: var(--syn-canvas);
-    font-family: inherit;
-    font-size: 0.8125rem;
+    font-family: var(--syn-font-display);
+    font-size: 0.875rem;
     color: var(--syn-graphite);
     outline: none;
 
@@ -78,12 +59,12 @@
   }
 
   &__section-title {
-    margin: 0 0 var(--syn-space-1);
-    padding: 0 var(--syn-space-2);
+    margin: 0;
+    padding: var(--syn-space-1) var(--syn-space-2);
     font-size: 0.625rem;
-    font-weight: 700;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     color: var(--syn-graphite-muted);
   }
 
@@ -92,18 +73,21 @@
     align-items: center;
     gap: var(--syn-space-2);
     width: 100%;
-    padding: var(--syn-space-2);
+    padding: 7px 10px;
     border: none;
-    border-radius: var(--syn-radius-sm);
+    border-radius: var(--syn-radius-md);
     background: transparent;
-    font-family: inherit;
-    font-size: 0.8125rem;
+    font-family: var(--syn-font-display);
+    font-size: 0.875rem;
     color: var(--syn-graphite-secondary);
     text-align: left;
     cursor: pointer;
+    transition:
+      background-color 140ms var(--syn-ease),
+      color 140ms var(--syn-ease);
 
     i {
-      font-size: 0.875rem;
+      font-size: 1rem;
       flex-shrink: 0;
     }
 
@@ -112,10 +96,15 @@
       color: var(--syn-graphite);
     }
 
+    &:focus-visible {
+      outline: 2px solid var(--syn-pulse);
+      outline-offset: 2px;
+    }
+
     &--active {
       background: var(--syn-pulse-soft);
-      color: var(--syn-pulse-strong);
-      font-weight: 600;
+      color: var(--syn-graphite);
+      font-weight: 500;
     }
   }
 

@@ -31,7 +31,9 @@
       } @else {
         <span class="message__author">{{ message().author.name }}</span>
       }
-      <span class="message__time" [title]="fullTimestamp()">{{ message().time }}</span>
+      @if (!self()) {
+        <span class="message__time" [title]="fullTimestamp()">{{ message().time }}</span>
+      }
       @if (message().edited) {
         <span class="message__edited">(editado)</span>
       }
@@ -77,6 +79,58 @@
 
       @if (deletedNote(); as note) {
         <p class="message__deleted-note">{{ note }}</p>
+      }
+
+      @if (receipt(); as state) {
+        <span [class]="'message__receipt message__receipt--' + state">
+          <time class="message__receipt-time" [title]="fullTimestamp()">{{ message().time }}</time>
+          <span
+            class="message__receipt-icon"
+            role="img"
+            [attr.aria-label]="receiptLabel()"
+            [title]="receiptLabel()"
+          >
+            @switch (state) {
+              @case ('sending') {
+                <svg viewBox="0 0 16 16">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 5v3l2 1.5" />
+                </svg>
+              }
+              @case ('failed') {
+                <svg viewBox="0 0 16 16">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 5v3.5M8 11h.01" />
+                </svg>
+              }
+              @case ('sent') {
+                <svg viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7" /></svg>
+              }
+              @case ('read') {
+                <svg viewBox="0 0 20 16">
+                  <path d="m1.5 8.5 3 3 7-7" />
+                  <path d="m8.5 11.5 7-7" />
+                </svg>
+              }
+            }
+          </span>
+        </span>
+      }
+
+      @if (message().sendState === 'failed') {
+        <div class="message__send-error" role="alert">
+          <span>No se pudo enviar</span>
+          <button type="button" class="message__send-action" (click)="retrySend.emit(message().id)">
+            Reintentar
+          </button>
+          <button
+            type="button"
+            class="message__send-action message__send-action--muted"
+            (click)="discardFailed.emit(message().id)"
+          >
+            Descartar
+          </button>
+        </div>
       }
 
       <div
