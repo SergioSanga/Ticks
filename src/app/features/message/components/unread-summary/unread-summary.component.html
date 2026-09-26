@@ -1,6 +1,38 @@
-@if (unreadCount() > 0 || summary() || isLoading() || error()) {
+@if (unreadCount() > 0 || conversationOpen() || summary() || isLoading() || error()) {
   <div class="unread-summary" role="region" aria-label="Aviso de mensajes no leídos y resumen">
-    @if (unreadCount() > 0 && !summary() && !isLoading()) {
+    @if (conversationOpen() && !summary() && !isLoading()) {
+      <div class="unread-summary__banner">
+        <span class="unread-summary__count">Resumir conversación</span>
+        <div class="unread-summary__modes" role="group" aria-label="Resumir conversación">
+          <button
+            type="button"
+            class="unread-summary__mode"
+            title="Modelo local, gratuito"
+            (click)="requestConversation('BASIC')"
+          >
+            Resumen básico
+          </button>
+          <button
+            type="button"
+            class="unread-summary__mode unread-summary__mode--advanced"
+            title="Modelo avanzado con mejor calidad"
+            (click)="requestConversation('ADVANCED')"
+          >
+            <app-ai-icon aria-hidden="true" />
+            Resumen avanzado
+          </button>
+        </div>
+        <button
+          type="button"
+          class="syn-button syn-button--ghost syn-button--icon-sm"
+          aria-label="Cerrar"
+          title="Cerrar"
+          (click)="closed.emit()"
+        >
+          <i class="syn-icon-close" aria-hidden="true"></i>
+        </button>
+      </div>
+    } @else if (unreadCount() > 0 && !summary() && !isLoading()) {
       <div class="unread-summary__banner">
         <span class="unread-summary__count">
           {{ unreadCount() }} mensaje{{ unreadCount() === 1 ? '' : 's' }} no leído{{
@@ -8,13 +40,25 @@
           }}
         </span>
         @if (unreadCount() >= 2) {
-          <button
-            type="button"
-            class="syn-button syn-button--secondary unread-summary__action-btn"
-            (click)="summarizeRequested.emit()"
-          >
-            <app-ai-icon aria-hidden="true" /> Resumir con IA
-          </button>
+          <div class="unread-summary__modes" role="group" aria-label="Resumir con IA">
+            <button
+              type="button"
+              class="unread-summary__mode"
+              title="Modelo local, gratuito"
+              (click)="request('BASIC')"
+            >
+              Resumen básico
+            </button>
+            <button
+              type="button"
+              class="unread-summary__mode unread-summary__mode--advanced"
+              title="Modelo avanzado con mejor calidad"
+              (click)="request('ADVANCED')"
+            >
+              <app-ai-icon aria-hidden="true" />
+              Resumen avanzado
+            </button>
+          </div>
         }
       </div>
     }
@@ -22,7 +66,7 @@
     @if (isLoading()) {
       <div class="unread-summary__loading" aria-live="polite">
         <span class="syn-spinner syn-spinner--sm" aria-hidden="true"></span>
-        <span>Generando resumen…</span>
+        <span>{{ mode() === 'ADVANCED' ? 'Generando resumen avanzado…' : 'Generando resumen…' }}</span>
       </div>
     }
 
@@ -30,6 +74,11 @@
       <div class="unread-summary__error" role="alert">
         <i class="syn-icon-alert" aria-hidden="true"></i>
         <span>{{ err }}</span>
+        @if (mode() === 'ADVANCED' && (source() === 'conversation' || unreadCount() >= 2)) {
+          <button type="button" class="unread-summary__retry" (click)="retryBasic()">
+            Probar resumen básico
+          </button>
+        }
         <button
           type="button"
           class="syn-button syn-button--ghost syn-button--icon-sm"
@@ -47,7 +96,7 @@
         <div class="unread-summary__card-header">
           <div class="unread-summary__card-title">
             <app-ai-icon class="unread-summary__ai-sparkle" aria-hidden="true" />
-            <h3>Resumen con IA</h3>
+            <h3>{{ mode() === 'ADVANCED' ? 'Resumen avanzado' : 'Resumen básico' }}</h3>
           </div>
           <span class="unread-summary__card-meta">
             {{ summarizedCount() || sum.summarizedCount }} mensajes resumidos

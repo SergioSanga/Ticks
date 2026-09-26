@@ -1,3 +1,4 @@
+import { Workspace } from '../../../../models';
 import { ResponsiveSidebarComponent } from '../../../../shared/components/responsive-sidebar/responsive-sidebar.component';
 import {
   ChangeDetectionStrategy,
@@ -72,6 +73,11 @@ export class FilesComponent implements OnInit {
     { id: 'date', label: 'Fecha', align: 'right' },
   ];
 
+  protected readonly workspaces = computed(() => this.workspaceStore.workspaces());
+  protected readonly selectedWorkspaceId = computed(
+    () => this.workspaceStore.selectedWorkspace()?.id ?? null
+  );
+
   readonly railWorkspace = computed(() => {
     const ws = this.workspaceStore.selectedWorkspace();
     const name = ws?.name ?? '';
@@ -140,5 +146,10 @@ export class FilesComponent implements OnInit {
 
   openProfile(): void {
     void this.router.navigate([FULL_ROUTES.PROFILE]);
+  }
+
+  protected async onWorkspaceSelected(workspace: Workspace): Promise<void> {
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    await this.store.load();
   }
 }

@@ -10,7 +10,6 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../auth/services/auth.service';
 import { Router } from '@angular/router';
-import { Location } from '@angular/common';
 import { ButtonComponent } from '../../../../shared/components/button';
 import { AuthStore } from '../../../auth/store/auth.store';
 import { FULL_ROUTES } from '../../../../core/constants';
@@ -93,7 +92,6 @@ export class SettingsComponent implements OnInit {
     }
   }
   private readonly router = inject(Router);
-  private readonly location = inject(Location);
   private readonly authStore = inject(AuthStore);
   private readonly logoutDialog = viewChild.required<ElementRef<HTMLDialogElement>>('logoutDialog');
 
@@ -118,7 +116,7 @@ export class SettingsComponent implements OnInit {
   }
 
   protected goBack(): void {
-    this.location.back();
+    void this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
   }
 
   protected openLogoutConfirm(): void {

@@ -158,10 +158,16 @@ export type RealtimeMessageType =
   | 'REACTION_ADDED'
   | 'REACTION_REMOVED'
   | 'USER_TYPING'
-  | 'USER_STOPPED_TYPING';
+  | 'USER_STOPPED_TYPING'
+  | 'CONVERSATION_READ';
 
 export interface TypingPayload {
   readonly userId: string;
+}
+
+export interface ConversationReadPayload {
+  readonly userId: string;
+  readonly readAt: string;
 }
 
 export interface ReactionPayload {
@@ -175,7 +181,7 @@ export interface RealtimeMessageEvent {
   readonly type: RealtimeMessageType;
   readonly workspaceId: string;
   readonly conversationId: string;
-  readonly payload: MessageResponseDto | TypingPayload | ReactionPayload;
+  readonly payload: MessageResponseDto | TypingPayload | ReactionPayload | ConversationReadPayload;
   readonly occurredAt: string;
 }
 

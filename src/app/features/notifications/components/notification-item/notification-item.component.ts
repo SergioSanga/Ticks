@@ -22,6 +22,7 @@ export class NotificationItemComponent {
   readonly item = input.required<Notification>();
   readonly groupCount = input(1);
   readonly expanded = input(false);
+  readonly compact = input(false);
   readonly view = output<Notification>();
   readonly toggled = output<void>();
 

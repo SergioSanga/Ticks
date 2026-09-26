@@ -11,6 +11,9 @@
     [activeFilter]="activeFilter()"
     [counts]="counts()"
     [searchQuery]="searchQuery()"
+    [workspaces]="workspaces()"
+    [selectedWorkspaceId]="selectedWorkspaceId()"
+    (workspaceSelected)="onWorkspaceSelected($event); sidebar.close()"
     (filterSelected)="onFilterSelected($event); sidebar.close()"
     (queryChanged)="onSearchChanged($event)"
   />

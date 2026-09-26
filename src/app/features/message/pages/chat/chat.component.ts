@@ -101,6 +101,9 @@ interface HistoryAnchor {
   selector: 'app-chat',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:visibilitychange)': 'onVisibilityChange()',
+  },
   imports: [
     ResponsiveSidebarComponent,
     WorkspaceRailComponent,
@@ -137,6 +140,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   private readonly breakpoint = inject(BreakpointService);
   private readonly messageListRef = viewChild(MessageListComponent);
   protected readonly showSearch = signal(false);
+  protected readonly readTimes = computed(() => Object.values(this.store.readState()));
   protected readonly isChannelConversation = computed(() => {
     const id = this.store.activeChannelId();
     return !!id && !this.store.directChannels().some(channel => channel.id === id);
@@ -294,6 +298,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   protected readonly sections = computed<readonly ChannelSection[]>(() => {
     const query = this.channelSidebarSearchQuery().toLowerCase();
     const channels = this.store.channels().filter(ch => ch.isJoined);
+    const unread = this.store.unreadCounts();
     const filtered = query
       ? channels.filter(ch => ch.name.toLowerCase().includes(query))
       : channels;
@@ -304,6 +309,7 @@ export class ChatComponent implements OnInit, OnDestroy {
           id: ch.id,
           name: ch.name,
           isPrivate: ch.isPrivate,
+          unreadCount: unread[ch.id],
         })),
       },
     ];
@@ -311,7 +317,8 @@ export class ChatComponent implements OnInit, OnDestroy {
 
   protected readonly filteredDirectMessages = computed(() => {
     const query = this.channelSidebarSearchQuery().toLowerCase();
-    const dms = this.store.directMessages();
+    const unread = this.store.unreadCounts();
+    const dms = this.store.directMessages().map(dm => ({ ...dm, unreadCount: unread[dm.id] }));
     return query ? dms.filter(dm => dm.name.toLowerCase().includes(query)) : dms;
   });
 
@@ -438,6 +445,7 @@ export class ChatComponent implements OnInit, OnDestroy {
     const el = event.target as HTMLElement;
     const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     this.showScrollDown.set(distanceFromBottom > 100);
+    this.store.setViewingLatest(distanceFromBottom <= NEWER_SCROLL_THRESHOLD);
 
     if (
       el.scrollTop <= OLDER_SCROLL_THRESHOLD &&
@@ -460,6 +468,12 @@ export class ChatComponent implements OnInit, OnDestroy {
       Date.now() >= this.olderSuppressUntil &&
       Date.now() >= this.newerSuppressUntil
     ) {
+      void this.store.markConversationRead();
+    }
+  }
+
+  protected onVisibilityChange(): void {
+    if (document.visibilityState === 'visible' && !this.showScrollDown()) {
       void this.store.markConversationRead();
     }
   }
@@ -726,6 +740,8 @@ export class ChatComponent implements OnInit, OnDestroy {
           fromChat: 'true',
         },
       });
+    } else if (action === ChatHeaderAction.Summarize) {
+      this.store.openConversationSummary();
     } else if (action === ChatHeaderAction.Search) {
       this.showSearch.set(true);
     } else if (action === ChatHeaderAction.JumpToDate) {
@@ -958,7 +974,7 @@ export class ChatComponent implements OnInit, OnDestroy {
   }
 
   protected async onResultClicked(messageId: string, conversationId: string): Promise<void> {
-    this.onCloseSearch();
+    if (this.isMobile()) this.onCloseSearch();
     if (conversationId !== this.store.activeChannelId()) {
       const channel = this.store.channels().find(c => c.id === conversationId);
       if (channel) {

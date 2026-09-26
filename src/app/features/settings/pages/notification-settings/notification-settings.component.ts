@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { FULL_ROUTES } from '../../../../core/constants';
 import { NotificationSoundService } from '../../../notifications/services/notification-sound.service';
 import { WorkspaceStore } from '../../../workspace/store/workspace.store';
 import { NotificationPreferencesService } from '../../services/notification-preferences.service';
@@ -13,7 +14,7 @@ import { NotificationPreferencesService } from '../../services/notification-pref
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NotificationSettingsComponent implements OnInit {
-  private readonly location = inject(Location);
+  private readonly router = inject(Router);
   private readonly preferencesService = inject(NotificationPreferencesService);
   private readonly notificationSound = inject(NotificationSoundService);
   protected readonly workspaceStore = inject(WorkspaceStore);
@@ -93,6 +94,10 @@ export class NotificationSettingsComponent implements OnInit {
   }
 
   protected goBack(): void {
-    this.location.back();
+    void this.router.navigate([FULL_ROUTES.SETTINGS]);
+  }
+
+  protected goToWorkspaces(): void {
+    void this.router.navigate([FULL_ROUTES.WORKSPACE_LIST]);
   }
 }

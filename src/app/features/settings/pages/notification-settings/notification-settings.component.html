@@ -4,55 +4,121 @@
       type="button"
       class="notification-settings__back"
       aria-label="Volver a configuración"
+      title="Volver a configuración"
       (click)="goBack()"
     >
       <i class="syn-icon-chevron-left" aria-hidden="true"></i>
     </button>
-    <div>
-      <h1>Notificaciones</h1>
-      <p>Preferencias del workspace</p>
+    <div class="notification-settings__heading">
+      <h1 class="notification-settings__title">Notificaciones</h1>
+      <p class="notification-settings__subtitle">Decide cómo y cuándo te avisamos</p>
     </div>
+    @if (workspaceStore.selectedWorkspace(); as workspace) {
+      <span class="notification-settings__workspace" title="Workspace actual">
+        <i class="syn-icon-grid" aria-hidden="true"></i>
+        {{ workspace.name }}
+      </span>
+    }
   </header>
 
-  <section class="notification-settings__card" aria-labelledby="reply-notifications-title">
-    @if (workspaceStore.selectedWorkspace(); as workspace) {
-      <p class="notification-settings__workspace">{{ workspace.name }}</p>
-      <label class="notification-settings__option">
-        <span>
-          <strong id="reply-notifications-title">Respuestas en hilos</strong>
-          <small>Recibe una alerta cuando alguien responda a un hilo que sigues.</small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          [checked]="notifyOnReplies()"
-          [disabled]="isLoading() || !isReady()"
-          (change)="toggleReplies($event)"
-        />
-      </label>
-      <label class="notification-settings__option">
-        <span>
-          <strong>Sonido de notificaciones</strong>
-          <small>Reproduce un sonido cuando llegue una notificación nueva.</small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          [checked]="soundEnabled()"
-          [disabled]="isLoading() || !isReady()"
-          (change)="toggleSound($event)"
-        />
-      </label>
-      @if (isLoading()) {
-        <p class="notification-settings__status" role="status">Guardando preferencia...</p>
-      }
-    } @else {
-      <p class="notification-settings__empty">
-        Selecciona un workspace para configurar las notificaciones de respuestas.
+  @if (workspaceStore.selectedWorkspace()) {
+    @if (error()) {
+      <p class="notification-settings__error" role="alert">
+        <i class="syn-icon-alert" aria-hidden="true"></i>
+        {{ error() }}
       </p>
     }
-    @if (error()) {
-      <p class="notification-settings__error" role="alert">{{ error() }}</p>
-    }
-  </section>
+
+    <div class="notification-settings__grid">
+      <label
+        class="notification-settings__option"
+        [class.notification-settings__option--on]="notifyOnReplies()"
+      >
+        <span class="notification-settings__option-top">
+          <span class="notification-settings__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              <path d="M8 9h8M8 13h5" />
+            </svg>
+          </span>
+          <input
+            class="notification-settings__switch"
+            type="checkbox"
+            role="switch"
+            aria-labelledby="reply-notifications-title"
+            [checked]="notifyOnReplies()"
+            [disabled]="isLoading() || !isReady()"
+            (change)="toggleReplies($event)"
+          />
+        </span>
+        <strong id="reply-notifications-title" class="notification-settings__option-title">
+          Respuestas en hilos
+        </strong>
+        <small class="notification-settings__option-desc">
+          Recibe una alerta cuando alguien responda a un hilo que sigues.
+        </small>
+        <span class="notification-settings__state">
+          {{ notifyOnReplies() ? 'Activado' : 'Desactivado' }}
+        </span>
+      </label>
+
+      <label
+        class="notification-settings__option"
+        [class.notification-settings__option--on]="soundEnabled()"
+      >
+        <span class="notification-settings__option-top">
+          <span class="notification-settings__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M11 5 6 9H2v6h4l5 4z" />
+              @if (soundEnabled()) {
+                <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+              } @else {
+                <path d="m22 9-6 6M16 9l6 6" />
+              }
+            </svg>
+          </span>
+          <input
+            class="notification-settings__switch"
+            type="checkbox"
+            role="switch"
+            aria-labelledby="sound-notifications-title"
+            [checked]="soundEnabled()"
+            [disabled]="isLoading() || !isReady()"
+            (change)="toggleSound($event)"
+          />
+        </span>
+        <strong id="sound-notifications-title" class="notification-settings__option-title">
+          Sonido de notificaciones
+        </strong>
+        <small class="notification-settings__option-desc">
+          Reproduce un sonido cuando llegue una notificación nueva.
+        </small>
+        <span class="notification-settings__state">
+          {{ soundEnabled() ? 'Activado' : 'Silenciado' }}
+        </span>
+      </label>
+    </div>
+
+    <p class="notification-settings__status" role="status">
+      @if (isLoading()) {
+        <span class="notification-settings__spinner" aria-hidden="true"></span>
+        {{ isReady() ? 'Guardando preferencia…' : 'Cargando preferencias…' }}
+      } @else if (isReady()) {
+        Los cambios se guardan automáticamente para este workspace.
+      }
+    </p>
+  } @else {
+    <section class="notification-settings__empty">
+      <span class="notification-settings__empty-icon" aria-hidden="true">
+        <i class="syn-icon-bell"></i>
+      </span>
+      <h2 class="notification-settings__empty-title">Selecciona un workspace</h2>
+      <p class="notification-settings__empty-text">
+        Las preferencias de notificación se configuran por workspace.
+      </p>
+      <button type="button" class="notification-settings__empty-btn" (click)="goToWorkspaces()">
+        Ir a mis workspaces
+      </button>
+    </section>
+  }
 </main>

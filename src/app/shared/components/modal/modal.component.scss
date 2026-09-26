@@ -39,6 +39,16 @@
   line-height: 1.2;
 }
 
+.modal__close {
+  flex-shrink: 0;
+  color: var(--syn-graphite-tertiary);
+  font-size: 1.25rem;
+}
+
+.modal__close:hover {
+  color: var(--syn-graphite);
+}
+
 .modal__body {
   min-height: 0;
   overflow-y: auto;

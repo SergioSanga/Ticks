@@ -6,3 +6,4 @@ export * from './interceptors/language.interceptor';
 export * from './services/websocket.service';
 export * from './services/i18n.service';
 export * from './services/presence.service';
+export * from './services/theme.service';

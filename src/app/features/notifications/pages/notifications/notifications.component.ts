@@ -1,3 +1,4 @@
+import { Workspace } from '../../../../models';
 import { Component, computed, inject, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
@@ -62,6 +63,11 @@ export class NotificationsComponent implements OnInit {
 
   protected readonly railItems = RAIL_ITEMS;
   protected readonly activeRail = RailDestination.Notifications;
+
+  protected readonly workspaces = computed(() => this.workspaceStore.workspaces());
+  protected readonly selectedWorkspaceId = computed(
+    () => this.workspaceStore.selectedWorkspace()?.id ?? null
+  );
 
   protected readonly railWorkspace = computed(() => {
     const ws = this.workspaceStore.selectedWorkspace();
@@ -131,5 +137,10 @@ export class NotificationsComponent implements OnInit {
     if (this.activeFilter() === NotificationFilter.Mentions) return 'Nadie te ha mencionado aún.';
     if (this.activeFilter() === NotificationFilter.Tasks) return 'No tienes tareas asignadas.';
     return 'No tienes notificaciones en esta categoría.';
+  }
+
+  protected async onWorkspaceSelected(workspace: Workspace): Promise<void> {
+    this.workspaceStore.setSelectedWorkspace(workspace);
+    await this.store.loadNotifications();
   }
 }

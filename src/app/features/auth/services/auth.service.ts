@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, finalize, Observable, shareReplay, tap, throwError, timeout } from 'rxjs';
+import { BehaviorSubject, finalize, map, Observable, shareReplay, tap, throwError, timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { API_ENDPOINTS } from '../../../core/constants';
 import {
@@ -31,7 +31,13 @@ import {
   VerifyEmailRequest,
   UsernameAvailabilityResponse,
   User,
+  UserStatus,
 } from '../../../models';
+
+const toClientUser = (user: User): User => ({
+  ...user,
+  status: (user.status?.toLowerCase() ?? UserStatus.OFFLINE) as UserStatus,
+});
 
 @Injectable({
   providedIn: 'root',
@@ -86,7 +92,9 @@ export class AuthService {
   }
 
   register(request: RegisterRequest): Observable<User> {
-    return this.http.post<User>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REGISTER}`, request);
+    return this.http
+      .post<User>(`${this.apiUrl}${API_ENDPOINTS.AUTH.REGISTER}`, request)
+      .pipe(map(toClientUser));
   }
 
   verifyEmail(request: VerifyEmailRequest): Observable<void> {
@@ -155,15 +163,21 @@ export class AuthService {
   }
 
   updateUsername(request: UpdateUsernameRequest): Observable<User> {
-    return this.http.patch<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_USERNAME}`, request);
+    return this.http
+      .patch<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_USERNAME}`, request)
+      .pipe(map(toClientUser));
   }
 
   updateStatus(request: UpdateStatusRequest): Observable<User> {
-    return this.http.patch<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_STATUS}`, request);
+    return this.http
+      .patch<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME_STATUS}`, {
+        status: request.status.toUpperCase(),
+      })
+      .pipe(map(toClientUser));
   }
 
   getMe(): Observable<User> {
-    return this.http.get<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME}`);
+    return this.http.get<User>(`${this.apiUrl}${API_ENDPOINTS.USERS.ME}`).pipe(map(toClientUser));
   }
 
   resetPassword(request: ResetPasswordRequest): Observable<void> {

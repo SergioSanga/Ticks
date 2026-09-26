@@ -4,10 +4,14 @@ import { Subscription, catchError, distinctUntilChanged, map, of, switchMap } fr
 import { NotificationPreferencesService } from '../../settings/services/notification-preferences.service';
 import { WorkspaceStore } from '../../workspace/store/workspace.store';
 
-const CHIME_NOTES = [659.25, 987.77];
-const NOTE_OFFSET_SECONDS = 0.11;
-const NOTE_DURATION_SECONDS = 0.3;
-const PEAK_VOLUME = 0.15;
+const TICKS = [
+  { from: 2400, to: 1500 },
+  { from: 3000, to: 1900 },
+];
+const TICK_GAP_SECONDS = 0.09;
+const TICK_DURATION_SECONDS = 0.045;
+const PEAK_VOLUME = 0.22;
+const MIN_INTERVAL_MS = 800;
 const UNLOCK_EVENTS = ['pointerdown', 'keydown'] as const;
 
 @Injectable({ providedIn: 'root' })
@@ -21,6 +25,7 @@ export class NotificationSoundService implements OnDestroy {
   private audioContext: AudioContext | null = null;
   private readonly preferenceSubscription: Subscription;
   private unlockListenersAttached = false;
+  private lastPlayedAt = 0;
 
   constructor() {
     this.preferenceSubscription = toObservable(this.workspaceStore.selectedWorkspace)
@@ -42,17 +47,20 @@ export class NotificationSoundService implements OnDestroy {
 
   play(): void {
     if (!this.enabledState()) return;
+    const now = Date.now();
+    if (now - this.lastPlayedAt < MIN_INTERVAL_MS) return;
+    this.lastPlayedAt = now;
     try {
       const context = this.ensureAudioContext();
       if (!context) return;
       if (context.state === 'running') {
-        this.chime(context);
+        this.tick(context);
         return;
       }
       void context
         .resume()
         .then(() => {
-          if (context.state === 'running') this.chime(context);
+          if (context.state === 'running') this.tick(context);
         })
         .catch(() => undefined);
     } catch {
@@ -118,22 +126,24 @@ export class NotificationSoundService implements OnDestroy {
     return this.audioContext;
   }
 
-  private chime(context: AudioContext): void {
+  private tick(context: AudioContext): void {
     const startedAt = context.currentTime;
-    CHIME_NOTES.forEach((frequency, index) => {
-      const start = startedAt + index * NOTE_OFFSET_SECONDS;
+    TICKS.forEach(({ from, to }, index) => {
+      const start = startedAt + index * TICK_GAP_SECONDS;
+      const end = start + TICK_DURATION_SECONDS;
       const gain = context.createGain();
       gain.connect(context.destination);
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(PEAK_VOLUME, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + NOTE_DURATION_SECONDS);
+      gain.gain.exponentialRampToValueAtTime(PEAK_VOLUME, start + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, end);
 
       const oscillator = context.createOscillator();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(from, start);
+      oscillator.frequency.exponentialRampToValueAtTime(to, end);
       oscillator.connect(gain);
       oscillator.start(start);
-      oscillator.stop(start + NOTE_DURATION_SECONDS + 0.02);
+      oscillator.stop(end + 0.01);
     });
   }
 }

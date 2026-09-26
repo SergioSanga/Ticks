@@ -10,6 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { MessageReceipt } from '../../models/chat-view.model';
 import { AvatarComponent } from '../../../workspace/components/avatar/avatar.component';
 import { ReactionPickerComponent } from '../reaction-picker/reaction-picker.component';
 import { REACTION_SECTIONS } from '../reaction-picker/reaction-picker.model';
@@ -41,6 +42,7 @@ import { MenuComponent, MenuItem } from '../../../../shared/components/menu';
     class: 'message',
     '[class.message--self]': 'self()',
     '[class.message--grouped]': 'message().grouped',
+    '[class.message--pending]': '!!message().sendState',
     '[attr.data-message-id]': 'message().id',
   },
 })
@@ -48,6 +50,9 @@ export class MessageItemComponent {
   readonly message = input.required<ChatMessage>();
   readonly self = input(false);
   readonly inThread = input(false);
+  readonly readTimes = input<readonly (string | null)[]>([]);
+  readonly retrySend = output<string>();
+  readonly discardFailed = output<string>();
   readonly threadOpen = output<ChatMessage>();
   readonly authorClick = output<string>();
   readonly editRequested = output<{ messageId: string; content: string }>();
@@ -82,6 +87,37 @@ export class MessageItemComponent {
   protected readonly hasLinks = computed(() =>
     this.segments().some(segment => segment.kind === MessageSegmentKind.Link)
   );
+  protected readonly readersCount = computed(() => {
+    const createdAt = this.message().createdAt;
+    if (!createdAt) return 0;
+    const sentAt = new Date(createdAt).getTime();
+    return this.readTimes().filter(time => !!time && new Date(time).getTime() >= sentAt).length;
+  });
+
+  protected readonly receipt = computed<MessageReceipt | null>(() => {
+    if (!this.self()) return null;
+    const sendState = this.message().sendState;
+    if (sendState) return sendState;
+    const total = this.readTimes().length;
+    return total > 0 && this.readersCount() === total ? 'read' : 'sent';
+  });
+
+  protected readonly receiptLabel = computed(() => {
+    const total = this.readTimes().length;
+    switch (this.receipt()) {
+      case 'sending':
+        return 'Enviando…';
+      case 'failed':
+        return 'No se envió';
+      case 'read':
+        return total > 1 ? 'Leído por todos' : 'Leído';
+      case 'sent':
+        return total > 1 ? `Enviado · leído por ${this.readersCount()} de ${total}` : 'Enviado';
+      default:
+        return '';
+    }
+  });
+
   protected readonly fullTimestamp = computed(() => {
     const createdAt = this.message().createdAt;
     return createdAt ? formatFullTimestamp(createdAt) : this.message().time;

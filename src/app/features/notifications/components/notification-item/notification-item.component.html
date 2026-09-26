@@ -1,12 +1,13 @@
 <div
   class="notifications__item"
   [class.notifications__item--unread]="!item().read"
+  [class.notifications__item--compact]="compact()"
   role="button"
   tabindex="0"
   (click)="onActivate()"
   (keyup.enter)="onActivate()"
 >
-  <app-avatar [initials]="actorInitials" [color]="actorColor" [size]="40" />
+  <app-avatar [initials]="actorInitials" [color]="actorColor" [size]="compact() ? 28 : 40" />
   <div class="notifications__item-content">
     <div class="notifications__item-header">
       @if (isSystem) {

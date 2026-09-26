@@ -1,7 +1,9 @@
-<header class="notification-sidebar__head">
-  <span class="notification-sidebar__eyebrow">Actividad</span>
-  <h2 class="notification-sidebar__title">Notificaciones</h2>
-</header>
+<app-workspace-switcher
+  class="notification-sidebar__switcher"
+  [workspaces]="workspaces()"
+  [selectedWorkspaceId]="selectedWorkspaceId()"
+  (selected)="workspaceSelected.emit($event)"
+/>
 
 <div class="notification-sidebar__search">
   <i class="syn-icon-search" aria-hidden="true"></i>
