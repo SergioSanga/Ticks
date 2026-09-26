@@ -43,7 +43,7 @@
           <input
             class="task-modal__input"
             [class.task-modal__input--error]="titleTouched() && !!titleError()"
-            placeholder="Ej. Preparar handoff de analítica"
+            placeholder="Ej. Elabora un endpoint"
             maxlength="100"
             [value]="titleValue()"
             (input)="titleValue.set($any($event.target).value); titleTouched.set(true)"
