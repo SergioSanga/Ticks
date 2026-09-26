@@ -149,7 +149,7 @@ export class WorkspaceListComponent implements OnInit {
         icon: 'hash',
         count: this.workspaceStore.workspaces().length,
       },
-      { id: 'owned', label: 'Creados por mí', icon: 'check', count: owned },
+      { id: 'owned', label: 'Creados por mi', icon: 'check', count: owned },
       { id: 'member', label: 'Donde soy miembro', icon: 'lock', count: member },
     ];
   });

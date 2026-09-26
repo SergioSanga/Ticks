@@ -7,11 +7,15 @@ import {
   ChannelFilter,
   ChannelMemberDetail,
   CreateChannelRequest,
+  RealtimeWorkspaceEvent,
   UpdateChannelRequest,
 } from '../models/channel.model';
 import { ChannelsService } from '../services/channels.service';
 import { resolveChannelMembers } from '../utils/member-resolver';
 import { toErrorMessage } from '../utils/api-error.util';
+import { WebSocketService } from '../../../core/services/websocket.service';
+import { workspaceTopic } from '../../../core/constants/websocket.constants';
+import { getAccessToken } from '../../../core/auth-storage';
 
 export interface ChannelsState {
   readonly channels: Channel[];
@@ -86,200 +90,261 @@ export const ChannelsStore = signalStore(
       };
     }),
   })),
-  withMethods((store, channelsService = inject(ChannelsService)) => ({
-    async loadChannels(workspaceId: string): Promise<void> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        const channels = await firstValueFrom(channelsService.loadWithMembership(workspaceId));
-        patchState(store, { channels, isLoading: false });
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-      }
-    },
+  withMethods(
+    (
+      store,
+      channelsService = inject(ChannelsService),
+      ws = inject(WebSocketService)
+    ) => {
+      let unsubscribeFromWorkspace: (() => void) | null = null;
+      let listeningWorkspaceId = '';
 
-    setFilter(filter: ChannelFilter): void {
-      patchState(store, { filter });
-    },
-
-    setSearchQuery(query: string): void {
-      patchState(store, { searchQuery: query });
-    },
-
-    selectChannel(channel: Channel | null): void {
-      patchState(store, { selectedChannel: channel });
-    },
-
-    async createChannel(workspaceId: string, request: CreateChannelRequest): Promise<boolean> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        const newChannel = await firstValueFrom(
-          channelsService.createChannel(workspaceId, request)
-        );
-        patchState(store, state => ({
-          channels: [...state.channels, { ...newChannel, isJoined: true, memberCount: 1 }],
-          isLoading: false,
-        }));
-        return true;
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-        return false;
-      }
-    },
-
-    async updateChannel(
-      workspaceId: string,
-      channelId: string,
-      request: UpdateChannelRequest
-    ): Promise<boolean> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        const updatedChannel = await firstValueFrom(
-          channelsService.updateChannel(workspaceId, channelId, request)
-        );
-        patchState(store, state => ({
-          channels: state.channels.map(ch =>
-            ch.id === channelId
-              ? { ...updatedChannel, isJoined: ch.isJoined, memberCount: ch.memberCount }
-              : ch
-          ),
-          isLoading: false,
-        }));
-        return true;
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-        return false;
-      }
-    },
-
-    async deleteChannel(workspaceId: string, channelId: string): Promise<boolean> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        await firstValueFrom(channelsService.deleteChannel(workspaceId, channelId));
-        patchState(store, state => ({
-          channels: state.channels.filter(ch => ch.id !== channelId),
-          isLoading: false,
-        }));
-        return true;
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-        return false;
-      }
-    },
-
-    async joinChannel(workspaceId: string, channelId: string): Promise<boolean> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        const updatedChannel = await firstValueFrom(
-          channelsService.joinChannel(workspaceId, channelId)
-        );
-        patchState(store, state => ({
-          channels: state.channels.map(ch =>
-            ch.id === channelId
-              ? { ...updatedChannel, isJoined: true, memberCount: ch.memberCount + 1 }
-              : ch
-          ),
-          isLoading: false,
-        }));
-        return true;
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-        return false;
-      }
-    },
-
-    async leaveChannel(workspaceId: string, channelId: string): Promise<boolean> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        await firstValueFrom(channelsService.leaveChannel(workspaceId, channelId));
-        patchState(store, state => ({
-          channels: state.channels.map(ch =>
-            ch.id === channelId ? { ...ch, isJoined: false, memberCount: ch.memberCount - 1 } : ch
-          ),
-          isLoading: false,
-        }));
-        return true;
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-        return false;
-      }
-    },
-
-    async setFavorite(
-      workspaceId: string,
-      channelId: string,
-      isFavorite: boolean
-    ): Promise<boolean> {
-      patchState(store, { isLoading: true, error: null });
-      try {
-        if (isFavorite) {
-          await firstValueFrom(channelsService.favoriteChannel(workspaceId, channelId));
-        } else {
-          await firstValueFrom(channelsService.unfavoriteChannel(workspaceId, channelId));
+      const stopListeningToWorkspace = (): void => {
+        if (unsubscribeFromWorkspace) {
+          unsubscribeFromWorkspace();
+          unsubscribeFromWorkspace = null;
+          listeningWorkspaceId = '';
         }
-        patchState(store, state => ({
-          channels: state.channels.map(ch => (ch.id === channelId ? { ...ch, isFavorite } : ch)),
-          isLoading: false,
-        }));
-        return true;
-      } catch (error) {
-        patchState(store, { error: toErrorMessage(error), isLoading: false });
-        return false;
-      }
-    },
+      };
 
-    async openDetailsPanel(workspaceId: string, channel: Channel): Promise<void> {
-      patchState(store, {
-        isDetailsPanelOpen: true,
-        selectedChannelForDetails: channel,
-        channelMembers: [],
-        isMembersLoading: true,
-      });
-      try {
-        const [channelMembers, workspaceMembers] = await Promise.all([
-          firstValueFrom(channelsService.getChannelMembers(workspaceId, channel.id)),
-          firstValueFrom(channelsService.getWorkspaceMembers(workspaceId)),
-        ]);
-        const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
-        patchState(store, { channelMembers: resolved, isMembersLoading: false });
-      } catch {
-        patchState(store, { isMembersLoading: false });
-      }
-    },
+      const listenToWorkspace = (wsId: string): void => {
+        if (listeningWorkspaceId === wsId && unsubscribeFromWorkspace) return;
+        stopListeningToWorkspace();
+        listeningWorkspaceId = wsId;
+        ws.connect(getAccessToken() ?? '');
+        unsubscribeFromWorkspace = ws.subscribe<RealtimeWorkspaceEvent>(
+          workspaceTopic(wsId),
+          (event) => {
+            if (event.type === 'CHANNEL_CREATED') {
+              const channel = channelsService.toChannel(event.payload);
+              // Auto-join public channels for all workspace members
+              if (!channel.isPrivate) {
+                Object.assign(channel, { isJoined: true, memberCount: channel.memberCount + 1 });
+              }
+              patchState(store, state =>
+                state.channels.some(c => c.id === channel.id)
+                  ? state
+                  : { channels: [...state.channels, channel] }
+              );
+            }
+          }
+        );
+      };
 
-    closeDetailsPanel(): void {
-      patchState(store, {
-        isDetailsPanelOpen: false,
-        selectedChannelForDetails: null,
-        channelMembers: [],
-      });
-    },
+      const loadChannels = async (workspaceId: string): Promise<void> => {
+        stopListeningToWorkspace();
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const channels = await firstValueFrom(channelsService.loadWithMembership(workspaceId));
+          patchState(store, { channels, isLoading: false });
+          listenToWorkspace(workspaceId);
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+        }
+      };
 
-    setChannelMembers(members: ChannelMemberDetail[]): void {
-      patchState(store, { channelMembers: members });
-    },
+      const setFilter = (filter: ChannelFilter): void => {
+        patchState(store, { filter });
+      };
 
-    async addMembers(
-      workspaceId: string,
-      channelId: string,
-      request: AddMembersRequest
-    ): Promise<boolean> {
-      try {
-        await firstValueFrom(channelsService.addMembers(workspaceId, channelId, request));
-        const [channelMembers, workspaceMembers] = await Promise.all([
-          firstValueFrom(channelsService.getChannelMembers(workspaceId, channelId)),
-          firstValueFrom(channelsService.getWorkspaceMembers(workspaceId)),
-        ]);
-        const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
-        patchState(store, state => ({
-          channelMembers: resolved,
-          channels: state.channels.map(ch =>
-            ch.id === channelId ? { ...ch, memberCount: resolved.length } : ch
-          ),
-        }));
-        return true;
-      } catch {
-        return false;
-      }
-    },
-  }))
+      const setSearchQuery = (query: string): void => {
+        patchState(store, { searchQuery: query });
+      };
+
+      const selectChannel = (channel: Channel | null): void => {
+        patchState(store, { selectedChannel: channel });
+      };
+
+      const createChannel = async (workspaceId: string, request: CreateChannelRequest): Promise<boolean> => {
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const newChannel = await firstValueFrom(
+            channelsService.createChannel(workspaceId, request)
+          );
+          patchState(store, state => ({
+            channels: [...state.channels, { ...newChannel, isJoined: true, memberCount: 1 }],
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          return false;
+        }
+      };
+
+      const updateChannel = async (
+        workspaceId: string,
+        channelId: string,
+        request: UpdateChannelRequest
+      ): Promise<boolean> => {
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const updatedChannel = await firstValueFrom(
+            channelsService.updateChannel(workspaceId, channelId, request)
+          );
+          patchState(store, state => ({
+            channels: state.channels.map(ch =>
+              ch.id === channelId
+                ? { ...updatedChannel, isJoined: ch.isJoined, memberCount: ch.memberCount }
+                : ch
+            ),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          return false;
+        }
+      };
+
+      const deleteChannel = async (workspaceId: string, channelId: string): Promise<boolean> => {
+        patchState(store, { isLoading: true, error: null });
+        try {
+          await firstValueFrom(channelsService.deleteChannel(workspaceId, channelId));
+          patchState(store, state => ({
+            channels: state.channels.filter(ch => ch.id !== channelId),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          return false;
+        }
+      };
+
+      const joinChannel = async (workspaceId: string, channelId: string): Promise<boolean> => {
+        patchState(store, { isLoading: true, error: null });
+        try {
+          const updatedChannel = await firstValueFrom(
+            channelsService.joinChannel(workspaceId, channelId)
+          );
+          patchState(store, state => ({
+            channels: state.channels.map(ch =>
+              ch.id === channelId
+                ? { ...updatedChannel, isJoined: true, memberCount: ch.memberCount + 1 }
+                : ch
+            ),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          return false;
+        }
+      };
+
+      const leaveChannel = async (workspaceId: string, channelId: string): Promise<boolean> => {
+        patchState(store, { isLoading: true, error: null });
+        try {
+          await firstValueFrom(channelsService.leaveChannel(workspaceId, channelId));
+          patchState(store, state => ({
+            channels: state.channels.map(ch =>
+              ch.id === channelId ? { ...ch, isJoined: false, memberCount: ch.memberCount - 1 } : ch
+            ),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          return false;
+        }
+      };
+
+      const setFavorite = async (
+        workspaceId: string,
+        channelId: string,
+        isFavorite: boolean
+      ): Promise<boolean> => {
+        patchState(store, { isLoading: true, error: null });
+        try {
+          if (isFavorite) {
+            await firstValueFrom(channelsService.favoriteChannel(workspaceId, channelId));
+          } else {
+            await firstValueFrom(channelsService.unfavoriteChannel(workspaceId, channelId));
+          }
+          patchState(store, state => ({
+            channels: state.channels.map(ch => (ch.id === channelId ? { ...ch, isFavorite } : ch)),
+            isLoading: false,
+          }));
+          return true;
+        } catch (error) {
+          patchState(store, { error: toErrorMessage(error), isLoading: false });
+          return false;
+        }
+      };
+
+      const openDetailsPanel = async (workspaceId: string, channel: Channel): Promise<void> => {
+        patchState(store, {
+          isDetailsPanelOpen: true,
+          selectedChannelForDetails: channel,
+          channelMembers: [],
+          isMembersLoading: true,
+        });
+        try {
+          const [channelMembers, workspaceMembers] = await Promise.all([
+            firstValueFrom(channelsService.getChannelMembers(workspaceId, channel.id)),
+            firstValueFrom(channelsService.getWorkspaceMembers(workspaceId)),
+          ]);
+          const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
+          patchState(store, { channelMembers: resolved, isMembersLoading: false });
+        } catch {
+          patchState(store, { isMembersLoading: false });
+        }
+      };
+
+      const closeDetailsPanel = (): void => {
+        patchState(store, {
+          isDetailsPanelOpen: false,
+          selectedChannelForDetails: null,
+          channelMembers: [],
+        });
+      };
+
+      const setChannelMembers = (members: ChannelMemberDetail[]): void => {
+        patchState(store, { channelMembers: members });
+      };
+
+      const addMembers = async (
+        workspaceId: string,
+        channelId: string,
+        request: AddMembersRequest
+      ): Promise<boolean> => {
+        try {
+          await firstValueFrom(channelsService.addMembers(workspaceId, channelId, request));
+          const [channelMembers, workspaceMembers] = await Promise.all([
+            firstValueFrom(channelsService.getChannelMembers(workspaceId, channelId)),
+            firstValueFrom(channelsService.getWorkspaceMembers(workspaceId)),
+          ]);
+          const resolved = resolveChannelMembers(channelMembers, workspaceMembers);
+          patchState(store, state => ({
+            channelMembers: resolved,
+            channels: state.channels.map(ch =>
+              ch.id === channelId ? { ...ch, memberCount: resolved.length } : ch
+            ),
+          }));
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      return {
+        loadChannels,
+        setFilter,
+        setSearchQuery,
+        selectChannel,
+        createChannel,
+        updateChannel,
+        deleteChannel,
+        joinChannel,
+        leaveChannel,
+        setFavorite,
+        openDetailsPanel,
+        closeDetailsPanel,
+        setChannelMembers,
+        addMembers,
+        stopListeningToWorkspace,
+      };
+    }
+  )
 );

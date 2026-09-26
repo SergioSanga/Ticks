@@ -827,6 +827,9 @@ export const MessageStore = signalStore(
           joinedAt: event.payload.createdAt,
         };
         const channel = channelsService.toChannel(event.payload, [creator]);
+        if (!channel.isPrivate) {
+          Object.assign(channel, { isJoined: true, memberCount: channel.memberCount + 1 });
+        }
         patchState(store, state =>
           state.channels.some(c => c.id === channel.id)
             ? state

@@ -302,7 +302,11 @@ export const WorkspaceStore = signalStore(
       },
 
       async joinWorkspace(): Promise<boolean> {
-        return executeJoin();
+        const joined = await executeJoin();
+        if (joined) {
+          await router.navigate([FULL_ROUTES.MESSAGES]);
+        }
+        return joined;
       },
 
       async continueToChat(): Promise<void> {
