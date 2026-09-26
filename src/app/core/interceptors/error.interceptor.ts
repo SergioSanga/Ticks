@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../../features/auth/services/auth.service';
 import { AuthStore } from '../../features/auth/store/auth.store';
 import { FULL_ROUTES } from '../constants';
+import { RETURN_URL_PARAM, toSafeReturnUrl } from '../return-url';
 import { isApiRequest } from './auth.interceptor';
 import { TokenRefreshService } from '../services/token-refresh.service';
 
@@ -19,8 +20,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   );
 
   const endSession = (): void => {
+    const returnUrl = toSafeReturnUrl(router.url);
     authStore.clearSession();
-    void router.navigate([FULL_ROUTES.LOGIN]);
+    void router.navigate([FULL_ROUTES.LOGIN], {
+      queryParams: returnUrl ? { [RETURN_URL_PARAM]: returnUrl } : {},
+    });
   };
 
   const retryWithToken = (token: string) =>
