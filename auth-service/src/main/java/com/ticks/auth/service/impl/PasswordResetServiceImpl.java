@@ -12,6 +12,7 @@ import com.ticks.auth.repository.UserRepository;
 import com.ticks.auth.service.EmailService;
 import com.ticks.auth.service.PasswordResetService;
 import com.ticks.auth.service.MfaService;
+import com.ticks.auth.util.AfterCommit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,7 +76,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
         entity.setCodeHash(passwordEncoder.encode(code));
         tokenRepository.save(entity);
 
-        emailService.sendPasswordResetEmail(user.getEmail(), code);
+        AfterCommit.run(() -> emailService.sendPasswordResetEmail(user.getEmail(), code));
         log.info("Password reset challenge created for user {}", user.getId());
 
         return new ResetChallengeResponse(challengeToken);

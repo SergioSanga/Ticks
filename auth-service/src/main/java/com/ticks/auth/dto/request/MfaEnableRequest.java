@@ -2,7 +2,5 @@ package com.ticks.auth.dto.request;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-public record MfaEnableRequest(
-    @Schema(description = "Email to receive MFA codes", example = "user@ticks.com")
-    String email
-) {}
+@Schema(description = "Enables email MFA for the authenticated user. Codes always go to the registered address.")
+public record MfaEnableRequest() {}

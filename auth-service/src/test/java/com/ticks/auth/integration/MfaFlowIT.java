@@ -22,6 +22,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
@@ -31,6 +32,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -38,6 +40,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.clearInvocations;
 
@@ -96,7 +99,7 @@ class MfaFlowIT {
         ResponseEntity<MfaStatusResponse> enableResponse = rest.exchange(
                 "/auth/mfa/enable",
                 HttpMethod.POST,
-                new HttpEntity<>(new MfaEnableRequest(null), userHeaders(userId)),
+                new HttpEntity<>(new MfaEnableRequest(), userHeaders(userId)),
                 MfaStatusResponse.class);
         assertThat(enableResponse.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(enableResponse.getBody()).isNotNull();
@@ -154,7 +157,7 @@ class MfaFlowIT {
         rest.exchange(
                 "/auth/mfa/enable",
                 HttpMethod.POST,
-                new HttpEntity<>(new MfaEnableRequest(null), userHeaders(userId)),
+                new HttpEntity<>(new MfaEnableRequest(), userHeaders(userId)),
                 MfaStatusResponse.class);
 
         ResponseEntity<MfaSendCodeResponse> sendCodeResponse = rest.postForEntity(
@@ -173,6 +176,35 @@ class MfaFlowIT {
         assertThat(verifyResponse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(verifyResponse.getBody()).isNotNull();
         assertThat(verifyResponse.getBody().valid()).isFalse();
+    }
+
+    @Test
+    void sendCode_whenSmtpFails_returns503_andDoesNotBlockRetry() {
+        UUID userId = registerUser();
+        rest.exchange(
+                "/auth/mfa/enable",
+                HttpMethod.POST,
+                new HttpEntity<>(new MfaEnableRequest(), userHeaders(userId)),
+                MfaStatusResponse.class);
+
+        doThrow(new MailSendException("smtp down")).when(mailSender).send(any(SimpleMailMessage.class));
+        ResponseEntity<Map> failed = rest.postForEntity(
+                "/auth/mfa/send-code",
+                new HttpEntity<>(new MfaSendCodeRequest(userId.toString()), userHeaders(userId)),
+                Map.class);
+        assertThat(failed.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        Integer challenges = jdbcTemplate.queryForObject(
+                "select count(*) from mfa_challenges where user_id = ?", Integer.class, userId);
+        assertThat(challenges).as("failed send must not leave a challenge behind").isZero();
+
+        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+        ResponseEntity<MfaSendCodeResponse> retry = rest.postForEntity(
+                "/auth/mfa/send-code",
+                new HttpEntity<>(new MfaSendCodeRequest(userId.toString()), userHeaders(userId)),
+                MfaSendCodeResponse.class);
+        assertThat(retry.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(retry.getBody()).isNotNull();
+        assertThat(retry.getBody().challengeToken()).isNotBlank();
     }
 
     private UUID registerUser() {

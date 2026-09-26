@@ -102,15 +102,17 @@ public class UserServiceImpl implements UserService {
     @Transactional
     @Override
     public UserResponse createUser(RegisterRequest request) {
+        String email = com.ticks.auth.util.Emails.normalize(request.email());
+
         if (!userRepository.findByUsernameIgnoreCase(request.username()).isEmpty()) {
             throw new DuplicateResourceException("error.duplicate.username", request.username());
         }
 
-        if (userRepository.existsByEmail(request.email())) {
-            throw new DuplicateResourceException("error.duplicate.email", request.email());
+        if (userRepository.existsByEmail(email)) {
+            throw new DuplicateResourceException("error.duplicate.email", email);
         }
 
-        UserEntity user = new UserEntity(null, request.email(), request.username(),
+        UserEntity user = new UserEntity(null, email, request.username(),
                 passwordEncoder.encode(request.password()), request.name(), null, UserStatus.OFFLINE);
         user.assignRole(WorkspaceRole.MEMBER.name());
 

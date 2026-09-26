@@ -9,9 +9,12 @@ import com.ticks.auth.service.EmailService;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
@@ -26,24 +29,30 @@ public class EmailServiceImpl implements EmailService {
     private static final String EMAIL_VERIFY_SUBJECT = "email.verify.subject";
     private static final String EMAIL_VERIFY_BODY = "email.verify.body";
 
+    static final int MAX_ATTEMPTS = 3;
+    static final long[] BACKOFF_MILLIS = {1_000L, 2_000L, 4_000L};
+
     private final JavaMailSender mailSender;
     private final MfaProperties mfaProperties;
     private final PasswordResetProperties passwordResetProperties;
     private final MessageManager messageManager;
     private final EmailVerificationProperties emailVerificationProperties;
+    private final String from;
 
     public EmailServiceImpl(
             JavaMailSender mailSender,
             MfaProperties mfaProperties,
             PasswordResetProperties passwordResetProperties,
             MessageManager messageManager,
-            EmailVerificationProperties emailVerificationProperties
+            EmailVerificationProperties emailVerificationProperties,
+            @Value("${SMTP_FROM:${application.email.from:}}") String from
     ) {
         this.mailSender = mailSender;
         this.mfaProperties = mfaProperties;
         this.passwordResetProperties = passwordResetProperties;
         this.messageManager = messageManager;
         this.emailVerificationProperties = emailVerificationProperties;
+        this.from = from;
     }
 
     @Override
@@ -94,12 +103,34 @@ public class EmailServiceImpl implements EmailService {
         message.setTo(to);
         message.setSubject(messageManager.getMessage(subjectKey));
         message.setText(messageManager.getMessage(bodyKey, bodyArgs));
+        if (StringUtils.hasText(from)) {
+            message.setFrom(from);
+        }
 
+        RuntimeException lastFailure = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                mailSender.send(message);
+                return;
+            } catch (MailException e) {
+                lastFailure = e;
+                log.warn("Email delivery to {} failed on attempt {}/{}: {}", to, attempt, MAX_ATTEMPTS, e.getMessage());
+                if (attempt < MAX_ATTEMPTS && !backoff(attempt)) {
+                    break;
+                }
+            }
+        }
+        log.error("Failed to send email to {} after {} attempts", to, MAX_ATTEMPTS, lastFailure);
+        throw new EmailException(ERROR_EMAIL_SEND_FAILED, lastFailure);
+    }
+
+    private boolean backoff(int attempt) {
         try {
-            mailSender.send(message);
-        } catch (Exception e) {
-            log.error("Failed to send email to {}: {}", to, e.getMessage());
-            throw new EmailException(ERROR_EMAIL_SEND_FAILED, e);
+            Thread.sleep(BACKOFF_MILLIS[attempt - 1]);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 }

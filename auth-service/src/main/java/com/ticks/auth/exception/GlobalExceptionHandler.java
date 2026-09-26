@@ -47,7 +47,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(EmailException.class)
     public ResponseEntity<ApiError> handleEmail(EmailException ex, HttpServletRequest request) {
         log.error("Email error: {}", ex.getCode(), ex);
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "error.title.email", ex.getCode(), ex.getArgs(), request);
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "error.title.email", ex.getCode(), ex.getArgs(), request);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

@@ -137,11 +137,12 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponse loginWithGoogle(GoogleAuthRequest request) {
         GoogleUserInfo googleUser = googleTokenVerifier.verify(request.token());
+        String googleEmail = com.ticks.auth.util.Emails.normalize(googleUser.email());
 
         UserEntity user = userRepository.findByGoogleId(googleUser.subject())
-                .or(() -> userRepository.findByEmail(googleUser.email()))
+                .or(() -> userRepository.findByEmail(googleEmail))
                 .map(existing -> linkGoogleAccount(existing, googleUser))
-                .orElseGet(() -> createGoogleUser(googleUser));
+                .orElseGet(() -> createGoogleUser(googleUser, googleEmail));
 
         if (mfaService.isMfaEnabled(user.getId())) {
             return beginMfa(user.getId());
@@ -220,21 +221,21 @@ public class AuthServiceImpl implements AuthService {
         if (existing.getAvatarUrl() == null && googleUser.picture() != null) {
             existing.updateAvatar(googleUser.picture());
         }
-        if (googleUser.authoritativeEmail() && existing.getEmail().equals(googleUser.email())) {
+        if (googleUser.authoritativeEmail() && com.ticks.auth.util.Emails.same(existing.getEmail(), googleUser.email())) {
             existing.markEmailVerified();
         }
         return userRepository.save(existing);
     }
 
-    private UserEntity createGoogleUser(GoogleUserInfo googleUser) {
+    private UserEntity createGoogleUser(GoogleUserInfo googleUser, String googleEmail) {
         String displayName = googleUser.name() != null && !googleUser.name().isBlank()
                 ? googleUser.name()
-                : googleUser.email().split("@")[0];
+                : googleEmail.split("@")[0];
 
         UserEntity user = new UserEntity(
                 null,
-                googleUser.email(),
-                generateUsername(googleUser.email()),
+                googleEmail,
+                generateUsername(googleEmail),
                 passwordEncoder.encode(UUID.randomUUID().toString()),
                 displayName,
                 googleUser.picture(),

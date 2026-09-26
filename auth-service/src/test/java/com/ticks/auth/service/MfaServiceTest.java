@@ -23,6 +23,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -44,6 +45,7 @@ class MfaServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private EmailService emailService;
     @Mock private MfaMapper mapper;
+    @Mock private PlatformTransactionManager transactionManager;
 
     private static final int CODE_LENGTH = 6;
     private static final int CODE_EXPIRATION_MINUTES = 5;
@@ -61,7 +63,8 @@ class MfaServiceTest {
         mfaService = new MfaServiceImpl(
                 mfaSettingRepository, mfaChallengeRepository, userRepository,
                 emailService, mapper, passwordEncoder,
-                new MfaProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS)
+                new MfaProperties(CODE_LENGTH, CODE_EXPIRATION_MINUTES, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS),
+                transactionManager
         );
         userId = UUID.randomUUID();
         user = new UserEntity(userId, "test@example.com", "testuser", "hash", "Test", null, UserStatus.ONLINE);
@@ -211,18 +214,33 @@ class MfaServiceTest {
     @Test
     void enableMfaSucceeds() {
         MfaSettingEntity setting = new MfaSettingEntity(user);
-        MfaStatusResponse expectedResponse = new MfaStatusResponse(true, "EMAIL", "test@test.com");
+        MfaStatusResponse expectedResponse = new MfaStatusResponse(true, "EMAIL", "test@example.com");
 
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(mfaSettingRepository.save(any(MfaSettingEntity.class))).thenReturn(setting);
         when(mapper.toStatusResponse(any(MfaSettingEntity.class))).thenReturn(expectedResponse);
 
-        MfaStatusResponse response = mfaService.enableMfa(userId, "test@example.com", "test@test.com");
+        MfaStatusResponse response = mfaService.enableMfa(userId, "test@example.com");
 
         assertNotNull(response);
         assertTrue(response.enabled());
         assertEquals("EMAIL", response.method());
+    }
+
+    @Test
+    void sendCode_goesToRegisteredEmail_evenIfSettingHasAnotherAddress() {
+        MfaSettingEntity setting = new MfaSettingEntity(user);
+        setting.enable(MfaSettingEntity.MfaMethod.EMAIL, "old-override@example.org");
+
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.of(setting));
+        when(mfaChallengeRepository.findFirstByUserIdOrderByCreatedAtDesc(userId)).thenReturn(Optional.empty());
+        when(mfaChallengeRepository.findByUserIdAndVerifiedFalse(userId)).thenReturn(List.of());
+
+        mfaService.sendCode(userId);
+
+        verify(emailService).sendMfaCode(eq("test@example.com"), anyString());
     }
 
     @Test
@@ -256,7 +274,8 @@ class MfaServiceTest {
         MfaService expiredService = new MfaServiceImpl(
                 mfaSettingRepository, mfaChallengeRepository, userRepository,
                 emailService, mapper, passwordEncoder,
-                new MfaProperties(CODE_LENGTH, 0, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS)
+                new MfaProperties(CODE_LENGTH, 0, MAX_ATTEMPTS_PER_CHALLENGE, RESEND_COOLDOWN_SECONDS),
+                transactionManager
         );
 
         MfaSettingEntity setting = new MfaSettingEntity(user);
@@ -294,7 +313,7 @@ class MfaServiceTest {
         when(mfaSettingRepository.findByUserId(userId)).thenReturn(Optional.empty());
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class, () -> mfaService.enableMfa(userId, "test@example.com", null));
+        assertThrows(NotFoundException.class, () -> mfaService.enableMfa(userId, "test@example.com"));
     }
 
     private String extractSentCode() {

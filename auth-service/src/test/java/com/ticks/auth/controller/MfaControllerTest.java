@@ -146,7 +146,7 @@ class MfaControllerTest {
 
         mockMvc.perform(post("/auth/mfa/enable")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"test@test.com\"}"))
+                        .content("{}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true))
                 .andExpect(jsonPath("$.method").value("EMAIL"))

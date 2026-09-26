@@ -9,7 +9,7 @@ public interface MfaService {
 
     boolean isMfaEnabled(UUID userId);
 
-    MfaStatusResponse enableMfa(UUID userId, String userEmail, String emailOverride);
+    MfaStatusResponse enableMfa(UUID userId, String userEmail);
 
     void disableMfa(UUID userId);
 
