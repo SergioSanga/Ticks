@@ -25,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 
 @Service
@@ -121,6 +123,10 @@ public class ChannelServiceImpl implements ChannelService {
         }
 
         ConversationEntity saved = conversationRepository.save(channel);
+
+        if (saved.getVisibility() == ChannelVisibilityEnum.PUBLIC) {
+            autoJoinMembersToPublicChannel(saved.getWorkspaceId(), saved.getId());
+        }
 
         return channelMapper.toDto(saved);
     }
@@ -293,6 +299,71 @@ public class ChannelServiceImpl implements ChannelService {
     @Override
     public void ensureWorkspaceMember(UUID workspaceId, UUID userId) {
         workspaceServiceClient.getWorkspaceMemberRole(workspaceId, userId);
+    }
+
+    @Override
+    @Transactional
+    public void autoJoinPublicChannels(UUID workspaceId, UUID userId) {
+        log.debug("Auto-joining user {} to public channels in workspace {}", userId, workspaceId);
+        List<ConversationEntity> publicChannels = conversationRepository
+                .findAllByWorkspaceIdAndTypeAndDeletedFalse(workspaceId, ConversationTypeEnum.CHANNEL)
+                .stream()
+                .filter(c -> c.getVisibility() == ChannelVisibilityEnum.PUBLIC)
+                .toList();
+
+        for (ConversationEntity channel : publicChannels) {
+            boolean isMember = channel.getMembers().stream()
+                    .anyMatch(m -> m.getUserId().equals(userId));
+            if (!isMember) {
+                ConversationMemberEntity member = new ConversationMemberEntity();
+                member.setConversation(channel);
+                member.setUserId(userId);
+                member.setRole(ConversationRoleEnum.MEMBER);
+                channel.getMembers().add(member);
+                log.debug("Auto-joined user {} to public channel {}", userId, channel.getId());
+            }
+        }
+        if (!publicChannels.isEmpty()) {
+            conversationRepository.saveAll(publicChannels);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void autoJoinMembersToPublicChannel(UUID workspaceId, UUID channelId) {
+        log.debug("Auto-joining workspace members to new public channel {} in workspace {}", channelId, workspaceId);
+        ConversationEntity channel = conversationRepository.findByIdAndWorkspaceIdAndDeletedFalse(channelId, workspaceId)
+                .orElseThrow(() -> new NotFoundException("error.channel.notFound"));
+
+        if (channel.getVisibility() != ChannelVisibilityEnum.PUBLIC) {
+            log.debug("Channel {} is not public, skipping auto-join", channelId);
+            return;
+        }
+
+        List<UUID> memberIds = workspaceServiceClient.getWorkspaceMemberIds(workspaceId);
+        Set<UUID> existingMemberIds = channel.getMembers().stream()
+                .map(ConversationMemberEntity::getUserId)
+                .collect(Collectors.toSet());
+
+        for (UUID memberId : memberIds) {
+            if (!existingMemberIds.contains(memberId)) {
+                ConversationMemberEntity member = new ConversationMemberEntity();
+                member.setConversation(channel);
+                member.setUserId(memberId);
+                member.setRole(ConversationRoleEnum.MEMBER);
+                channel.getMembers().add(member);
+                log.debug("Auto-joined member {} to new public channel {}", memberId, channelId);
+            }
+        }
+        conversationRepository.save(channel);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasGeneralChannel(UUID workspaceId) {
+        return conversationRepository.findByWorkspaceIdAndTypeAndDirectKeyAndDeletedFalse(
+                        workspaceId, ConversationTypeEnum.CHANNEL, com.ticks.message.constants.ApiRoutes.DEFAULT_CHANNEL_NAME)
+                .isPresent();
     }
 
     private ChannelDto withFavorite(ChannelDto dto, ConversationEntity channel, UUID userId) {
