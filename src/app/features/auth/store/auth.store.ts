@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { firstValueFrom, timer, TimeoutError } from 'rxjs';
 import { FULL_ROUTES, STORAGE_KEYS } from '../../../core/constants';
+import { RETURN_URL_PARAM, toSafeReturnUrl } from '../../../core/return-url';
 import {
   AuthResponse,
   LoginResponse,
@@ -129,7 +130,14 @@ export const AuthStore = signalStore(
         }
         applyAuthResponse(response);
         patchState(store, { mfaChallengeToken: null });
-        await router.navigate([FULL_ROUTES.WELCOME]);
+        const returnUrl = toSafeReturnUrl(
+          router.parseUrl(router.url).queryParamMap.get(RETURN_URL_PARAM)
+        );
+        if (returnUrl) {
+          await router.navigateByUrl(returnUrl);
+        } else {
+          await router.navigate([FULL_ROUTES.WELCOME]);
+        }
       };
 
       const clearSession = (): void => {
