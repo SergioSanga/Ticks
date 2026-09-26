@@ -359,10 +359,10 @@ class AuthServiceTest {
     @Test
     void loginWithGoogle_newUser_createsVerifiedAccount() {
         GoogleAuthRequest request = new GoogleAuthRequest("google-id-token");
-        GoogleUserInfo googleUser = new GoogleUserInfo("new.user@gmail.com", "New User", "https://avatar", "google-sub-456", true);
+        GoogleUserInfo googleUser = new GoogleUserInfo("new.user@example.test", "New User", "https://avatar", "google-sub-456", true);
 
         when(googleTokenVerifier.verify("google-id-token")).thenReturn(googleUser);
-        when(userRepository.findByEmail("new.user@gmail.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("new.user@example.test")).thenReturn(Optional.empty());
         when(userRepository.existsByUsername(anyString())).thenReturn(false);
         when(passwordEncoder.encode(anyString())).thenReturn("encoded-placeholder");
         when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -395,7 +395,7 @@ class AuthServiceTest {
 
     @Test
     void loginWithGoogle_usesStableSubjectWhenEmailChanges() {
-        GoogleUserInfo googleUser = new GoogleUserInfo("changed@gmail.com", "Test User", null, "stable-subject", true);
+        GoogleUserInfo googleUser = new GoogleUserInfo("changed@example.test", "Test User", null, "stable-subject", true);
         UserEntity existing = new UserEntity(USER_ID, EMAIL, "testuser", "hash", "Test User", null, UserStatus.OFFLINE);
         existing.linkGoogleAccount("stable-subject");
         when(googleTokenVerifier.verify("google-token")).thenReturn(googleUser);

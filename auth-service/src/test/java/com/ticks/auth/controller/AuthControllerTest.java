@@ -104,7 +104,7 @@ class AuthControllerTest {
         UUID userId = UUID.randomUUID();
         AuthResponse response = new AuthResponse(
                 "access-token", "refresh-token", 900000L,
-                userId, "user@gmail.com", "usergmail", "Google User"
+                userId, "user@example.test", "usergmail", "Google User"
         );
 
         when(googleLoginCommand.execute(any())).thenReturn(response);
@@ -114,7 +114,7 @@ class AuthControllerTest {
                         .content("{\"token\":\"google-id-token\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("access-token"))
-                .andExpect(jsonPath("$.email").value("user@gmail.com"))
+                .andExpect(jsonPath("$.email").value("user@example.test"))
                 .andExpect(jsonPath("$.userId").value(userId.toString()));
     }
 

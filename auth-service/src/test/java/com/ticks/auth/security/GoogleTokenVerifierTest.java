@@ -51,9 +51,9 @@ class GoogleTokenVerifierTest {
     @Test
     void verifiesSignatureAndCachesKeysWithoutSendingCredentialsToGoogle() throws Exception {
         expectKeys(key);
-        String token = sign(claims(), key);
+        String token = sign(claims().claim("hd", "example.test"), key);
         var info = verifier.verify(token);
-        assertThat(info.email()).isEqualTo("user@gmail.com");
+        assertThat(info.email()).isEqualTo("user@example.test");
         assertThat(info.subject()).isEqualTo("google-sub-123");
         assertThat(info.name()).isEqualTo("Test User");
         assertThat(info.picture()).isEqualTo("https://example.test/photo.png");
@@ -160,7 +160,7 @@ class GoogleTokenVerifierTest {
         return new JWTClaimsSet.Builder().issuer("https://accounts.google.com").audience("my-client")
                 .subject("google-sub-123").issueTime(Date.from(Instant.now().minusSeconds(5)))
                 .expirationTime(Date.from(Instant.now().plusSeconds(3600)))
-                .claim("email", "user@gmail.com").claim("email_verified", true)
+                .claim("email", "user@example.test").claim("email_verified", true)
                 .claim("name", "Test User").claim("picture", "https://example.test/photo.png");
     }
 

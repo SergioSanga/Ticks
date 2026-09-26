@@ -8,7 +8,7 @@ class EmailsTest {
 
     @Test
     void normalize_lowercasesAndTrims() {
-        assertThat(Emails.normalize("  Profa@Gmail.COM ")).isEqualTo("profa@gmail.com");
+        assertThat(Emails.normalize("  Profa@Example.COM ")).isEqualTo("profa@example.com");
     }
 
     @Test
@@ -18,7 +18,7 @@ class EmailsTest {
 
     @Test
     void same_ignoresCaseAndSurroundingSpaces() {
-        assertThat(Emails.same("Profa@Gmail.com", " profa@GMAIL.com ")).isTrue();
+        assertThat(Emails.same("Profa@Example.com", " profa@EXAMPLE.com ")).isTrue();
         assertThat(Emails.same("a@b.com", "c@d.com")).isFalse();
         assertThat(Emails.same(null, null)).isTrue();
         assertThat(Emails.same(null, "a@b.com")).isFalse();

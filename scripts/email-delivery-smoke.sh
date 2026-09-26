@@ -2,8 +2,8 @@
 # Smoke test de entrega de correos (auth-service).
 #
 # Uso:
-#   EMAIL=profa@gmail.com bash scripts/email-delivery-smoke.sh
-#   BASE_URL=https://<host>/api/v1 EMAIL=profa@gmail.com bash scripts/email-delivery-smoke.sh
+#   EMAIL=user@example.test bash scripts/email-delivery-smoke.sh
+#   BASE_URL=https://<host>/api/v1 EMAIL=user@example.test bash scripts/email-delivery-smoke.sh
 #   HEALTH_URL=http://localhost:8081/actuator/health EMAIL=... bash scripts/email-delivery-smoke.sh
 #   REGISTER=1 EMAIL=nuevo@test.com bash scripts/email-delivery-smoke.sh   # correo de verificacion
 #
