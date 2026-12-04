@@ -1,0 +1,14 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:5436/ticks_notifications
+
+eureka:
+  client:
+    enabled: true
+
+logging:
+  level:
+    com.ticks.notification: DEBUG
+    org.springframework.messaging: DEBUG
+    org.springframework.web.socket: DEBUG

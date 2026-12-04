@@ -1,0 +1,23 @@
+# Development configuration
+# Run with: mvn spring-boot:run -Dspring.profiles.active=dev
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/ticks_messages
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+eureka:
+  client:
+    enabled: true
+
+logging:
+  level:
+    com.ticks.message: DEBUG
+    org.springframework.messaging: DEBUG
+    org.springframework.web.socket: DEBUG
+    org.hibernate.SQL: DEBUG

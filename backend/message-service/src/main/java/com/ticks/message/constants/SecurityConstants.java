@@ -1,0 +1,12 @@
+package com.ticks.message.constants;
+
+public final class SecurityConstants {
+
+    private SecurityConstants() {
+    }
+
+    public static final String USER_ID_HEADER = "X-User-Id";
+    public static final String USER_PERMISSIONS_HEADER = "X-User-Permissions";
+    public static final String WORKSPACE_ID_HEADER = "X-Workspace-Id";
+    public static final String PERMISSION_AUTHORITY_PREFIX = "PERMISSION_";
+}

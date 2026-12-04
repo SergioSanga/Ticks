@@ -1,0 +1,51 @@
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
+            required: ${SMTP_STARTTLS:true}
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+application:
+  security:
+    jwt:
+      secret-key: ${JWT_SECRET_KEY}
+  email:
+    from: ${SMTP_FROM}
+    from-name: ${SMTP_FROM_NAME:}
+  email-verification:
+    frontend-url: ${FRONTEND_URL}
+
+logging:
+  level:
+    com.ticks.auth: INFO
+    org.hibernate.SQL: WARN
+    org.springframework.kafka: WARN

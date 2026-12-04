@@ -1,0 +1,214 @@
+server:
+  port: 8080
+  forward-headers-strategy: none
+
+spring:
+  config:
+    import: optional:configserver:http://${CONFIG_SERVER_HOST:localhost}:8888
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      forwarded:
+        enabled: false
+      x-forwarded:
+        enabled: false
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/auth/**
+          filters:
+            - StripPrefix=2
+
+        - id: auth-user-check
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/users/check-username
+          filters:
+            - StripPrefix=2
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                rate-limiter: "#{@usernameCheckRateLimiter}"
+
+        - id: auth-users
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/users/**
+          filters:
+            - StripPrefix=2
+            - name: CircuitBreaker
+              args:
+                name: authCircuitBreaker
+                fallbackUri: forward:/fallback/auth
+
+        # Ruta dedicada a la busqueda IA: sin CircuitBreaker/Timelimiter (3s) para que
+        # no se corten las llamadas al servicio externo de IA. El unico techo es el
+        # read-timeout del cliente Feign ai-service en message-service.
+        - id: message-ai-search
+          order: -1
+          uri: lb://message-service
+          predicates:
+            - Path=/api/v1/messages/search/ai
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+
+        - id: message-unread-summary
+          order: -1
+          uri: lb://message-service
+          predicates:
+            - Path=/api/v1/conversations/*/unread-summary
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+
+        - id: message-service
+          uri: lb://message-service
+          predicates:
+            - Path=/api/v1/channels/**,/api/v1/messages/**,/api/v1/direct-messages/**,/api/v1/status/**,/api/v1/conversations/**,/api/v1/blocks/**
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+            - name: CircuitBreaker
+              args:
+                name: messageCircuitBreaker
+                fallbackUri: forward:/fallback/message
+
+        - id: file-service
+          uri: lb://file-service
+          predicates:
+            - Path=/api/v1/files/**
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api
+            - name: CircuitBreaker
+              args:
+                name: fileCircuitBreaker
+                fallbackUri: forward:/fallback/file
+
+        - id: message-websocket
+          uri: lb:ws://message-service
+          predicates:
+            - Path=/ws/messages/**
+
+        - id: workspace-service
+          uri: lb://workspace-service
+          predicates:
+            - Path=/api/v1/workspaces/**,/api/v1/tasks/**,/api/v1/events/**
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+            - name: CircuitBreaker
+              args:
+                name: workspaceCircuitBreaker
+                fallbackUri: forward:/fallback/workspace
+
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/v1/notifications/**
+          filters:
+            - StripPrefix=2
+            - PrefixPath=/api/v1
+            - name: CircuitBreaker
+              args:
+                name: notificationCircuitBreaker
+                fallbackUri: forward:/fallback/notification
+
+        - id: notification-websocket
+          uri: lb:ws://notification-service
+          predicates:
+            - Path=/ws/notifications/**
+
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            key-resolver: "#{@ipKeyResolver}"
+            redis-rate-limiter:
+              replenishRate: 100
+              burstCapacity: 200
+              requestedTokens: 1
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+application:
+  rate-limit:
+    username-check:
+      max-requests-per-minute: 5
+      window-seconds: 60
+  security:
+    trusted-proxy-addresses: ${TRUSTED_PROXY_ADDRESSES:}
+    jwt:
+      secret-key: ${JWT_SECRET_KEY:AE4MmrfIyD0+gEhZ0mYSfybvWE2zCh8cMe1/+T54eKQ=}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10000
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+    instances:
+      authCircuitBreaker:
+        base-config: default
+      messageCircuitBreaker:
+        base-config: default
+      workspaceCircuitBreaker:
+        base-config: default
+      notificationCircuitBreaker:
+        base-config: default
+      fileCircuitBreaker:
+        base-config: default
+
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 3s
+    instances:
+      fileCircuitBreaker:
+        timeout-duration: 120s
+      workspaceCircuitBreaker:
+        timeout-duration: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+    gateway:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    reactor.netty.http.client: DEBUG

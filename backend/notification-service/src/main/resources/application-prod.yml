@@ -1,0 +1,26 @@
+# Perfil de PRODUCCION
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+spring:
+  data:
+    mongodb:
+      uri: mongodb://${DB_HOST}:${DB_PORT}/${DB_NAME}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL}
+
+logging:
+  level:
+    com.ticks.notification: INFO
+    org.springframework.web.socket: WARN
+    org.hibernate.SQL: WARN
+    org.springframework.kafka: WARN
