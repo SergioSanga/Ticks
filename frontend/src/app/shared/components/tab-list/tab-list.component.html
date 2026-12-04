@@ -1,0 +1,17 @@
+<div class="tab-list" role="tablist" aria-label="Vistas disponibles">
+  @for (tab of tabs(); track tab.id) {
+    <button
+      class="tab-list__item"
+      type="button"
+      role="tab"
+      [class.tab-list__item--active]="active() === tab.id"
+      [attr.aria-selected]="active() === tab.id"
+      (click)="changed.emit(tab.id)"
+    >
+      {{ tab.label }}
+      @if (tab.count !== undefined) {
+        <span class="tab-list__count syn-data">{{ tab.count }}</span>
+      }
+    </button>
+  }
+</div>

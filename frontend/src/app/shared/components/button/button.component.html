@@ -1,0 +1,13 @@
+<button
+  [type]="type()"
+  [class]="'app-button app-button--' + variant() + ' app-button--' + size()"
+  [class.app-button--full]="fullWidth()"
+  [disabled]="disabled() || loading()"
+>
+  <span class="app-button__label" [class.app-button__label--hidden]="loading()">
+    <ng-content />
+  </span>
+  @if (loading()) {
+    <span class="app-button__spinner" aria-hidden="true"></span>
+  }
+</button>

@@ -1,0 +1,29 @@
+<details
+  class="syn-menu"
+  [class.syn-menu--end]="align() === 'end'"
+  [open]="isOpen()"
+  (toggle)="onToggle($event)"
+>
+  <summary
+    class="syn-menu__trigger"
+    [class.syn-menu__trigger--pill]="triggerVariant() === 'pill'"
+    [attr.aria-label]="triggerLabel()"
+  >
+    <ng-content select="[menuTrigger]" />
+    @if (triggerIcon(); as icon) {
+      <span [class]="'syn-icon-' + icon" aria-hidden="true"></span>
+    }
+  </summary>
+  <ul class="syn-menu__list" role="menu">
+    @for (item of items(); track item.id) {
+      <li role="none">
+        <button type="button" role="menuitem" [class]="itemClasses(item)" (click)="select(item.id)">
+          @if (item.icon) {
+            <span [class]="'syn-menu__item-icon syn-icon-' + item.icon" aria-hidden="true"></span>
+          }
+          {{ item.label }}
+        </button>
+      </li>
+    }
+  </ul>
+</details>

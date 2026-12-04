@@ -1,0 +1,267 @@
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+/>
+
+<app-responsive-sidebar #sidebar>
+  <app-task-filter-sidebar
+    [workspaceName]="railWorkspace().name"
+    [workspaceInitial]="railWorkspace().initial"
+    [activeFilter]="tasksStore.filter()"
+    [searchQuery]="tasksStore.searchQuery()"
+    [counts]="tasksStore.counts()"
+    [createDisabled]="!canCreate()"
+    [workspaces]="workspaceStore.workspaces()"
+    [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
+    (filterSelected)="onFilterSelected($event); sidebar.close()"
+    (searchChanged)="onSearchChanged($event)"
+    (createTask)="onCreateTask(); sidebar.close()"
+    (workspaceSelected)="onWorkspaceSelected($event)"
+  />
+</app-responsive-sidebar>
+
+<main class="tasks-main">
+  <app-user-header />
+
+  <div class="tasks-main__content">
+    <div class="tasks-main__header">
+      <div class="tasks-main__header-lead">
+        <div class="tasks-main__header-icon">
+          <i class="syn-icon-tasks" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h1 class="tasks-main__title">Tareas</h1>
+          <p class="tasks-main__subtitle">
+            {{ channelId() ? 'Tareas de este canal' : 'Gestiona las tareas de tu area de trabajo' }}
+          </p>
+        </div>
+      </div>
+      <div class="tasks-main__header-actions">
+        @if (fromChat()) {
+          <app-button variant="secondary" (click)="returnToChat()">Volver al chat</app-button>
+        }
+        <app-button [disabled]="!canCreate()" (click)="onCreateTask()">
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+          Nueva tarea
+        </app-button>
+      </div>
+    </div>
+
+    @if (contextLoading() || tasksStore.isLoading()) {
+      <div class="tasks-main__empty" role="status">Cargando tareas…</div>
+    } @else if (contextError() || tasksStore.error()) {
+      <div class="tasks-main__empty" role="alert">
+        <p>{{ contextError() || tasksStore.error() }}</p>
+        <app-button variant="secondary" (click)="retry()">Reintentar</app-button>
+      </div>
+    } @else if (tasksStore.filteredTasks().length === 0) {
+      <div class="tasks-main__empty">
+        <p>No se encontraron tareas</p>
+      </div>
+    } @else {
+      <div class="tasks-main__table-container">
+        <table class="tasks-main__table">
+          <caption class="syn-sr-only">
+            Listado de tareas
+          </caption>
+          <thead>
+            <tr class="tasks-main__table-header">
+              <th scope="col" class="tasks-main__table-header-cell">Codigo</th>
+              <th scope="col" class="tasks-main__table-header-cell">Nombre</th>
+              <th scope="col" class="tasks-main__table-header-cell">Gestor</th>
+              <th scope="col" class="tasks-main__table-header-cell">Estado</th>
+              <th scope="col" class="tasks-main__table-header-cell">Prioridad</th>
+              <th scope="col" class="tasks-main__table-header-cell">Fecha</th>
+              <th scope="col" class="tasks-main__table-header-cell">Responsables</th>
+              <th
+                scope="col"
+                class="tasks-main__table-header-cell tasks-main__table-header-cell--right"
+              >
+                Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (task of paginatedTasks(); track task.id) {
+              <tr
+                class="tasks-main__table-row"
+                [class.tasks-main__table-row--danger]="
+                  (task.dueDate | dueDateUrgency: task.status) === 'danger'
+                "
+                [class.tasks-main__table-row--overdue]="
+                  (task.dueDate | dueDateUrgency: task.status) === 'overdue'
+                "
+                [class.tasks-main__table-row--done]="task.status === 'done'"
+              >
+                <td class="tasks-main__table-cell tasks-main__table-cell--mono">
+                  {{ task.code | taskCode }}
+                </td>
+                <td class="tasks-main__table-cell">
+                  <span class="tasks-main__task-title">{{ task.title | capitalize }}</span>
+                </td>
+                <td class="tasks-main__table-cell">
+                  @if (task.createdByName; as name) {
+                    <span class="tasks-main__assignee" [title]="name">{{
+                      gestorInitials(task)
+                    }}</span>
+                  } @else {
+                    <span class="tasks-main__muted">—</span>
+                  }
+                </td>
+                <td class="tasks-main__table-cell">
+                  <span
+                    class="tasks-main__badge tasks-main__badge--status"
+                    [attr.data-status]="task.status"
+                  >
+                    <span class="tasks-main__badge-dot" [attr.data-status]="task.status"></span>
+                    {{ statusLabel(task.status) }}
+                  </span>
+                </td>
+                <td class="tasks-main__table-cell">
+                  <span
+                    class="tasks-main__badge tasks-main__badge--priority"
+                    [attr.data-priority]="task.priority"
+                  >
+                    {{ priorityLabel(task.priority) }}
+                  </span>
+                </td>
+                <td class="tasks-main__table-cell">
+                  <span
+                    class="tasks-main__badge due-badge"
+                    appDueDateBadge
+                    [dueDate]="task.dueDate"
+                    [status]="task.status"
+                  >
+                    {{ task.dueDate | taskDate }}
+                  </span>
+                </td>
+                <td class="tasks-main__table-cell">
+                  <div class="tasks-main__assignees">
+                    @for (assignee of task.assignees; track assignee.id) {
+                      <span class="tasks-main__assignee" [title]="assignee.name">{{
+                        assignee.initials
+                      }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="tasks-main__table-cell tasks-main__table-cell--right">
+                  <div class="tasks-main__actions">
+                    @if (canEdit(task)) {
+                      <button
+                        type="button"
+                        class="tasks-main__action-btn"
+                        aria-label="Editar tarea"
+                        (click)="onEditTask(task)"
+                      >
+                        <i class="syn-icon-edit" aria-hidden="true"></i>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="tasks-main__action-btn"
+                      aria-label="Ver tarea"
+                      (click)="onViewTask(task)"
+                    >
+                      <i class="syn-icon-eye" aria-hidden="true"></i>
+                    </button>
+                    @if (canDelete(task)) {
+                      <button
+                        type="button"
+                        class="tasks-main__action-btn tasks-main__action-btn--danger"
+                        aria-label="Eliminar tarea"
+                        (click)="onDeleteTask(task)"
+                      >
+                        <i class="syn-icon-trash" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (tasksStore.filteredTasks().length > pageSize) {
+        <nav class="tasks-main__pagination" aria-label="Paginación">
+          <span class="tasks-main__pagination-info">
+            {{ (currentPage() - 1) * pageSize + 1 }}–{{
+              Math.min(currentPage() * pageSize, tasksStore.filteredTasks().length)
+            }}
+            de {{ tasksStore.filteredTasks().length }}
+          </span>
+          <div class="tasks-main__pagination-actions">
+            <button
+              type="button"
+              class="tasks-main__pagination-btn"
+              [disabled]="currentPage() === 1"
+              (click)="prevPage()"
+              aria-label="Anterior"
+            >
+              ‹
+            </button>
+            @for (p of paginationRange(); track p) {
+              <button
+                type="button"
+                class="tasks-main__pagination-btn"
+                [class.tasks-main__pagination-btn--active]="p === currentPage()"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="tasks-main__pagination-btn"
+              [disabled]="currentPage() === totalPages()"
+              (click)="nextPage()"
+              aria-label="Siguiente"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  </div>
+</main>
+
+<app-task-modal
+  [open]="taskModalOpen()"
+  [mode]="taskModalMode()"
+  [task]="selectedTask()"
+  [initialChannelId]="channelId()"
+  (closed)="onCloseTaskModal()"
+  (confirmed)="onConfirmTaskModal($event)"
+/>
+
+<app-task-detail-aside
+  [open]="detailOpen()"
+  [task]="detailTask()"
+  (closed)="onCloseDetail()"
+  (editRequested)="onEditFromDetail($event)"
+  (goToMessage)="onGoToMessage($event)"
+/>
+
+<app-modal
+  [open]="deleteModal().open"
+  title="Eliminar tarea"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (deleteModal().data; as task) {
+    <p style="margin: 0; line-height: 1.6; color: var(--syn-graphite-secondary)">
+      ¿Estás seguro de que quieres eliminar la tarea
+      <strong>«{{ task.title }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  <div modalFooter style="display: flex; justify-content: flex-end; gap: var(--syn-space-3)">
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-toast [visible]="toastVisible()" [message]="toastMessage()" />

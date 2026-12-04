@@ -1,0 +1,16 @@
+<div class="syn-view-toggle" role="group" aria-label="Cambiar vista">
+  @for (option of options(); track option.id) {
+    <button
+      type="button"
+      class="syn-view-toggle__btn"
+      [attr.aria-pressed]="active() === option.id"
+      [attr.aria-label]="option.label ?? null"
+      (click)="changed.emit(option.id)"
+    >
+      <span [class]="'syn-icon-' + option.icon" aria-hidden="true"></span>
+      @if (option.label) {
+        {{ option.label }}
+      }
+    </button>
+  }
+</div>

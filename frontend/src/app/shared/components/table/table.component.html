@@ -1,0 +1,100 @@
+<div class="syn-table-wrap">
+  <table class="syn-table">
+    <thead>
+      <tr>
+        @for (column of columns(); track column.id) {
+          <th [class]="columnClasses(column)" [attr.aria-colindex]="$index + 1">
+            {{ column.label }}
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.id) {
+        <tr [class]="rowClasses(row)" (click)="rowSelected.emit(row.id)">
+          @for (cell of row.cells; track $index) {
+            <td [class]="cellClasses(cell)">
+              @switch (cell.kind) {
+                @case ('text') {
+                  <span
+                    [class]="
+                      cell.mono ? 'syn-data syn-table__id' : cell.strong ? 'syn-table__title' : ''
+                    "
+                    >{{ cell.value }}</span
+                  >
+                }
+                @case ('channel') {
+                  <span class="syn-table__channel">
+                    @if (cell.icon) {
+                      <span [class]="'syn-icon-' + cell.icon" aria-hidden="true"></span>
+                    }
+                    <span class="syn-table__channel-name">{{ cell.name }}</span>
+                    @if (cell.joined) {
+                      <span class="syn-table__joined-tag">Unido</span>
+                    }
+                  </span>
+                }
+                @case ('file') {
+                  <span class="syn-table__file-cell">
+                    <span [class]="'syn-file-ext syn-file-ext--' + cell.ext.toLowerCase()">{{
+                      cell.ext.toUpperCase()
+                    }}</span>
+                    <span class="syn-table__file-name">{{ cell.name }}</span>
+                  </span>
+                }
+                @case ('status') {
+                  <span class="syn-table__status">
+                    <span
+                      class="syn-indicator"
+                      [class]="'syn-indicator syn-indicator--' + cell.indicator"
+                      aria-hidden="true"
+                    ></span>
+                    {{ cell.label }}
+                  </span>
+                }
+                @case ('members') {
+                  <span class="syn-table__members">
+                    <span class="syn-icon-user" aria-hidden="true"></span>
+                    {{ cell.count }}
+                  </span>
+                }
+                @case ('tag') {
+                  <span
+                    class="syn-table__channel-type"
+                    [class]="'syn-table__channel-type syn-table__channel-type--' + cell.tone"
+                    >{{ cell.label }}</span
+                  >
+                }
+                @case ('actions') {
+                  <span class="syn-table__actions">
+                    @for (action of cell.actions; track action.id) {
+                      <button
+                        type="button"
+                        class="syn-table__action-btn"
+                        [class]="
+                          'syn-table__action-btn syn-table__action-btn--' +
+                          action.variant +
+                          (action.iconOnly ? ' syn-table__action-btn--icon' : '')
+                        "
+                        [disabled]="action.disabled"
+                        [attr.aria-label]="action.iconOnly ? action.label : null"
+                        (click)="onAction(row.id, action.id); $event.stopPropagation()"
+                      >
+                        @if (action.icon) {
+                          <span [class]="'syn-icon-' + action.icon" aria-hidden="true"></span>
+                        }
+                        @if (!action.iconOnly && action.label) {
+                          {{ action.label }}
+                        }
+                      </button>
+                    }
+                  </span>
+                }
+              }
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

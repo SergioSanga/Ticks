@@ -1,0 +1,63 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--syn-space-1);
+  width: var(--syn-rail-width);
+  height: 100vh;
+  height: 100dvh;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: var(--syn-space-3) 0;
+  padding-bottom: max(var(--syn-space-3), env(safe-area-inset-bottom));
+  background: var(--syn-rail-surface);
+  border-right: 1px solid var(--syn-border-subtle);
+  --avatar-ring: var(--syn-rail-surface);
+}
+
+.rail {
+  // tamano del logo: .syn-logo
+  &__brand {
+    margin-bottom: var(--syn-space-2);
+  }
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--syn-space-1);
+  }
+
+  // tamano, fondo, color y hover: .syn-button--ghost + .syn-button--icon-md
+  &__item {
+    position: relative;
+
+    i {
+      font-size: var(--syn-text-3xl);
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    &--active,
+    &--active:hover {
+      background: var(--syn-pulse-soft);
+      color: var(--syn-pulse-strong);
+    }
+  }
+
+  // forma y color: .syn-badge--notification
+  &__badge {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    border-color: var(--syn-panel-inset);
+  }
+
+  &__profile {
+    margin-top: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+}

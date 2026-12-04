@@ -1,0 +1,98 @@
+<header class="user-header">
+  <div class="user-header__spacer"></div>
+  <div class="user-header__actions">
+    <button
+      type="button"
+      class="user-header__icon-btn"
+      [attr.aria-label]="isDark() ? 'Activar modo claro' : 'Activar modo oscuro'"
+      (click)="toggleTheme($event)"
+    >
+      @if (isDark()) {
+        <svg class="user-header__theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path
+            d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+          />
+        </svg>
+      } @else {
+        <svg class="user-header__theme-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      }
+    </button>
+    <button
+      type="button"
+      class="user-header__icon-btn"
+      aria-label="Configuración"
+      (click)="openSettings()"
+    >
+      <i class="syn-icon-settings" aria-hidden="true"></i>
+    </button>
+    <details #bellDropdown class="user-header__dropdown" (toggle)="onBellToggle($event)">
+      <summary
+        class="user-header__icon-btn"
+        [class.user-header__icon-btn--active]="isOpen()"
+        aria-label="Notificaciones"
+      >
+        <i class="syn-icon-bell" aria-hidden="true"></i>
+        @if (hasUnread()) {
+          <span class="syn-badge syn-badge--notification user-header__badge">
+            {{ badgeLabel() }}
+          </span>
+        }
+      </summary>
+      <div class="user-header__panel">
+        <div class="user-header__panel-header">
+          <span class="user-header__panel-title">Notificaciones</span>
+          @if (hasUnread()) {
+            <button type="button" class="user-header__panel-action" (click)="onMarkAllRead()">
+              Marcar todo como leído
+            </button>
+          }
+        </div>
+        <div class="user-header__panel-list">
+          @if (notificationsLoading()) {
+            <p class="user-header__panel-empty">Cargando notificaciones…</p>
+          } @else if (latestItems().length === 0) {
+            <p class="user-header__panel-empty">No hay notificaciones</p>
+          } @else {
+            @for (notification of latestItems(); track notification.id) {
+              <app-notification-item
+                [item]="notification"
+                [compact]="true"
+                (view)="onViewNotification($event)"
+              />
+            }
+          }
+        </div>
+        <div class="user-header__panel-footer">
+          <button type="button" class="user-header__panel-action" (click)="openAllNotifications()">
+            Ver todas
+          </button>
+        </div>
+      </div>
+    </details>
+    <app-menu
+      class="user-header__profile-menu"
+      [items]="profileMenuItems()"
+      [triggerIcon]="null"
+      triggerVariant="pill"
+      [triggerLabel]="'Mi perfil: ' + userName()"
+      align="end"
+      [isOpen]="profileMenuOpen()"
+      (isOpenChange)="onProfileMenuToggle($event)"
+      (selected)="onProfileMenuAction($event)"
+    >
+      <div menuTrigger class="user-header__user">
+        <div class="user-header__user-avatar">{{ userInitials() }}</div>
+        <div class="user-header__user-info">
+          <span class="user-header__user-name">{{ userName() }}</span>
+          <span class="user-header__user-status">
+            <span [class]="'user-header__status-dot user-header__status-dot--' + status()"></span>
+            {{ statusLabel() }}
+          </span>
+        </div>
+      </div>
+    </app-menu>
+  </div>
+</header>

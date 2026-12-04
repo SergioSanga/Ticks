@@ -1,0 +1,77 @@
+<div
+  class="syn-thread__backdrop"
+  role="button"
+  tabindex="-1"
+  (click)="closed.emit()"
+  (keydown.escape)="closed.emit()"
+></div>
+<aside class="syn-thread" aria-labelledby="thread-title">
+  <header class="syn-thread__header">
+    <section class="syn-thread__heading">
+      <hgroup>
+        <p class="syn-thread__eyebrow">Contexto enlazado</p>
+        <h2 class="syn-thread__title" id="thread-title">Hilo</h2>
+      </hgroup>
+    </section>
+    <button
+      class="syn-thread__follow"
+      type="button"
+      [disabled]="isFollowLoading()"
+      [attr.aria-pressed]="isFollowing()"
+      [attr.aria-label]="isFollowing() ? 'Dejar de seguir hilo' : 'Seguir hilo'"
+      (click)="followToggled.emit()"
+    >
+      <i class="syn-icon-bell" aria-hidden="true"></i>
+      <span>{{ isFollowing() ? 'Siguiendo' : 'Seguir' }}</span>
+    </button>
+    <button
+      class="syn-thread__close"
+      type="button"
+      aria-label="Cerrar hilo"
+      (click)="closed.emit()"
+    >
+      <i class="syn-icon-close" aria-hidden="true"></i>
+    </button>
+  </header>
+  <section #messages class="syn-thread__messages" aria-label="Mensajes del hilo">
+    <p class="syn-thread__label">Mensaje original</p>
+    <app-message-item
+      [message]="rootMessage()"
+      [self]="rootMessage().author.userId === currentUserId()"
+      [inThread]="true"
+      (editRequested)="editRequested.emit($event)"
+      (deleteRequested)="deleteRequested.emit($event)"
+    />
+    <header class="syn-thread__divider">
+      <span aria-hidden="true"></span>
+      <p>{{ replies().length }} respuestas</p>
+    </header>
+    @if (replies().length === 0) {
+      <p class="syn-thread__empty">Sé el primero en responder</p>
+    }
+    @for (reply of replies(); track reply.id) {
+      <div
+        class="syn-thread__reply"
+        [class.syn-thread__reply--highlighted]="reply.id === highlightedReplyId()"
+        [attr.data-reply-id]="reply.id"
+        [attr.aria-label]="reply.id === highlightedReplyId() ? 'Respuesta destacada' : null"
+        tabindex="-1"
+      >
+        <app-message-item
+          [message]="reply"
+          [self]="reply.author.userId === currentUserId()"
+          [inThread]="true"
+          (editRequested)="editRequested.emit($event)"
+          (deleteRequested)="deleteRequested.emit($event)"
+        />
+      </div>
+    }
+  </section>
+  <footer class="syn-thread__composer">
+    <app-message-composer
+      [channelName]="channelName()"
+      [compact]="true"
+      (send)="replySent.emit($event)"
+    />
+  </footer>
+</aside>

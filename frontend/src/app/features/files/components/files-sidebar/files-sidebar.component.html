@@ -1,0 +1,79 @@
+<app-workspace-switcher
+  class="files-sidebar__switcher"
+  [workspaces]="workspaces()"
+  [selectedWorkspaceId]="selectedWorkspaceId()"
+  (selected)="workspaceSelected.emit($event)"
+/>
+
+<div class="files-sidebar__search">
+  <i class="syn-icon-search" aria-hidden="true"></i>
+  <input
+    type="search"
+    class="files-sidebar__search-input"
+    placeholder="Buscar archivos"
+    aria-label="Buscar archivos"
+    [value]="query()"
+    (input)="onQueryInput($event)"
+  />
+</div>
+
+<nav class="files-sidebar__section" aria-label="Filtros">
+  <h3 class="files-sidebar__section-title">Filtros</h3>
+  @for (filter of filters(); track filter.id) {
+    <button
+      type="button"
+      class="files-sidebar__item"
+      [class.files-sidebar__item--active]="
+        activeFilter() === filter.id && !activeCategory() && !activeFolderId()
+      "
+      (click)="filterSelected.emit(filter.id)"
+    >
+      <i [class]="'syn-icon-' + filter.icon" aria-hidden="true"></i>
+      <span class="files-sidebar__item-label">{{ filter.label }}</span>
+      <span class="files-sidebar__item-count">{{ filter.count }}</span>
+    </button>
+  }
+</nav>
+
+<nav class="files-sidebar__section" aria-label="Por tipo">
+  <h3 class="files-sidebar__section-title">Por tipo</h3>
+  @for (category of categories(); track category.id) {
+    <button
+      type="button"
+      class="files-sidebar__item"
+      [class.files-sidebar__item--active]="activeCategory() === category.id"
+      (click)="categorySelected.emit(category.id)"
+    >
+      <i [class]="'syn-icon-' + category.icon" aria-hidden="true"></i>
+      <span class="files-sidebar__item-label">{{ category.label }}</span>
+      <span class="files-sidebar__item-count">{{ category.count }}</span>
+    </button>
+  }
+</nav>
+
+@if (folders().length) {
+  <nav class="files-sidebar__section" aria-label="Carpetas">
+    <h3 class="files-sidebar__section-title">Carpetas</h3>
+    @for (folder of folders(); track folder.id) {
+      <button
+        type="button"
+        class="files-sidebar__item"
+        [class.files-sidebar__item--active]="activeFolderId() === folder.id"
+        (click)="folderSelected.emit(folder.id)"
+      >
+        <i class="syn-icon-folder" aria-hidden="true"></i>
+        <span class="files-sidebar__item-label">{{ folder.name }}</span>
+        <span class="files-sidebar__item-count">{{ folder.fileCount }}</span>
+      </button>
+    }
+  </nav>
+}
+
+<button
+  type="button"
+  class="syn-button syn-button--primary files-sidebar__upload"
+  (click)="uploadRequested.emit()"
+>
+  <i class="syn-icon-plus" aria-hidden="true"></i>
+  <span>Subir archivo</span>
+</button>

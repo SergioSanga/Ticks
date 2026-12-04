@@ -1,0 +1,217 @@
+@if (!self()) {
+  <div class="message__avatar">
+    @if (!message().grouped) {
+      <app-avatar
+        [initials]="message().author.initials"
+        [color]="message().author.color"
+        [status]="message().author.status ?? null"
+        [size]="36"
+      />
+    } @else {
+      <span class="message__time-hover">{{ message().time }}</span>
+    }
+  </div>
+}
+
+<div class="message__content">
+  @if (message().pinned) {
+    <span class="message__pin-label"><i class="syn-icon-pin" aria-hidden="true"></i> Fijado</span>
+  }
+  @if (!message().grouped) {
+    <div class="message__head">
+      @if (hasAuthorLink()) {
+        <button
+          type="button"
+          class="message__author message__author--link"
+          [title]="'Ver perfil de ' + message().author.name"
+          (click)="onOpenAuthor(); $event.stopPropagation()"
+        >
+          {{ message().author.name }}
+        </button>
+      } @else {
+        <span class="message__author">{{ message().author.name }}</span>
+      }
+      @if (!self()) {
+        <span class="message__time" [title]="fullTimestamp()">{{ message().time }}</span>
+      }
+      @if (message().edited) {
+        <span class="message__edited">(editado)</span>
+      }
+    </div>
+  }
+
+  <section class="message__bubble">
+    @if (editing()) {
+      <form class="message__edit-form" (submit)="saveEdit(); $event.preventDefault()">
+        <textarea
+          class="syn-input syn-input--bare message__edit-input"
+          [value]="draftText()"
+          aria-label="Editar mensaje"
+          (input)="onDraftInput($event)"
+        ></textarea>
+        <div class="message__edit-actions">
+          <button
+            type="button"
+            class="syn-button syn-button--ghost syn-button--small"
+            (click)="cancelEdit()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="syn-button syn-button--primary syn-button--small"
+            [disabled]="!draftText().trim()"
+          >
+            Guardar
+          </button>
+        </div>
+      </form>
+    } @else {
+      <div class="message__body" [innerHTML]="formattedBody()"></div>
+
+      @if (hasLinks() && message().conversationId && message().workspaceId) {
+        <app-link-previews [message]="message()" />
+      }
+
+      @if (message().attachments; as attachments) {
+        <app-message-attachments [attachments]="attachments" />
+      }
+
+      @if (deletedNote(); as note) {
+        <p class="message__deleted-note">{{ note }}</p>
+      }
+
+      @if (receipt(); as state) {
+        <span [class]="'message__receipt message__receipt--' + state">
+          <time class="message__receipt-time" [title]="fullTimestamp()">{{ message().time }}</time>
+          <span
+            class="message__receipt-icon"
+            role="img"
+            [attr.aria-label]="receiptLabel()"
+            [title]="receiptLabel()"
+          >
+            @switch (state) {
+              @case ('sending') {
+                <svg viewBox="0 0 16 16">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 5v3l2 1.5" />
+                </svg>
+              }
+              @case ('failed') {
+                <svg viewBox="0 0 16 16">
+                  <circle cx="8" cy="8" r="6" />
+                  <path d="M8 5v3.5M8 11h.01" />
+                </svg>
+              }
+              @case ('sent') {
+                <svg viewBox="0 0 16 16"><path d="m3 8.5 3 3 7-7" /></svg>
+              }
+              @case ('read') {
+                <svg viewBox="0 0 20 16">
+                  <path d="m1.5 8.5 3 3 7-7" />
+                  <path d="m8.5 11.5 7-7" />
+                </svg>
+              }
+            }
+          </span>
+        </span>
+      }
+
+      @if (message().sendState === 'failed') {
+        <div class="message__send-error" role="alert">
+          <span>No se pudo enviar</span>
+          <button type="button" class="message__send-action" (click)="retrySend.emit(message().id)">
+            Reintentar
+          </button>
+          <button
+            type="button"
+            class="message__send-action message__send-action--muted"
+            (click)="discardFailed.emit(message().id)"
+          >
+            Descartar
+          </button>
+        </div>
+      }
+
+      <div
+        class="message__actions"
+        [class.message__actions--open]="menuOpen()"
+        tabindex="-1"
+        (click)="$event.stopPropagation()"
+        (keydown)="$event.stopPropagation()"
+      >
+        <app-menu
+          [items]="menuItems()"
+          triggerIcon="more"
+          [align]="self() ? 'end' : 'start'"
+          [(isOpen)]="menuOpen"
+          (selected)="onMenuAction($event)"
+        />
+      </div>
+      @if (showPicker()) {
+        <section
+          #picker
+          class="message__picker"
+          role="dialog"
+          aria-label="Selector de reacciones"
+          (click)="$event.stopPropagation()"
+          (pointerdown)="$event.stopPropagation()"
+          (keydown)="$event.stopPropagation()"
+          (keydown.escape)="showPicker.set(false)"
+          tabindex="-1"
+        >
+          <app-reaction-picker
+            [sections]="reactionSections"
+            (picked)="onPick($event)"
+            (closed)="showPicker.set(false)"
+          />
+        </section>
+      }
+    }
+  </section>
+
+  <div class="message__footer">
+    @if (!inThread() && message().threadCount; as threadCount) {
+      <button
+        type="button"
+        class="syn-badge syn-badge--thread message__thread"
+        [attr.aria-label]="'Abrir hilo con ' + threadCount + ' respuestas'"
+        (click)="onOpenThread(); $event.stopPropagation()"
+      >
+        <i class="syn-icon-dm" aria-hidden="true"></i>
+        <span>{{ threadCount }}</span>
+      </button>
+    }
+
+    @if (hasTask()) {
+      <button
+        type="button"
+        class="message__task-badge"
+        (click)="openTask.emit(linkedTask()!); $event.stopPropagation()"
+      >
+        <i class="syn-icon-tasks" aria-hidden="true"></i>
+        <span>{{ linkedTask()?.code ?? 'Tarea' | taskCode }}</span>
+      </button>
+    }
+
+    <ol class="message__reactions-list" aria-label="Reacciones">
+      @for (reaction of message().reactions ?? []; track reaction.emoji) {
+        <li>
+          <button
+            type="button"
+            class="syn-tag message__reaction"
+            [class.syn-tag--active]="reaction.reacted"
+            [attr.aria-pressed]="reaction.reacted"
+            [attr.aria-label]="'Reaccionar con ' + reaction.emoji + ' ' + reaction.count"
+            (click)="onToggleReaction(reaction.emoji, $event)"
+            (pointerdown)="$event.stopPropagation()"
+            (keydown)="$event.stopPropagation()"
+          >
+            <span class="message__reaction-emoji">{{ reaction.emoji }}</span>
+            <span class="message__reaction-count">{{ reaction.count }}</span>
+          </button>
+        </li>
+      }
+    </ol>
+  </div>
+</div>

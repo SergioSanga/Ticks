@@ -1,0 +1,242 @@
+<main class="profile">
+  <header class="profile__page-header">
+    <button
+      type="button"
+      class="profile__back"
+      aria-label="Volver a mi workspace"
+      title="Volver a mi workspace"
+      (click)="goBack()"
+    >
+      <i class="syn-icon-chevron-left" aria-hidden="true"></i>
+    </button>
+    <div>
+      <h1 class="profile__page-title">Mi perfil</h1>
+      <p class="profile__page-subtitle">Gestiona tu identidad, estado y cuenta</p>
+    </div>
+  </header>
+
+  <div class="profile__layout">
+    <aside class="profile__aside">
+      <section class="profile__card profile__identity-card">
+        <app-avatar class="profile__avatar" [initials]="initials()" [status]="status()" [size]="88" />
+        <h2 class="profile__name">{{ user()?.name }}</h2>
+        <p class="profile__username">{{ '@' }}{{ user()?.username }}</p>
+        <p class="profile__email">{{ user()?.email }}</p>
+
+        <div class="profile__status-block">
+          <span class="profile__status-label">Estado</span>
+          <details #statusDetails class="profile__status">
+            <summary
+              [class]="'profile__status-trigger profile__status-trigger--' + status()"
+              aria-label="Cambiar estado"
+            >
+              <span
+                [class]="'profile__status-dot profile__status-dot--' + status()"
+                aria-hidden="true"
+              ></span>
+              <span class="profile__status-current">{{ currentStatus().label }}</span>
+              <i class="syn-icon-chevron-down profile__status-chevron" aria-hidden="true"></i>
+            </summary>
+            <ul class="profile__status-list" role="menu">
+              @for (option of statusOptions; track option.value) {
+                <li role="none">
+                  <button
+                    type="button"
+                    role="menuitemradio"
+                    class="profile__status-item"
+                    [class.profile__status-item--active]="status() === option.value"
+                    [attr.aria-checked]="status() === option.value"
+                    (click)="onStatusSelect(option.value)"
+                  >
+                    <span
+                      [class]="'profile__status-dot profile__status-dot--' + option.value"
+                      aria-hidden="true"
+                    ></span>
+                    <span class="profile__status-item-text">
+                      <span class="profile__status-item-label">{{ option.label }}</span>
+                      <span class="profile__status-item-desc">{{ option.description }}</span>
+                    </span>
+                    @if (status() === option.value) {
+                      <i class="syn-icon-check profile__status-check" aria-hidden="true"></i>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <section class="profile__card profile__card--danger">
+        <div>
+          <h2 class="profile__danger-title">Cerrar sesión</h2>
+          <p class="profile__danger-desc">Salir de tu cuenta en este dispositivo</p>
+        </div>
+        <app-button variant="danger" [loading]="isLoggingOut()" (click)="openLogoutConfirm()">
+          Cerrar sesión
+        </app-button>
+      </section>
+    </aside>
+
+    <div class="profile__content">
+      <section class="profile__card" aria-labelledby="profile-info-title">
+        <header class="profile__card-header">
+          <h2 id="profile-info-title" class="profile__card-title">Información personal</h2>
+          <p class="profile__card-desc">Así te ven los demás miembros de tus espacios</p>
+        </header>
+
+        @if (error()) {
+          <p class="profile__error" role="alert">
+            <i class="syn-icon-alert" aria-hidden="true"></i>
+            {{ error() }}
+          </p>
+        }
+
+        <dl class="profile__fields">
+          <div class="profile__field">
+            <dt class="profile__field-label">Nombre completo</dt>
+            <dd class="profile__field-value">{{ user()?.name }}</dd>
+          </div>
+
+          <div class="profile__field" [class.profile__field--editing]="editMode()">
+            <dt class="profile__field-label">
+              Usuario
+              @if (!editMode()) {
+                <button
+                  type="button"
+                  class="profile__field-action"
+                  aria-label="Editar nombre de usuario"
+                  (click)="onEditUsername()"
+                >
+                  <i class="syn-icon-edit" aria-hidden="true"></i>
+                  Editar
+                </button>
+              }
+            </dt>
+            <dd class="profile__field-value">
+              @if (editMode()) {
+                <form class="profile__form" [formGroup]="usernameForm" (ngSubmit)="onSaveUsername()">
+                  <div class="profile__form-row">
+                    <div class="profile__input-wrap">
+                      <span class="profile__input-prefix" aria-hidden="true">&#64;</span>
+                      <input
+                        #usernameInput
+                        class="syn-input profile__input"
+                        type="text"
+                        [formControlName]="formFieldNames.USERNAME"
+                        autocomplete="username"
+                        aria-label="Nombre de usuario"
+                        aria-describedby="username-hint"
+                        [attr.aria-invalid]="isInvalid() || null"
+                        (keydown.escape)="onCancelEdit()"
+                      />
+                    </div>
+                    <app-button
+                      type="button"
+                      variant="ghost"
+                      [disabled]="savingUsername()"
+                      (click)="onCancelEdit()"
+                    >
+                      Cancelar
+                    </app-button>
+                    <app-button
+                      type="submit"
+                      [loading]="savingUsername()"
+                      [disabled]="usernameForm.invalid || isUnchanged()"
+                    >
+                      Guardar
+                    </app-button>
+                  </div>
+                  @if (hasError(validationKeys.REQUIRED)) {
+                    <span class="syn-field__error">El usuario es requerido</span>
+                  } @else if (hasError(validationKeys.MIN_LENGTH)) {
+                    <span class="syn-field__error">Mínimo 3 caracteres</span>
+                  } @else if (hasError(validationKeys.MAX_LENGTH)) {
+                    <span class="syn-field__error">Máximo 50 caracteres</span>
+                  } @else if (hasError(validationKeys.PATTERN)) {
+                    <span class="syn-field__error">Solo letras, números, _ y -</span>
+                  } @else {
+                    <span id="username-hint" class="profile__hint">
+                      Entre 3 y 50 caracteres: letras, números, _ y -
+                    </span>
+                  }
+                </form>
+              } @else {
+                {{ '@' }}{{ user()?.username }}
+              }
+            </dd>
+          </div>
+
+          <div class="profile__field profile__field--wide">
+            <dt class="profile__field-label">
+              Correo electrónico
+              <span class="profile__field-lock" title="El correo no se puede modificar">
+                <i class="syn-icon-lock" aria-hidden="true"></i>
+                No editable
+              </span>
+            </dt>
+            <dd class="profile__field-value">{{ user()?.email }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="profile__card" aria-labelledby="profile-account-title">
+        <header class="profile__card-header">
+          <h2 id="profile-account-title" class="profile__card-title">Cuenta</h2>
+          <p class="profile__card-desc">Seguridad y preferencias</p>
+        </header>
+        <ul class="profile__options">
+          @for (option of accountOptions; track option.id) {
+            <li>
+              <button
+                type="button"
+                class="profile__option-btn"
+                [disabled]="!option.enabled"
+                (click)="onAccountSelect(option)"
+              >
+                <span class="profile__option-top">
+                  <span class="profile__option-icon" aria-hidden="true">
+                    <i [class]="'syn-icon-' + option.icon"></i>
+                  </span>
+                  @if (option.enabled) {
+                    <i class="syn-icon-chevron-right profile__option-chevron" aria-hidden="true"></i>
+                  } @else {
+                    <span class="profile__soon">Próximamente</span>
+                  }
+                </span>
+                <span class="profile__option-label">{{ option.label }}</span>
+                <span class="profile__option-desc">{{ option.description }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+  </div>
+
+  <dialog
+    #logoutDialog
+    class="profile__dialog"
+    aria-labelledby="logout-dialog-title"
+    (click)="$event.target === $event.currentTarget && cancelLogout()"
+  >
+    <div class="profile__dialog-icon" aria-hidden="true">
+      <i class="syn-icon-alert"></i>
+    </div>
+    <h2 id="logout-dialog-title" class="profile__dialog-title">¿Cerrar sesión?</h2>
+    <p class="profile__dialog-text">
+      Tendrás que volver a iniciar sesión para acceder a tu cuenta.
+    </p>
+    <footer class="profile__dialog-actions">
+      <app-button type="button" variant="ghost" (click)="cancelLogout()">Cancelar</app-button>
+      <app-button
+        type="button"
+        variant="danger"
+        [loading]="isLoggingOut()"
+        (click)="confirmLogout()"
+      >
+        Cerrar sesión
+      </app-button>
+    </footer>
+  </dialog>
+</main>

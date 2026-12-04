@@ -1,0 +1,19 @@
+.auth-layout {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(var(--syn-space-6), 6vh, var(--syn-space-12)) var(--syn-space-6);
+  background: var(--syn-canvas);
+
+  &__content {
+    width: 100%;
+    max-width: 420px;
+  }
+}
+
+@media (max-width: 30rem) {
+  .auth-layout {
+    padding: var(--syn-space-5) var(--syn-space-4);
+  }
+}

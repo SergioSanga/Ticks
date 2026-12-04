@@ -1,0 +1,441 @@
+<app-workspace-rail
+  [workspace]="workspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+  [profileStatus]="profileStatus()"
+  (openProfile)="openProfile()"
+/>
+
+<app-responsive-sidebar [(open)]="showSidebar">
+  <app-channel-sidebar
+    [workspace]="workspace()"
+    [sections]="sections()"
+    [directMessages]="filteredDirectMessages()"
+    [activeChannelId]="store.activeChannelId()"
+    [searchQuery]="channelSidebarSearchQuery()"
+    [workspaces]="workspaceStore.workspaces()"
+    [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
+    (selectChannel)="onSelectChannel($event)"
+    (selectDirectMessage)="onSelectDirectMessage($event)"
+    (addChannel)="onAddChannel()"
+    (addDirectMessage)="onNewDirectMessage()"
+    (searchChanged)="onChannelSidebarSearchChanged($event)"
+    (workspaceSelected)="onWorkspaceSelected($event)"
+  />
+</app-responsive-sidebar>
+
+<main class="chat">
+  <app-user-header />
+  <app-chat-header
+    [channel]="store.channelHeader()"
+    [pinnedCount]="store.pinnedCount()"
+    [showPins]="isChannelConversation()"
+    [tasksEnabled]="!!store.activeChannelId() && !!workspaceStore.selectedWorkspace()"
+    (action)="onHeaderAction($event)"
+  />
+  <section class="chat__body">
+    <section class="chat__main">
+      @if (store.pinsError() && !store.pinsOpen()) {
+        <div class="chat__pin-error" role="alert">
+          <span>{{ store.pinsError() }}</span>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            (click)="store.loadPinnedMessages()"
+          >
+            Reintentar
+          </button>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            aria-label="Cerrar aviso"
+            title="Cerrar aviso"
+            (click)="store.clearPinsError()"
+          >
+            <i class="syn-icon-close" aria-hidden="true"></i>
+          </button>
+        </div>
+      }
+      <app-unread-summary
+        [unreadCount]="store.unreadState()?.unreadCount ?? 0"
+        [firstUnreadMessageId]="store.unreadState()?.firstUnreadMessageId ?? null"
+        [summary]="store.unreadSummary()"
+        [summarizedCount]="store.unreadSummary()?.summarizedCount ?? 0"
+        [isLoading]="store.unreadSummaryLoading()"
+        [error]="store.unreadSummaryError()"
+        [conversationOpen]="store.conversationSummaryOpen()"
+        (summarizeRequested)="store.summarizeUnread($event)"
+        (conversationSummaryRequested)="store.summarizeConversation($event)"
+        (closed)="store.closeUnreadSummary()"
+        (goToFirstUnread)="goToFirstUnread($event)"
+      />
+      <app-message-list
+        #messageList
+        [groups]="store.messageGroups()"
+        [currentUserId]="currentUserId()"
+        [taskByMessageId]="taskByMessageId()"
+        [loadingOlder]="store.isLoadingOlder()"
+        [loading]="store.isLoading()"
+        [readTimes]="readTimes()"
+        (retrySend)="store.retrySend($event)"
+        (discardFailed)="store.discardFailed($event)"
+        (threadOpen)="onOpenThread($event)"
+        (authorClick)="onAuthorClick($event)"
+        (editRequested)="onEditRequested($event)"
+        (deleteRequested)="onDeleteRequested($event)"
+        (createTask)="onCreateTaskFromMessage($event)"
+        (openTask)="onOpenTaskDetail($event)"
+        (scroll)="onMessageListScroll($event)"
+      />
+      <app-message-composer
+        [channelName]="store.activeChannelName()"
+        [typingNames]="store.typingNames()"
+        [disabled]="store.hasMoreNewer()"
+        (send)="onSend($event)"
+        (typing)="store.typingActivity()"
+      />
+      @if (store.hasMoreNewer()) {
+        <div class="chat__history-banner" role="status">
+          <span class="chat__history-banner-text">No estás en los mensajes más recientes</span>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            [disabled]="store.isLoadingNewer()"
+            (click)="onLoadNewer()"
+          >
+            {{ store.isLoadingNewer() ? 'Cargando…' : 'Cargar más recientes' }}
+          </button>
+          <button
+            type="button"
+            class="syn-button syn-button--ghost"
+            [disabled]="store.isLoadingNewer()"
+            (click)="onReturnToLatest()"
+          >
+            Volver al inicio
+          </button>
+        </div>
+      }
+      @if (showScrollDown()) {
+        <button
+          type="button"
+          class="chat__scroll-down"
+          aria-label="Ir al final"
+          (click)="scrollToBottom()"
+        >
+          <i class="syn-icon-chevron-down" aria-hidden="true"></i>
+        </button>
+      }
+    </section>
+    @if (showSearch()) {
+      <app-message-search
+        (closed)="onCloseSearch()"
+        (resultClicked)="onResultClicked($event.messageId, $event.conversationId)"
+        (keydown.escape)="onCloseSearch()"
+      />
+    }
+    @if (store.threadRoot(); as root) {
+      <app-thread-panel
+        [rootMessage]="root"
+        [replies]="store.threadReplies()"
+        [channelName]="store.activeChannelName()"
+        [currentUserId]="currentUserId()"
+        [isFollowing]="store.threadIsFollowing()"
+        [isFollowLoading]="store.isFollowLoading()"
+        [highlightedReplyId]="store.highlightedReplyId()"
+        (closed)="onCloseThread()"
+        (replySent)="onSendReply($event)"
+        (followToggled)="store.toggleFollow()"
+        (editRequested)="onEditRequested($event)"
+        (deleteRequested)="onDeleteRequested($event)"
+      />
+    }
+  </section>
+</main>
+
+@if (store.pinsOpen()) {
+  <app-pinned-messages-panel
+    (closed)="store.closePins()"
+    (messageSelected)="onPinnedMessageSelected($event)"
+  />
+}
+
+
+<app-channel-details-panel
+  [open]="showDetails()"
+  [tab]="detailsTab()"
+  [channel]="store.activeChannel()"
+  [members]="channelMembers()"
+  [isLoading]="isMembersLoading()"
+  [isMember]="store.activeChannel()?.isJoined ?? false"
+  [currentUserId]="currentUserId()"
+  [workspaceName]="workspace().name"
+  (closed)="onCloseDetails()"
+  (leaveRequested)="onPanelLeave()"
+  (deleteRequested)="onPanelDelete()"
+  (addMemberRequested)="onPanelAddMember()"
+/>
+
+<app-modal
+  [open]="addMemberModalOpen()"
+  title="Añadir miembros"
+  (closed)="closeAddMemberModal()"
+  (confirmed)="confirmAddMembers()"
+>
+  <div class="chat__add-member-search">
+    <i class="syn-icon-search chat__add-member-search-icon" aria-hidden="true"></i>
+    <input
+      class="chat__add-member-search-input"
+      type="text"
+      placeholder="Buscar miembros del workspace..."
+      [value]="addMemberSearchQuery()"
+      (input)="onAddMemberSearch($event)"
+    />
+  </div>
+  <div class="chat__add-member-list">
+    @for (member of filteredWorkspaceMembers(); track member.userId) {
+      <label class="chat__add-member-item">
+        <input
+          type="checkbox"
+          [checked]="selectedMemberIds().has(member.userId)"
+          (change)="toggleMemberSelection(member.userId)"
+        />
+        <div class="chat__add-member-avatar" [attr.data-color]="member.color">
+          {{ member.initials }}
+        </div>
+        <div class="chat__add-member-info">
+          <span class="chat__add-member-name">{{ member.name }}</span>
+          <span class="chat__add-member-username">{{ '@' + member.username }}</span>
+        </div>
+      </label>
+    }
+    @if (filteredWorkspaceMembers().length === 0) {
+      <p class="chat__add-member-empty">No se encontraron miembros</p>
+    }
+  </div>
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeAddMemberModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="selectedMemberIds().size === 0 || addMemberModalLoading()"
+      (click)="confirmAddMembers()"
+    >
+      Añadir
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="leaveModalOpen()"
+  title="Salir del canal"
+  (closed)="closeLeaveModal()"
+  (confirmed)="confirmLeave()"
+>
+  @if (store.activeChannel(); as channel) {
+    <p class="chat__modal-text">
+      ¿Estás seguro de que quieres salir del canal
+      <strong>«{{ channel.name }}»</strong>?
+    </p>
+  }
+  @if (leaveModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeLeaveModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="leaveModalLoading()" (click)="confirmLeave()">
+      Salir
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteModalOpen()"
+  title="Eliminar canal"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (store.activeChannel(); as channel) {
+    <p class="chat__modal-text">
+      ¿Estás seguro de que quieres eliminar el canal
+      <strong>«{{ channel.name }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  @if (deleteModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModalLoading()" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteMessageTarget() !== null"
+  title="Eliminar mensaje"
+  (closed)="closeDeleteMessageModal()"
+  (confirmed)="confirmDeleteMessage()"
+>
+  <p class="chat__modal-text">
+    ¿Estás seguro de que quieres eliminar este mensaje? Esta acción no se puede deshacer.
+  </p>
+  @if (deleteMessageModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteMessageModal()">Cancelar</app-button>
+    <app-button
+      variant="danger"
+      [disabled]="deleteMessageModalLoading()"
+      (click)="confirmDeleteMessage()"
+    >
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="jumpModalOpen()"
+  title="Ir a una fecha"
+  (closed)="closeJumpModal()"
+  (confirmed)="confirmJumpToDate()"
+>
+  <label class="chat__field">
+    <span class="chat__field-label">Fecha</span>
+    <input
+      class="chat__field-input"
+      type="date"
+      [value]="jumpDate()"
+      (change)="onJumpDateChange($event)"
+    />
+  </label>
+  <p class="chat__modal-text">
+    Se mostrarán los mensajes a partir del inicio de esa fecha. Podrás desplazarte para ver el
+    resto.
+  </p>
+  @if (jumpModalError(); as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeJumpModal()">Cancelar</app-button>
+    <app-button [disabled]="!jumpDate() || jumpLoading()" (click)="confirmJumpToDate()"
+      >Ir</app-button
+    >
+  </div>
+</app-modal>
+
+<app-modal [open]="dmModalOpen()" title="Nuevo mensaje directo" (closed)="closeDmModal()">
+  <div class="chat__add-member-search">
+    <i class="syn-icon-search chat__add-member-search-icon" aria-hidden="true"></i>
+    <input
+      class="chat__add-member-search-input"
+      type="text"
+      placeholder="Buscar miembros del workspace..."
+      [value]="dmSearchQuery()"
+      (input)="onDmSearch($event)"
+    />
+  </div>
+  <div class="chat__add-member-list">
+    @for (member of filteredDmMembers(); track member.userId) {
+      <button
+        type="button"
+        class="chat__add-member-item chat__dm-member"
+        (click)="onDmMemberClick(member.userId)"
+      >
+        <div class="chat__add-member-avatar" [attr.data-color]="member.color">
+          {{ member.initials }}
+        </div>
+        <div class="chat__add-member-info">
+          <span class="chat__add-member-name">{{ member.name }}</span>
+          <span class="chat__add-member-username">{{ '@' + member.username }}</span>
+        </div>
+      </button>
+    }
+    @if (filteredDmMembers().length === 0) {
+      <p class="chat__add-member-empty">No se encontraron miembros</p>
+    }
+  </div>
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDmModal()">Cancelar</app-button>
+  </div>
+</app-modal>
+
+<app-member-profile-panel
+  [open]="profileMember() !== null"
+  [member]="profileMember()"
+  [isSelf]="isProfileSelf()"
+  [canPin]="canPinActiveDm()"
+  [isPinned]="isActiveDmPinned()"
+  [isBlocked]="isProfileBlocked()"
+  [isBlockLoading]="store.isBlockActionLoading()"
+  (closed)="closeProfilePanel()"
+  (directMessageRequested)="onProfileDm($event)"
+  (pinToggled)="onPinToggled($event)"
+  (blockToggled)="onBlockToggled($event)"
+/>
+
+<app-modal
+  [open]="createModal().open"
+  title="Crear canal"
+  (closed)="closeCreateModal()"
+  (confirmed)="confirmCreateChannel()"
+>
+  <label class="chat__field">
+    <span class="chat__field-label">Nombre del canal</span>
+    <input
+      class="chat__field-input"
+      type="text"
+      placeholder="ej: mi-equipo"
+      [value]="createModal().name"
+      (input)="onCreateNameInput($event)"
+    />
+  </label>
+  <label class="chat__field">
+    <span class="chat__field-label">Descripción (opcional)</span>
+    <input
+      class="chat__field-input"
+      type="text"
+      placeholder="Descripción breve del canal"
+      [value]="createModal().description"
+      (input)="onCreateDescriptionInput($event)"
+    />
+  </label>
+  <label class="chat__checkbox">
+    <input type="checkbox" [checked]="createModal().isPrivate" (change)="onCreatePrivateToggle()" />
+    <span>Canal privado</span>
+  </label>
+  @if (createModal().error; as err) {
+    <p class="chat__error">{{ err }}</p>
+  }
+  <div class="chat__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeCreateModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="createModal().name.trim().length < 2 || createModal().loading"
+      (click)="confirmCreateChannel()"
+    >
+      Crear
+    </app-button>
+  </div>
+</app-modal>
+
+<app-toast [visible]="toastVisible()" [message]="toastMessage()" />
+
+<app-task-modal
+  [open]="taskModalOpen()"
+  [mode]="taskModalMode()"
+  [task]="taskModalTask()"
+  [initialDescription]="taskModalInitialDescription()"
+  [initialChannelId]="taskModalChannelId()"
+  [initialChannelName]="taskModalInitialChannelName()"
+  [initialMessageId]="taskModalMessageId()"
+  (closed)="closeTaskModal()"
+  (confirmed)="onConfirmTaskFromMessage($event)"
+/>
+
+<app-task-detail-aside
+  [open]="taskDetailOpen()"
+  [task]="taskDetailTask()"
+  [showGoToMessage]="false"
+  (closed)="onCloseTaskDetail()"
+  (editRequested)="onEditTaskFromDetail($event)"
+/>

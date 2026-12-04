@@ -1,0 +1,82 @@
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+  (openProfile)="openProfile()"
+/>
+
+<app-responsive-sidebar #sidebar>
+  <app-notification-filter-sidebar
+    [activeFilter]="activeFilter()"
+    [counts]="counts()"
+    [searchQuery]="searchQuery()"
+    [workspaces]="workspaces()"
+    [selectedWorkspaceId]="selectedWorkspaceId()"
+    (workspaceSelected)="onWorkspaceSelected($event); sidebar.close()"
+    (filterSelected)="onFilterSelected($event); sidebar.close()"
+    (queryChanged)="onSearchChanged($event)"
+  />
+</app-responsive-sidebar>
+
+<main class="notifications-main">
+  <app-user-header />
+
+  <div class="notifications">
+    @if (error(); as err) {
+      <app-banner class="notifications__banner" tone="error" [message]="err" />
+    }
+
+    <div class="notifications__header">
+      <div class="notifications__header-lead">
+        <div class="notifications__header-icon">
+          <i class="syn-icon-bell" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h1 class="notifications__title">Notificaciones</h1>
+          <p class="notifications__subtitle">
+            @if (hasUnread()) {
+              {{ unreadCount() }} sin leer
+            } @else {
+              Todo al día
+            }
+          </p>
+        </div>
+      </div>
+      @if (hasUnread()) {
+        <div class="notifications__header-actions">
+          <app-button variant="ghost" (click)="onMarkAllRead()">
+            Marcar todo como leído
+          </app-button>
+        </div>
+      }
+    </div>
+
+    @if (totalPages() > 1) {
+      <app-notification-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [totalElements]="totalElements()"
+        (pageChange)="onGoToPage($event)"
+      />
+    }
+
+    <div class="notifications__list">
+      @if (isLoading()) {
+        <p class="notifications__loading">Cargando notificaciones…</p>
+      } @else if (items().length === 0) {
+        <app-notifications-empty [title]="emptyTitle()" [desc]="emptyDesc()" />
+      } @else {
+        @for (group of items(); track group.id) {
+          <app-notification-group
+            [group]="group"
+            [expandedKeys]="expandedKeys()"
+            (view)="onViewNotification($event)"
+            (toggled)="onToggleCluster($event)"
+            (markRead)="onMarkGroupRead($event)"
+          />
+        }
+      }
+    </div>
+  </div>
+</main>

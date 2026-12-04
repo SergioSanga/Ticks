@@ -1,0 +1,424 @@
+.syn-button {
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--syn-space-2);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--syn-radius-md);
+  background: var(--syn-pulse);
+  color: var(--syn-on-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    background-color 140ms var(--syn-ease),
+    border-color 140ms var(--syn-ease),
+    color 140ms var(--syn-ease),
+    transform 100ms var(--syn-ease);
+}
+
+.syn-button:hover {
+  background: var(--syn-pulse-hover);
+}
+
+.syn-button:active {
+  transform: scale(0.98);
+}
+
+.syn-button:disabled,
+.syn-button[aria-disabled='true'] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.syn-button--secondary {
+  border-color: var(--syn-border);
+  background: var(--syn-panel);
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-button--secondary:hover {
+  border-color: var(--syn-border-strong);
+  background: var(--syn-panel-muted);
+  color: var(--syn-graphite);
+}
+
+.syn-button--ghost {
+  background: transparent;
+  color: var(--syn-graphite-secondary);
+}
+
+.syn-button--ghost:hover {
+  background: var(--syn-panel-muted);
+  color: var(--syn-graphite);
+}
+
+.syn-button--relay {
+  background: var(--syn-relay);
+}
+
+.syn-button--relay:hover {
+  background: var(--syn-relay-strong);
+}
+
+.syn-button--icon {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+}
+
+.syn-button--icon-md,
+.syn-button--icon-sm,
+.syn-button--icon-xs {
+  padding: 0;
+  min-height: 0;
+  border-radius: var(--syn-radius-md);
+}
+
+.syn-button--icon-md {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  height: 2.5rem;
+}
+
+.syn-button--icon-sm {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+}
+
+.syn-button--icon-xs {
+  width: 1.625rem;
+  min-width: 1.625rem;
+  height: 1.625rem;
+}
+
+.syn-button--small {
+  min-height: 2rem;
+  padding: 0.4375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.syn-field {
+  display: grid;
+  gap: var(--syn-space-2);
+}
+
+.syn-field__label {
+  color: var(--syn-graphite-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.syn-field__hint,
+.syn-field__error {
+  color: var(--syn-graphite-tertiary);
+  font-size: 0.6875rem;
+}
+
+.syn-field__error {
+  color: var(--syn-danger);
+}
+
+.syn-input,
+.syn-textarea,
+.syn-select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6875rem 0.75rem;
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-md);
+  outline: none;
+  background: var(--syn-panel-inset);
+  color: var(--syn-graphite);
+  transition:
+    border-color 140ms var(--syn-ease),
+    background-color 140ms var(--syn-ease),
+    box-shadow 140ms var(--syn-ease);
+}
+
+.syn-textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.syn-input::placeholder,
+.syn-textarea::placeholder {
+  color: var(--syn-graphite-muted);
+}
+
+.syn-input:hover,
+.syn-textarea:hover,
+.syn-select:hover {
+  border-color: var(--syn-border-strong);
+}
+
+.syn-input:focus,
+.syn-textarea:focus,
+.syn-select:focus {
+  border-color: var(--syn-pulse);
+  background: var(--syn-panel);
+  box-shadow: 0 0 0 3px var(--syn-focus);
+}
+
+.syn-input[aria-invalid='true'] {
+  border-color: var(--syn-danger);
+  box-shadow: 0 0 0 3px var(--syn-danger-soft);
+}
+
+.syn-tag {
+  min-height: 1.625rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--syn-space-1);
+  width: fit-content;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-panel);
+  color: var(--syn-graphite-secondary);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.syn-tag--active {
+  border-color: var(--syn-pulse-line);
+  background: var(--syn-pulse-soft);
+  color: var(--syn-pulse-strong);
+}
+
+.syn-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--syn-space-2);
+  color: var(--syn-graphite-secondary);
+  cursor: pointer;
+}
+
+.syn-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--syn-pulse);
+}
+
+.syn-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--syn-space-2);
+  cursor: pointer;
+}
+
+.syn-toggle__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.syn-toggle__track {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  border-radius: var(--syn-radius-round);
+  background: var(--syn-neutral-200);
+  transition: background-color 140ms var(--syn-ease);
+}
+
+.syn-toggle__track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--syn-radius-round);
+  background: white;
+  box-shadow: 0 1px 3px oklch(0.17 0.038 255 / 0.25);
+  transition: transform 140ms var(--syn-ease);
+}
+
+.syn-toggle__label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--syn-graphite);
+}
+
+.syn-toggle__desc {
+  font-size: 0.75rem;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-toggle__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.syn-toggle--sm .syn-toggle__track {
+  width: 32px;
+  height: 18px;
+}
+
+.syn-toggle--sm .syn-toggle__track::after {
+  width: 14px;
+  height: 14px;
+}
+
+.syn-toggle--lg .syn-toggle__track {
+  width: 44px;
+  height: 25px;
+}
+
+.syn-toggle--lg .syn-toggle__track::after {
+  width: 21px;
+  height: 21px;
+}
+
+.syn-toggle--row {
+  justify-content: space-between;
+  width: 100%;
+  max-width: 280px;
+}
+
+.syn-toggle__input:checked ~ .syn-toggle__track {
+  background: var(--syn-pulse);
+}
+
+.syn-toggle__input:checked ~ .syn-toggle__track::after {
+  transform: translateX(16px);
+}
+
+.syn-toggle--sm .syn-toggle__input:checked ~ .syn-toggle__track::after {
+  transform: translateX(14px);
+}
+
+.syn-toggle--lg .syn-toggle__input:checked ~ .syn-toggle__track::after {
+  transform: translateX(19px);
+}
+
+.syn-toggle__input:focus-visible ~ .syn-toggle__track {
+  outline: 2px solid var(--syn-pulse);
+  outline-offset: 2px;
+}
+
+.syn-toggle__input:disabled ~ .syn-toggle__track {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.syn-toggle__input:disabled ~ .syn-toggle__label,
+.syn-toggle__input:disabled ~ .syn-toggle__desc,
+.syn-toggle__input:disabled ~ .syn-toggle__text {
+  opacity: 0.4;
+}
+
+.syn-input--bare {
+  width: auto;
+  min-height: 0;
+  padding: 6px var(--syn-space-1);
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: var(--syn-text-lg);
+}
+
+.syn-input--bare:hover,
+.syn-input--bare:focus {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.syn-search {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-2);
+  width: 100%;
+  padding: var(--syn-space-2) var(--syn-space-3);
+  background: var(--syn-panel-inset);
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-lg);
+  transition:
+    border-color 140ms var(--syn-ease),
+    background-color 140ms var(--syn-ease),
+    box-shadow 140ms var(--syn-ease);
+}
+
+.syn-search:focus-within {
+  border-color: var(--syn-pulse);
+  background: var(--syn-panel);
+  box-shadow: 0 0 0 3px var(--syn-focus);
+}
+
+.syn-search__icon {
+  flex-shrink: 0;
+  color: var(--syn-graphite-muted);
+}
+
+.syn-search__field {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--syn-graphite);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.syn-search__field::placeholder {
+  color: var(--syn-graphite-muted);
+}
+
+.syn-search--pill {
+  border-radius: var(--syn-radius-round);
+}
+
+.syn-search--sm {
+  padding: var(--syn-space-1) var(--syn-space-2);
+}
+
+.syn-search--sm .syn-search__field {
+  font-size: 0.75rem;
+}
+
+.syn-search-results {
+  list-style: none;
+  margin: var(--syn-space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--syn-space-1);
+}
+
+.syn-search-result {
+  padding: var(--syn-space-2) var(--syn-space-3);
+  border-radius: var(--syn-radius-sm);
+  color: var(--syn-graphite);
+  font-size: 0.875rem;
+  cursor: default;
+  transition: background-color 140ms var(--syn-ease);
+}
+
+.syn-search-result:hover {
+  background: var(--syn-panel-muted);
+}
+
+.syn-search__highlight {
+  background: var(--syn-pulse-soft);
+  color: var(--syn-pulse-strong);
+  border-radius: 2px;
+  padding: 0 2px;
+}

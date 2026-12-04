@@ -1,0 +1,119 @@
+:host {
+  display: block;
+}
+
+.syn-reaction-picker {
+  width: 22rem;
+  max-width: 100%;
+  background: var(--syn-panel);
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-lg);
+  box-shadow: var(--syn-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.syn-reaction-picker__search {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-1);
+  padding: var(--syn-space-2);
+  border-bottom: 1px solid var(--syn-border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--syn-panel);
+}
+
+.syn-reaction-picker__search-icon {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  color: var(--syn-graphite-muted);
+  line-height: 1;
+}
+
+.syn-reaction-picker__search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--syn-graphite);
+  outline: none;
+}
+
+.syn-reaction-picker__search-input::placeholder {
+  color: var(--syn-graphite-muted);
+}
+
+.syn-reaction-picker__body {
+  max-height: 20rem;
+  overflow-y: auto;
+  padding: var(--syn-space-1) var(--syn-space-2) var(--syn-space-2);
+  scrollbar-width: thin;
+}
+
+.syn-reaction-picker__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--syn-space-1);
+  padding-top: var(--syn-space-2);
+}
+
+.syn-reaction-picker__section-label {
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--syn-graphite-muted);
+  padding: 0 var(--syn-space-1);
+}
+
+.syn-reaction-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.125rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.syn-reaction-picker__grid li {
+  list-style: none;
+}
+
+.syn-reaction-picker__emoji {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--syn-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0;
+  touch-action: manipulation;
+  transition: background-color 140ms var(--syn-ease);
+}
+
+.syn-reaction-picker__emoji:focus-visible {
+  outline: 2px solid var(--syn-pulse);
+  outline-offset: 2px;
+}
+
+.syn-reaction-picker__emoji:hover {
+  background: var(--syn-panel-muted);
+}
+
+.syn-reaction-picker__empty {
+  margin: 0;
+  padding: var(--syn-space-6) var(--syn-space-2);
+  text-align: center;
+  color: var(--syn-graphite-muted);
+  font-size: 0.8125rem;
+}

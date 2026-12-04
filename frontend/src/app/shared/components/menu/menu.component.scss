@@ -1,0 +1,106 @@
+:host {
+  display: inline-block;
+}
+
+.syn-menu {
+  position: relative;
+  display: inline-block;
+}
+
+.syn-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--syn-space-1);
+  border-radius: var(--syn-radius-md);
+  color: var(--syn-graphite-secondary);
+  list-style: none;
+  cursor: pointer;
+}
+
+.syn-menu__trigger:focus-visible {
+  outline: 2px solid var(--syn-pulse);
+  outline-offset: 2px;
+}
+
+.syn-menu__trigger::-webkit-details-marker {
+  display: none;
+}
+
+.syn-menu__trigger:hover {
+  background: var(--syn-panel-muted);
+  color: var(--syn-graphite);
+}
+
+.syn-menu__trigger--pill {
+  padding: 0;
+  background: transparent;
+}
+
+.syn-menu__trigger--pill:hover {
+  background: transparent;
+}
+
+.syn-menu__list {
+  position: absolute;
+  top: calc(100% + var(--syn-space-1));
+  left: 0;
+  z-index: var(--syn-z-modal);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  margin: 0;
+  padding: var(--syn-space-1);
+  list-style: none;
+  background: var(--syn-panel);
+  border: 1px solid var(--syn-border);
+  border-radius: var(--syn-radius-lg);
+  box-shadow: 0 8px 24px -4px oklch(0.17 0.038 255 / 0.35);
+}
+
+.syn-menu--end .syn-menu__list {
+  left: auto;
+  right: 0;
+}
+
+.syn-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-2);
+  width: 100%;
+  padding: var(--syn-space-2);
+  border: none;
+  border-radius: var(--syn-radius-md);
+  background: transparent;
+  color: var(--syn-graphite-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.syn-menu__item:focus-visible {
+  outline: 2px solid var(--syn-pulse);
+  outline-offset: 2px;
+}
+
+.syn-menu__item:hover {
+  background: var(--syn-panel-muted);
+}
+
+.syn-menu__item--accent {
+  color: var(--syn-pulse-strong);
+}
+
+.syn-menu__item--danger {
+  color: var(--syn-danger);
+}
+
+.syn-menu__item--danger:hover {
+  background: var(--syn-danger-soft);
+}
+
+.syn-menu__item-icon {
+  flex-shrink: 0;
+}

@@ -1,0 +1,61 @@
+<header class="file-detail__head">
+  <span class="file-detail__eyebrow">
+    <i class="syn-icon-file-preview" aria-hidden="true"></i>
+    {{ isImage() ? 'Imagen' : 'Archivo' }}
+  </span>
+  <button
+    type="button"
+    class="syn-button syn-button--ghost syn-button--icon-xs"
+    aria-label="Cerrar detalle"
+    (click)="closed.emit()"
+  >
+    <i class="syn-icon-close" aria-hidden="true"></i>
+  </button>
+</header>
+
+<div class="file-detail__preview">
+  @if (isImage() && previewUrl()) {
+    <img class="file-detail__image" [src]="previewUrl()" [alt]="file().name" />
+  } @else {
+    <span class="file-detail__badge" [class]="'file-detail__badge--' + tone()">
+      {{ extension() }}
+    </span>
+  }
+</div>
+
+<h2 class="file-detail__name">{{ file().name }}</h2>
+
+<dl class="file-detail__meta">
+  <div class="file-detail__row">
+    <dt>Tamaño</dt>
+    <dd>{{ size() }}</dd>
+  </div>
+  @if (uploaderName()) {
+    <div class="file-detail__row">
+      <dt>Subido por</dt>
+      <dd>{{ uploaderName() }}</dd>
+    </div>
+  }
+  <div class="file-detail__row">
+    <dt>Fecha</dt>
+    <dd>{{ file().createdAt | date: 'd MMM y' }}</dd>
+  </div>
+</dl>
+
+<footer class="file-detail__actions">
+  <button
+    type="button"
+    class="syn-button syn-button--primary file-detail__action"
+    [disabled]="downloading()"
+    (click)="downloadRequested.emit(file().id)"
+  >
+    {{ downloading() ? 'Descargando…' : 'Descargar' }}
+  </button>
+  <button
+    type="button"
+    class="syn-button syn-button--ghost file-detail__action file-detail__action--danger"
+    (click)="deleteRequested.emit(file().id)"
+  >
+    Eliminar
+  </button>
+</footer>

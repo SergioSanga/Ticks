@@ -1,0 +1,39 @@
+<section class="syn-reaction-picker" aria-label="Selector de emojis">
+  <section class="syn-reaction-picker__search">
+    <span class="syn-reaction-picker__search-icon syn-icon-search" aria-hidden="true"></span>
+    <input
+      #searchInput
+      class="syn-reaction-picker__search-input"
+      type="text"
+      placeholder="Buscar: fuego, gracias, bug..."
+      aria-label="Buscar emoji"
+      [value]="query()"
+      (input)="onSearch(searchInput.value)"
+      (keydown)="onSearchKeydown($event)"
+    />
+  </section>
+  <section class="syn-reaction-picker__body">
+    @for (section of visibleSections(); track section.label) {
+      <section class="syn-reaction-picker__section">
+        <span class="syn-reaction-picker__section-label">{{ section.label }}</span>
+        <ol class="syn-reaction-picker__grid">
+          @for (emoji of section.emojis; track emoji.char) {
+            <li>
+              <button
+                type="button"
+                class="syn-reaction-picker__emoji"
+                [title]="emoji.keywords[0]"
+                [attr.aria-label]="emoji.keywords[0]"
+                (click)="pick(emoji.char, $event)"
+              >
+                {{ emoji.char }}
+              </button>
+            </li>
+          }
+        </ol>
+      </section>
+    } @empty {
+      <p class="syn-reaction-picker__empty">Sin resultados para "{{ query() }}"</p>
+    }
+  </section>
+</section>

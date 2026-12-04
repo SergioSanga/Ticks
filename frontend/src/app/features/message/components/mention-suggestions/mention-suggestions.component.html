@@ -1,0 +1,25 @@
+<section class="mention-suggestions__panel" role="listbox" aria-label="Sugerencias de mención">
+  <ol class="mention-suggestions__list">
+    @for (member of members(); track member.userId) {
+      <li
+        role="option"
+        [attr.aria-selected]="$index === activeIndex()"
+        class="mention-suggestions__item"
+        [class.mention-suggestions__item--active]="$index === activeIndex()"
+      >
+        <button
+          type="button"
+          class="mention-suggestions__button"
+          (click)="selected.emit(member)"
+          (mousedown)="$event.preventDefault()"
+        >
+          <app-avatar [initials]="initialsOf(member)" [color]="AvatarColor.Blurple" [size]="28" />
+          <span class="mention-suggestions__info">
+            <span class="mention-suggestions__name">{{ member.name || member.username }}</span>
+            <span class="mention-suggestions__username">{{ '@' + member.username }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+</section>

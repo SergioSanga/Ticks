@@ -1,0 +1,20 @@
+<ol class="activity-list">
+  @for (activity of activities(); track activity.id) {
+    <li
+      class="activity-list__item"
+      [class]="'activity-list__item activity-list__item--' + activity.tone"
+    >
+      <div class="activity-list__rail" aria-hidden="true">
+        <span class="activity-list__pulse"></span>
+      </div>
+      <app-avatar [initials]="initialsOf(activity.person)" [size]="24" />
+      <div class="activity-list__body">
+        <p class="activity-list__copy">
+          <strong>{{ activity.person }}</strong> {{ activity.action }}
+          <span>{{ activity.target }}</span>
+        </p>
+        <time class="activity-list__time syn-data">{{ activity.time }}</time>
+      </div>
+    </li>
+  }
+</ol>

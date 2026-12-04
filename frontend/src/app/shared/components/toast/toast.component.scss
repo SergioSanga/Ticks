@@ -1,0 +1,41 @@
+.toast {
+  position: fixed;
+  right: var(--syn-space-5);
+  top: calc(var(--syn-header-height, 3.25rem) + var(--syn-space-3));
+  z-index: var(--syn-z-toast);
+  min-height: 3.5rem;
+  display: flex;
+  align-items: center;
+  gap: var(--syn-space-3);
+  padding: var(--syn-space-4) var(--syn-space-5);
+  border: 1px solid var(--syn-toast-border);
+  border-radius: var(--syn-radius-md);
+  background: var(--syn-toast-bg);
+  color: var(--syn-toast-fg);
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: var(--syn-shadow-lg);
+  animation: toast-in 180ms var(--syn-ease-enter);
+}
+
+.toast__icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--syn-go);
+  color: var(--syn-on-accent);
+  font-size: 0.8rem;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

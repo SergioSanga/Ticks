@@ -1,0 +1,26 @@
+<article class="task-item" [class.task-item--completed]="task().completed">
+  <button
+    class="task-item__check"
+    type="button"
+    [attr.aria-label]="task().completed ? 'Reabrir tarea' : 'Completar tarea'"
+    [attr.aria-pressed]="task().completed"
+    (click)="toggled.emit(task().id)"
+  >
+    @if (task().completed) {
+      <span aria-hidden="true">✓</span>
+    }
+  </button>
+  <div class="task-item__body">
+    <div class="task-item__meta">
+      <span class="task-item__code syn-data">{{ task().code }}</span>
+      <span>{{ task().area }}</span>
+    </div>
+    <strong class="task-item__title">{{ task().title }}</strong>
+  </div>
+  <app-status-badge
+    [label]="task().priority"
+    [tone]="task().priority === 'Alta' ? 'warning' : 'neutral'"
+  />
+  <time class="task-item__due syn-data">{{ task().due }}</time>
+  <app-avatar [initials]="initialsOf(task().owner)" [size]="24" />
+</article>

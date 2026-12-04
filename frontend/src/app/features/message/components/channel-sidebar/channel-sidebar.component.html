@@ -1,0 +1,81 @@
+<div class="sidebar__workspace-select">
+  <button
+    type="button"
+    class="sidebar__workspace-trigger"
+    [class.sidebar__workspace-trigger--open]="dropdownOpen()"
+    (click)="toggleDropdown()"
+    (keydown)="onTriggerKeydown($event)"
+    aria-haspopup="listbox"
+    [attr.aria-expanded]="dropdownOpen()"
+    [attr.aria-activedescendant]="
+      dropdownOpen() && activeIndex() >= 0 ? 'sidebar-ws-option-' + activeIndex() : null
+    "
+  >
+    <span class="sidebar__workspace-icon">{{ workspace().initial }}</span>
+    <span class="sidebar__workspace-name">{{ currentWorkspaceName() }}</span>
+    <i
+      class="syn-icon-chevron-down sidebar__workspace-chevron"
+      [class.sidebar__workspace-chevron--open]="dropdownOpen()"
+      aria-hidden="true"
+    ></i>
+  </button>
+  @if (dropdownOpen()) {
+    <div class="sidebar__workspace-dropdown" role="listbox" aria-label="Cambiar workspace">
+      @for (ws of workspaces(); track ws.id; let i = $index) {
+        <button
+          type="button"
+          [id]="'sidebar-ws-option-' + i"
+          class="sidebar__workspace-option"
+          [class.sidebar__workspace-option--active]="
+            ws.id === selectedWorkspaceId() || i === activeIndex()
+          "
+          role="option"
+          [attr.aria-selected]="ws.id === selectedWorkspaceId()"
+          tabindex="-1"
+          (click)="onWorkspaceOptionClick(ws)"
+        >
+          <span class="sidebar__workspace-option-icon">{{ ws.name.charAt(0).toUpperCase() }}</span>
+          <span class="sidebar__workspace-option-name">{{ ws.name }}</span>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<div class="sidebar__search">
+  <i class="syn-icon-search sidebar__search-icon" aria-hidden="true"></i>
+  <input
+    class="sidebar__search-input"
+    type="text"
+    placeholder="Buscar"
+    [value]="searchQuery()"
+    (input)="onSearchInput($event)"
+  />
+</div>
+
+<div class="sidebar__scroll">
+  @for (section of navigationSections(); track section.title) {
+    <app-navigation
+      [heading]="section.title"
+      [items]="section.items"
+      [active]="activeChannelId()"
+      (selected)="selectChannel.emit($event)"
+    />
+  }
+
+  <button type="button" class="sidebar__add" (click)="addChannel.emit()">
+    <i class="syn-icon-plus" aria-hidden="true"></i>
+    <span>Añadir canal</span>
+  </button>
+
+  <app-navigation
+    heading="Mensajes directos"
+    [items]="directMessageItems()"
+    (selected)="selectDirectMessage.emit($event)"
+  />
+
+  <button type="button" class="sidebar__add" (click)="addDirectMessage.emit()">
+    <i class="syn-icon-plus" aria-hidden="true"></i>
+    <span>Nuevo mensaje directo</span>
+  </button>
+</div>

@@ -1,0 +1,43 @@
+<main class="welcome">
+  <div class="welcome__bg welcome__bg--primary" aria-hidden="true"></div>
+  <div class="welcome__bg welcome__bg--secondary" aria-hidden="true"></div>
+
+  <app-user-chip class="welcome__session" />
+
+  <div class="welcome__container">
+    <section class="welcome__hero">
+      <div class="welcome__logo">
+        <img src="assets/images/logo/ticks-logo.png" alt="Syncro" class="welcome__logo-img" />
+      </div>
+
+      <h1 class="welcome__title">Bienvenido a Ticks</h1>
+
+      <p class="welcome__subtitle">Trabaja con tu equipo desde un solo lugar.</p>
+
+      <div class="welcome__actions">
+        <app-button size="lg" [fullWidth]="true" (click)="onCreateWorkspace()">
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+          Crea tu espacio de trabajo
+        </app-button>
+
+        <button type="button" class="welcome__join-link" (click)="onJoinWorkspace()">
+          ¿Ya tienes una invitación? Unase a un espacio de trabajo
+        </button>
+      </div>
+    </section>
+
+    <section class="welcome__features">
+      @for (feature of features; track feature.title) {
+        <article class="welcome__card">
+          <div class="welcome__card-header">
+            <div class="welcome__card-icon">
+              <i class="syn-icon-{{ feature.icon }}" aria-hidden="true"></i>
+            </div>
+            <h3 class="welcome__card-title">{{ feature.title }}</h3>
+          </div>
+          <p class="welcome__card-desc">{{ feature.description }}</p>
+        </article>
+      }
+    </section>
+  </div>
+</main>

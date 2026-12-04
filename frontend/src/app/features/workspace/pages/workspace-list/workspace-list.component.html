@@ -1,0 +1,266 @@
+<app-workspace-rail
+  [workspace]="railWorkspace()"
+  [items]="railItems"
+  [activeId]="activeRail"
+  [profile]="profile()"
+/>
+
+<app-responsive-sidebar #sidebar>
+  <app-workspace-filter-sidebar
+    [workspaceName]="railWorkspace().name"
+    [workspaceInitial]="railWorkspace().initial"
+    [filters]="filters()"
+    [activeFilter]="workspaceStore.filter()"
+    [searchQuery]="workspaceStore.searchQuery()"
+    [workspaces]="workspaceStore.workspaces()"
+    [selectedWorkspaceId]="workspaceStore.selectedWorkspace()?.id ?? null"
+    (filterSelected)="onFilterSelected($event); sidebar.close()"
+    (searchChanged)="onSearchChanged($event)"
+    (createWorkspace)="openCreateModal(); sidebar.close()"
+    (workspaceSelected)="onSwitchWorkspace($event)"
+  />
+</app-responsive-sidebar>
+
+<main class="ws-list">
+  <app-user-header />
+
+  <div class="ws-list__content">
+    <div class="ws-list__header">
+      <div class="ws-list__header-lead">
+        <div class="ws-list__header-icon">
+          <i class="syn-icon-grid" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h1 class="ws-list__title">Workspaces</h1>
+          <p class="ws-list__subtitle">Gestiona tus areas de trabajo</p>
+        </div>
+      </div>
+      <div class="ws-list__header-actions">
+        <app-button (click)="openCreateModal()">
+          <i class="syn-icon-plus" aria-hidden="true"></i>
+          Crear workspace
+        </app-button>
+      </div>
+    </div>
+
+    @if (visibleWorkspaces().length === 0) {
+      <div class="ws-list__empty">
+        <p>No se encontraron workspaces</p>
+      </div>
+    } @else {
+      <div class="ws-list__table-container">
+        <table class="ws-list__table">
+          <caption class="syn-sr-only">
+            Listado de workspaces
+          </caption>
+          <thead>
+            <tr class="ws-list__table-header">
+              <th scope="col" class="ws-list__table-header-cell">Workspace</th>
+              <th scope="col" class="ws-list__table-header-cell">Miembros</th>
+              <th scope="col" class="ws-list__table-header-cell">Rol</th>
+              <th scope="col" class="ws-list__table-header-cell ws-list__table-header-cell--center">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ws of paginatedWorkspaces(); track ws.id) {
+              <tr class="ws-list__table-row" [class.ws-list__table-row--selected]="isSelected(ws)">
+                <td class="ws-list__table-cell">
+                  <span class="ws-list__ws-name" [title]="ws.name">#{{ ws.name }}</span>
+                </td>
+                <td class="ws-list__table-cell">
+                  <span class="ws-list__members">
+                    <i class="syn-icon-user" aria-hidden="true"></i>
+                    {{ ws.memberCount ?? 0 }}
+                  </span>
+                </td>
+                <td class="ws-list__table-cell">
+                  <span
+                    class="ws-list__badge ws-list__badge--role"
+                    [attr.data-role]="getRoleKey(ws)"
+                  >
+                    {{ getRoleLabel(ws) }}
+                  </span>
+                </td>
+                <td class="ws-list__table-cell ws-list__table-cell--center">
+                  <div class="ws-list__actions ws-list__actions--center">
+                    <button
+                      type="button"
+                      class="ws-list__action-btn ws-list__action-btn--primary"
+                      (click)="onViewDetails(ws)"
+                    >
+                      Detalles
+                    </button>
+                    <button
+                      type="button"
+                      class="ws-list__action-btn"
+                      aria-label="Copiar enlace de invitación"
+                      title="Copiar enlace"
+                      (click)="onInviteLink(ws)"
+                    >
+                      <i class="syn-icon-envelope" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="ws-list__action-btn"
+                      aria-label="Editar workspace"
+                      title="Editar"
+                      [disabled]="!isOwner(ws)"
+                      (click)="onEditWorkspace(ws)"
+                    >
+                      <i class="syn-icon-edit" aria-hidden="true"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="ws-list__action-btn ws-list__action-btn--danger"
+                      aria-label="Eliminar workspace"
+                      title="Eliminar"
+                      [disabled]="!isOwner(ws)"
+                      (click)="onDeleteWorkspace(ws)"
+                    >
+                      <i class="syn-icon-trash" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (visibleWorkspaces().length > pageSize) {
+        <nav class="ws-list__pagination" aria-label="Paginación">
+          <span class="ws-list__pagination-info">
+            {{ (currentPage() - 1) * pageSize + 1 }}–{{
+              Math.min(currentPage() * pageSize, visibleWorkspaces().length)
+            }}
+            de {{ visibleWorkspaces().length }}
+          </span>
+          <div class="ws-list__pagination-actions">
+            <button
+              type="button"
+              class="ws-list__pagination-btn"
+              [disabled]="currentPage() === 1"
+              (click)="prevPage()"
+              aria-label="Anterior"
+            >
+              ‹
+            </button>
+            @for (p of paginationRange(); track p) {
+              <button
+                type="button"
+                class="ws-list__pagination-btn"
+                [class.ws-list__pagination-btn--active]="p === currentPage()"
+                (click)="goToPage(p)"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              type="button"
+              class="ws-list__pagination-btn"
+              [disabled]="currentPage() === totalPages()"
+              (click)="nextPage()"
+              aria-label="Siguiente"
+            >
+              ›
+            </button>
+          </div>
+        </nav>
+      }
+    }
+  </div>
+</main>
+
+<app-modal
+  [open]="editModal().open"
+  title="Editar workspace"
+  (closed)="closeEditModal()"
+  (confirmed)="saveEdit()"
+>
+  <label class="ws-list__field">
+    <span class="ws-list__field-label">Nombre del workspace</span>
+    <input
+      class="ws-list__field-input"
+      type="text"
+      placeholder="ej: Mi equipo"
+      [value]="editModal().name"
+      (input)="onEditNameInput($event)"
+    />
+  </label>
+  <div class="ws-list__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeEditModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="editModal().name.trim().length < 2 || editModal().loading"
+      (click)="saveEdit()"
+    >
+      Guardar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="deleteModal().open"
+  title="Eliminar workspace"
+  (closed)="closeDeleteModal()"
+  (confirmed)="confirmDelete()"
+>
+  @if (deleteModal().data; as ws) {
+    <p class="ws-list__delete-text">
+      ¿Estás seguro de que quieres eliminar
+      <strong>«{{ ws.name }}»</strong>? Esta acción no se puede deshacer.
+    </p>
+  }
+  <div class="ws-list__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeDeleteModal()">Cancelar</app-button>
+    <app-button variant="danger" [disabled]="deleteModal().loading" (click)="confirmDelete()">
+      Eliminar
+    </app-button>
+  </div>
+</app-modal>
+
+<app-modal
+  [open]="createModal().open"
+  title="Crear workspace"
+  (closed)="closeCreateModal()"
+  (confirmed)="confirmCreate()"
+>
+  <label class="ws-list__field">
+    <span class="ws-list__field-label">Nombre del workspace</span>
+    <input
+      class="ws-list__field-input"
+      type="text"
+      placeholder="ej: Mi equipo"
+      [value]="createModal().name"
+      (input)="onCreateNameInput($event)"
+    />
+  </label>
+  @if (createModal().error; as err) {
+    <p class="ws-list__error">{{ err }}</p>
+  }
+  <div class="ws-list__modal-footer" modalFooter>
+    <app-button variant="secondary" (click)="closeCreateModal()">Cancelar</app-button>
+    <app-button
+      [disabled]="createModal().name.trim().length < 2 || createModal().loading"
+      (click)="confirmCreate()"
+    >
+      Crear
+    </app-button>
+  </div>
+</app-modal>
+
+<app-workspace-details-panel
+  [open]="detailsWorkspace() !== null"
+  [workspace]="detailsWorkspace()"
+  [members]="workspaceStore.members()"
+  [isLoading]="workspaceStore.membersLoading()"
+  [loadError]="workspaceStore.membersError()"
+  [currentUserId]="currentUserId()"
+  (closed)="onCloseDetails()"
+  (removeMemberRequested)="onRemoveMember($event)"
+  (copyInviteRequested)="onCopyPanelInvite()"
+  (retryRequested)="onRetryMembers()"
+/>
+
+<app-toast [visible]="toastVisible()" [message]="toastMessage()" />

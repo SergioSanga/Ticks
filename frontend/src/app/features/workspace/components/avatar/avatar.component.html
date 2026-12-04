@@ -1,0 +1,5 @@
+<span class="avatar__fill" [class]="colorClass()">{{ initials() }}</span>
+
+@if (status(); as presence) {
+  <span class="avatar__status" [class]="statusClass()"></span>
+}

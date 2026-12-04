@@ -1,0 +1,80 @@
+:host {
+  display: block;
+  flex-shrink: 0;
+  --avatar-ring: var(--syn-panel-muted);
+  --syn-header-bg: var(--syn-header-surface);
+}
+
+.chat-header {
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-1);
+  }
+
+  // tamano, fondo, color y hover: .syn-button--icon-sm
+  &__btn {
+    position: relative;
+
+    i {
+      font-size: var(--syn-text-2xl);
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover {
+      background: var(--syn-panel);
+    }
+  }
+
+  // forma y color: .syn-badge--accent
+  &__badge {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+  }
+
+  // linea y color: .syn-divider--vertical
+  &__divider {
+    height: 22px;
+    min-height: 0;
+    align-self: center;
+    margin: 0 var(--syn-space-1);
+  }
+
+  &__members {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: var(--syn-space-1) 10px var(--syn-space-1) 6px;
+    border-radius: var(--syn-radius-md);
+    background: var(--syn-panel);
+    border: 1px solid var(--syn-border);
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--syn-panel-muted);
+    }
+  }
+
+  // display: .syn-avatar-group
+  &__avatars {
+    app-avatar:not(:first-child) {
+      margin-left: -6px;
+    }
+  }
+
+  &__count {
+    color: var(--syn-graphite-secondary);
+    font-size: var(--syn-text-sm);
+    font-weight: 500;
+  }
+}
+
+@media (max-width: 48rem) {
+  .chat-header__actions {
+    flex-wrap: wrap;
+  }
+}

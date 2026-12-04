@@ -1,0 +1,58 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  flex-shrink: 0;
+}
+
+.avatar {
+  &__fill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--avatar-radius);
+    color: var(--syn-on-accent);
+    font-weight: 600;
+    font-size: calc(var(--avatar-size) * 0.36);
+    letter-spacing: -0.01em;
+
+    &--blurple {
+      background: var(--syn-pulse);
+    }
+    &--green {
+      background: var(--syn-go);
+    }
+    &--amber {
+      background: var(--syn-risk);
+    }
+    &--red {
+      background: var(--syn-danger);
+    }
+  }
+
+  &__status {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: calc(var(--avatar-size) * 0.3);
+    height: calc(var(--avatar-size) * 0.3);
+    border-radius: var(--syn-radius-round);
+    border: 2px solid var(--avatar-ring, var(--syn-panel));
+
+    &--online {
+      background: var(--syn-go);
+    }
+    &--away {
+      background: var(--syn-risk);
+    }
+    &--dnd {
+      background: var(--syn-danger);
+    }
+    &--offline {
+      background: var(--syn-graphite-muted);
+    }
+  }
+}

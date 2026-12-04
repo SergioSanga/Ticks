@@ -1,0 +1,37 @@
+<span class="syn-logo rail__brand" [title]="workspace().name">
+  <img class="syn-logo__mark" src="assets/images/logo/ticks-logo.png" alt="Syncro" />
+</span>
+
+<nav class="rail__nav">
+  @for (item of items(); track item.id) {
+    <a
+      class="syn-button syn-button--ghost syn-button--icon-md rail__item"
+      [class.rail__item--active]="item.id === activeId()"
+      [routerLink]="item.route"
+      routerLinkActive="rail__item--active"
+      [title]="item.label"
+      [attr.aria-label]="item.label"
+      [attr.aria-current]="item.id === activeId() ? 'page' : null"
+    >
+      <i [class]="'syn-icon-' + item.icon" aria-hidden="true"></i>
+      @if (badgeFor(item); as badge) {
+        <span class="syn-badge syn-badge--notification rail__badge">{{ badge }}</span>
+      }
+    </a>
+  }
+</nav>
+
+<button
+  type="button"
+  class="rail__profile"
+  title="Mi perfil"
+  aria-label="Mi perfil"
+  (click)="openProfile.emit()"
+>
+  <app-avatar
+    [initials]="profile().initials"
+    [color]="profile().color"
+    [status]="profileStatus()"
+    [size]="36"
+  />
+</button>

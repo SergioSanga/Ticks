@@ -1,0 +1,39 @@
+<button
+  type="button"
+  class="ws-switcher__trigger"
+  [class.ws-switcher__trigger--open]="dropdownOpen()"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="dropdownOpen()"
+  [attr.aria-activedescendant]="
+    dropdownOpen() && activeIndex() >= 0 ? 'ws-switcher-option-' + activeIndex() : null
+  "
+>
+  <span class="ws-switcher__icon">{{ currentInitial() }}</span>
+  <span class="ws-switcher__name">{{ currentName() }}</span>
+  <i
+    class="syn-icon-chevron-down ws-switcher__chevron"
+    [class.ws-switcher__chevron--open]="dropdownOpen()"
+    aria-hidden="true"
+  ></i>
+</button>
+@if (dropdownOpen()) {
+  <div class="ws-switcher__dropdown" role="listbox" aria-label="Cambiar workspace">
+    @for (ws of workspaces(); track ws.id; let i = $index) {
+      <button
+        type="button"
+        [id]="'ws-switcher-option-' + i"
+        class="ws-switcher__option"
+        [class.ws-switcher__option--active]="ws.id === selectedWorkspaceId() || i === activeIndex()"
+        role="option"
+        [attr.aria-selected]="ws.id === selectedWorkspaceId()"
+        tabindex="-1"
+        (click)="choose(ws)"
+      >
+        <span class="ws-switcher__option-icon">{{ ws.name.charAt(0).toUpperCase() }}</span>
+        <span class="ws-switcher__option-name">{{ ws.name }}</span>
+      </button>
+    }
+  </div>
+}

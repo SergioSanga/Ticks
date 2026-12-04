@@ -1,0 +1,198 @@
+:host {
+  display: block;
+  flex-shrink: 0;
+  padding: var(--syn-space-3) var(--syn-space-6) var(--syn-space-5);
+  padding-bottom: max(var(--syn-space-5), env(safe-area-inset-bottom));
+
+  @media (max-width: 30rem) {
+    padding-inline: var(--syn-space-3);
+  }
+}
+
+.composer {
+  &__typing {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1rem;
+    margin-bottom: 0.375rem;
+    padding-left: var(--syn-space-1);
+    color: var(--syn-graphite-tertiary);
+    font-size: var(--syn-text-sm);
+
+    b {
+      color: var(--syn-graphite-secondary);
+    }
+  }
+
+  &__dots {
+    display: inline-flex;
+    gap: 0.125rem;
+
+    span {
+      width: 0.1875rem;
+      height: 0.1875rem;
+      border-radius: var(--syn-radius-round);
+      background: var(--syn-graphite-tertiary);
+    }
+  }
+
+  &__box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--syn-radius-lg);
+    background: var(--syn-panel);
+    border: 1px solid var(--syn-border);
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: var(--syn-space-2);
+    padding: var(--syn-space-2) 0.625rem var(--syn-space-2) var(--syn-space-3);
+
+    @media (max-width: 30rem) {
+      flex-wrap: wrap;
+      gap: var(--syn-space-1);
+      padding: var(--syn-space-2);
+    }
+  }
+
+  &__attach {
+    display: flex;
+    gap: 0.125rem;
+  }
+
+  // tamano, fondo, color y hover: .syn-button--icon-xs
+  &__tool {
+    @media (pointer: coarse) {
+      width: 2.75rem;
+      min-width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    i {
+      font-size: var(--syn-text-xl);
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  &__emoji {
+    font-size: var(--syn-text-xl);
+    line-height: 1;
+  }
+
+  // borde, fondo, color, padding y placeholder: .syn-input--bare
+  &__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 0.625rem var(--syn-space-1);
+  }
+
+  &__editor {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    max-height: 10rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 0.625rem var(--syn-space-1);
+    outline: none;
+    word-break: break-word;
+    white-space: pre-wrap;
+
+    @media (max-width: 30rem) {
+      order: -1;
+      flex-basis: 100%;
+      box-sizing: border-box;
+    }
+
+    &:empty::before {
+      content: attr(data-placeholder);
+      color: var(--syn-graphite-muted);
+      pointer-events: none;
+    }
+  }
+
+  // tamano, fondo pulse, color y transicion: .syn-button + .syn-button--icon-sm
+  &__send {
+    margin-left: auto;
+    @media (pointer: coarse) {
+      width: 2.75rem;
+      min-width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    i {
+      font-size: var(--syn-text-xl);
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  &__file-input {
+    display: none;
+  }
+
+  &__attach-error {
+    margin: var(--syn-space-1) var(--syn-space-3) 0;
+    font-size: 0.75rem;
+    color: var(--syn-danger);
+  }
+}
+
+.composer__emoji-picker {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  z-index: 10;
+}
+
+:host ::ng-deep .composer__editor {
+  ul,
+  ol {
+    padding-left: 1.5rem;
+    margin: 0;
+  }
+  ul {
+    list-style: disc;
+  }
+  ol {
+    list-style: decimal;
+  }
+  blockquote {
+    border-left: 3px solid var(--syn-border);
+    margin: 0;
+    padding-left: var(--syn-space-3);
+  }
+  code {
+    font-family: monospace;
+    background: var(--syn-canvas);
+  }
+}
+
+.composer__record-time {
+  font-family: var(--syn-font-data);
+  font-size: 0.75rem;
+  color: var(--syn-danger);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer__tool--recording {
+  color: var(--syn-danger);
+  background: var(--syn-danger-soft);
+  animation: composer-recording 1.4s var(--syn-ease) infinite;
+}
+
+@keyframes composer-recording {
+  50% {
+    opacity: 0.55;
+  }
+}

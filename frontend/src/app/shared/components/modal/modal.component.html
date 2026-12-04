@@ -1,0 +1,30 @@
+@if (open()) {
+  <div class="modal" role="presentation" (click)="closed.emit()" (keydown.escape)="closed.emit()">
+    <section
+      class="modal__dialog"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="title()"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closed.emit()"
+    >
+      <header class="modal__header">
+        <h2>{{ title() }}</h2>
+        <button
+          class="syn-button syn-button--ghost syn-button--icon-md modal__close"
+          type="button"
+          aria-label="Cerrar"
+          (click)="closed.emit()"
+        >
+          <i class="syn-icon-close" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="modal__body">
+        <ng-content />
+      </div>
+      <footer class="modal__footer">
+        <ng-content select="[modalFooter]" />
+      </footer>
+    </section>
+  </div>
+}

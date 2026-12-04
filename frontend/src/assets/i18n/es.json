@@ -1,0 +1,60 @@
+{
+  "app": {
+    "title": "Ticks",
+    "description": "Plataforma de Colaboración en Equipo"
+  },
+  "common": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "close": "Cerrar",
+    "search": "Buscar",
+    "loading": "Cargando..."
+  },
+  "chat": {
+    "typing": {
+      "one": "está escribiendo…",
+      "many": "están escribiendo…"
+    }
+  },
+  "auth": {
+    "login": "Iniciar sesión",
+    "logout": "Cerrar sesión",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?"
+  },
+  "notification": {
+    "mention": {
+      "title": "Te mencionaron"
+    },
+    "directMessage": {
+      "title": "Nuevo mensaje directo"
+    },
+    "threadReply": {
+      "title": "Nueva respuesta en el hilo"
+    },
+    "workspaceJoined": {
+      "title": "Te uniste a un espacio de trabajo"
+    },
+    "workspaceRemoved": {
+      "title": "Acceso al espacio de trabajo eliminado"
+    },
+    "taskAssigned": {
+      "title": "Tarea asignada"
+    },
+    "calendarInvite": {
+      "title": "Invitación de calendario"
+    },
+    "welcome": {
+      "title": "Bienvenido a Ticks"
+    },
+    "profileUpdated": {
+      "title": "Perfil actualizado"
+    },
+    "accountDeleted": {
+      "title": "Cuenta eliminada"
+    }
+  }
+}

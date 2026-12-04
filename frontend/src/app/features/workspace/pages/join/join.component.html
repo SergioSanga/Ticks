@@ -1,0 +1,103 @@
+<main class="join-page">
+  <app-user-chip class="join-page__session" />
+
+  <div class="join-page__container">
+    <header class="join-page__hero">
+      <div class="join-page__mark" aria-hidden="true">
+        <i class="syn-icon-check" aria-hidden="true"></i>
+      </div>
+
+      <h1 class="join-page__title">¡Workspace encontrado!</h1>
+    </header>
+
+    <section class="join-page__card">
+      <div class="join-page__card-head">
+        <div class="join-page__card-icon" aria-hidden="true">
+          <i class="syn-icon-users" aria-hidden="true"></i>
+        </div>
+        <div>
+          <h2 class="join-page__card-title">Invitar a tu equipo</h2>
+          <p class="join-page__card-copy">
+            Comparte el enlace de invitacion con tu equipo.
+          </p>
+        </div>
+      </div>
+
+      @if (store.isLoading()) {
+        <div class="join-page__state">
+          <p class="join-page__state-copy">Cargando los datos de la invitación...</p>
+        </div>
+      } @else if (store.error()) {
+        <div class="join-page__state join-page__state--error">
+          <h3 class="join-page__state-title">No pudimos cargar la invitación</h3>
+          <p class="join-page__state-copy">{{ store.error() }}</p>
+          <div class="join-page__actions">
+            <app-button type="button" variant="secondary" (click)="retry()">Reintentar</app-button>
+          </div>
+        </div>
+      } @else if (store.workspace()) {
+        <div class="join-page__workspace">
+          @if (store.isAlreadyMember()) {
+            <div class="join-page__banner">
+              <p class="join-page__banner-copy">Ya eres miembro de este workspace.</p>
+            </div>
+          }
+
+          <div class="join-page__workspace-summary">
+            <div class="join-page__avatar">{{ store.workspaceInitial() }}</div>
+            <div class="join-page__workspace-copy">
+              <p class="join-page__workspace-name">{{ store.workspace()?.name }}</p>
+              <p class="join-page__workspace-meta">
+                {{ store.memberCountLabel() }} 
+              </p>
+            </div>
+            <app-button
+              type="button"
+              size="lg"
+              variant="secondary"
+              class="join-page__join-button"
+              [disabled]="store.isJoining() || store.isAlreadyMember()"
+              [loading]="store.isJoining()"
+              (click)="onJoin()"
+            >
+              Unirse
+            </app-button>
+          </div>
+
+          @if (store.joinError()) {
+            <p class="join-page__alert" role="alert">{{ store.joinError() }}</p>
+          }
+
+          <div class="join-page__invite">
+            <div class="join-page__invite-icon" aria-hidden="true">
+              <i class="syn-icon-link" aria-hidden="true"></i>
+            </div>
+
+            <div class="join-page__invite-body">
+              <p class="join-page__invite-label">Enlace de invitación</p>
+              <p class="join-page__invite-url">{{ store.inviteUrl() }}</p>
+            </div>
+
+            <button type="button" class="join-page__copy" (click)="onCopyInviteLink()">
+              {{ store.copyState() === 'copied' ? 'Copiado' : 'Copiar' }}
+            </button>
+          </div>
+
+          <div class="join-page__actions">
+            <app-button
+              type="button"
+              size="lg"
+              [fullWidth]="true"
+              [disabled]="!store.canContinue()"
+              (click)="onContinue()"
+            >
+              Continuar
+            </app-button>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+
+  <app-toast [visible]="toastVisible()" [message]="toastMessage()" />
+</main>

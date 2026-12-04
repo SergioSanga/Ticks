@@ -1,0 +1,55 @@
+@if (mode() === 'tabs') {
+  <div class="syn-navigation syn-navigation--tabs" role="tablist">
+    @for (item of items(); track item.id) {
+      <button
+        type="button"
+        role="tab"
+        class="syn-navigation__tab"
+        [attr.aria-selected]="active() === item.id"
+        [disabled]="item.disabled"
+        (click)="selected.emit(item.id)"
+      >
+        {{ item.label }}
+      </button>
+    }
+  </div>
+} @else {
+  <nav class="syn-navigation-menu">
+    @if (heading(); as headingText) {
+      <span class="syn-navigation__heading">{{ headingText }}</span>
+    }
+    <div class="syn-navigation__group">
+      @for (item of items(); track item.id) {
+        <button
+          type="button"
+          [class]="itemClasses(item)"
+          [disabled]="item.disabled"
+          (click)="selected.emit(item.id)"
+        >
+          @if (item.icon) {
+            <span [class]="'syn-navigation__icon syn-icon-' + item.icon" aria-hidden="true"></span>
+          } @else if (item.initials) {
+            <span class="syn-navigation__avatar" [class]="avatarClass(item)">
+              <span class="syn-navigation__initials">{{ item.initials }}</span>
+              @if (item.status) {
+                <span
+                  class="syn-navigation__status"
+                  [class]="statusClass(item.status)"
+                  aria-hidden="true"
+                ></span>
+              }
+            </span>
+          }
+          <span class="syn-navigation__label">{{ item.label }}</span>
+          @if (item.badge !== undefined && item.badge !== null) {
+            <span
+              class="syn-badge syn-badge--count syn-navigation__badge"
+              [class.syn-badge--unread]="item.unread"
+              >{{ item.badge }}</span
+            >
+          }
+        </button>
+      }
+    </div>
+  </nav>
+}

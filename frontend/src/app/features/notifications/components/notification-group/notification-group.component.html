@@ -1,0 +1,18 @@
+<div class="notifications__group">
+  <h3 class="notifications__group-title">{{ group().label }}</h3>
+  <div class="notifications__group-items">
+    @for (cluster of group().clusters; track cluster.key) {
+      @if (cluster.items.length > 1) {
+        <app-notification-cluster
+          [cluster]="cluster"
+          [expanded]="isExpanded(cluster.key)"
+          (view)="view.emit($event)"
+          (toggled)="toggled.emit(cluster.key)"
+          (markRead)="markRead.emit($event)"
+        />
+      } @else {
+        <app-notification-item [item]="cluster.items[0]" (view)="view.emit($event)" />
+      }
+    }
+  </div>
+</div>
