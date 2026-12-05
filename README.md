@@ -1,6 +1,6 @@
 # Ticks
 
-Ticks is a team collaboration application with workspaces, channels, messaging, and real-time updates. This is a portfolio project, separate from my work at Digital Harbor.
+Ticks is a team collaboration application with workspaces, channels, messaging, and real-time updates. I contributed to this public project during Digital Harbor's Talent Dev V8 training program. It is distinct from the confidential enterprise product I worked on in the junior role.
 
 ## Architecture
 
