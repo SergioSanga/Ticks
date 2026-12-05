@@ -1,10 +1,24 @@
 # Ticks
 
-Real-time team collaboration platform: messaging, workspaces, channels and threads.
+Ticks is a team collaboration application with workspaces, channels, messaging, and real-time updates. This is a portfolio project, separate from my work at Digital Harbor.
 
-This repository contains both parts of the application:
+## Architecture
 
-- **`backend/`** — Java 21 / Spring Boot microservices (API Gateway, service discovery, PostgreSQL, Redis, Kafka and WebSocket). See [`backend/README.md`](backend/README.md).
-- **`frontend/`** — Angular 18 client with NgRx Signals, a custom design system, PWA support and i18n. See [`frontend/README.md`](frontend/README.md).
+```mermaid
+flowchart LR
+  Client[Angular client] --> Gateway[API gateway]
+  Gateway --> Services[Spring Boot services]
+  Services --> Data[(PostgreSQL and Redis)]
+  Services --> Events[Kafka and WebSocket]
+  Events --> Client
+```
 
-Each directory preserves the original history of its project.
+The backend includes authentication, workspace, messaging, notification, and file services, plus service discovery and configuration. The frontend uses Angular 18 and NgRx Signals.
+
+## Selected contribution
+
+In the authentication service, password reset and MFA mail delivery was moved to run after the related database transaction commits. Mail retry behavior was covered by tests. See the [technical case study](https://sergiosanga.github.io/en/projects/ticks/) for a scoped explanation and original screen evidence.
+
+## Explore and run
+
+Follow the [backend setup](backend/README.md) for service dependencies, configuration, and tests, and the [frontend setup](frontend/README.md) for Angular scripts. The folders have separate prerequisites; the full stack does not start from one command.
